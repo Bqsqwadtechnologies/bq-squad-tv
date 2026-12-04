@@ -311,6 +311,7 @@ fun AccountScreen(
         ProfileAction("My purchases", "Wallet transactions", onWallet)
         ProfileAction("Watch history", "Recent viewing sessions", onHistory)
         ProfileAction("Notifications", "Account and programme updates", onNotifications)
+        ProfileAction("Producer Console", "Content management and channel uploads", { uriHandler.openUri("https://tv.bqsqwad.com/producer") })
         ProfileAction("Provider Console", "Manage approved provider channels and schedules", { uriHandler.openUri("https://tv.bqsqwad.com/provider") })
         ProfileAction("Terms of service", "Platform terms and conditions", { uriHandler.openUri("https://tv.bqsqwad.com/legal/terms") })
         ProfileAction("Privacy notice", "Privacy policy and personal data notice", { uriHandler.openUri("https://tv.bqsqwad.com/legal/privacy-policy") })

@@ -286,7 +286,7 @@ fun BqSqwadTvApp(
                     arguments = listOf(navArgument("id") { type = NavType.StringType }),
                     deepLinks = listOf(
                         navDeepLink { uriPattern = "bqsqwad://watch/{id}" },
-                        navDeepLink { uriPattern = "https://bqsqwad.tv/watch/{id}" },
+                        navDeepLink { uriPattern = "https://tv.bqsqwad.com/watch/{id}" },
                     ),
                 ) { entry ->
                     PlayerScreen(
@@ -300,7 +300,7 @@ fun BqSqwadTvApp(
                     arguments = listOf(navArgument("id") { type = NavType.StringType }),
                     deepLinks = listOf(
                         navDeepLink { uriPattern = "bqsqwad://party/{id}" },
-                        navDeepLink { uriPattern = "https://bqsqwad.tv/watch-party/{id}" },
+                        navDeepLink { uriPattern = "https://tv.bqsqwad.com/watch-party/{id}" },
                     ),
                 ) { entry ->
                     PlayerScreen(

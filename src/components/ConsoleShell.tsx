@@ -836,6 +836,12 @@ export function ConsoleShell({
             icon: Tv,
           },
           {
+            id: "producer-upload",
+            label: "Upload Studio",
+            href: "/producer/upload",
+            icon: UploadCloud,
+          },
+          {
             id: "producer-collaborations",
             label: "Collaborations",
             href: "/producer/collaborations",

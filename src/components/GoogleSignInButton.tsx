@@ -94,7 +94,7 @@ export function GoogleSignInButton({
           theme: "filled_blue",
           size: "large",
           shape: "pill",
-          width: Math.min(320, element.clientWidth || 320),
+          width: 300,
         });
         setButtonState("ready");
       } catch {
@@ -148,11 +148,11 @@ export function GoogleSignInButton({
               : "Preparing Google sign-in…";
 
   return (
-    <div className="mt-4 flex flex-col items-center justify-center gap-2">
-      {/* Always keep the Google container mounted so React never destroys the iframe */}
+    <div className="mt-4 flex flex-col items-center justify-center gap-2 w-full">
+      {/* Keep the Google container mounted and laid out (never display:none) so the iframe measures correctly */}
       <div
         ref={elementRef}
-        className={`min-h-[44px] flex justify-center w-full ${buttonState === "ready" ? "block" : "hidden"}`}
+        className={`flex justify-center w-full ${buttonState === "ready" ? "min-h-[44px] opacity-100" : "h-0 opacity-0 overflow-hidden pointer-events-none"}`}
       />
       {/* Only show loading/fallback status while waiting */}
       {(configState !== "ready" || buttonState !== "ready") && (
