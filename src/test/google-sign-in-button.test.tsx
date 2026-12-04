@@ -1,90 +1,76 @@
 import React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { GoogleSignInButton } from "@/components/GoogleSignInButton";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-describe("Google sign-in button diagnostics", () => {
+// The component preloads config and the Google script at module load and caches
+// them, so each test imports a fresh copy after stubbing fetch.
+async function loadButton() {
+  vi.resetModules();
+  return (await import("@/components/GoogleSignInButton")).GoogleSignInButton;
+}
+
+function configResponse(body: object) {
+  return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+}
+
+describe("Google sign-in button", () => {
+  beforeEach(() => {
+    delete (window as { google?: unknown }).google;
+  });
   afterEach(() => {
+    cleanup();
     vi.unstubAllGlobals();
     document.querySelector("script[data-google-identity='true']")?.remove();
+    delete (window as { google?: unknown }).google;
   });
 
-  it("reports a missing OAuth client ID as a configuration issue", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ googleClientId: "", googleConfigured: false }), {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      }),
-    ));
+  it("shows a Continue with Google button immediately, with no loading message", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+    const GoogleSignInButton = await loadButton();
     render(<GoogleSignInButton onCredential={vi.fn()} />);
-    expect(await screen.findByText(/not configured.*GOOGLE_WEB_CLIENT_ID/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Continue with Google/i })).toBeInTheDocument();
+    expect(screen.queryByText(/Preparing|Loading Google/i)).toBeNull();
   });
 
-  it("reports config network failure separately from missing configuration", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network unavailable")));
+  it("tells the user to use email when Google sign-in is not configured", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(configResponse({ googleClientId: "", googleConfigured: false })));
+    const GoogleSignInButton = await loadButton();
     render(<GoogleSignInButton onCredential={vi.fn()} />);
-    expect(await screen.findByText(/configuration could not be reached/i)).toBeInTheDocument();
+    expect(await screen.findByText(/isn't available right now/i)).toBeInTheDocument();
   });
 
-  it("reports Google Identity Services script load failure separately", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({
-        googleClientId: "web-client-id.apps.googleusercontent.com",
-        googleConfigured: true,
-      }), { status: 200, headers: { "content-type": "application/json" } }),
-    ));
-    render(<GoogleSignInButton onCredential={vi.fn()} />);
-    await waitFor(() => {
-      expect(document.querySelector("script[data-google-identity='true']")).not.toBeNull();
-    });
-    const script = document.querySelector<HTMLScriptElement>("script[data-google-identity='true']");
-    script?.dispatchEvent(new Event("error"));
-    expect(await screen.findByText(/Google Identity Services could not load/i)).toBeInTheDocument();
-  });
-
-  it("offers a retry action after a configuration request fails", async () => {
-    const fetchMock = vi.fn()
-      .mockRejectedValueOnce(new Error("offline"))
-      .mockResolvedValueOnce(new Response(JSON.stringify({
-        googleClientId: "",
-        googleConfigured: false,
-      }), { status: 200, headers: { "content-type": "application/json" } }));
+  it("retries when the button is tapped after a network failure", async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new Error("offline"));
     vi.stubGlobal("fetch", fetchMock);
+    const GoogleSignInButton = await loadButton();
     render(<GoogleSignInButton onCredential={vi.fn()} />);
-    fireEvent.click(await screen.findByRole("button", { name: /Retry Google sign-in/i }));
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    expect(await screen.findByText(/not configured/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Couldn't reach Google/i)).toBeInTheDocument();
+    const callsBefore = fetchMock.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: /Continue with Google/i }));
+    await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(callsBefore));
   });
 
-  it("maintains a persistent container element across state changes so React does not destroy the button", async () => {
-    window.google = {
-      accounts: {
-        id: {
-          initialize: vi.fn(),
-          renderButton: vi.fn((el: HTMLElement) => {
-            const child = document.createElement("iframe");
-            child.setAttribute("data-testid", "google-iframe");
-            el.appendChild(child);
-          }),
-        },
-      },
-    };
+  it("reports a Google script load failure", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(configResponse({ googleClientId: "id.apps.googleusercontent.com", googleConfigured: true })));
+    const GoogleSignInButton = await loadButton();
+    render(<GoogleSignInButton onCredential={vi.fn()} />);
+    const script = document.querySelector<HTMLScriptElement>("script[data-google-identity='true']");
+    expect(script).not.toBeNull();
+    script?.dispatchEvent(new Event("error"));
+    expect(await screen.findByText(/Couldn't reach Google/i)).toBeInTheDocument();
+  });
 
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({
-        googleClientId: "test-client-id.apps.googleusercontent.com",
-        googleConfigured: true,
-      }), { status: 200, headers: { "content-type": "application/json" } }),
-    ));
-
-    const { container } = render(<GoogleSignInButton onCredential={vi.fn()} />);
-
-    await waitFor(() => {
-      expect(window.google?.accounts.id.renderButton).toHaveBeenCalled();
+  it("renders Google's real button on top once ready", async () => {
+    const renderButton = vi.fn((el: HTMLElement) => {
+      const child = document.createElement("iframe");
+      child.setAttribute("data-testid", "google-iframe");
+      el.appendChild(child);
     });
-
-    const iframe = container.querySelector("[data-testid=\"google-iframe\"]");
-    expect(iframe).not.toBeNull();
-    expect(container.contains(iframe)).toBe(true);
+    window.google = { accounts: { id: { initialize: vi.fn(), renderButton, prompt: vi.fn() } } };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(configResponse({ googleClientId: "id.apps.googleusercontent.com", googleConfigured: true })));
+    const GoogleSignInButton = await loadButton();
+    const { container } = render(<GoogleSignInButton onCredential={vi.fn()} />);
+    await waitFor(() => expect(renderButton).toHaveBeenCalledTimes(1));
+    expect(container.querySelector('[data-testid="google-iframe"]')).not.toBeNull();
   });
 });

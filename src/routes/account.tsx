@@ -39,6 +39,14 @@ function sanitizeViewerError(error: unknown, fallback: string): string {
   return fallback;
 }
 
+// Tracks whether this page has started leaving (redirect to home or profile
+// setup), so the "Signing you in" screen stays up until the next page loads.
+let navigatingAway = false;
+function navigateAway(url: string) {
+  navigatingAway = true;
+  window.location.replace(url);
+}
+
 function AccountPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -51,6 +59,7 @@ function AccountPage() {
   const [canOpenProviderConsole, setCanOpenProviderConsole] = useState(false);
   const [canOpenZillionaireDashboard, setCanOpenZillionaireDashboard] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [googleStage, setGoogleStage] = useState<"idle" | "working" | "slow">("idle");
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [message, setMessage] = useState("");
   const [accountEmail, setAccountEmail] = useState("");
@@ -122,7 +131,7 @@ function AccountPage() {
       const account = await getWebAccount();
       if (!active || !account) return;
       if (account.emailVerified && account.profileComplete === false) {
-        window.location.replace("/profile/setup");
+        navigateAway("/profile/setup");
         return;
       }
       setAccountEmail(account.email ?? "");
@@ -155,12 +164,12 @@ function AccountPage() {
           if (needsAcceptance) {
             setMessage("Please review and accept the updated service terms before continuing.");
           } else if (active) {
-            window.location.replace("/");
+            navigateAway("/");
           }
         } catch {
           // Non-blocking: profile is complete (checked above), so a temporary
           // legal-status failure must not trap a returning user on /account.
-          if (active) window.location.replace("/");
+          if (active) navigateAway("/");
         }
       } else {
         setMessage("Verify your email with the six-digit code sent to your inbox.");
@@ -306,7 +315,7 @@ function AccountPage() {
       if (!response.ok || !result.accepted)
         throw new Error(result.error ?? "Your acceptance could not be saved.");
       setLegalAcceptanceRequired(false);
-      window.location.replace("/");
+      navigateAway("/");
     } catch (error) {
       setMessage(sanitizeViewerError(error, "Your acceptance could not be saved."));
     } finally {
@@ -325,7 +334,7 @@ function AccountPage() {
     const account = await getWebAccount();
     if (account?.publicId) setPublicId(account.publicId);
     if (account?.emailVerified && account.profileComplete === false) {
-      window.location.replace("/profile/setup");
+      navigateAway("/profile/setup");
       return;
     }
     setCanOpenProducerConsole(account?.emailVerified === true && (account.isOwner === true || (account.roles?.includes("producer") === true && account.producerPlanActive === true)));
@@ -343,7 +352,7 @@ function AccountPage() {
       } catch {
         // Non-blocking: a temporary legal-status failure must not trap a user whose profile is complete.
       }
-      window.location.replace("/");
+      navigateAway("/");
       return;
     }
     try {
@@ -355,7 +364,7 @@ function AccountPage() {
         if (needsAcceptance) {
           setMessage("Please review and accept the updated service terms before continuing.");
         } else {
-          window.location.replace("/");
+          navigateAway("/");
         }
       } else {
         setVerificationPending(true);
@@ -437,12 +446,19 @@ function AccountPage() {
     async (credential: string) => {
       setBusy(true);
       setMessage("");
+      navigatingAway = false;
+      setGoogleStage("working");
+      const slowTimer = window.setTimeout(() => setGoogleStage("slow"), 12_000);
       try {
         const result = await signInWithGoogleCredential(credential);
         await continueWithEmailAccount(result.email);
       } catch (error) {
         setMessage(sanitizeViewerError(error, "Google sign-in could not be completed."));
       } finally {
+        window.clearTimeout(slowTimer);
+        // Keep the "Signing you in" screen while the browser moves to the next page;
+        // otherwise drop it so any message or next step on this page is visible.
+        if (!navigatingAway) setGoogleStage("idle");
         setBusy(false);
       }
     },
@@ -463,7 +479,7 @@ function AccountPage() {
       if (needsAcceptance) {
         setMessage("Please review and accept the updated service terms before continuing.");
       } else {
-        window.location.replace("/");
+        navigateAway("/");
       }
     } catch (error) {
       setMessage(sanitizeViewerError(error, "Email verification failed."));
@@ -484,7 +500,7 @@ function AccountPage() {
         if (needsAcceptance) {
           setMessage("Please review and accept the updated service terms before continuing.");
         } else {
-          window.location.replace("/");
+          navigateAway("/");
         }
       } else {
         setMessage(
@@ -586,6 +602,31 @@ function AccountPage() {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (googleStage !== "idle") {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-background px-4 text-foreground">
+        <div className="flex max-w-sm flex-col items-center text-center" role="status" aria-live="polite">
+          <BrandLogo variant="horizontal" className="h-10 w-auto" />
+          <span className="mt-8 h-10 w-10 animate-spin rounded-full border-4 border-primary/20 border-t-primary" aria-hidden="true" />
+          <p className="mt-5 text-base font-semibold">Signing you in with Google…</p>
+          {googleStage === "slow" && (
+            <>
+              <p className="mt-2 text-sm text-muted-foreground">This is taking longer than usual.</p>
+              <div className="mt-5 flex gap-3">
+                <a href="/" className="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground">
+                  Go to Home
+                </a>
+                <a href="/account" className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold">
+                  Try again
+                </a>
+              </div>
+            </>
+          )}
+        </div>
+      </main>
+    );
   }
 
   return (
