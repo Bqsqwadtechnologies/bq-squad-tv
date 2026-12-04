@@ -33,6 +33,7 @@ import {
   Users,
   Eye,
   SkipForward,
+  UploadCloud,
 } from "lucide-react";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
 
@@ -453,6 +454,15 @@ function ZillionaireSeriesPage({
         <ConsoleWelcomeBanner
           title="Episodic Programming Studio"
           description="Create series, organize multi-season catalogues, set intro/outro skip timestamps, and schedule seasonal drops."
+          actions={
+            <a
+              href="/zillionaire/upload-studio"
+              className="px-4 py-2 rounded-xl bg-cyan-400/15 hover:bg-cyan-400/25 text-cyan-300 font-semibold text-xs border border-cyan-400/30 transition flex items-center gap-1.5"
+            >
+              <UploadCloud className="h-3.5 w-3.5" />
+              <span>Upload Episode</span>
+            </a>
+          }
           primaryAction={{
             label: "+ New Series",
             onClick: () => {

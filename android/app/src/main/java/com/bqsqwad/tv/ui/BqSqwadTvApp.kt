@@ -208,8 +208,11 @@ fun BqSqwadTvApp(
                 composable("signin") {
                     SignInScreen {
                         scope.launch {
+                            // Stay on sign-in if Firebase has no signed-in user.
+                            if (FirebaseAuth.getInstance().currentUser == null) return@launch
                             val complete = runCatching { auth.isProfileComplete() }.getOrDefault(false)
-                            val needsLegal = if (complete) runCatching { auth.needsLegalAcceptance() }.getOrDefault(true) else true
+                            // A completed profile is never trapped by a transient legal-check failure.
+                            val needsLegal = if (complete) runCatching { auth.needsLegalAcceptance() }.getOrDefault(false) else true
                             val destination = if (complete && !needsLegal) "home" else "profile-setup"
                             nav.navigate(destination) {
                                 popUpTo("signin") { inclusive = true }

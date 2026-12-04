@@ -128,8 +128,8 @@ function AccountPage() {
       setAccountEmail(account.email ?? "");
       setEmail(account.email ?? "");
       setPublicId(account.publicId ?? null);
-       setCanOpenProducerConsole(account.emailVerified === true && account.isOwner !== true && account.roles?.includes("producer") === true && account.producerPlanActive === true);
-       setCanOpenProviderConsole(account.emailVerified === true && account.isOwner !== true && account.roles?.includes("provider") === true);
+       setCanOpenProducerConsole(account.emailVerified === true && (account.isOwner === true || (account.roles?.includes("producer") === true && account.producerPlanActive === true)));
+       setCanOpenProviderConsole(account.emailVerified === true && (account.isOwner === true || account.roles?.includes("provider") === true));
        setCanOpenZillionaireDashboard(account.emailVerified === true && account.isOwner === true);
       void loadAccountCountry();
       try {
@@ -158,9 +158,9 @@ function AccountPage() {
             window.location.replace("/");
           }
         } catch {
-          // Keep the legal acceptance gate, but never expose internal
-          // Firestore or publication-state details to the account holder.
-          setMessage("Account setup is temporarily unavailable. Please try again later.");
+          // Non-blocking: profile is complete (checked above), so a temporary
+          // legal-status failure must not trap a returning user on /account.
+          if (active) window.location.replace("/");
         }
       } else {
         setMessage("Verify your email with the six-digit code sent to your inbox.");
@@ -328,18 +328,22 @@ function AccountPage() {
       window.location.replace("/profile/setup");
       return;
     }
-    setCanOpenProducerConsole(account?.emailVerified === true && account.isOwner !== true && account.roles?.includes("producer") === true && account.producerPlanActive === true);
-    setCanOpenProviderConsole(account?.emailVerified === true && account.isOwner !== true && account.roles?.includes("provider") === true);
+    setCanOpenProducerConsole(account?.emailVerified === true && (account.isOwner === true || (account.roles?.includes("producer") === true && account.producerPlanActive === true)));
+    setCanOpenProviderConsole(account?.emailVerified === true && (account.isOwner === true || account.roles?.includes("provider") === true));
     setCanOpenZillionaireDashboard(account?.emailVerified === true && account.isOwner === true);
     if (account?.emailVerified) {
       setSignedIn(true);
       setVerificationPending(false);
-      const needsAcceptance = await loadLegalStatus();
-      if (needsAcceptance) {
-        setMessage("Please review and accept the updated service terms before continuing.");
-      } else {
-        window.location.replace("/");
+      try {
+        const needsAcceptance = await loadLegalStatus();
+        if (needsAcceptance) {
+          setMessage("Please review and accept the updated service terms before continuing.");
+          return;
+        }
+      } catch {
+        // Non-blocking: a temporary legal-status failure must not trap a user whose profile is complete.
       }
+      window.location.replace("/");
       return;
     }
     try {

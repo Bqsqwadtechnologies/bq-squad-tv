@@ -234,6 +234,11 @@ fun SettingsScreen(
             modifier = Modifier.clickable(onClick = onProfile),
         )
         ListItem(
+            headlineContent = { Text("Producer Console") },
+            supportingContent = { Text("Content management and channel uploads") },
+            modifier = Modifier.clickable { uriHandler.openUri("https://tv.bqsqwad.com/producer") },
+        )
+        ListItem(
             headlineContent = { Text("Provider Console") },
             supportingContent = { Text("Manage approved provider channels and schedules") },
             modifier = Modifier.clickable { uriHandler.openUri("https://tv.bqsqwad.com/provider") },

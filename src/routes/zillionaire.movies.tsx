@@ -44,6 +44,7 @@ import {
   ChevronUp,
   ChevronDown,
   Trash,
+  UploadCloud,
 } from "lucide-react";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
 import { BrandWatermark } from "@/components/BrandWatermark";
@@ -587,6 +588,15 @@ function ZillionaireMoviesPage({
         <ConsoleWelcomeBanner
           title="Movies Catalogue & Curation Engine"
           subtitle="Manage collections and shelves (Trending, New Releases, For You), hero banner rotations with automated scheduling, geo-availability windows, and price per minute overrides."
+          actions={
+            <a
+              href="/zillionaire/upload-studio"
+              className="px-4 py-2 rounded-xl bg-cyan-400/15 hover:bg-cyan-400/25 text-cyan-300 font-semibold text-xs border border-cyan-400/30 transition flex items-center gap-1.5"
+            >
+              <UploadCloud className="h-3.5 w-3.5" />
+              <span>Upload Movie</span>
+            </a>
+          }
         />
 
         {/* Feedback alert */}

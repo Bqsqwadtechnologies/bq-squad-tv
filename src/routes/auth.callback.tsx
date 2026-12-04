@@ -31,15 +31,20 @@ function AuthCallbackPage() {
           window.location.replace("/profile/setup");
           return;
         }
-        const legalResponse = await fetch("/api/public/v1/legal/status?audience=public", {
-          headers: await getWebAuthHeaders(token),
-          cache: "no-store",
-        });
-        if (!legalResponse.ok) throw new Error("Legal status could not be checked.");
-        const legal = (await legalResponse.json()) as { acceptanceRequired?: boolean };
-        if (legal.acceptanceRequired) {
-          window.location.replace("/account");
-          return;
+        try {
+          const legalResponse = await fetch("/api/public/v1/legal/status?audience=public", {
+            headers: await getWebAuthHeaders(token),
+            cache: "no-store",
+          });
+          if (legalResponse.ok) {
+            const legal = (await legalResponse.json()) as { acceptanceRequired?: boolean };
+            if (legal.acceptanceRequired) {
+              window.location.replace("/account");
+              return;
+            }
+          }
+        } catch {
+          // A transient legal-check error must not trap a returning verified user.
         }
         window.location.replace("/");
       } catch {

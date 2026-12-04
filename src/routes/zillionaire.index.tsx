@@ -302,7 +302,7 @@ function ZillionaireOverviewBody({
         title: "Failed Uploads / Transcodes",
         count: att?.failedUploads.count ?? 0,
         subtext: "Pipeline transcoding alerts",
-        href: "/zillionaire/video-studio",
+        href: "/zillionaire/upload-studio",
         severity: (att?.failedUploads.count ?? 0) > 0 ? "error" : "ok",
         icon: AlertTriangle,
       },
@@ -338,7 +338,7 @@ function ZillionaireOverviewBody({
       {/* Quick Console Directory Shortcuts */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <a
-          href="/zillionaire/video-studio"
+          href="/zillionaire/upload-studio"
           className="flex items-center gap-2.5 p-3 rounded-xl border border-cyan-400/30 bg-cyan-400/10 hover:bg-cyan-400/20 text-foreground transition"
         >
           <UploadCloud className="h-4 w-4 text-cyan-300 shrink-0" />
@@ -722,10 +722,10 @@ function ZillionaireOverviewBody({
           subtitle="Highest viewed titles and on-demand assets"
           headerAction={
             <a
-              href="/zillionaire/video-studio"
+              href="/zillionaire/upload-studio"
               className="text-[11px] font-bold text-cyan-400 hover:text-cyan-300 flex items-center gap-1"
             >
-              <span>Video studio</span>
+              <span>Upload studio</span>
               <ArrowUpRight className="h-3 w-3" />
             </a>
           }
