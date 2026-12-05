@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { errorBody } from "@/lib/server/api";
+import { ageInYears, errorBody } from "@/lib/server/api";
 import { requireViewer } from "@/lib/server/access";
 import { getConfiguredOwnerEmail } from "@/lib/server/roles";
 import { ensureAccountId } from "@/lib/server/account-id";
@@ -61,6 +61,21 @@ export const Route = createFileRoute("/api/public/v1/auth/web/me")({
             }, { merge: true });
             profile = { ...profile, countryCode: detectedCountry, preferredCurrency: currencyForCountry(detectedCountry) };
           }
+          // An account that already has a valid date of birth on file (an existing
+          // account) or the platform owner must never be sent back through new-user
+          // profile setup. Only genuinely new accounts still need to complete it.
+          let hasStoredDateOfBirth = false;
+          if (typeof profile?.["dateOfBirth"] === "string") {
+            try {
+              hasStoredDateOfBirth = ageInYears(profile["dateOfBirth"] as string) >= 13;
+            } catch {
+              hasStoredDateOfBirth = false;
+            }
+          }
+          const profileComplete =
+            profile?.["profileComplete"] === true ||
+            hasStoredDateOfBirth ||
+            access.isZillionaireOwner === true;
           const accountId = await ensureAccountId(fs, user.uid, profile);
           let userType: PublicIdType = "viewer";
           if (access.isZillionaireOwner) {
@@ -100,7 +115,7 @@ export const Route = createFileRoute("/api/public/v1/auth/web/me")({
               accountId,
               publicId,
               countryCode: profile?.["countryCode"] ?? detectedCountry ?? null,
-              profileComplete: profile?.["profileComplete"] === true,
+              profileComplete,
               currency: wallet?.["currency"] ?? profile?.["preferredCurrency"] ?? null,
               email: user.email,
               emailVerified: access.emailVerified,

@@ -49,8 +49,13 @@ function ProfileSetupPage() {
           signal: controller.signal,
         }).finally(() => window.clearTimeout(abortTimer));
         if (!response.ok) throw new Error("We could not load the latest Terms and Privacy Policy. You can still review them using the links below.");
-        const result = (await response.json()) as { pages?: LegalPage[] };
+        const result = (await response.json()) as { pages?: LegalPage[]; acceptanceRequired?: boolean };
         if (!active) return;
+        if (account.profileComplete === true && result.acceptanceRequired !== true) {
+          // Existing account with nothing pending: never show the new-user form.
+          window.location.replace("/");
+          return;
+        }
         setPages(result.pages ?? []);
         setReady(true);
       } catch (error) {

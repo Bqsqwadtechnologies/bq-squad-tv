@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-import { ApiError, Firestore } from "@/lib/server/firebase-admin";
-import { errorBody, requireUser } from "@/lib/server/api";
+import { ApiError } from "@/lib/server/firebase-admin";
+import { errorBody } from "@/lib/server/api";
+import { requireViewer } from "@/lib/server/access";
 import { getRequiredLegalPages, type LegalAudience } from "@/lib/server/legal-acceptance";
 
 export const Route = createFileRoute("/api/public/v1/legal/status")({
@@ -9,12 +10,18 @@ export const Route = createFileRoute("/api/public/v1/legal/status")({
     handlers: {
       GET: async ({ request }) => {
         try {
-          const user = await requireUser(request);
+          const { user, fs, access } = await requireViewer(request);
           const requested = new URL(request.url).searchParams.get("audience") ?? "public";
           const audience = z
             .enum(["public", "producer", "provider"])
             .parse(requested) as LegalAudience;
-          const fs = await Firestore.create();
+          if (access.isZillionaireOwner === true) {
+            // The owner authors and publishes these documents; never gate the owner on them.
+            return Response.json(
+              { audience, pages: [], acceptanceRequired: false, ownerExempt: true },
+              { headers: { "cache-control": "no-store", pragma: "no-cache" } },
+            );
+          }
           const pages = await getRequiredLegalPages(fs, audience);
           const status = await Promise.all(
             pages.map(async (page) => {
