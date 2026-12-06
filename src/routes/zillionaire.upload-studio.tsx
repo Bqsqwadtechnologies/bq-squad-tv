@@ -14,6 +14,7 @@ import {
   fileBoxDuplicateFrom,
 } from "@/lib/friendly-upload-error";
 import { computeUploadFingerprint } from "@/lib/media-fingerprint";
+import { isValidProductionYear } from "@/lib/production-year";
 
 type MediaType = "Movie" | "Episode" | "Video";
 type UploadRecord = {
@@ -194,8 +195,7 @@ function UploadStudioContent({
     }
     const yearText = productionYear.trim();
     const year = yearText ? Number(yearText) : undefined;
-    const latestYear = new Date().getFullYear() + 2;
-    if (year !== undefined && (!/^\d{4}$/.test(yearText) || year < 1888 || year > latestYear)) {
+    if (year !== undefined && (!/^\d{4}$/.test(yearText) || !isValidProductionYear(year))) {
       setError("Production year should be a four-digit year such as " + new Date().getFullYear() + ", or leave it blank.");
       return;
     }

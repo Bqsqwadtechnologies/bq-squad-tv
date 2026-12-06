@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { productionYearSchema } from "@/lib/production-year";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { requirePlatformRole } from "@/lib/server/roles";
@@ -16,7 +17,7 @@ const submitSchema = z.object({
   language: z.string().trim().min(2).max(60).default("English"),
   ageRating: z.enum(["G", "PG", "TV-Y7", "PG-13", "16", "18"]).default("PG"),
   releaseDate: z.string().trim().optional(),
-  productionYear: z.number().int().min(1888).max(new Date().getFullYear() + 2).default(2026),
+  productionYear: productionYearSchema(),
   cast: z.array(z.string().trim().min(1).max(100)).max(50).default([]),
   crew: z.array(z.string().trim().min(1).max(100)).max(50).default([]),
   posterUrl: z.string().url().max(2048).optional().nullable(),

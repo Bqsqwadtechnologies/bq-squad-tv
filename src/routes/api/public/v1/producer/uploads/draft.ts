@@ -3,6 +3,7 @@ import { Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { requirePlatformRole } from "@/lib/server/roles";
 import { z } from "zod";
+import { optionalProductionYearSchema } from "@/lib/production-year";
 
 const draftSchema = z.object({
   step: z.number().int().min(1).max(4).default(1),
@@ -13,7 +14,7 @@ const draftSchema = z.object({
   language: z.string().max(60).default("English"),
   ageRating: z.string().max(10).default("PG"),
   releaseDate: z.string().max(30).default(""),
-  productionYear: z.number().int().optional(),
+  productionYear: optionalProductionYearSchema(),
   cast: z.array(z.string()).default([]),
   crew: z.array(z.string()).default([]),
   posterUrl: z.string().max(2048).default(""),

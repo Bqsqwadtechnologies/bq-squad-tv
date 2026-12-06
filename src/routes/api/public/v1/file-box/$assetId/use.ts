@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { optionalProductionYearSchema } from "@/lib/production-year";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { resolvePlatformAccess } from "@/lib/server/roles";
@@ -31,12 +32,7 @@ const bodySchema = z.object({
   seriesId: z.string().trim().max(120).optional(),
   seasonId: z.string().trim().max(120).optional(),
   episodeNumber: z.number().int().positive().optional(),
-  productionYear: z
-    .number()
-    .int()
-    .min(1888)
-    .max(new Date().getFullYear() + 2)
-    .optional(),
+  productionYear: optionalProductionYearSchema(),
 });
 
 export const Route = createFileRoute("/api/public/v1/file-box/$assetId/use")({

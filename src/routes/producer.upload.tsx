@@ -29,6 +29,7 @@ import {
 import { ConsolePageGuard } from "@/components/ConsolePageGuard";
 import { ConsoleShell } from "@/components/ConsoleShell";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
+import { isValidProductionYear } from "@/lib/production-year";
 
 export const Route = createFileRoute("/producer/upload")({
   component: ProducerUploadStudioPage,
@@ -414,7 +415,7 @@ function ProducerUploadInner({
         throw new Error("Please enter a title for your video.");
       }
       const year = Number(form.productionYear);
-      if (!Number.isInteger(year) || year < 1888 || year > new Date().getFullYear() + 2) {
+      if (!isValidProductionYear(year)) {
         throw new Error("Please enter the production year as four digits, for example " + new Date().getFullYear() + ".");
       }
       if (!form.mediaStoragePath || !form.mediaUploadSessionId) {

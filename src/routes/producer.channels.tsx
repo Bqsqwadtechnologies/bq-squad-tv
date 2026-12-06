@@ -27,6 +27,7 @@ import {
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
 import { OFFLINE_MESSAGE, friendlyApiError, friendlyThrownError, friendlyTransferError, isOffline } from "@/lib/friendly-upload-error";
 import { computeUploadFingerprint } from "@/lib/media-fingerprint";
+import { isValidProductionYear } from "@/lib/production-year";
 
 
 type ContentAsset = {
@@ -423,12 +424,12 @@ function ProducerChannelsInner({
       setUploadError("Confirm that you own or are authorised to distribute this video and that the submission does not knowingly infringe another party's rights.");
       return;
     }
-    if (!uploadLanguage.trim() || !uploadGenre.trim() || !uploadCopyrightHolder.trim() || !/^\d{4}$/.test(uploadProductionYear) || Number(uploadProductionYear) < 1888 || Number(uploadProductionYear) > new Date().getFullYear() + 2) {
+    if (!uploadLanguage.trim() || !uploadGenre.trim() || !uploadCopyrightHolder.trim() || !/^\d{4}$/.test(uploadProductionYear) || !isValidProductionYear(uploadProductionYear)) {
       const missing = [
         !uploadLanguage.trim() ? "Language" : "",
         !uploadGenre.trim() ? "Genre" : "",
         !uploadCopyrightHolder.trim() ? "Copyright holder / owner name" : "",
-        !/^\d{4}$/.test(uploadProductionYear) || Number(uploadProductionYear) < 1888 || Number(uploadProductionYear) > new Date().getFullYear() + 2 ? "Production year (for example " + new Date().getFullYear() + ")" : "",
+        !/^\d{4}$/.test(uploadProductionYear) || !isValidProductionYear(uploadProductionYear) ? "Production year (for example " + new Date().getFullYear() + ")" : "",
       ].filter(Boolean);
       setUploadError("Please complete: " + missing.join(", ") + ".");
       return;

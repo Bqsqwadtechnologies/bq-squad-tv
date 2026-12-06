@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { productionYearSchema } from "@/lib/production-year";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { requireChannelPermission } from "@/lib/server/channel-access";
@@ -20,7 +21,7 @@ const schema = z.object({
   genre: z.string().trim().min(2).max(60).default("General"),
   language: z.string().trim().min(2).max(60).default("English"),
   contentWarnings: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
-  productionYear: z.number().int().min(1888).max(new Date().getFullYear() + 2).default(new Date().getFullYear()),
+  productionYear: productionYearSchema(),
   licenseType: z.enum(["owned", "licensed", "public_domain"]).default("owned"),
   copyrightHolderName: z.string().trim().min(2).max(150).default("Content Producer"),
   ownershipDeclaration: z.literal(true),
