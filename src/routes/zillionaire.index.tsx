@@ -100,6 +100,28 @@ type RecentActivityLog = {
   timestamp: string;
 };
 
+/** Where tapping a Recent Platform Activity entry should take the admin. */
+function activityTargetUrl(act: Pick<RecentActivityLog, "targetType" | "action">): string {
+  const targetType = String(act.targetType || "").toLowerCase();
+  const action = String(act.action || "").toLowerCase();
+  const tokens = action.split(/[^a-z0-9]+/).filter(Boolean);
+  if (targetType === "contentasset" || action.includes("content") || action.includes("upload") || action.includes("title_")) {
+    return "/zillionaire/approvals";
+  }
+  if (targetType === "channel" || action.includes("channel")) return "/zillionaire/channels";
+  if (targetType === "payout" || action.includes("payout")) return "/zillionaire/payouts";
+  if (targetType === "producer" || targetType === "kyc" || action.includes("producer") || action.includes("kyc")) {
+    return "/zillionaire/kyc";
+  }
+  if (targetType === "contentreport" || action.includes("moderation") || action.includes("report")) {
+    return "/zillionaire/moderation";
+  }
+  if (targetType === "adcampaign" || tokens.includes("ad") || tokens.includes("ads") || action.includes("campaign")) {
+    return "/zillionaire/ads";
+  }
+  return "/zillionaire/audit";
+}
+
 type OverviewData = {
   owner: boolean;
   emailVerified: boolean;
@@ -812,14 +834,20 @@ function ZillionaireOverviewBody({
         }
       >
         <ConsoleActivityList
-          items={(overview?.recentActivity || []).map((act) => ({
-            id: act.id,
-            title: act.action.replace(/_/g, " ").toUpperCase(),
-            subtitle: act.reason || "Recorded in audit ledger",
-            ...(act.timestamp ? { timestamp: act.timestamp.includes("T") ? new Date(act.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : act.timestamp } : {}),
-            status: "success",
-            icon: CheckCircle2,
-          }))}
+          items={(overview?.recentActivity || []).map((act) => {
+            const targetUrl = activityTargetUrl(act);
+            return {
+              id: act.id,
+              title: act.action.replace(/_/g, " ").toUpperCase(),
+              subtitle: act.reason || "Recorded in audit ledger — tap to open",
+              ...(act.timestamp ? { timestamp: act.timestamp.includes("T") ? new Date(act.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : act.timestamp } : {}),
+              status: "success" as const,
+              icon: CheckCircle2,
+              onClick: () => {
+                window.location.assign(targetUrl);
+              },
+            };
+          })}
         />
       </ConsoleCard>
     </div>

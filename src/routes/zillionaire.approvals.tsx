@@ -26,6 +26,7 @@ import {
   Image as ImageIcon,
   Edit3,
   ShieldCheck,
+  Database,
 } from "lucide-react";
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
 import {
@@ -779,6 +780,68 @@ function ApprovalsInboxBody({
               </div>
             )}
 
+            {/* Storage & Technical Specs */}
+            {activeItem.id !== "bulk" && Boolean(activeItem.details["storage"]) && (
+              <div className="rounded-2xl border border-blue-500/20 bg-blue-950/20 p-3.5 space-y-2 text-xs">
+                <p className="font-bold text-cyan-300 flex items-center gap-1.5 text-xs">
+                  <Database className="h-3.5 w-3.5 text-cyan-400" />
+                  <span>Storage & Technical Specs</span>
+                </p>
+                {(() => {
+                  const s = activeItem.details["storage"] as Record<string, unknown>;
+                  const sizeBytes = Number(s["sizeBytes"] || 0);
+                  const formattedSize =
+                    sizeBytes > 1024 * 1024 * 1024
+                      ? (sizeBytes / (1024 * 1024 * 1024)).toFixed(2) + " GB"
+                      : sizeBytes > 1024 * 1024
+                        ? (sizeBytes / (1024 * 1024)).toFixed(2) + " MB"
+                        : sizeBytes > 0
+                          ? (sizeBytes / 1024).toFixed(0) + " KB"
+                          : "Unknown";
+                  const uploadedAt =
+                    typeof s["uploadedAt"] === "string" && !Number.isNaN(Date.parse(s["uploadedAt"]))
+                      ? new Date(s["uploadedAt"]).toLocaleString()
+                      : "Unknown";
+                  return (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-[11px]">
+                      <div>
+                        <span className="text-slate-400 block text-[10px] uppercase font-bold">Storage Bucket</span>
+                        <span className="font-mono text-cyan-200 font-semibold break-all">
+                          {String(s["bucket"] || "bq-sqwad-source-media")}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-slate-400 block text-[10px] uppercase font-bold">File Size</span>
+                        <span className="text-white font-bold">{formattedSize}</span>
+                      </div>
+                      <div>
+                        <span className="text-slate-400 block text-[10px] uppercase font-bold">Format / Codec</span>
+                        <span className="text-slate-200 font-mono">{String(s["codec"] || "Unknown")}</span>
+                      </div>
+                      <div>
+                        <span className="text-slate-400 block text-[10px] uppercase font-bold">Uploaded</span>
+                        <span className="text-slate-200">{uploadedAt}</span>
+                      </div>
+                      <div>
+                        <span className="text-slate-400 block text-[10px] uppercase font-bold">Processing</span>
+                        <span className="text-slate-200 font-mono">{String(s["transcodeStatus"] || "pending")}</span>
+                      </div>
+                      <div>
+                        <span className="text-slate-400 block text-[10px] uppercase font-bold">File Name</span>
+                        <span className="text-slate-200 break-all">{String(s["filename"] || "Unknown")}</span>
+                      </div>
+                      <div className="col-span-2 sm:col-span-3">
+                        <span className="text-slate-400 block text-[10px] uppercase font-bold">Storage Path</span>
+                        <span className="font-mono text-[10px] text-slate-300 break-all select-all bg-black/40 px-2 py-1 rounded block mt-0.5 border border-white/5">
+                          {String(s["storagePath"] || "Pending storage assignment")}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
+
             {/* Duplicate & Fingerprint Detection Alert */}
             {activeItem.id !== "bulk" && Boolean(activeItem.details["duplicateResult"]) && (
               <div>
@@ -905,7 +968,7 @@ function ApprovalsInboxBody({
             {/* Decision Notes / Revision Instructions */}
             <div className="space-y-2">
               <label className="block text-xs font-bold text-slate-300">
-                Decision Notes / Revision Instructions / Audit Reason{" "}
+                Quick Decision Note (Revision Instructions / Audit Reason){" "}
                 <span className="text-rose-400">*</span>
               </label>
               <textarea
@@ -1025,7 +1088,13 @@ function ApprovalsInboxBody({
                 aria-label="Approve & Publish"
                 className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/30 transition disabled:opacity-50"
               >
-                {actionBusy ? "Processing..." : "Approve & Publish (Ready to Go Live)"}
+                {actionBusy
+                  ? "Processing..."
+                  : activeItem.itemType === "video" ||
+                      activeItem.itemType === "episode" ||
+                      activeItem.itemType === "artwork"
+                    ? "Approve & Set Price"
+                    : "Approve & Publish (Ready to Go Live)"}
               </button>
             </div>
           </div>

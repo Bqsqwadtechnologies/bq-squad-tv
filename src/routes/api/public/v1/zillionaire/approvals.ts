@@ -82,7 +82,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
             legalIssues,
             changeRequests,
           ] = await Promise.all([
-            fs.query("contentAssets", { limit: 100 }).catch(() => []),
+            // Newest uploads first so fresh submissions are never pushed off the first page.
+            fs
+              .query("contentAssets", { limit: 150, orderByField: "createdAt", descending: true })
+              .catch(() => fs.query("contentAssets", { limit: 150 }).catch(() => [])),
             fs.query("channels", { limit: 100 }).catch(() => []),
             fs.query("producers", { limit: 100 }).catch(() => []),
             fs.query("providerAllowlist", { limit: 100 }).catch(() => []),
@@ -113,9 +116,22 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
             const ownerReviewReq = asset["ownerReviewRequired"] === true;
             const isDuplicate = asset["duplicateDetected"] === true;
 
+            // Explicitly deleted assets and auto-removed duplicates never need review.
+            if (rawStatus === "deleted" || rawStatus === "duplicate_removed") continue;
+
+            // Every in-flight upload, processing and review state belongs in the queue.
             const isPending =
               rawStatus === "pending" ||
+              rawStatus === "pending_review" ||
+              rawStatus === "uploading" ||
+              rawStatus === "uploaded_pending_transcode" ||
+              rawStatus === "processing" ||
+              rawStatus === "processed_pending_review" ||
+              rawStatus === "verifying" ||
               rawStatus === "ready" ||
+              rawStatus === "needs_review" ||
+              asset["contentStatus"] === "pending_review" ||
+              (asset["contentStatus"] === "draft" && !asset["published"]) ||
               rightsStatus === "pending" ||
               rightsStatus === "flagged" ||
               ownerReviewReq ||
@@ -123,7 +139,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
             const isChangesRequested =
               rawStatus === "changes_requested" || rightsStatus === "changes_requested";
             const isApproved =
-              (rawStatus === "published" || rightsStatus === "verified") &&
+              (rawStatus === "published" || rawStatus === "active" || rightsStatus === "verified") &&
               !isPending &&
               !isChangesRequested;
             const isRejected =
@@ -211,6 +227,29 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
               durationSeconds: Number(asset["durationSeconds"] || 0),
             };
 
+            const storage = {
+              bucket:
+                asset["sourceBucket"] || asset["mediaSourceBucket"] || "bq-sqwad-source-media",
+              storagePath:
+                asset["sourcePath"] || asset["sourceObjectKey"] || asset["mediaStoragePath"] || null,
+              destinationId:
+                asset["sourceDestinationId"] || asset["mediaSourceDestinationId"] || null,
+              sizeBytes:
+                typeof asset["actualSizeBytes"] === "number"
+                  ? asset["actualSizeBytes"]
+                  : typeof asset["declaredSizeBytes"] === "number"
+                    ? asset["declaredSizeBytes"]
+                    : null,
+              filename: asset["sourceFilename"] || null,
+              codec:
+                asset["codec"] || asset["declaredMimeType"] || asset["sourceMediaKind"] || null,
+              durationSeconds:
+                typeof asset["durationSeconds"] === "number" ? asset["durationSeconds"] : null,
+              resolution: asset["resolution"] || null,
+              uploadedAt: submittedAt,
+              transcodeStatus: asset["transcodeJobStatus"] || asset["status"] || "pending",
+            };
+
             items.push({
               id: `${itemType}:${asset.__id}`,
               itemType,
@@ -232,6 +271,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                 ageLimit,
                 duplicateResult,
                 previewPlayer,
+                storage,
                 contentType: asset["contentType"] || "video",
                 channelId: asset["channelId"] || null,
                 channelTitle: asset["channelTitle"] || null,
