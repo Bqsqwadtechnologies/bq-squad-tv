@@ -5,6 +5,9 @@ import { Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, requireUser } from "@/lib/server/api";
 import { requireZillionaireModule } from "@/lib/server/roles";
 import { writeAuditLog } from "@/lib/server/audit";
+import { loadApprovalDetail } from "@/lib/server/approval-detail";
+import { getPricingConfig } from "@/lib/server/pricing";
+import { buildTitlePricing, parseBasePriceUsdMinor } from "@/lib/server/title-pricing";
 
 export type ApprovalType =
   | "video"
@@ -66,6 +69,32 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
           await requireApprovalsReviewer(fs, user);
 
           const url = new URL(request.url);
+
+          // Full review details for one item (opened in the review window).
+          const detailId = url.searchParams.get("detail");
+          if (detailId) {
+            const detail = await loadApprovalDetail(fs, detailId);
+            return Response.json(detail, {
+              status: detail.found ? 200 : 404,
+              headers: { "cache-control": "no-store" },
+            });
+          }
+
+          // Live regional price preview for "price per minute" in US dollars.
+          const pricePreview = url.searchParams.get("pricePreview");
+          if (pricePreview !== null) {
+            const config = await getPricingConfig(fs);
+            const cents = Number(pricePreview);
+            const pricing =
+              cents === 0
+                ? buildTitlePricing("free", 0, config)
+                : buildTitlePricing("per_minute", parseBasePriceUsdMinor(cents), config);
+            return Response.json(
+              { pricingMode: pricing.pricingMode, regions: pricing.regions },
+              { headers: { "cache-control": "no-store" } },
+            );
+          }
+
           const typeFilter = url.searchParams.get("type");
           const statusFilter = url.searchParams.get("status") || "pending";
           const now = Date.now();
@@ -105,8 +134,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
               asset["contentType"] === "series" ||
               Boolean(asset["seriesId"]) ||
               typeof asset["episodeNumber"] === "number";
-            const isArtwork =
-              asset["contentType"] === "artwork" || asset["mediaKind"] === "image";
+            const isArtwork = asset["contentType"] === "artwork" || asset["mediaKind"] === "image";
             const itemType: ApprovalType = isArtwork ? "artwork" : isSeries ? "episode" : "video";
 
             const rawStatus = String(
@@ -119,27 +147,37 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
             // Explicitly deleted assets and auto-removed duplicates never need review.
             if (rawStatus === "deleted" || rawStatus === "duplicate_removed") continue;
 
+            // Once approved, an asset leaves the queue even while its upload or processing finishes.
+            const alreadyApproved =
+              (asset["approvalStatus"] === "approved" || rawStatus === "approved") &&
+              rawStatus !== "rejected" &&
+              rawStatus !== "changes_requested";
+
             // Every in-flight upload, processing and review state belongs in the queue.
             const isPending =
-              rawStatus === "pending" ||
-              rawStatus === "pending_review" ||
-              rawStatus === "uploading" ||
-              rawStatus === "uploaded_pending_transcode" ||
-              rawStatus === "processing" ||
-              rawStatus === "processed_pending_review" ||
-              rawStatus === "verifying" ||
-              rawStatus === "ready" ||
-              rawStatus === "needs_review" ||
-              asset["contentStatus"] === "pending_review" ||
-              (asset["contentStatus"] === "draft" && !asset["published"]) ||
-              rightsStatus === "pending" ||
-              rightsStatus === "flagged" ||
-              ownerReviewReq ||
-              isDuplicate;
+              !alreadyApproved &&
+              (rawStatus === "pending" ||
+                rawStatus === "pending_review" ||
+                rawStatus === "uploading" ||
+                rawStatus === "uploaded_pending_transcode" ||
+                rawStatus === "processing" ||
+                rawStatus === "processed_pending_review" ||
+                rawStatus === "verifying" ||
+                rawStatus === "ready" ||
+                rawStatus === "needs_review" ||
+                asset["contentStatus"] === "pending_review" ||
+                (asset["contentStatus"] === "draft" && !asset["published"]) ||
+                rightsStatus === "pending" ||
+                rightsStatus === "flagged" ||
+                ownerReviewReq ||
+                isDuplicate);
             const isChangesRequested =
               rawStatus === "changes_requested" || rightsStatus === "changes_requested";
             const isApproved =
-              (rawStatus === "published" || rawStatus === "active" || rightsStatus === "verified") &&
+              (alreadyApproved ||
+                rawStatus === "published" ||
+                rawStatus === "active" ||
+                rightsStatus === "verified") &&
               !isPending &&
               !isChangesRequested;
             const isRejected =
@@ -167,23 +205,18 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
             ).toISOString();
             const isOverdue = now > new Date(slaDeadline).getTime() && isPending;
 
-            const license =
-              (asset["license"] as Record<string, unknown> | undefined) || {};
+            const license = (asset["license"] as Record<string, unknown> | undefined) || {};
             const declaration = {
               ownershipDeclared: asset["ownershipDeclared"] ?? true,
               licenseType:
-                license["licenseType"] ||
-                asset["licenseType"] ||
-                "Commercial Streaming License",
+                license["licenseType"] || asset["licenseType"] || "Commercial Streaming License",
               copyrightHolderName:
                 license["copyrightHolderName"] ||
                 asset["copyrightHolderName"] ||
                 asset["ownerName"] ||
                 "Producer",
               productionYear:
-                license["productionYear"] ||
-                asset["productionYear"] ||
-                new Date().getFullYear(),
+                license["productionYear"] || asset["productionYear"] || new Date().getFullYear(),
               territoryCodes: license["territoryCodes"] || ["GLOBAL"],
             };
 
@@ -231,7 +264,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
               bucket:
                 asset["sourceBucket"] || asset["mediaSourceBucket"] || "bq-sqwad-source-media",
               storagePath:
-                asset["sourcePath"] || asset["sourceObjectKey"] || asset["mediaStoragePath"] || null,
+                asset["sourcePath"] ||
+                asset["sourceObjectKey"] ||
+                asset["mediaStoragePath"] ||
+                null,
               destinationId:
                 asset["sourceDestinationId"] || asset["mediaSourceDestinationId"] || null,
               sizeBytes:
@@ -257,7 +293,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
               title: String(asset["title"] || (isArtwork ? "Artwork Asset" : "Untitled Media")),
               submitterUid: String(asset["ownerUid"] || asset["producerUid"] || "unknown"),
               submitterName: String(asset["ownerName"] || "Channel Producer"),
-              ...(typeof asset["ownerEmail"] === "string" && asset["ownerEmail"] ? { submitterEmail: asset["ownerEmail"] } : {}),
+              ...(typeof asset["ownerEmail"] === "string" && asset["ownerEmail"]
+                ? { submitterEmail: asset["ownerEmail"] }
+                : {}),
               submittedAt,
               slaDeadline,
               slaHours,
@@ -324,7 +362,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                   title: `Live Stream: ${ch["name"] || ch["title"] || ch.__id}`,
                   submitterUid: String(ch["ownerUid"] || ch["producerUid"] || "unknown"),
                   submitterName: String(ch["ownerName"] || ch["name"] || "Broadcaster"),
-                  ...(typeof ch["ownerEmail"] === "string" && ch["ownerEmail"] ? { submitterEmail: ch["ownerEmail"] } : {}),
+                  ...(typeof ch["ownerEmail"] === "string" && ch["ownerEmail"]
+                    ? { submitterEmail: ch["ownerEmail"] }
+                    : {}),
                   submittedAt,
                   slaDeadline,
                   slaHours,
@@ -399,7 +439,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
               title: `Channel Submission: ${ch["name"] || ch["title"] || ch.__id}`,
               submitterUid: String(ch["ownerUid"] || ch["producerUid"] || "unknown"),
               submitterName: String(ch["ownerName"] || ch["name"] || "Creator"),
-              ...(typeof ch["ownerEmail"] === "string" && ch["ownerEmail"] ? { submitterEmail: ch["ownerEmail"] } : {}),
+              ...(typeof ch["ownerEmail"] === "string" && ch["ownerEmail"]
+                ? { submitterEmail: ch["ownerEmail"] }
+                : {}),
               submittedAt,
               slaDeadline,
               slaHours,
@@ -475,7 +517,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
               title: `Producer Identity Verification: ${prod["displayName"] || prod["companyName"] || prod.__id}`,
               submitterUid: String(prod.__id),
               submitterName: String(prod["displayName"] || prod["companyName"] || "Producer"),
-              ...(typeof prod["email"] === "string" && prod["email"] ? { submitterEmail: prod["email"] } : {}),
+              ...(typeof prod["email"] === "string" && prod["email"]
+                ? { submitterEmail: prod["email"] }
+                : {}),
               submittedAt,
               slaDeadline,
               slaHours,
@@ -522,7 +566,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
               title: `Provider Stream Access: ${prov["email"] || prov.__id}`,
               submitterUid: String(prov.__id),
               submitterName: String(prov["organization"] || prov["email"] || "Provider Partner"),
-              ...(typeof prov["email"] === "string" && prov["email"] ? { submitterEmail: prov["email"] } : {}),
+              ...(typeof prov["email"] === "string" && prov["email"]
+                ? { submitterEmail: prov["email"] }
+                : {}),
               submittedAt,
               slaDeadline,
               slaHours,
@@ -669,7 +715,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
               title: `Ad Creative Review: ${ad["name"] || ad["title"] || ad.__id}`,
               submitterUid: String(ad["advertiserUid"] || ad["ownerUid"] || "unknown"),
               submitterName: String(ad["advertiserName"] || ad["companyName"] || "Advertiser"),
-              ...(typeof ad["email"] === "string" && ad["email"] ? { submitterEmail: ad["email"] } : {}),
+              ...(typeof ad["email"] === "string" && ad["email"]
+                ? { submitterEmail: ad["email"] }
+                : {}),
               submittedAt,
               slaDeadline,
               slaHours,
@@ -738,7 +786,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
               title: `Legal Acceptance Issue: ${issue["documentName"] || issue["policyName"] || issue.__id}`,
               submitterUid: String(issue["userUid"] || "unknown"),
               submitterName: String(issue["userName"] || "Viewer"),
-              ...(typeof issue["email"] === "string" && issue["email"] ? { submitterEmail: issue["email"] } : {}),
+              ...(typeof issue["email"] === "string" && issue["email"]
+                ? { submitterEmail: issue["email"] }
+                : {}),
               submittedAt,
               slaDeadline,
               slaHours,
@@ -783,7 +833,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
               title: String(ca["title"] || "General Approval Review"),
               submitterUid: String(ca["submitterUid"] || "creator"),
               submitterName: String(ca["submitterName"] || "Partner"),
-              ...(typeof ca["submitterEmail"] === "string" && ca["submitterEmail"] ? { submitterEmail: ca["submitterEmail"] } : {}),
+              ...(typeof ca["submitterEmail"] === "string" && ca["submitterEmail"]
+                ? { submitterEmail: ca["submitterEmail"] }
+                : {}),
               submittedAt,
               slaDeadline,
               slaHours,
@@ -796,7 +848,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
           }
 
           // 9. Change Requests (Batch N19 & Rule A5)
-          for (const cr of ((changeRequests as Array<Record<string, unknown>>) || [])) {
+          for (const cr of (changeRequests as Array<Record<string, unknown>>) || []) {
             const status = String(cr["status"] || "submitted").toLowerCase();
             const isPending = status === "submitted";
             const isChanges = status === "changes_requested";
@@ -891,6 +943,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
             action: "approve" | "reject" | "request_changes" | "assign" | "go_live";
             pricingRule?: "global" | "custom" | "exempt";
             pricePerMinuteMinor?: number;
+            /** "free" (default) or "per_minute". */
+            pricingMode?: "free" | "per_minute";
+            /** Price per minute in US cents, e.g. 5 = $0.05 per minute. */
+            basePricePerMinuteUsdMinor?: number;
             countryPricingOverrides?: Record<string, number>;
             itemIds: string[];
             notes: string;
@@ -903,7 +959,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
             !["approve", "reject", "request_changes", "assign", "go_live"].includes(body.action)
           ) {
             return Response.json(
-              { error: "Invalid action. Must be approve, reject, request_changes, assign, or go_live." },
+              {
+                error:
+                  "Invalid action. Must be approve, reject, request_changes, assign, or go_live.",
+              },
               { status: 400 },
             );
           }
@@ -912,10 +971,22 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
             return Response.json({ error: "itemIds must be a non-empty array." }, { status: 400 });
           }
 
-          const notes = String(body.notes || "").trim();
+          // Approving and going live need no note; everything else explains itself to the producer.
+          const typedNotes = String(body.notes || "").trim();
+          const notes =
+            typedNotes.length >= 3
+              ? typedNotes
+              : body.action === "approve"
+                ? "Approved by reviewer"
+                : body.action === "go_live"
+                  ? "Published live by owner"
+                  : typedNotes;
           if (notes.length < 3) {
             return Response.json(
-              { error: "A clear reason/note (minimum 3 characters) is required for every action." },
+              {
+                error:
+                  "Add a short note (at least 3 characters) so the producer knows what to change or why it was declined.",
+              },
               { status: 400 },
             );
           }
@@ -924,6 +995,28 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
               { error: "assignedTo is required for assignment." },
               { status: 400 },
             );
+          }
+
+          // Price for approved titles: free everywhere, or one US price per minute converted
+          // into every region's currency with that region's percentage applied.
+          const wantsPaid =
+            body.pricingMode === "per_minute" ||
+            (body.pricingMode === undefined &&
+              body.pricingRule === "custom" &&
+              typeof body.pricePerMinuteMinor === "number" &&
+              body.pricePerMinuteMinor > 0);
+          let titlePricing: ReturnType<typeof buildTitlePricing> | null = null;
+          if (body.action === "approve") {
+            const config = await getPricingConfig(fs);
+            titlePricing = wantsPaid
+              ? buildTitlePricing(
+                  "per_minute",
+                  parseBasePriceUsdMinor(
+                    body.basePricePerMinuteUsdMinor ?? body.pricePerMinuteMinor,
+                  ),
+                  config,
+                )
+              : buildTitlePricing("free", 0, config);
           }
 
           const results: Array<{ id: string; success: boolean; error?: string }> = [];
@@ -1044,14 +1137,47 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
 
                 if (type === "video" || type === "episode" || type === "artwork") {
                   if (isApprove) {
+                    const current = await fs.getDoc(`contentAssets/${rawId}`);
+                    if (!current) throw new Error("This title no longer exists.");
+                    const currentStatus = String(current["status"] || "").toLowerCase();
+                    // Leave in-flight upload / processing states alone so the pipeline can finish;
+                    // the approval is remembered in approvalStatus and applied when it does.
+                    const inFlight = [
+                      "uploading",
+                      "uploaded",
+                      "uploaded_pending_transcode",
+                      "queued",
+                      "processing",
+                      "verifying",
+                    ].includes(currentStatus);
+                    const pricing = titlePricing!;
                     await fs.patchDoc(`contentAssets/${rawId}`, {
-                      contentStatus: "ready",
+                      ...(inFlight || currentStatus === "published" || currentStatus === "ready"
+                        ? {}
+                        : { status: "approved" }),
+                      contentStatus:
+                        current["published"] === true ? current["contentStatus"] : "ready",
                       rightsReviewStatus: "verified",
                       approvalStatus: "approved",
-                      pricingRule: body.pricingRule || "global",
-                      pricePerMinuteMinor: body.pricePerMinuteMinor,
-                      countryPricingOverrides: body.countryPricingOverrides,
-                      published: false,
+                      pricingMode: pricing.pricingMode,
+                      pricingRule: pricing.pricingMode === "free" ? "exempt" : "custom",
+                      isFree: pricing.pricingMode === "free",
+                      basePricePerMinuteUsdMinor: pricing.basePricePerMinuteUsdMinor,
+                      ratePerMinuteByCurrency: pricing.ratePerMinuteByCurrency,
+                      ratePerMinuteByCountry: pricing.ratePerMinuteByCountry,
+                      ratePerMinuteMinor:
+                        pricing.ratePerMinuteByCurrency[
+                          typeof current["currency"] === "string" ? current["currency"] : "USD"
+                        ] ??
+                        pricing.ratePerMinuteByCurrency["USD"] ??
+                        0,
+                      pricePerMinuteMinor: pricing.basePricePerMinuteUsdMinor,
+                      pricingSetAt: now,
+                      pricingSetBy: user.uid,
+                      ...(body.countryPricingOverrides
+                        ? { countryPricingOverrides: body.countryPricingOverrides }
+                        : {}),
+                      published: current["published"] === true,
                       ownerReviewRequired: false,
                       duplicateDetected: false,
                       reviewQueueFlag: null,

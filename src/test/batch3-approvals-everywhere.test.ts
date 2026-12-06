@@ -54,7 +54,9 @@ describe("Batch 3 — Approvals Everywhere", () => {
     // UI buttons
     expect(approvalsUiSource).toContain("Request Changes");
     expect(approvalsUiSource).toContain("Reject with Reason");
-    expect(approvalsUiSource).toContain("Approve & Publish");
+    expect(approvalsUiSource).toContain(`"Approve"`);
+    expect(approvalsUiSource).toContain("Free in every region");
+    expect(approvalsUiSource).toContain("Charge per minute");
   });
 
   it("requires content review role or moderation for delegated reviewers", () => {
@@ -66,6 +68,6 @@ describe("Batch 3 — Approvals Everywhere", () => {
   it("dispatches notifications to producer on every decision", () => {
     expect(approvalsApiSource).toContain("users/${recipientUid}/notifications");
     expect(approvalsApiSource).toContain("actionVerb");
-    expect(approvalsApiSource).toContain("deliveryStatus: \"queued\"");
+    expect(approvalsApiSource).toContain('deliveryStatus: "queued"');
   });
 });

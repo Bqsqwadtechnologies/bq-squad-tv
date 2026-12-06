@@ -198,8 +198,10 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
             try {
               const previewPayload = verifyPreviewToken(body.previewToken);
               const targetMatches =
-                (previewPayload.targetType === "channel" && previewPayload.targetId === body.channelId) ||
-                (previewPayload.targetType === "asset" && previewPayload.targetId === body.contentAssetId);
+                (previewPayload.targetType === "channel" &&
+                  previewPayload.targetId === body.channelId) ||
+                (previewPayload.targetType === "asset" &&
+                  previewPayload.targetId === body.contentAssetId);
               isPreviewGrant =
                 targetMatches &&
                 previewPayload.granteeUid === user.uid &&
@@ -314,6 +316,8 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
           // Private previews (preview playback grants) are unbilled and never public.
           const isExplicitOwnerFree =
             currencySpecificRate === 0 ||
+            // Approved as "Free in every region" in the approvals inbox.
+            asset["pricingMode"] === "free" ||
             (pricing.promoPricingWindows &&
               pricing.promoPricingWindows.some(
                 (p) =>

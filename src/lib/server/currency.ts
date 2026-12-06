@@ -116,6 +116,19 @@ const ZERO_DECIMAL = new Set([
 ]);
 const THREE_DECIMAL = new Set(["BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"]);
 
+/** Every settlement currency a supported country can use. */
+export function knownCurrencies(): string[] {
+  return [...new Set([DEFAULT_CURRENCY, ...Object.values(COUNTRY_CURRENCY)])].sort();
+}
+
+/** Countries that settle in the given currency. */
+export function countriesForCurrency(currency: string): string[] {
+  return Object.entries(COUNTRY_CURRENCY)
+    .filter(([, value]) => value === currency)
+    .map(([country]) => country)
+    .sort();
+}
+
 export function normalizeCountryCode(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const code = value.trim().toUpperCase();

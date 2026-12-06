@@ -171,13 +171,7 @@ const REJECTION_REASONS = [
   { code: "other", label: "Other Rationale (Specify in notes)" },
 ];
 
-function ApprovalsInboxBody({
-  token,
-  account,
-}: {
-  token: string;
-  account: ConsoleAccount;
-}) {
+function ApprovalsInboxBody({ token, account }: { token: string; account: ConsoleAccount }) {
   const canReview =
     account.isOwner ||
     account.modules?.includes("content") ||
@@ -200,8 +194,87 @@ function ApprovalsInboxBody({
   const [actionBusy, setActionBusy] = useState(false);
   const [actionMessage, setActionMessage] = useState("");
   const [actionError, setActionError] = useState("");
-  const [pricingRule, setPricingRule] = useState<"global" | "custom" | "exempt">("global");
-  const [priceMinor, setPriceMinor] = useState<number>(5);
+  // Pricing at approval: Free (default) or one price per minute in US dollars.
+  const [pricingMode, setPricingMode] = useState<"free" | "per_minute">("free");
+  const [priceDollars, setPriceDollars] = useState("0.05");
+  const [regionPreview, setRegionPreview] = useState<RegionRate[]>([]);
+  const [regionPreviewError, setRegionPreviewError] = useState("");
+  // Full review details for the open item.
+  const [detail, setDetail] = useState<ApprovalDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState("");
+
+  const priceCents = Math.round((Number.parseFloat(priceDollars) || 0) * 100);
+  const priceValid = pricingMode === "free" || (priceCents >= 1 && priceCents <= 5000);
+
+  useEffect(() => {
+    if (!activeItem || activeItem.id === "bulk") {
+      setDetail(null);
+      setDetailError("");
+      return;
+    }
+    let cancelled = false;
+    setDetail(null);
+    setDetailError("");
+    setDetailLoading(true);
+    fetch(`/api/public/v1/zillionaire/approvals?detail=${encodeURIComponent(activeItem.id)}`, {
+      headers: { authorization: `Bearer ${token}` },
+      cache: "no-store",
+    })
+      .then(async (res) => {
+        const json = (await res.json()) as ApprovalDetail & { error?: string };
+        if (cancelled) return;
+        if (!res.ok || !json.found)
+          throw new Error(json.error || "Could not load the full details.");
+        setDetail(json);
+        // Start from the title's current price when it already has one.
+        if (json.pricing?.pricingMode === "per_minute" && json.pricing.basePricePerMinuteUsdMinor) {
+          setPricingMode("per_minute");
+          setPriceDollars((json.pricing.basePricePerMinuteUsdMinor / 100).toFixed(2));
+        } else {
+          setPricingMode("free");
+        }
+      })
+      .catch((err) => {
+        if (!cancelled)
+          setDetailError(err instanceof Error ? err.message : "Could not load details.");
+      })
+      .finally(() => {
+        if (!cancelled) setDetailLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeItem, token]);
+
+  useEffect(() => {
+    if (!activeItem || pricingMode !== "per_minute" || !priceValid) {
+      setRegionPreview([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      fetch(`/api/public/v1/zillionaire/approvals?pricePreview=${priceCents}`, {
+        headers: { authorization: `Bearer ${token}` },
+        cache: "no-store",
+      })
+        .then(async (res) => {
+          const json = (await res.json()) as { regions?: RegionRate[]; error?: string };
+          if (cancelled) return;
+          if (!res.ok) throw new Error(json.error || "Could not preview regional prices.");
+          setRegionPreview(json.regions || []);
+          setRegionPreviewError("");
+        })
+        .catch((err) => {
+          if (!cancelled)
+            setRegionPreviewError(err instanceof Error ? err.message : "Preview failed.");
+        });
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [activeItem, pricingMode, priceCents, priceValid, token]);
 
   const fetchItems = useCallback(
     async (isBackground = false) => {
@@ -287,15 +360,34 @@ function ApprovalsInboxBody({
           notes: action === "go_live" ? "Published live by owner" : actionReason.trim(),
           reasonCode: action === "reject" ? rejectionCode : undefined,
           assignedTo: assignedMember.trim() || undefined,
-          pricingRule: action === "approve" ? pricingRule : undefined,
-          pricePerMinuteMinor: action === "approve" && pricingRule === "custom" ? priceMinor : undefined,
+          pricingMode: action === "approve" ? pricingMode : undefined,
+          basePricePerMinuteUsdMinor:
+            action === "approve" && pricingMode === "per_minute" ? priceCents : undefined,
         }),
       });
 
-      const result = (await res.json()) as { error?: string; success?: boolean };
+      const result = (await res.json()) as {
+        error?: string;
+        success?: boolean;
+        results?: Array<{ id: string; success: boolean; error?: string }>;
+      };
       if (!res.ok) throw new Error(result.error ?? "Failed to process decision.");
+      const failed = (result.results || []).filter((r) => !r.success);
+      if (failed.length > 0) {
+        throw new Error(
+          failed.length === 1
+            ? `This item could not be updated: ${failed[0]?.error || "unknown error"}`
+            : `${failed.length} items could not be updated. First error: ${failed[0]?.error || "unknown"}`,
+        );
+      }
 
-      setActionMessage(`Decision applied. Notification sent to submitter.`);
+      setActionMessage(
+        action === "approve"
+          ? pricingMode === "free"
+            ? "Approved as free in every region. The producer has been notified."
+            : `Approved at $${(priceCents / 100).toFixed(2)} per minute (converted for every region). The producer has been notified.`
+          : "Decision applied. Notification sent to submitter.",
+      );
       setSelectedIds(new Set());
       setActionReason("");
       setActiveItem(null);
@@ -533,8 +625,7 @@ function ApprovalsInboxBody({
                   const sla = formatSla(item.slaDeadline);
                   const isSelected = selectedIds.has(item.id);
                   const dup = item.details?.["duplicateResult"] as
-                    | Record<string, unknown>
-                    | undefined;
+                    Record<string, unknown> | undefined;
                   const isDup = dup?.["duplicateDetected"] === true;
 
                   return (
@@ -666,9 +757,62 @@ function ApprovalsInboxBody({
                 </p>
                 {(() => {
                   const p = activeItem.details["previewPlayer"] as Record<string, unknown>;
-                  const previewUrl = p["previewUrl"] ? String(p["previewUrl"]) : null;
-                  const posterUrl = p["posterUrl"] ? String(p["posterUrl"]) : null;
+                  const previewUrl =
+                    detail?.preview?.url || (p["previewUrl"] ? String(p["previewUrl"]) : null);
+                  const posterUrl =
+                    detail?.posterUrl || (p["posterUrl"] ? String(p["posterUrl"]) : null);
                   const mediaKind = String(p["mediaKind"] || "video");
+                  const mimeType = detail?.preview?.mimeType || null;
+                  if (detailLoading && !previewUrl) {
+                    return (
+                      <div className="p-6 text-center text-xs text-slate-400 bg-white/[0.02] rounded-xl border border-white/5">
+                        Loading the uploaded file…
+                      </div>
+                    );
+                  }
+                  if (previewUrl && (mediaKind === "video" || mediaKind === "live_hls")) {
+                    const browserPlayable =
+                      !mimeType || mimeType === "video/mp4" || mimeType === "video/webm";
+                    return (
+                      <div className="space-y-1.5">
+                        <video
+                          key={previewUrl}
+                          controls
+                          preload="metadata"
+                          playsInline
+                          poster={posterUrl || undefined}
+                          className="w-full max-h-72 rounded-xl bg-black border border-white/10"
+                        >
+                          <source
+                            src={previewUrl}
+                            {...(mimeType && browserPlayable ? { type: mimeType } : {})}
+                          />
+                        </video>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
+                          <span>
+                            {browserPlayable
+                              ? "Private preview link, valid for 1 hour."
+                              : `This file type (${mimeType}) may not play in the browser. Download it to watch.`}
+                          </span>
+                          <a
+                            href={previewUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 font-bold text-cyan-300 hover:text-cyan-200"
+                          >
+                            <ExternalLink className="h-3 w-3" /> Open / download file
+                          </a>
+                        </div>
+                      </div>
+                    );
+                  }
+                  if (!previewUrl && detail?.preview?.error) {
+                    return (
+                      <div className="p-4 text-center text-xs text-amber-200 bg-amber-500/10 rounded-xl border border-amber-500/20">
+                        {detail.preview.error}
+                      </div>
+                    );
+                  }
 
                   if (previewUrl && (mediaKind === "video" || mediaKind === "live_hls")) {
                     return (
@@ -742,7 +886,8 @@ function ApprovalsInboxBody({
                 <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 space-y-1.5">
                   <p className="font-bold text-slate-300">Proof of Rights:</p>
                   {(() => {
-                    const pr = (activeItem.details["proofOfRights"] as Record<string, unknown>) || {};
+                    const pr =
+                      (activeItem.details["proofOfRights"] as Record<string, unknown>) || {};
                     const hasProof = pr["hasProof"] === true;
                     const path = pr["evidencePath"] ? String(pr["evidencePath"]) : null;
                     return (
@@ -763,7 +908,8 @@ function ApprovalsInboxBody({
                           </div>
                         )}
                         {(() => {
-                          const age = (activeItem.details["ageLimit"] as Record<string, unknown>) || {};
+                          const age =
+                            (activeItem.details["ageLimit"] as Record<string, unknown>) || {};
                           return (
                             <div>
                               <span className="text-slate-500">Age Rating: </span>
@@ -777,6 +923,119 @@ function ApprovalsInboxBody({
                     );
                   })()}
                 </div>
+              </div>
+            )}
+
+            {/* Who submitted it and where it came from */}
+            {activeItem.id !== "bulk" && (
+              <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-3.5 space-y-3 text-xs">
+                <p className="font-bold text-cyan-300 flex items-center gap-1.5 text-xs">
+                  <UserCheck className="h-3.5 w-3.5 text-cyan-400" />
+                  <span>Submitted by</span>
+                </p>
+                {detailLoading && (
+                  <p className="text-[11px] text-slate-400">Loading full details…</p>
+                )}
+                {detailError && (
+                  <p className="text-[11px] text-rose-300 bg-rose-500/10 p-2 rounded-lg border border-rose-500/20">
+                    {detailError}
+                  </p>
+                )}
+                {detail && (
+                  <>
+                    <DetailGrid
+                      rows={[
+                        ["Organization / producer", detail.submitter.organization],
+                        ["Account name", detail.submitter.name],
+                        ["Account email", detail.submitter.email],
+                        ["Phone", detail.submitter.phone],
+                        ["Account country", detail.submitter.country],
+                        ["Account user ID", detail.submitter.uid],
+                        ["Account created", formatWhen(detail.submitter.accountCreatedAt)],
+                        ["Producer KYC", detail.submitter.producerKycStatus],
+                        ["Producer public ID", detail.submitter.producerPublicId],
+                        ["Producer page", detail.submitter.producerSlug],
+                        [
+                          "Channel",
+                          recordString(detail.channel, ["title", "name"]) ??
+                            recordString(detail.record, ["channelTitle", "channelId"]),
+                        ],
+                      ]}
+                    />
+                    {detail.origin && (
+                      <>
+                        <p className="font-bold text-cyan-300 text-xs pt-1">Where it came from</p>
+                        <DetailGrid
+                          rows={[
+                            ["Uploaded from IP", recordString(detail.origin.submittedFrom, ["ip"])],
+                            [
+                              "Upload country",
+                              recordString(detail.origin.submittedFrom, ["country"]),
+                            ],
+                            [
+                              "Device / browser",
+                              recordString(detail.origin.submittedFrom, ["userAgent"]),
+                            ],
+                            [
+                              "Uploader email",
+                              recordString(detail.origin.submittedFrom, ["uploaderEmail"]),
+                            ],
+                            ["Upload started", formatWhen(detail.origin.uploadStartedAt)],
+                            ["Upload finished", formatWhen(detail.origin.uploadCompletedAt)],
+                            ["Upload status", detail.origin.uploadStatus],
+                            ["Upload session", detail.origin.uploadSessionId],
+                            ["Storage bucket", detail.origin.storageBucket],
+                            ["Storage account", detail.origin.storageDestinationId],
+                            ["File name", detail.origin.filename],
+                            ["File size", formatBytes(detail.origin.sizeBytes)],
+                            ["File fingerprint", detail.origin.clientFileHash],
+                            ["Storage path", detail.origin.storagePath],
+                          ]}
+                        />
+                      </>
+                    )}
+                    {detail.evidenceUrl && (
+                      <a
+                        href={detail.evidenceUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 text-[11px] font-bold text-cyan-300 hover:text-cyan-200"
+                      >
+                        <FileText className="h-3.5 w-3.5" /> Open rights evidence document
+                      </a>
+                    )}
+                    {detail.history.length > 0 && (
+                      <div className="space-y-1">
+                        <p className="font-bold text-cyan-300 text-xs pt-1">History</p>
+                        <ul className="space-y-1">
+                          {detail.history.map((h, i) => (
+                            <li
+                              key={i}
+                              className="text-[11px] text-slate-300 flex flex-wrap gap-x-2"
+                            >
+                              <span className="text-slate-500">{formatWhen(h.createdAt)}</span>
+                              <span className="font-mono text-cyan-200">{h.action}</span>
+                              <span className="text-slate-400">{h.actorEmail || h.actorUid}</span>
+                              {h.reason && <span className="text-slate-400">· {h.reason}</span>}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    <details className="rounded-xl border border-white/10 bg-black/30 p-2.5">
+                      <summary className="cursor-pointer text-[11px] font-bold text-slate-300">
+                        Every recorded field (title, account, producer, channel, upload)
+                      </summary>
+                      <div className="mt-2 space-y-3">
+                        <AllFields title="Title record" value={detail.record} />
+                        <AllFields title="Account" value={detail.account} />
+                        <AllFields title="Producer / organization" value={detail.producer} />
+                        <AllFields title="Channel" value={detail.channel} />
+                        <AllFields title="Upload session" value={detail.uploadSession} />
+                      </div>
+                    </details>
+                  </>
+                )}
               </div>
             )}
 
@@ -799,39 +1058,60 @@ function ApprovalsInboxBody({
                           ? (sizeBytes / 1024).toFixed(0) + " KB"
                           : "Unknown";
                   const uploadedAt =
-                    typeof s["uploadedAt"] === "string" && !Number.isNaN(Date.parse(s["uploadedAt"]))
+                    typeof s["uploadedAt"] === "string" &&
+                    !Number.isNaN(Date.parse(s["uploadedAt"]))
                       ? new Date(s["uploadedAt"]).toLocaleString()
                       : "Unknown";
                   return (
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-[11px]">
                       <div>
-                        <span className="text-slate-400 block text-[10px] uppercase font-bold">Storage Bucket</span>
+                        <span className="text-slate-400 block text-[10px] uppercase font-bold">
+                          Storage Bucket
+                        </span>
                         <span className="font-mono text-cyan-200 font-semibold break-all">
                           {String(s["bucket"] || "bq-sqwad-source-media")}
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-400 block text-[10px] uppercase font-bold">File Size</span>
+                        <span className="text-slate-400 block text-[10px] uppercase font-bold">
+                          File Size
+                        </span>
                         <span className="text-white font-bold">{formattedSize}</span>
                       </div>
                       <div>
-                        <span className="text-slate-400 block text-[10px] uppercase font-bold">Format / Codec</span>
-                        <span className="text-slate-200 font-mono">{String(s["codec"] || "Unknown")}</span>
+                        <span className="text-slate-400 block text-[10px] uppercase font-bold">
+                          Format / Codec
+                        </span>
+                        <span className="text-slate-200 font-mono">
+                          {String(s["codec"] || "Unknown")}
+                        </span>
                       </div>
                       <div>
-                        <span className="text-slate-400 block text-[10px] uppercase font-bold">Uploaded</span>
+                        <span className="text-slate-400 block text-[10px] uppercase font-bold">
+                          Uploaded
+                        </span>
                         <span className="text-slate-200">{uploadedAt}</span>
                       </div>
                       <div>
-                        <span className="text-slate-400 block text-[10px] uppercase font-bold">Processing</span>
-                        <span className="text-slate-200 font-mono">{String(s["transcodeStatus"] || "pending")}</span>
+                        <span className="text-slate-400 block text-[10px] uppercase font-bold">
+                          Processing
+                        </span>
+                        <span className="text-slate-200 font-mono">
+                          {String(s["transcodeStatus"] || "pending")}
+                        </span>
                       </div>
                       <div>
-                        <span className="text-slate-400 block text-[10px] uppercase font-bold">File Name</span>
-                        <span className="text-slate-200 break-all">{String(s["filename"] || "Unknown")}</span>
+                        <span className="text-slate-400 block text-[10px] uppercase font-bold">
+                          File Name
+                        </span>
+                        <span className="text-slate-200 break-all">
+                          {String(s["filename"] || "Unknown")}
+                        </span>
                       </div>
                       <div className="col-span-2 sm:col-span-3">
-                        <span className="text-slate-400 block text-[10px] uppercase font-bold">Storage Path</span>
+                        <span className="text-slate-400 block text-[10px] uppercase font-bold">
+                          Storage Path
+                        </span>
                         <span className="font-mono text-[10px] text-slate-300 break-all select-all bg-black/40 px-2 py-1 rounded block mt-0.5 border border-white/5">
                           {String(s["storagePath"] || "Pending storage assignment")}
                         </span>
@@ -879,71 +1159,117 @@ function ApprovalsInboxBody({
               </div>
             )}
 
-                        {/* Batch N6: Price Before Approve for Video / Episode / Artwork */}
-            {(activeItem.itemType === "video" || activeItem.itemType === "episode" || activeItem.itemType === "artwork") && (
-              <div className="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3 space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-cyan-200">
-                    Pricing Rule before Approval <span className="text-rose-400">*</span>
-                  </label>
-                  <span className="text-[10px] text-cyan-400 font-mono">Batch N6 & N7</span>
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPricingRule("global")}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
-                      pricingRule === "global"
-                        ? "bg-cyan-500 text-black border-cyan-400 font-bold"
-                        : "bg-white/5 text-slate-300 border-white/10 hover:bg-white/10"
-                    }`}
-                  >
-                    Use Global Rule
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPricingRule("custom")}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
-                      pricingRule === "custom"
-                        ? "bg-cyan-500 text-black border-cyan-400 font-bold"
-                        : "bg-white/5 text-slate-300 border-white/10 hover:bg-white/10"
-                    }`}
-                  >
-                    Custom Price
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPricingRule("exempt")}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
-                      pricingRule === "exempt"
-                        ? "bg-cyan-500 text-black border-cyan-400 font-bold"
-                        : "bg-white/5 text-slate-300 border-white/10 hover:bg-white/10"
-                    }`}
-                  >
-                    Free / Exempt
-                  </button>
-                </div>
-                {pricingRule === "custom" && (
-                  <div className="pt-1 space-y-1">
-                    <label className="text-[11px] text-slate-400">
-                      Rate per minute (minor units, e.g. 5 = $0.05 / min):
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      value={priceMinor}
-                      onChange={(e) => setPriceMinor(Math.max(1, parseInt(e.target.value) || 1))}
-                      className="w-full rounded-lg border border-white/10 bg-[#030919] px-3 py-1.5 text-xs text-white"
-                    />
-                  </div>
-                )}
-                <p className="text-[10px] text-slate-400">
-                  {pricingRule === "global"
-                    ? "Applied via global country pricing engine ($0.05/min USD converted to viewer currency)."
-                    : pricingRule === "custom"
-                      ? `Custom base rate of ${priceMinor} minor units/min.`
-                      : "Zero-rate promotional / free playback."}
+            {/* Price: Free (default) or one price per minute, converted for every region */}
+            {(activeItem.itemType === "video" ||
+              activeItem.itemType === "episode" ||
+              activeItem.itemType === "artwork") && (
+              <div className="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3 space-y-2.5">
+                <p className="text-xs font-bold text-cyan-200">
+                  Price for viewers (charged per minute watched)
                 </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPricingMode("free")}
+                    className={`px-2.5 py-2 rounded-lg text-xs font-semibold border transition ${
+                      pricingMode === "free"
+                        ? "bg-emerald-500 text-black border-emerald-400 font-bold"
+                        : "bg-white/5 text-slate-300 border-white/10 hover:bg-white/10"
+                    }`}
+                  >
+                    Free in every region
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPricingMode("per_minute")}
+                    className={`px-2.5 py-2 rounded-lg text-xs font-semibold border transition ${
+                      pricingMode === "per_minute"
+                        ? "bg-cyan-500 text-black border-cyan-400 font-bold"
+                        : "bg-white/5 text-slate-300 border-white/10 hover:bg-white/10"
+                    }`}
+                  >
+                    Charge per minute
+                  </button>
+                </div>
+                {pricingMode === "per_minute" ? (
+                  <div className="space-y-2">
+                    <label className="block text-[11px] text-slate-300">
+                      Price per minute in US dollars (e.g. 0.05 = 5 cents a minute, so a 90-minute
+                      film costs $4.50)
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold text-white">$</span>
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min={0.01}
+                        max={50}
+                        step={0.01}
+                        value={priceDollars}
+                        onChange={(e) => setPriceDollars(e.target.value)}
+                        className="w-32 rounded-lg border border-white/10 bg-[#030919] px-3 py-1.5 text-sm text-white"
+                      />
+                      <span className="text-xs text-slate-400">per minute</span>
+                    </div>
+                    {!priceValid && (
+                      <p className="text-[11px] text-rose-300">
+                        Enter a price between $0.01 and $50.00 per minute.
+                      </p>
+                    )}
+                    {regionPreviewError && (
+                      <p className="text-[11px] text-rose-300">{regionPreviewError}</p>
+                    )}
+                    {regionPreview.length > 0 && (
+                      <div className="max-h-48 overflow-y-auto rounded-lg border border-white/10">
+                        <table className="w-full text-[11px]">
+                          <thead className="bg-white/5 text-slate-400">
+                            <tr>
+                              <th className="text-left px-2 py-1">Currency</th>
+                              <th className="text-right px-2 py-1">Per minute</th>
+                              <th className="text-right px-2 py-1">90-min film</th>
+                              <th className="text-right px-2 py-1">Region adj.</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {regionPreview.map((r) => (
+                              <tr
+                                key={r.currency}
+                                className="border-t border-white/5 text-slate-200"
+                              >
+                                <td className="px-2 py-1 font-mono" title={r.countries.join(", ")}>
+                                  {r.currency}
+                                </td>
+                                <td className="px-2 py-1 text-right">
+                                  {formatMoney(r.ratePerMinute, r.currency)}
+                                </td>
+                                <td className="px-2 py-1 text-right">
+                                  {formatMoney(r.ratePerMinute * 90, r.currency)}
+                                </td>
+                                <td className="px-2 py-1 text-right text-slate-400">
+                                  {r.fixed
+                                    ? "fixed"
+                                    : r.adjustmentPercent
+                                      ? `${r.adjustmentPercent > 0 ? "+" : ""}${r.adjustmentPercent}%`
+                                      : "—"}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                    <p className="text-[10px] text-slate-400">
+                      Each region pays the converted price plus its percentage from Pricing →
+                      Country rules. You can change the price later by opening this title again and
+                      pressing Update price.
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-slate-400">
+                    Viewers in every region watch this title for free. Choose "Charge per minute" to
+                    set a price.
+                  </p>
+                )}
               </div>
             )}
 
@@ -968,8 +1294,10 @@ function ApprovalsInboxBody({
             {/* Decision Notes / Revision Instructions */}
             <div className="space-y-2">
               <label className="block text-xs font-bold text-slate-300">
-                Quick Decision Note (Revision Instructions / Audit Reason){" "}
-                <span className="text-rose-400">*</span>
+                Note to producer{" "}
+                <span className="text-slate-500 font-normal">
+                  (optional for approval, required to reject or request changes)
+                </span>
               </label>
               <textarea
                 rows={3}
@@ -1077,29 +1405,173 @@ function ApprovalsInboxBody({
 
               <button
                 type="button"
-                disabled={actionBusy || actionReason.trim().length < 3}
+                disabled={actionBusy || !priceValid}
                 onClick={() =>
                   handleDecision(
                     "approve",
                     activeItem.id === "bulk" ? Array.from(selectedIds) : [activeItem.id],
                   )
                 }
-                title="Approve & Publish"
-                aria-label="Approve & Publish"
-                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/30 transition disabled:opacity-50"
+                title="Approve"
+                aria-label="Approve"
+                className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black shadow-lg shadow-emerald-500/40 ring-2 ring-emerald-300/40 transition disabled:opacity-50"
               >
                 {actionBusy
                   ? "Processing..."
                   : activeItem.itemType === "video" ||
                       activeItem.itemType === "episode" ||
                       activeItem.itemType === "artwork"
-                    ? "Approve & Set Price"
-                    : "Approve & Publish (Ready to Go Live)"}
+                    ? `${activeItem.status === "approved" ? "Update price" : "Approve"} · ${
+                        pricingMode === "free" ? "Free" : `$${(priceCents / 100).toFixed(2)}/min`
+                      }`
+                    : "Approve"}
               </button>
             </div>
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+type RegionRate = {
+  currency: string;
+  countries: string[];
+  ratePerMinuteMinor: number;
+  ratePerMinute: number;
+  adjustmentPercent: number;
+  fixed: boolean;
+};
+
+type ApprovalDetail = {
+  found: boolean;
+  id: string;
+  type: string;
+  submitter: {
+    uid: string | null;
+    name: string | null;
+    email: string | null;
+    phone: string | null;
+    country: string | null;
+    accountCreatedAt: string | null;
+    organization: string | null;
+    producerKycStatus: string | null;
+    producerPublicId: string | null;
+    producerSlug: string | null;
+  };
+  origin: {
+    submittedFrom: unknown;
+    uploadSessionId: string | null;
+    uploadStartedAt: string | null;
+    uploadCompletedAt: string | null;
+    uploadStatus: string | null;
+    storageBucket: string | null;
+    storageDestinationId: string | null;
+    storagePath: string | null;
+    filename: string | null;
+    sizeBytes: number | null;
+    clientFileHash: string | null;
+  } | null;
+  preview: { url: string | null; error: string | null; mimeType: string | null } | null;
+  posterUrl: string | null;
+  evidenceUrl: string | null;
+  pricing: {
+    pricingMode: string | null;
+    basePricePerMinuteUsdMinor: number | null;
+    ratePerMinuteByCurrency: unknown;
+  } | null;
+  record: unknown;
+  account: unknown;
+  producer: unknown;
+  channel: unknown;
+  uploadSession: unknown;
+  history: Array<{
+    action: string | null;
+    actorUid: string | null;
+    actorEmail: string | null;
+    reason: string | null;
+    createdAt: string | null;
+  }>;
+};
+
+function recordString(value: unknown, keys: string[]): string | null {
+  if (!value || typeof value !== "object") return null;
+  for (const key of keys) {
+    const v = (value as Record<string, unknown>)[key];
+    if (typeof v === "string" && v.trim()) return v;
+  }
+  return null;
+}
+
+function formatWhen(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const ms = Date.parse(value);
+  return Number.isNaN(ms) ? value : new Date(ms).toLocaleString();
+}
+
+function formatBytes(bytes: number | null | undefined): string | null {
+  if (typeof bytes !== "number" || bytes <= 0) return null;
+  if (bytes > 1024 ** 3) return (bytes / 1024 ** 3).toFixed(2) + " GB";
+  if (bytes > 1024 ** 2) return (bytes / 1024 ** 2).toFixed(2) + " MB";
+  return Math.round(bytes / 1024) + " KB";
+}
+
+function formatMoney(amount: number, currency: string): string {
+  try {
+    return new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  } catch {
+    return `${amount.toFixed(2)} ${currency}`;
+  }
+}
+
+function DetailGrid({ rows }: { rows: Array<[string, string | null | undefined]> }) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-[11px]">
+      {rows.map(([label, value]) => (
+        <div key={label} className="min-w-0">
+          <span className="text-slate-500 block text-[10px] uppercase font-bold">{label}</span>
+          <span className="text-slate-200 break-all">{value || "—"}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function fieldText(value: unknown): string {
+  if (value === null || value === undefined || value === "") return "—";
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+}
+
+function AllFields({ title, value }: { title: string; value: unknown }) {
+  if (!value || typeof value !== "object") {
+    return (
+      <div>
+        <p className="text-[10px] uppercase font-bold text-slate-500">{title}</p>
+        <p className="text-[11px] text-slate-500">No record found.</p>
+      </div>
+    );
+  }
+  const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) =>
+    a.localeCompare(b),
+  );
+  return (
+    <div>
+      <p className="text-[10px] uppercase font-bold text-slate-400 mb-1">{title}</p>
+      <dl className="grid grid-cols-1 gap-y-0.5 text-[10px]">
+        {entries.map(([key, v]) => (
+          <div key={key} className="flex gap-2 min-w-0">
+            <dt className="w-40 flex-shrink-0 font-mono text-slate-500 truncate" title={key}>
+              {key}
+            </dt>
+            <dd className="text-slate-300 break-all">{fieldText(v)}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }

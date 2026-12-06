@@ -35,16 +35,32 @@ const submitSchema = z.object({
 
   // Rights & declarations (Rule N5 step 3)
   ownershipDeclaration: z.literal(true, {
-    errorMap: () => ({ message: "You must confirm you own or have full legal rights to distribute this title." }),
+    errorMap: () => ({
+      message: "You must confirm you own or have full legal rights to distribute this title.",
+    }),
   }),
   copyrightDeclaration: z.literal(true, {
-    errorMap: () => ({ message: "You must confirm this submission does not infringe any third-party rights." }),
+    errorMap: () => ({
+      message: "You must confirm this submission does not infringe any third-party rights.",
+    }),
   }),
-  rightsEvidencePath: z.string().trim().min(1, "Proof of rights document is required before review").max(1024),
+  rightsEvidencePath: z
+    .string()
+    .trim()
+    .min(1, "Proof of rights document is required before review")
+    .max(1024),
   copyrightHolderName: z.string().trim().min(2).max(150).default("Producer"),
   licenseType: z.enum(["owned", "licensed", "public_domain"]).default("owned"),
-  territoryCodes: z.array(z.string().regex(/^[A-Z]{2}$/)).min(1).max(250).default(["US", "NG", "GB", "GH", "KE", "ZA", "CA"]),
-  platforms: z.array(z.enum(["android", "web", "android_tv"])).min(1).max(3).default(["android", "web", "android_tv"]),
+  territoryCodes: z
+    .array(z.string().regex(/^[A-Z]{2}$/))
+    .min(1)
+    .max(250)
+    .default(["US", "NG", "GB", "GH", "KE", "ZA", "CA"]),
+  platforms: z
+    .array(z.enum(["android", "web", "android_tv"]))
+    .min(1)
+    .max(3)
+    .default(["android", "web", "android_tv"]),
 });
 
 export const Route = createFileRoute("/api/public/v1/producer/uploads/")({
@@ -69,8 +85,10 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/")({
             const rawStatus = a["status"] || a["contentStatus"] || "pending";
             let displayStatus: "draft" | "pending" | "approved" | "rejected" = "pending";
             if (rawStatus === "draft") displayStatus = "draft";
-            else if (rawStatus === "ready" || rawStatus === "published" || rawStatus === "ACTIVE") displayStatus = "approved";
-            else if (rawStatus === "rejected" || rawStatus === "BLOCKED" || rawStatus === "flagged") displayStatus = "rejected";
+            else if (rawStatus === "ready" || rawStatus === "published" || rawStatus === "ACTIVE")
+              displayStatus = "approved";
+            else if (rawStatus === "rejected" || rawStatus === "BLOCKED" || rawStatus === "flagged")
+              displayStatus = "rejected";
 
             return {
               id: a.__id || a["id"] || a["assetId"],
@@ -161,11 +179,21 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/")({
           ]);
           const nowMs = Date.now();
           const validSession = (session: Record<string, unknown> | null, kind: string) =>
-            Boolean(session && session["uid"] === user.uid && session["mediaKind"] === kind &&
-              session["status"] === "uploaded" && typeof session["storagePath"] === "string" &&
-              typeof session["expiresAt"] === "string" && Date.parse(session["expiresAt"] as string) > nowMs);
+            Boolean(
+              session &&
+              session["uid"] === user.uid &&
+              session["mediaKind"] === kind &&
+              session["status"] === "uploaded" &&
+              typeof session["storagePath"] === "string" &&
+              typeof session["expiresAt"] === "string" &&
+              Date.parse(session["expiresAt"] as string) > nowMs,
+            );
           if (!validSession(mediaSession, "video") || !validSession(evidenceSession, "evidence")) {
-            throw new ApiError(400, "UPLOAD_NOT_VERIFIED", "Upload both the title video and rights evidence before submitting.");
+            throw new ApiError(
+              400,
+              "UPLOAD_NOT_VERIFIED",
+              "Upload both the title video and rights evidence before submitting.",
+            );
           }
           const mediaStoragePath = mediaSession!["storagePath"] as string;
           const rightsEvidencePath = evidenceSession!["storagePath"] as string;
@@ -204,14 +232,27 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/")({
             subtitlesUrl: body.subtitlesUrl || null,
             mediaStoragePath,
             // Where the source video lives (shared storage pool or primary bucket).
-            mediaSourceDestinationId: typeof mediaSession!["destinationId"] === "string" ? mediaSession!["destinationId"] : null,
-            mediaSourceBucket: typeof mediaSession!["bucket"] === "string" ? mediaSession!["bucket"] : "bq-sqwad-source-media",
-            sourceFilename: typeof mediaSession!["filename"] === "string" ? mediaSession!["filename"] : null,
-            actualSizeBytes: typeof mediaSession!["verifiedSizeBytes"] === "number" ? mediaSession!["verifiedSizeBytes"] : null,
-            clientFileHash: typeof mediaSession!["clientFileHash"] === "string" ? mediaSession!["clientFileHash"] : null,
+            mediaSourceDestinationId:
+              typeof mediaSession!["destinationId"] === "string"
+                ? mediaSession!["destinationId"]
+                : null,
+            mediaSourceBucket:
+              typeof mediaSession!["bucket"] === "string"
+                ? mediaSession!["bucket"]
+                : "bq-sqwad-source-media",
+            sourceFilename:
+              typeof mediaSession!["filename"] === "string" ? mediaSession!["filename"] : null,
+            actualSizeBytes:
+              typeof mediaSession!["verifiedSizeBytes"] === "number"
+                ? mediaSession!["verifiedSizeBytes"]
+                : null,
+            clientFileHash:
+              typeof mediaSession!["clientFileHash"] === "string"
+                ? mediaSession!["clientFileHash"]
+                : null,
 
             // Series grouping
-            seriesTitle: body.contentType === "series" ? (body.seriesTitle || body.title) : null,
+            seriesTitle: body.contentType === "series" ? body.seriesTitle || body.title : null,
             seasonNumber: body.seasonNumber,
             episodeNumber: body.episodeNumber || null,
             episodeTitle: body.episodeTitle || null,
@@ -238,6 +279,27 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/")({
             // No price field for producers (Batch N5 Rule 3)
             ratePerMinuteMinor: 0,
             currency: producerDoc?.["currency"] || "USD",
+
+            // Where the submission came from, shown to reviewers in the approvals inbox.
+            submittedFrom: {
+              ip:
+                request.headers.get("cf-connecting-ip") ||
+                request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+                request.headers.get("x-real-ip") ||
+                null,
+              country:
+                request.headers.get("cf-ipcountry") ||
+                request.headers.get("x-vercel-ip-country") ||
+                null,
+              userAgent: (request.headers.get("user-agent") || "").slice(0, 400) || null,
+              uploaderEmail: user.email || null,
+              producerName:
+                (producerDoc?.["companyName"] as string | undefined) ||
+                (producerDoc?.["displayName"] as string | undefined) ||
+                null,
+            },
+            mediaUploadSessionId: body.mediaUploadSessionId,
+            evidenceUploadSessionId: body.evidenceUploadSessionId,
 
             createdAt: now,
             updatedAt: now,

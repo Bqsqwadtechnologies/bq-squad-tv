@@ -401,7 +401,8 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/$assetId/comple
             else spriteMediaIds.push(mediaId);
           }
           const completedAsset = await fs.getDoc("contentAssets/" + assetId);
-          const completedLicense = completedAsset?.["license"] as Record<string, unknown> | undefined;
+          const completedLicense = completedAsset?.["license"] as
+            Record<string, unknown> | undefined;
           const publishDirectly = Boolean(
             completedAsset?.["isPlatformAsset"] === true &&
             completedAsset?.["directPublish"] === true &&
@@ -411,17 +412,27 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/$assetId/comple
             completedLicense?.["verificationStatus"] === "verified" &&
             completedLicense?.["commercialStreamingAllowed"] === true &&
             Array.isArray(completedLicense?.["territoryCodes"]) &&
-            completedLicense["territoryCodes"].length > 0
+            completedLicense["territoryCodes"].length > 0,
           );
           const completedAt = new Date().toISOString();
           await fs.patchDoc("contentAssets/" + assetId, {
-            status: publishDirectly ? "ready" : "processed_pending_review",
-            ...(publishDirectly ? {
-              contentStatus: "published",
-              published: true,
-              publishedAt: completedAt,
-              publishedBy: typeof completedAsset?.["ownerUid"] === "string" ? completedAsset["ownerUid"] : "platform",
-            } : {}),
+            // A reviewer may approve while the video is still processing; keep that decision.
+            status: publishDirectly
+              ? "ready"
+              : completedAsset?.["approvalStatus"] === "approved"
+                ? "approved"
+                : "processed_pending_review",
+            ...(publishDirectly
+              ? {
+                  contentStatus: "published",
+                  published: true,
+                  publishedAt: completedAt,
+                  publishedBy:
+                    typeof completedAsset?.["ownerUid"] === "string"
+                      ? completedAsset["ownerUid"]
+                      : "platform",
+                }
+              : {}),
             transcodeJobStatus: "completed",
             streamDestinationId: binding.streamDestinationId,
             streamReplicaIds: binding.streamReplicaIds,
