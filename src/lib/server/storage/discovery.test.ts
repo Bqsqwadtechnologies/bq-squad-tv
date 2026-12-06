@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { discoverStorageDestinations } from "./discovery";
+import { discoverStorageDestinations, measureDiscoveredB2Usage } from "./discovery";
 
 describe("storage discovery", () => {
   it("discovers item bundles by explicit destination id and shared project buckets", async () => {
@@ -138,5 +138,104 @@ describe("storage discovery", () => {
     });
     expect(result.destinations).toEqual([]);
     expect(result.counts.total).toBe(0);
+  });
+
+  it("accepts uppercase Backblaze bucket names and prefers Backblaze over Lovable storage", async () => {
+    const originalFetch = globalThis.fetch;
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            apiUrl: "https://api005.backblazeb2.com",
+            authorizationToken: "provider-session-token",
+            accountId: "account-id",
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ buckets: [{ bucketId: "bucket-id-08", bucketName: "Bq-sqwad-all" }] }),
+          { status: 200 },
+        ),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const result = await discoverStorageDestinations({
+        STORAGE_B2_NN08_KEY_ID: "0060000000000000000000008",
+        STORAGE_B2_NN08_APP_KEY: "private-app-key",
+        STORAGE_B2_NN08_BUCKET_ID: "bucket-id-08",
+        STORAGE_B2_NN08_ENDPOINT: "https://s3.ca-east-006.backblazeb2.com",
+      });
+      expect(result.counts.backblaze).toBe(1);
+      expect(result.destinations[0]?.bucketName).toBe("Bq-sqwad-all");
+      expect(result.destinations[0]?.priority).toBe(10);
+    } finally {
+      vi.stubGlobal("fetch", originalFetch);
+    }
+  });
+
+  it("leaves Backblaze master keys out of the pool without calling the provider", async () => {
+    const originalFetch = globalThis.fetch;
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      const result = await discoverStorageDestinations({
+        STORAGE_B2_NN03_KEY_ID: "a1b2c3d4e5f6",
+        STORAGE_B2_NN03_APP_KEY: "private-app-key",
+        STORAGE_B2_NN03_BUCKET_ID: "bucket-id-03",
+        STORAGE_B2_NN03_ENDPOINT: "https://s3.us-west-004.backblazeb2.com",
+      });
+      expect(result.counts.backblaze).toBe(0);
+      expect(result.counts.unresolvedBackblaze).toBe(1);
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(JSON.stringify(warn.mock.calls)).not.toContain("private-app-key");
+    } finally {
+      warn.mockRestore();
+      vi.stubGlobal("fetch", originalFetch);
+    }
+  });
+
+  it("measures existing Backblaze usage across all file versions and pages", async () => {
+    const originalFetch = globalThis.fetch;
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ apiUrl: "https://api005.backblazeb2.com", authorizationToken: "t" }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            files: [{ contentLength: 100 }, { contentLength: 250 }],
+            nextFileName: "b.mp4",
+            nextFileId: "id-b",
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ files: [{ contentLength: 50 }], nextFileName: null }), {
+          status: 200,
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const bytes = await measureDiscoveredB2Usage(
+        { providerType: "backblaze_b2", secretPrefix: "STORAGE_B2_NN01" },
+        {
+          STORAGE_B2_NN01_KEY_ID: "0060000000000000000000001",
+          STORAGE_B2_NN01_APP_KEY: "private-app-key",
+          STORAGE_B2_NN01_BUCKET_ID: "bucket-id-01",
+        },
+      );
+      expect(bytes).toBe(400);
+    } finally {
+      vi.stubGlobal("fetch", originalFetch);
+    }
   });
 });

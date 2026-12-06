@@ -86,16 +86,18 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/session")(
             }
           }
 
-          // Videos go to the shared storage pool automatically (the next
-          // location with room is chosen, and full locations are skipped).
-          // Small files such as rights evidence stay in the private primary
-          // bucket, which is also the fallback if the pool cannot take a video.
+          // Every media kind except rights evidence goes to the shared storage
+          // pool (Backblaze first, then the next location with room; full
+          // locations are skipped). Rights evidence stays in the private primary
+          // bucket because the rights-review, approvals and appeal flows read it
+          // from there. The primary bucket is also the fallback if the pool
+          // cannot take a file.
           let reservation: StorageReservation | null = null;
           let destinationId: string | null = null;
           let bucketName = "bq-sqwad-source-media";
           let signedUrl = "";
           let signedToken: string | undefined;
-          if (body.mediaKind === "video") {
+          if (body.mediaKind !== "evidence") {
             try {
               reservation = await reserveStorageDestination(fs, {
                 purpose: "source_media",

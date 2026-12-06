@@ -68,7 +68,9 @@ export type StorageDestinationConfiguration = {
 
 const DESTINATION_ID = /^[a-z0-9][a-z0-9_-]{1,79}$/;
 const SECRET_PREFIX = /^[A-Z][A-Z0-9_]{1,47}$/;
-const BUCKET_NAME = /^[a-z0-9][a-z0-9._-]{1,62}$/;
+// Backblaze bucket names may contain uppercase letters; Lovable bucket names are
+// still checked as lowercase where they are discovered.
+const BUCKET_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{1,62}$/;
 
 const LOVABLE_BUNDLE_PREFIX = /^STORAGE_LOV_BUNDLE_\d{2,}$/;
 
