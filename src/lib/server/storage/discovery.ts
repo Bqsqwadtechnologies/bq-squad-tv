@@ -4,6 +4,9 @@ import type { StorageDestinationMetadata, StoragePurpose } from "./registry";
 const LOVABLE_BUNDLE = /^STORAGE_LOV_BUNDLE_\d{2,}$/;
 const B2_PREFIX = /^STORAGE_B2_(?:NN)?(\d{2})$/;
 const GB = 1_000_000_000;
+const B2_MASTER_KEY_ID = /^[0-9a-f]{12}$/i;
+/** Backblaze buckets are preferred over Lovable storage (lower number = chosen first). */
+const DEFAULT_B2_PRIORITY = 10;
 const DEFAULT_LOVABLE_SOFT_CAP = 4_500_000_000;
 const DEFAULT_LOVABLE_EGRESS = 9_000_000_000;
 const DEFAULT_B2_SOFT_CAP = 9_000_000_000;
@@ -67,6 +70,16 @@ async function discoverB2Bucket(
   const bucketId = env[prefix + "_BUCKET_ID"]?.trim() ?? "";
   const endpoint = env[prefix + "_ENDPOINT"]?.trim() ?? "";
   if (!keyId || !appKey || !bucketId) return null;
+  // A Backblaze master key ID is the 12-character account ID. Master keys cannot
+  // sign S3-compatible upload URLs, so such a location would accept a reservation
+  // and then fail every browser upload. Leave it out of the pool until a scoped
+  // Application Key (25-character key ID) is configured for this bucket.
+  if (B2_MASTER_KEY_ID.test(keyId)) {
+    console.warn(
+      "[storage-discovery] " + prefix + " uses a Backblaze master key; create a bucket Application Key to add it to the pool.",
+    );
+    return null;
+  }
   let region = "";
   try {
     const parsed = new URL(endpoint);
@@ -115,7 +128,8 @@ async function discoverB2Bucket(
     const match = data.buckets?.find(
       (item) => item.bucketId === bucketId && typeof item.bucketName === "string",
     );
-    if (!match?.bucketName || !/^[a-z0-9][a-z0-9._-]{1,62}$/.test(match.bucketName)) return null;
+    // Backblaze allows uppercase letters in bucket names (e.g. "Bq-sqwad-all").
+    if (!match?.bucketName || !/^[A-Za-z0-9][A-Za-z0-9._-]{1,62}$/.test(match.bucketName)) return null;
     return { bucketId, bucketName: match.bucketName, region };
   } catch {
     // Provider response bodies and credentials are deliberately never logged or returned.
@@ -279,7 +293,7 @@ export async function discoverStorageDestinations(
       softCapBytes: DEFAULT_B2_SOFT_CAP,
       accountCapBytes: DEFAULT_B2_SOFT_CAP,
       dailyEgressCapBytes: null,
-      priority: 100,
+      priority: DEFAULT_B2_PRIORITY,
       enabled: true,
       accountGroup: "b2:" + safeId(found.bucketId),
       mode: "active",
@@ -326,4 +340,66 @@ export function storageMetadataFromDiscovery(
   }
   const { credentialSource: _credentialSource, ...metadata } = item;
   return metadata;
+}
+
+/**
+ * Measure how many bytes a discovered Backblaze bucket already holds by listing
+ * every file version through the native B2 API. Returns null when the bucket
+ * cannot be measured (bad credentials, provider error, or too many files to list
+ * within the page budget), so the caller can register it as "usage unknown".
+ */
+export async function measureDiscoveredB2Usage(
+  item: Pick<DiscoveredStorageDestination, "providerType" | "secretPrefix">,
+  env: Record<string, string | undefined> = process.env,
+  maxPages = 25,
+): Promise<number | null> {
+  if (item.providerType !== "backblaze_b2" || !B2_PREFIX.test(item.secretPrefix)) return null;
+  const keyId = env[item.secretPrefix + "_KEY_ID"]?.trim() ?? "";
+  const appKey = env[item.secretPrefix + "_APP_KEY"]?.trim() ?? "";
+  const bucketId = env[item.secretPrefix + "_BUCKET_ID"]?.trim() ?? "";
+  if (!keyId || !appKey || !bucketId) return null;
+  try {
+    const auth = await fetch("https://api.backblazeb2.com/b2api/v2/b2_authorize_account", {
+      headers: { authorization: "Basic " + btoa(keyId + ":" + appKey) },
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (!auth.ok) return null;
+    const authData = (await auth.json()) as { apiUrl?: string; authorizationToken?: string };
+    if (!authData.apiUrl || !authData.authorizationToken) return null;
+    const apiUrl = new URL(authData.apiUrl);
+    if (apiUrl.protocol !== "https:" || !apiUrl.hostname.endsWith(".backblazeb2.com")) return null;
+    let total = 0;
+    let startFileName: string | null = null;
+    let startFileId: string | null = null;
+    for (let page = 0; page < maxPages; page++) {
+      const listed = await fetch(new URL("/b2api/v2/b2_list_file_versions", apiUrl), {
+        method: "POST",
+        headers: { authorization: authData.authorizationToken, "content-type": "application/json" },
+        body: JSON.stringify({
+          bucketId,
+          maxFileCount: 1000,
+          ...(startFileName ? { startFileName } : {}),
+          ...(startFileId ? { startFileId } : {}),
+        }),
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!listed.ok) return null;
+      const data = (await listed.json()) as {
+        files?: Array<{ contentLength?: number }>;
+        nextFileName?: string | null;
+        nextFileId?: string | null;
+      };
+      for (const file of data.files ?? []) {
+        if (typeof file.contentLength === "number" && Number.isSafeInteger(file.contentLength))
+          total += Math.max(0, file.contentLength);
+      }
+      if (!data.nextFileName) return Number.isSafeInteger(total) ? total : null;
+      startFileName = data.nextFileName;
+      startFileId = data.nextFileId ?? null;
+    }
+    return null;
+  } catch {
+    // Provider response bodies and credentials are deliberately never logged or returned.
+    return null;
+  }
 }

@@ -10,6 +10,11 @@ import {
   validateStorageDestinationMetadata,
   type StoragePurpose,
 } from "./registry";
+import {
+  discoverStorageDestinations,
+  measureDiscoveredB2Usage,
+  storageMetadataFromDiscovery,
+} from "./discovery";
 
 export type StoragePoolEntry = {
   id: string;
@@ -83,6 +88,79 @@ export function shardStoragePoolEntries(
   return shards;
 }
 
+const B2_AUTO_SEED_INTERVAL_MS = 10 * 60_000;
+let lastB2AutoSeedAttempt = 0;
+
+/**
+ * When no Backblaze location is registered yet, discover the configured
+ * STORAGE_B2_* accounts and register them automatically so uploads can use the
+ * Backblaze pool without a manual owner action. Each bucket's current usage is
+ * measured from the provider; a bucket that cannot be measured is registered as
+ * "usage unknown" (not eligible for new files) exactly like a manual registration.
+ * Attempts are throttled per server instance so a misconfigured account does not
+ * trigger provider calls on every pool rebuild.
+ */
+async function autoSeedBackblazeDestinations(
+  fs: Firestore,
+  rows: Array<Record<string, unknown> & { __id: string }>,
+): Promise<boolean> {
+  if (rows.some((row) => row["providerType"] === "backblaze_b2")) return false;
+  const nowMs = Date.now();
+  if (nowMs - lastB2AutoSeedAttempt < B2_AUTO_SEED_INTERVAL_MS) return false;
+  lastB2AutoSeedAttempt = nowMs;
+  try {
+    const registered = new Set(rows.map((row) => row.__id));
+    const discovery = await discoverStorageDestinations(process.env, registered);
+    const candidates = discovery.destinations.filter(
+      (item) => item.providerType === "backblaze_b2",
+    );
+    if (!candidates.length) return false;
+    const now = new Date().toISOString();
+    const writes: FirestoreWrite[] = [];
+    for (const item of candidates) {
+      const metadata = storageMetadataFromDiscovery(item);
+      const usageBytes = await measureDiscoveredB2Usage(item, process.env);
+      const measured = typeof usageBytes === "number";
+      writes.push({
+        update: {
+          name: fs.docName("storageDestinations/" + metadata.destinationId),
+          fields: encodeFields({
+            ...metadata,
+            usageBytes: measured ? usageBytes : null,
+            usageSource: measured ? "provider_listing" : null,
+            usageCheckedAt: measured ? now : null,
+            reservedBytes: 0,
+            healthStatus: measured ? "healthy" : "unknown",
+            healthCheckedAt: measured ? now : null,
+            lastErrorCode: null,
+            degradedUntil: null,
+            egressMonthBytes: 0,
+            egressDayBytes: 0,
+            createdAt: now,
+            updatedAt: now,
+            updatedBy: "system:auto-discovery",
+          }),
+        },
+        currentDocument: { exists: false },
+      });
+    }
+    // A concurrent rebuild may have registered the same locations first; that
+    // commit wins and this one is skipped.
+    await fs.commit(writes);
+    console.info(
+      "[pool-index] Auto-registered Backblaze storage locations",
+      JSON.stringify({ count: writes.length, unresolved: discovery.counts.unresolvedBackblaze }),
+    );
+    return true;
+  } catch (error) {
+    console.warn(
+      "[pool-index] Could not auto-register Backblaze storage locations",
+      error instanceof ApiError ? error.code : String(error).slice(0, 120),
+    );
+    return false;
+  }
+}
+
 export async function rebuildStoragePoolIndex(
   fs: Firestore,
   purposes: StoragePurpose[] = PURPOSES,
@@ -92,7 +170,10 @@ export async function rebuildStoragePoolIndex(
   shardCount: number;
   groupCount: number;
 }> {
-  const rows = await fs.query("storageDestinations", { limit: 500 });
+  let rows = await fs.query("storageDestinations", { limit: 500 });
+  if (await autoSeedBackblazeDestinations(fs, rows)) {
+    rows = await fs.query("storageDestinations", { limit: 500 });
+  }
   const parsed = rows.map((row) => {
     const { __id, ...raw } = row;
     const metadata = validateStorageDestinationMetadata({ ...raw, destinationId: __id });
