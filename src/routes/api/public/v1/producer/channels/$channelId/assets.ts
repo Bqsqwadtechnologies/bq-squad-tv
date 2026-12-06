@@ -20,7 +20,7 @@ const schema = z.object({
   genre: z.string().trim().min(2).max(60).default("General"),
   language: z.string().trim().min(2).max(60).default("English"),
   contentWarnings: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
-  productionYear: z.number().int().min(1888).max(new Date().getFullYear()).default(2026),
+  productionYear: z.number().int().min(1888).max(new Date().getFullYear() + 2).default(new Date().getFullYear()),
   licenseType: z.enum(["owned", "licensed", "public_domain"]).default("owned"),
   copyrightHolderName: z.string().trim().min(2).max(150).default("Content Producer"),
   ownershipDeclaration: z.literal(true),

@@ -5,6 +5,13 @@ import { ALL_COUNTRIES } from "@/lib/kyc-country-rules";
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
 import { ConsoleShell, ConsoleWelcomeBanner, ConsoleCard, ConsoleStatusBadge } from "@/components/ConsoleShell";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
+import {
+  OFFLINE_MESSAGE,
+  friendlyApiError,
+  friendlyThrownError,
+  friendlyTransferError,
+  isOffline,
+} from "@/lib/friendly-upload-error";
 
 type MediaType = "Movie" | "Episode" | "Video";
 type UploadRecord = {
@@ -170,9 +177,15 @@ function UploadStudioContent({
       setError("Choose a series, season and valid episode number before uploading.");
       return;
     }
-    const year = productionYear.trim() ? Number(productionYear) : undefined;
-    if (year !== undefined && (!Number.isInteger(year) || year < 1888 || year > new Date().getFullYear())) {
-      setError("Enter a valid production year or leave it blank.");
+    const yearText = productionYear.trim();
+    const year = yearText ? Number(yearText) : undefined;
+    const latestYear = new Date().getFullYear() + 2;
+    if (year !== undefined && (!/^\d{4}$/.test(yearText) || year < 1888 || year > latestYear)) {
+      setError("Production year should be a four-digit year such as " + new Date().getFullYear() + ", or leave it blank.");
+      return;
+    }
+    if (isOffline()) {
+      setError(OFFLINE_MESSAGE);
       return;
     }
 
@@ -228,7 +241,7 @@ function UploadStudioContent({
           } : {}),
         }),
       });
-      const intent = (await intentResponse.json()) as {
+      const intent = (await intentResponse.json().catch(() => ({}))) as {
         assetId?: string;
         signedUrl?: string;
         method?: string;
@@ -237,8 +250,7 @@ function UploadStudioContent({
         message?: string;
       };
       if (!intentResponse.ok || !intent.assetId || !intent.signedUrl) {
-        const details = Array.isArray(intent.issues) ? intent.issues.join(" · ") : "";
-        throw new Error([intent.message || intent.error || "The secure upload could not be prepared.", details].filter(Boolean).join(" "));
+        throw new Error(friendlyApiError(intentResponse.status, intent));
       }
 
       setProgressLabel("Uploading your video to private storage…");
@@ -250,7 +262,7 @@ function UploadStudioContent({
         body: file,
       });
       if (!storedResponse.ok) {
-        throw new Error("Private storage rejected the video upload (" + storedResponse.status + ").");
+        throw new Error(friendlyTransferError(storedResponse.status));
       }
 
       setProgressLabel("Verifying the uploaded video and starting processing…");
@@ -259,10 +271,9 @@ function UploadStudioContent({
         headers: { ...headers, "content-type": "application/json" },
         body: JSON.stringify({ assetId: intent.assetId }),
       });
-      const completed = (await completeResponse.json()) as { code?: string; message?: string; error?: string; status?: string };
+      const completed = (await completeResponse.json().catch(() => ({}))) as { code?: string; message?: string; error?: string; status?: string };
       if (!completeResponse.ok) {
-        const detail = completed.message || completed.error || completed.code;
-        throw new Error(detail ? String(detail) : "The uploaded video could not be verified.");
+        throw new Error(friendlyApiError(completeResponse.status, completed));
       }
 
       if (mediaType === "Episode" && selectedSeries && selectedSeason) {
@@ -309,7 +320,7 @@ function UploadStudioContent({
       setProgressLabel("Upload complete · processing pending");
       await loadData();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "The video upload failed.");
+      setError(friendlyThrownError(caught));
       setProgressLabel("");
     } finally {
       setBusy(false);
@@ -565,11 +576,11 @@ function UploadStudioContent({
                 </label>
                 <label className="text-xs font-semibold text-slate-300">
                   Copyright holder
-                  <input maxLength={150} value={copyrightHolderName} onChange={(event) => setCopyrightHolderName(event.target.value)} placeholder="Rights holder name" className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white" />
+                  <input maxLength={150} value={copyrightHolderName} onChange={(event) => setCopyrightHolderName(event.target.value)} placeholder="Optional · defaults to BQ SQWAD TV" className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white" />
                 </label>
                 <label className="text-xs font-semibold text-slate-300">
                   Production year
-                  <input type="number" min="1888" max={new Date().getFullYear()} value={productionYear} onChange={(event) => setProductionYear(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white" />
+                  <input type="text" inputMode="numeric" maxLength={4} placeholder={String(new Date().getFullYear())} value={productionYear} onChange={(event) => setProductionYear(event.target.value.replace(/[^0-9]/g, "").slice(0, 4))} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white" />
                 </label>
               </div>
             </details>

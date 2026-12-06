@@ -25,6 +25,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
+import { OFFLINE_MESSAGE, friendlyApiError, friendlyThrownError, friendlyTransferError, isOffline } from "@/lib/friendly-upload-error";
 
 
 type ContentAsset = {
@@ -421,8 +422,14 @@ function ProducerChannelsInner({
       setUploadError("Confirm that you own or are authorised to distribute this video and that the submission does not knowingly infringe another party's rights.");
       return;
     }
-    if (!uploadLanguage.trim() || !uploadGenre.trim() || !uploadCopyrightHolder.trim() || !/^\d{4}$/.test(uploadProductionYear)) {
-      setUploadError("Enter the language, genre, copyright holder and four-digit production year.");
+    if (!uploadLanguage.trim() || !uploadGenre.trim() || !uploadCopyrightHolder.trim() || !/^\d{4}$/.test(uploadProductionYear) || Number(uploadProductionYear) < 1888 || Number(uploadProductionYear) > new Date().getFullYear() + 2) {
+      const missing = [
+        !uploadLanguage.trim() ? "Language" : "",
+        !uploadGenre.trim() ? "Genre" : "",
+        !uploadCopyrightHolder.trim() ? "Copyright holder / owner name" : "",
+        !/^\d{4}$/.test(uploadProductionYear) || Number(uploadProductionYear) < 1888 || Number(uploadProductionYear) > new Date().getFullYear() + 2 ? "Production year (for example " + new Date().getFullYear() + ")" : "",
+      ].filter(Boolean);
+      setUploadError("Please complete: " + missing.join(", ") + ".");
       return;
     }
 
@@ -437,6 +444,10 @@ function ProducerChannelsInner({
       setUploadError("The licence end date must be after its start date.");
       return;
     }
+    if (isOffline()) {
+      setUploadError(OFFLINE_MESSAGE);
+      return;
+    }
     setUploading(true);
     setUploadProgress(5);
     setUploadError("");
@@ -447,11 +458,11 @@ function ProducerChannelsInner({
       if (!mimeType) throw new Error("The selected video format is not supported.");
       const headers = { ...(await getWebAuthHeaders(token)), "content-type": "application/json" };
       const intentResponse = await fetch("/api/public/v1/storage/intent", { method: "POST", headers, body: JSON.stringify({ channelId: selectedChannelId, filename: uploadFile.name, sizeBytes: uploadFile.size, mimeType, transcodeProfile: "standard" }) });
-      const intent = await intentResponse.json();
-      if (!intentResponse.ok || !intent.signedUrl || !intent.assetId) throw new Error(intent.error || "Could not prepare secure video upload.");
+      const intent = await intentResponse.json().catch(() => ({}));
+      if (!intentResponse.ok || !intent.signedUrl || !intent.assetId) throw new Error(friendlyApiError(intentResponse.status, intent));
       setUploadProgress(15);
       const putResponse = await fetch(intent.signedUrl, { method: intent.method || "PUT", headers: { "content-type": mimeType }, body: uploadFile });
-      if (!putResponse.ok) throw new Error("The video file could not be transferred to secure storage.");
+      if (!putResponse.ok) throw new Error(friendlyTransferError(putResponse.status));
       setUploadProgress(40);
       let rightsEvidencePath = "self_declared_rights";
       if (uploadEvidenceFile) {
@@ -469,8 +480,8 @@ function ProducerChannelsInner({
       }
       setUploadProgress(55);
       const completeResponse = await fetch("/api/public/v1/storage/complete", { method: "POST", headers, body: JSON.stringify({ assetId: intent.assetId }) });
-      const completed = await completeResponse.json();
-      if (!completeResponse.ok) throw new Error(completed.error || "The uploaded video could not be verified.");
+      const completed = await completeResponse.json().catch(() => ({}));
+      if (!completeResponse.ok) throw new Error(friendlyApiError(completeResponse.status, completed));
       setUploadProgress(90);
       const isSeries = uploadContentType === "series";
       const seriesName = (uploadSeriesTitle || uploadTitle || "").trim();
@@ -482,8 +493,8 @@ function ProducerChannelsInner({
         headers,
         body: JSON.stringify({ assetId: intent.assetId, title: titleText, description: uploadDescription, category: uploadCategory, genre: uploadGenre.trim(), language: uploadLanguage.trim(), contentWarnings: uploadWarnings.split(",").map((item) => item.trim()).filter(Boolean), productionYear: Number(uploadProductionYear), licenseType: uploadLicenseType, copyrightHolderName: uploadCopyrightHolder.trim(), rightsEvidencePath: rightsEvidencePath, contentType: uploadContentType, ageRating: uploadAgeRating, ownershipDeclaration: true, copyrightDeclaration: true, seriesTitle: isSeries ? seriesName : undefined, seasonNumber: uploadSeasonNumber, episodeNumber, episodeTitle: isSeries ? (uploadEpisodeTitle || "Episode " + episodeNumber) : undefined, commentsOpen: uploadCommentsOpen, territoryCodes: territories, platforms: uploadPlatforms, validFrom: validFrom.toISOString(), validUntil: validUntil.toISOString() }),
       });
-      const metadata = await metadataResponse.json();
-      if (!metadataResponse.ok) throw new Error(metadata.error || "Video stored, but its metadata and rights declaration could not be submitted.");
+      const metadata = await metadataResponse.json().catch(() => ({}));
+      if (!metadataResponse.ok) throw new Error("Your video was saved, but its details still need attention: " + friendlyApiError(metadataResponse.status, metadata));
       setUploadProgress(100);
       await loadChannelAssets(selectedChannelId, token);
       setMessage("Video uploaded and submitted for review. It remains private until rights checks and independent approval are complete.");
@@ -501,7 +512,7 @@ function ProducerChannelsInner({
       setOwnershipConfirmed(false);
       setCopyrightConfirmed(false);
     } catch (caught) {
-      setUploadError(caught instanceof Error ? caught.message : "Video upload failed.");
+      setUploadError(friendlyThrownError(caught));
     } finally {
       setUploading(false);
     }
@@ -1067,7 +1078,7 @@ function ProducerChannelsInner({
                   </label>
                   <label className="text-[11px] font-semibold text-slate-300">
                     Production year
-                    <input type="number" value={uploadProductionYear} onChange={(e) => setUploadProductionYear(e.target.value)} min="1888" max={new Date().getFullYear()} required className="mt-1 w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white" />
+                    <input type="text" inputMode="numeric" maxLength={4} placeholder={String(new Date().getFullYear())} value={uploadProductionYear} onChange={(e) => setUploadProductionYear(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))} className="mt-1 w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white" />
                   </label>
                   <label className="col-span-2 text-[11px] font-semibold text-slate-300">
                     Proof of rights (PDF, PNG or JPEG; 10 MB max)

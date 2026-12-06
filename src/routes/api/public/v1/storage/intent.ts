@@ -11,7 +11,11 @@ import {
   reserveStorageDestination,
   releaseStorageReservation,
 } from "@/lib/server/storage/reservations";
-import { createStorageUploadTarget } from "@/lib/server/storage/transfers";
+import {
+  createStorageUploadTarget,
+  loadSourceStorageConfiguration,
+} from "@/lib/server/storage/transfers";
+import type { StorageReservation } from "@/lib/server/storage/reservations";
 import {
   validateStorageDestinationMetadata,
   resolveStorageDestinationConfiguration,
@@ -120,27 +124,52 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
           if (!isSafeStoragePath(path))
             throw new ApiError(400, "UPLOAD_PATH_INVALID", "The generated upload path is invalid.");
 
-          const reservation = await reserveStorageDestination(fs, {
-            purpose: "source_media",
-            incomingBytes: body.sizeBytes,
-            reservationId: assetId,
-            ttlMs: 2 * 60 * 60_000,
-          });
+          // Prefer the federated storage pool. When no pool destination can take
+          // the file (unverified capacity, health checks pending, routing
+          // conflicts), fall back to the original private source bucket so
+          // uploads keep working instead of telling people storage is full.
+          let reservation: StorageReservation | null = null;
           try {
-            const rawDestination = await fs.getDoc(
-              "storageDestinations/" + reservation.destinationId,
-            );
-            if (!rawDestination)
-              throw new ApiError(
-                503,
-                "STORAGE_DESTINATION_MISSING",
-                "The selected storage destination is unavailable.",
-              );
-            const metadata = validateStorageDestinationMetadata({
-              ...rawDestination,
-              destinationId: reservation.destinationId,
+            reservation = await reserveStorageDestination(fs, {
+              purpose: "source_media",
+              incomingBytes: body.sizeBytes,
+              reservationId: assetId,
+              ttlMs: 2 * 60 * 60_000,
             });
-            const configuration = resolveStorageDestinationConfiguration(metadata);
+          } catch (reservationError) {
+            if (reservationError instanceof ApiError && reservationError.status === 400) throw reservationError;
+            console.warn(
+              "[storage-intent] Storage pool unavailable; using the primary source bucket",
+              reservationError instanceof ApiError ? reservationError.code : String(reservationError),
+            );
+            reservation = null;
+          }
+          try {
+            let configuration;
+            let destinationId: string | null = null;
+            if (reservation) {
+              const rawDestination = await fs.getDoc(
+                "storageDestinations/" + reservation.destinationId,
+              );
+              if (!rawDestination)
+                throw new ApiError(
+                  503,
+                  "STORAGE_DESTINATION_MISSING",
+                  "The selected storage destination is unavailable.",
+                );
+              configuration = resolveStorageDestinationConfiguration(
+                validateStorageDestinationMetadata({
+                  ...rawDestination,
+                  destinationId: reservation.destinationId,
+                }),
+              );
+              destinationId = reservation.destinationId;
+            } else {
+              configuration = await loadSourceStorageConfiguration(fs, {
+                sourceBucket: "bq-sqwad-source-media",
+              });
+            }
+            const metadata = configuration.metadata;
             const target = await createStorageUploadTarget(configuration, path, 900);
             const now = new Date();
             const expiresAt = new Date(
@@ -165,7 +194,7 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
                 isPlatformAsset: isPlatform,
                 directPublish,
                 regionAvailability: body.regionAvailability || { mode: "GLOBAL", countries: [] },
-                sourceDestinationId: reservation.destinationId,
+                sourceDestinationId: destinationId,
                 sourceBucket: metadata.bucketName,
                 sourcePath: path,
                 sourceObjectKey: path,
@@ -209,8 +238,8 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
                 contentStatus: "draft",
                 declaredSizeBytes: body.sizeBytes,
                 declaredMimeType: body.mimeType.toLowerCase(),
-                storageReservationId: reservation.reservationId,
-                storageReservationBytes: reservation.reservedBytes,
+                storageReservationId: reservation?.reservationId ?? null,
+                storageReservationBytes: reservation?.reservedBytes ?? 0,
                 status: "uploading",
                 deliveryMode: "bq_hosted",
                 transcodeProfile: body.transcodeProfile,
@@ -230,7 +259,7 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
                 channelId,
                 sizeBytes: body.sizeBytes,
                 extension,
-                destinationId: reservation.destinationId,
+                destinationId: destinationId ?? "legacy_lovable_source",
               },
             });
             return Response.json(
@@ -238,7 +267,7 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
                 assetId,
                 path,
                 bucket: metadata.bucketName,
-                destinationId: reservation.destinationId,
+                destinationId: destinationId ?? "legacy_lovable_source",
                 providerType: metadata.providerType,
                 signedUrl: target.signedUrl,
                 ...(target.token ? { token: target.token } : {}),
@@ -251,7 +280,9 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
               { status: 201 },
             );
           } catch (error) {
-            await releaseStorageReservation(fs, reservation.reservationId).catch(() => undefined);
+            if (reservation) {
+              await releaseStorageReservation(fs, reservation.reservationId).catch(() => undefined);
+            }
             throw error;
           }
         } catch (error) {

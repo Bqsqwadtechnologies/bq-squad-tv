@@ -34,7 +34,7 @@ const actionSchema = z.discriminatedUnion("action", [
     contentWarnings: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
     licenseType: z.enum(["owned", "licensed", "public_domain"]),
     copyrightHolderName: z.string().trim().min(2).max(150),
-    productionYear: z.number().int().min(1888).max(new Date().getFullYear()),
+    productionYear: z.number().int().min(1888).max(new Date().getFullYear() + 2),
     releaseDate: z.string().max(30).default(() => new Date().toISOString().slice(0, 10)),
     cast: z.string().trim().max(500).default(""),
     posterUrl: z.string().trim().max(500).optional(),

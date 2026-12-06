@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { OFFLINE_MESSAGE, friendlyApiError, friendlyThrownError, friendlyTransferError, isOffline } from "@/lib/friendly-upload-error";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   UploadCloud,
@@ -283,6 +284,11 @@ function ProducerUploadInner({
       e.target.value = "";
       return;
     }
+    if (isOffline()) {
+      setSubmitError(OFFLINE_MESSAGE);
+      e.target.value = "";
+      return;
+    }
     setSubmitError(null);
     if (kind === "video") setSelectedMediaFile(file);
     setUploadingMedia(true);
@@ -295,9 +301,9 @@ function ProducerUploadInner({
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ filename: file.name, sizeBytes: file.size, mediaKind, contentType: file.type || undefined }),
       });
-      const session = await sessionRes.json();
+      const session = await sessionRes.json().catch(() => ({}));
       if (!sessionRes.ok || typeof session.signedUrl !== "string" || typeof session.uploadSessionId !== "string") {
-        throw new Error(session.message || "Secure uploads are temporarily unavailable. Please try again later.");
+        throw new Error(friendlyApiError(sessionRes.status, session));
       }
       await new Promise<void>((resolve, reject) => {
         const xhr = new XMLHttpRequest();
@@ -306,10 +312,10 @@ function ProducerUploadInner({
         xhr.upload.onprogress = (event) => {
           if (event.lengthComputable) setUploadProgress(Math.round((event.loaded / event.total) * 95));
         };
-        xhr.onerror = () => reject(new Error("The file could not be transferred. Check your connection and retry."));
+        xhr.onerror = () => reject(new Error(isOffline() ? OFFLINE_MESSAGE : "Your connection dropped during the upload. Please check your mobile data or Wi-Fi and try again."));
         xhr.onload = () => xhr.status >= 200 && xhr.status < 300
           ? resolve()
-          : reject(new Error("The file could not be transferred to secure storage."));
+          : reject(new Error(friendlyTransferError(xhr.status)));
         xhr.send(file);
       });
       const completeRes = await fetch("/api/public/v1/producer/uploads/complete", {
@@ -317,8 +323,8 @@ function ProducerUploadInner({
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ uploadSessionId: session.uploadSessionId }),
       });
-      const complete = await completeRes.json();
-      if (!completeRes.ok || !complete.success) throw new Error(complete.message || "We could not verify the uploaded file. Please try again.");
+      const complete = await completeRes.json().catch(() => ({}));
+      if (!completeRes.ok || !complete.success) throw new Error(completeRes.ok ? "We couldn't confirm your file yet. Please try uploading it again." : friendlyApiError(completeRes.status, complete));
       setUploadProgress(100);
       if (kind === "video") {
         updateForm("mediaStoragePath", complete.storagePath);
@@ -332,7 +338,7 @@ function ProducerUploadInner({
         updateForm("evidenceUploadSessionId", session.uploadSessionId);
       }
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : "Upload failed. Please try again.");
+      setSubmitError(friendlyThrownError(err));
       if (kind === "video") {
         updateForm("mediaStoragePath", "");
         updateForm("mediaUploadSessionId", "");
@@ -398,8 +404,15 @@ function ProducerUploadInner({
     setSubmitError(null);
 
     try {
+      if (isOffline()) {
+        throw new Error(OFFLINE_MESSAGE);
+      }
       if (!form.title.trim()) {
-        throw new Error("Title is required.");
+        throw new Error("Please enter a title for your video.");
+      }
+      const year = Number(form.productionYear);
+      if (!Number.isInteger(year) || year < 1888 || year > new Date().getFullYear() + 2) {
+        throw new Error("Please enter the production year as four digits, for example " + new Date().getFullYear() + ".");
       }
       if (!form.mediaStoragePath || !form.mediaUploadSessionId) {
         throw new Error("Upload the movie or episode video before submitting.");
@@ -422,21 +435,21 @@ function ProducerUploadInner({
           seriesTitle: form.contentType === "series" ? (form.seriesTitle || form.title) : undefined,
           seasonNumber: Number(form.seasonNumber) || 1,
           episodeNumber: form.episodeNumber ? Number(form.episodeNumber) : undefined,
-          productionYear: Number(form.productionYear) || 2026,
+          productionYear: year,
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error?.message || data.message || "Failed to submit title for review.");
+        throw new Error(friendlyApiError(res.status, { ...data, error: typeof data.error === "string" ? data.error : data.error?.message }));
       }
 
       setSubmitSuccess(true);
       setForm(initialForm);
       setSelectedMediaFile(null);
       loadSubmissions();
-    } catch (err: any) {
-      setSubmitError(err.message || "An unexpected error occurred.");
+    } catch (err: unknown) {
+      setSubmitError(friendlyThrownError(err));
     } finally {
       setSubmitting(false);
     }
@@ -935,9 +948,12 @@ function ProducerUploadInner({
                   <div>
                     <label className="text-xs font-medium">Production Year</label>
                     <input
-                      type="number"
-                      value={form.productionYear}
-                      onChange={(e) => updateForm("productionYear", parseInt(e.target.value) || 2026)}
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={4}
+                      placeholder={String(new Date().getFullYear())}
+                      value={form.productionYear ? String(form.productionYear) : ""}
+                      onChange={(e) => updateForm("productionYear", Number(e.target.value.replace(/[^0-9]/g, "").slice(0, 4)) || 0)}
                       className="w-full mt-1 px-3 py-2 rounded-lg border border-border bg-background text-sm"
                     />
                   </div>
