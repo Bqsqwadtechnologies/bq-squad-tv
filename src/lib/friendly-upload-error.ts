@@ -123,3 +123,23 @@ export function friendlyThrownError(error: unknown, fallback = TEMPORARY_UPLOAD_
   if (error instanceof Error && error.message) return error.message;
   return fallback;
 }
+
+export type FileBoxDuplicate = {
+  existingAssetId: string;
+  existingTitle: string;
+  canReuse: boolean;
+  inRecovery: boolean;
+};
+
+/** When an upload was stopped because the same video is already stored, returns the existing File Box copy. */
+export function fileBoxDuplicateFrom(payload: unknown): FileBoxDuplicate | null {
+  if (!payload || typeof payload !== "object") return null;
+  const data = payload as Record<string, unknown>;
+  if (data["code"] !== "MEDIA_ALREADY_IN_FILE_BOX" || typeof data["existingAssetId"] !== "string") return null;
+  return {
+    existingAssetId: data["existingAssetId"],
+    existingTitle: typeof data["existingTitle"] === "string" ? data["existingTitle"] : "Untitled video",
+    canReuse: data["canReuse"] === true,
+    inRecovery: data["inRecovery"] === true,
+  };
+}

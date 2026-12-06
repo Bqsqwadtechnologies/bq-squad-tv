@@ -202,6 +202,12 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/")({
             trailerUrl: body.trailerUrl || null,
             subtitlesUrl: body.subtitlesUrl || null,
             mediaStoragePath,
+            // Where the source video lives (shared storage pool or primary bucket).
+            mediaSourceDestinationId: typeof mediaSession!["destinationId"] === "string" ? mediaSession!["destinationId"] : null,
+            mediaSourceBucket: typeof mediaSession!["bucket"] === "string" ? mediaSession!["bucket"] : "bq-sqwad-source-media",
+            sourceFilename: typeof mediaSession!["filename"] === "string" ? mediaSession!["filename"] : null,
+            actualSizeBytes: typeof mediaSession!["verifiedSizeBytes"] === "number" ? mediaSession!["verifiedSizeBytes"] : null,
+            clientFileHash: typeof mediaSession!["clientFileHash"] === "string" ? mediaSession!["clientFileHash"] : null,
 
             // Series grouping
             seriesTitle: body.contentType === "series" ? (body.seriesTitle || body.title) : null,

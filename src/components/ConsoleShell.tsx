@@ -65,6 +65,7 @@ import {
   CheckSquare,
   Fingerprint,
   FileArchive,
+  Archive,
   MessageSquareText,
   Mail,
   Activity,
@@ -117,6 +118,8 @@ const CONSOLE_PAGE_HELP: Record<string, { description: string; keywords: string 
   "/zillionaire/live-tv": { description: "Create live TV channels, manage schedules and programmes, and monitor playback.", keywords: "broadcast live schedule EPG stream" },
   "/zillionaire/movies": { description: "Manage the movie catalogue, featured titles, shelves, artwork, pricing and publication.", keywords: "film movie catalogue library poster hero featured" },
   "/zillionaire/series": { description: "Create series, add seasons and episodes, organise episode order and release status.", keywords: "TV show season episode episodic create series" },
+  "/zillionaire/file-box": { description: "Every uploaded video in one place. Reuse a stored video instead of uploading it again.", keywords: "file box files videos library storage duplicate reuse" },
+  "/producer/file-box": { description: "All your uploaded videos. Reuse one instead of uploading it again.", keywords: "file box files videos library duplicate reuse" },
   "/zillionaire/upload-studio": { description: "Upload movies, videos and series episodes into the private media library, preview files and track processing.", keywords: "upload movie video file media series episode preview" },
   "/zillionaire/rights-review": { description: "Check ownership declarations, licence evidence, territories and distribution rights.", keywords: "copyright licence legal clearance evidence rights" },
   "/zillionaire/comments": { description: "Moderate viewer comments, ratings, reports and feedback on published content.", keywords: "reviews stars feedback comments ratings" },
@@ -470,6 +473,13 @@ export function ConsoleShell({
             label: "Upload studio",
             href: "/zillionaire/upload-studio",
             icon: UploadCloud,
+            module: "video",
+          },
+          {
+            id: "file-box",
+            label: "File Box",
+            href: "/zillionaire/file-box",
+            icon: Archive,
             module: "video",
           },
           {
@@ -840,6 +850,12 @@ export function ConsoleShell({
             label: "Upload Studio",
             href: "/producer/upload",
             icon: UploadCloud,
+          },
+          {
+            id: "producer-file-box",
+            label: "File Box",
+            href: "/producer/file-box",
+            icon: Archive,
           },
           {
             id: "producer-collaborations",

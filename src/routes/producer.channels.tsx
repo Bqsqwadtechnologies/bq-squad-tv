@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
 import { OFFLINE_MESSAGE, friendlyApiError, friendlyThrownError, friendlyTransferError, isOffline } from "@/lib/friendly-upload-error";
+import { computeUploadFingerprint } from "@/lib/media-fingerprint";
 
 
 type ContentAsset = {
@@ -457,7 +458,8 @@ function ProducerChannelsInner({
       const mimeType = uploadFile.type || mimeByExtension[extension] || "";
       if (!mimeType) throw new Error("The selected video format is not supported.");
       const headers = { ...(await getWebAuthHeaders(token)), "content-type": "application/json" };
-      const intentResponse = await fetch("/api/public/v1/storage/intent", { method: "POST", headers, body: JSON.stringify({ channelId: selectedChannelId, filename: uploadFile.name, sizeBytes: uploadFile.size, mimeType, transcodeProfile: "standard" }) });
+      const fileHash = await computeUploadFingerprint(uploadFile);
+      const intentResponse = await fetch("/api/public/v1/storage/intent", { method: "POST", headers, body: JSON.stringify({ channelId: selectedChannelId, filename: uploadFile.name, sizeBytes: uploadFile.size, mimeType, transcodeProfile: "standard", ...(fileHash ? { fileHash } : {}) }) });
       const intent = await intentResponse.json().catch(() => ({}));
       if (!intentResponse.ok || !intent.signedUrl || !intent.assetId) throw new Error(friendlyApiError(intentResponse.status, intent));
       setUploadProgress(15);

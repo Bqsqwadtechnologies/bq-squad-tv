@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Film, Video, Tv, UploadCloud, Play, Search, CheckCircle2, Clock3, Trash2, Globe, Check, X, SlidersHorizontal, ShieldCheck } from "lucide-react";
+import { Archive, Film, Video, Tv, UploadCloud, Play, Search, CheckCircle2, Clock3, Trash2, Globe, Check, X, SlidersHorizontal, ShieldCheck } from "lucide-react";
 import { ALL_COUNTRIES } from "@/lib/kyc-country-rules";
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
 import { ConsoleShell, ConsoleWelcomeBanner, ConsoleCard, ConsoleStatusBadge } from "@/components/ConsoleShell";
@@ -11,7 +11,9 @@ import {
   friendlyThrownError,
   friendlyTransferError,
   isOffline,
+  fileBoxDuplicateFrom,
 } from "@/lib/friendly-upload-error";
+import { computeUploadFingerprint } from "@/lib/media-fingerprint";
 
 type MediaType = "Movie" | "Episode" | "Video";
 type UploadRecord = {
@@ -97,6 +99,19 @@ function UploadStudioContent({
   const [progressLabel, setProgressLabel] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  // A video already stored in the File Box, reused instead of uploading again.
+  const [reuseAsset, setReuseAsset] = useState<{ id: string; title: string } | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const fileBoxId = params.get("fileBox");
+    if (fileBoxId && /^[A-Za-z0-9_-]{1,100}$/.test(fileBoxId)) {
+      const fileBoxTitle = (params.get("title") || "").slice(0, 200);
+      setReuseAsset({ id: fileBoxId, title: fileBoxTitle || "Video from File Box" });
+      if (fileBoxTitle) setTitle((current) => current || fileBoxTitle);
+    }
+  }, []);
 
   const selectedSeries = seriesList.find((item) => item.id === seriesId) ?? null;
   const selectedSeason = selectedSeries?.seasons.find((item) => item.id === seasonId) ?? null;
@@ -157,7 +172,7 @@ function UploadStudioContent({
     if (busy) return;
     setError("");
     setNotice("");
-    if (!file) {
+    if (!file && !reuseAsset) {
       setError("Choose a video file before uploading.");
       return;
     }
@@ -165,7 +180,7 @@ function UploadStudioContent({
       setError("Enter a title for this content.");
       return;
     }
-    if (file.size <= 0 || file.size > 5_000_000_000) {
+    if (file && (file.size <= 0 || file.size > 5_000_000_000)) {
       setError("The video must be larger than 0 bytes and no larger than 5 GB.");
       return;
     }
@@ -189,6 +204,12 @@ function UploadStudioContent({
       return;
     }
 
+    if (reuseAsset) {
+      await applyFileBoxCopy(reuseAsset, year);
+      return;
+    }
+    if (!file) return;
+
     const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
     const mimeByExtension: Record<string, string> = {
       mp4: "video/mp4",
@@ -208,6 +229,8 @@ function UploadStudioContent({
     setBusy(true);
     try {
       const headers = await getWebAuthHeaders(token);
+      setProgressLabel("Checking your File Box for this video…");
+      const fileHash = await computeUploadFingerprint(file);
       setProgressLabel("Preparing a secure private upload…");
       const intentResponse = await fetch("/api/public/v1/storage/intent", {
         method: "POST",
@@ -218,6 +241,7 @@ function UploadStudioContent({
           filename: file.name,
           sizeBytes: file.size,
           mimeType,
+          ...(fileHash ? { fileHash } : {}),
           transcodeProfile: "standard",
           mediaType,
           genre,
@@ -250,6 +274,11 @@ function UploadStudioContent({
         message?: string;
       };
       if (!intentResponse.ok || !intent.assetId || !intent.signedUrl) {
+        const duplicate = fileBoxDuplicateFrom(intent);
+        if (duplicate && duplicate.canReuse) {
+          offerFileBoxCopy(duplicate.existingAssetId, duplicate.existingTitle);
+          return;
+        }
         throw new Error(friendlyApiError(intentResponse.status, intent));
       }
 
@@ -273,43 +302,15 @@ function UploadStudioContent({
       });
       const completed = (await completeResponse.json().catch(() => ({}))) as { code?: string; message?: string; error?: string; status?: string };
       if (!completeResponse.ok) {
+        const duplicate = fileBoxDuplicateFrom(completed);
+        if (duplicate && duplicate.canReuse) {
+          offerFileBoxCopy(duplicate.existingAssetId, duplicate.existingTitle);
+          return;
+        }
         throw new Error(friendlyApiError(completeResponse.status, completed));
       }
 
-      if (mediaType === "Episode" && selectedSeries && selectedSeason) {
-        const existingEpisode = selectedSeason.episodes?.find(
-          (item) => item.episodeNumber === Number(episodeNumber),
-        );
-        const actionBody = existingEpisode
-          ? {
-              action: "UPDATE_EPISODE",
-              seriesId,
-              seasonId,
-              episodeId: existingEpisode.id,
-              changes: { title: title.trim(), videoAssetId: intent.assetId, status: "DRAFT" },
-              reason: "Attached a newly uploaded episode video",
-            }
-          : {
-              action: "CREATE_EPISODE",
-              seriesId,
-              seasonId,
-              episodeNumber: Number(episodeNumber),
-              title: title.trim(),
-              videoAssetId: intent.assetId,
-              durationMinutes: 0,
-              status: "DRAFT",
-              reason: "Created an episode from the Upload Studio",
-            };
-        const episodeResponse = await fetch("/api/public/v1/zillionaire/series/", {
-          method: "POST",
-          headers: { ...headers, "content-type": "application/json" },
-          body: JSON.stringify(actionBody),
-        });
-        if (!episodeResponse.ok) {
-          const episodeError = (await episodeResponse.json()) as { error?: string };
-          setNotice("Video uploaded successfully, but the episode link needs attention: " + (episodeError.error ?? "series update failed") + ".");
-        }
-      }
+      await linkEpisode(headers, intent.assetId);
 
       setNotice((current) => current || "Upload received. The video will be previewable when processing is complete.");
       setFile(null);
@@ -325,6 +326,100 @@ function UploadStudioContent({
     } finally {
       setBusy(false);
     }
+  }
+
+  function offerFileBoxCopy(assetId: string, existingTitle: string) {
+    setReuseAsset({ id: assetId, title: existingTitle });
+    setFile(null);
+    setError("");
+    setProgressLabel("");
+    setNotice(`This video is already in your File Box as "${existingTitle}", so there's no need to upload it again. Tap "Use File Box copy" to add it with the details above.`);
+  }
+
+  async function applyFileBoxCopy(asset: { id: string; title: string }, year: number | undefined) {
+    if (isOffline()) {
+      setError(OFFLINE_MESSAGE);
+      return;
+    }
+    setBusy(true);
+    try {
+      const headers = await getWebAuthHeaders(token);
+      setProgressLabel("Moving the video from your File Box…");
+      const response = await fetch("/api/public/v1/file-box/" + encodeURIComponent(asset.id) + "/use", {
+        method: "POST",
+        headers: { ...headers, "content-type": "application/json" },
+        body: JSON.stringify({
+          title: title.trim(),
+          description: description.trim(),
+          mediaType,
+          genre,
+          language,
+          ageRating,
+          ...(year !== undefined ? { productionYear: year } : {}),
+          ...(mediaType === "Episode" ? { seriesId, seasonId, episodeNumber: Number(episodeNumber) } : {}),
+        }),
+      });
+      const data = (await response.json().catch(() => ({}))) as { code?: string; message?: string; error?: string };
+      if (!response.ok) throw new Error(friendlyApiError(response.status, data));
+      await linkEpisode(headers, asset.id);
+      setNotice((current) =>
+        current && !current.startsWith("This video is already")
+          ? current
+          : `"${title.trim()}" now uses the copy already in your File Box. Nothing was uploaded twice.`,
+      );
+      setReuseAsset(null);
+      setTitle("");
+      setDescription("");
+      setOwnershipConfirmed(false);
+      setCopyrightConfirmed(false);
+      setProgressLabel("");
+      if (typeof window !== "undefined" && window.location.search.includes("fileBox=")) {
+        window.history.replaceState(null, "", window.location.pathname);
+      }
+      await loadData();
+    } catch (caught) {
+      setError(friendlyThrownError(caught));
+      setProgressLabel("");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function linkEpisode(headers: Record<string, string>, assetId: string) {
+      if (mediaType === "Episode" && selectedSeries && selectedSeason) {
+        const existingEpisode = selectedSeason.episodes?.find(
+          (item) => item.episodeNumber === Number(episodeNumber),
+        );
+        const actionBody = existingEpisode
+          ? {
+              action: "UPDATE_EPISODE",
+              seriesId,
+              seasonId,
+              episodeId: existingEpisode.id,
+              changes: { title: title.trim(), videoAssetId: assetId, status: "DRAFT" },
+              reason: "Attached a newly uploaded episode video",
+            }
+          : {
+              action: "CREATE_EPISODE",
+              seriesId,
+              seasonId,
+              episodeNumber: Number(episodeNumber),
+              title: title.trim(),
+              videoAssetId: assetId,
+              durationMinutes: 0,
+              status: "DRAFT",
+              reason: "Created an episode from the Upload Studio",
+            };
+        const episodeResponse = await fetch("/api/public/v1/zillionaire/series/", {
+          method: "POST",
+          headers: { ...headers, "content-type": "application/json" },
+          body: JSON.stringify(actionBody),
+        });
+        if (!episodeResponse.ok) {
+          const episodeError = (await episodeResponse.json().catch(() => ({}))) as { error?: string };
+          setNotice("Video saved, but the episode link needs attention: " + (episodeError.error ?? "series update failed") + ".");
+        }
+      }
   }
 
   async function deleteUploadedAsset(asset: UploadRecord) {
@@ -594,6 +689,13 @@ function UploadStudioContent({
               <span>I confirm that the upload does not knowingly infringe another party's copyright. Publication remains subject to rights review.</span>
             </label>
 
+            {reuseAsset ? (
+            <div className="rounded-xl border-2 border-cyan-300/40 bg-cyan-300/10 p-5">
+              <p className="flex items-center gap-2 text-sm font-bold text-cyan-100"><Archive className="h-4 w-4" />Using "{reuseAsset.title}" from your File Box</p>
+              <p className="mt-2 text-xs text-slate-300">This video is already stored, so it won't be uploaded or copied again. Fill in the details above and tap "Use File Box copy".</p>
+              <button type="button" onClick={() => { setReuseAsset(null); setNotice(""); }} className="mt-3 text-xs font-semibold text-cyan-300 underline">Choose a different video file instead</button>
+            </div>
+            ) : (
             <div className="rounded-xl border-2 border-dashed border-slate-700 bg-slate-900/30 p-5">
               <label className="block text-xs font-bold text-slate-200">
                 Video file (MP4, MOV, MKV or WebM · up to 5 GB)
@@ -602,14 +704,18 @@ function UploadStudioContent({
               {file && <p className="mt-3 text-xs text-slate-400">{file.name} · {(file.size / (1024 * 1024)).toFixed(1)} MB</p>}
               {previewUrl && <div className="mt-4 overflow-hidden rounded-xl border border-slate-700 bg-black"><video src={previewUrl} controls playsInline className="aspect-video w-full" /></div>}
             </div>
+            )}
 
             {error && <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">{error}</p>}
             {notice && <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">{notice}</p>}
             {progressLabel && <p className="flex items-center gap-2 text-xs text-cyan-200"><Clock3 className="h-4 w-4" />{progressLabel}</p>}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <a href="/zillionaire/series" className="text-xs font-semibold text-cyan-300 underline">Manage series and seasons</a>
-              <button type="submit" disabled={busy || !file} className="inline-flex items-center gap-2 rounded-xl bg-cyan-300 px-5 py-3 text-sm font-extrabold text-slate-950 disabled:cursor-not-allowed disabled:opacity-50">
-                <UploadCloud className="h-4 w-4" />{busy ? "Uploading…" : "Upload media"}
+              <span className="flex flex-wrap gap-4">
+                <a href="/zillionaire/series" className="text-xs font-semibold text-cyan-300 underline">Manage series and seasons</a>
+                <a href="/zillionaire/file-box" className="text-xs font-semibold text-cyan-300 underline">Open File Box</a>
+              </span>
+              <button type="submit" disabled={busy || (!file && !reuseAsset)} className="inline-flex items-center gap-2 rounded-xl bg-cyan-300 px-5 py-3 text-sm font-extrabold text-slate-950 disabled:cursor-not-allowed disabled:opacity-50">
+                {reuseAsset ? <Archive className="h-4 w-4" /> : <UploadCloud className="h-4 w-4" />}{busy ? (reuseAsset ? "Saving…" : "Uploading…") : reuseAsset ? "Use File Box copy" : "Upload media"}
               </button>
             </div>
           </form>

@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { OFFLINE_MESSAGE, friendlyApiError, friendlyThrownError, friendlyTransferError, isOffline } from "@/lib/friendly-upload-error";
+import { computeUploadFingerprint } from "@/lib/media-fingerprint";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   UploadCloud,
@@ -296,10 +297,12 @@ function ProducerUploadInner({
     setUploadProgress(0);
     try {
       const mediaKind = kind === "video" ? "video" : "evidence";
+      // Fingerprint lets us stop the same video from being uploaded twice.
+      const fileHash = kind === "video" ? await computeUploadFingerprint(file) : null;
       const sessionRes = await fetch("/api/public/v1/producer/uploads/session", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ filename: file.name, sizeBytes: file.size, mediaKind, contentType: file.type || undefined }),
+        body: JSON.stringify({ filename: file.name, sizeBytes: file.size, mediaKind, contentType: file.type || undefined, ...(fileHash ? { fileHash } : {}) }),
       });
       const session = await sessionRes.json().catch(() => ({}));
       if (!sessionRes.ok || typeof session.signedUrl !== "string" || typeof session.uploadSessionId !== "string") {

@@ -9,7 +9,15 @@ import {
   loadSourceStorageConfiguration,
   inspectStorageObject,
 } from "@/lib/server/storage/transfers";
-import { commitStorageReservation } from "@/lib/server/storage/reservations";
+import { commitStorageReservation, releaseStorageReservation } from "@/lib/server/storage/reservations";
+import { createStorageProviderAdapter } from "@/lib/server/storage/providers";
+import { resolvePlatformAccess } from "@/lib/server/roles";
+import {
+  canReuseFileBoxItem,
+  fileBoxDuplicateError,
+  fileBoxViewer,
+  findFileBoxMatch,
+} from "@/lib/server/storage/file-box";
 import { wakeModalVideoWorker } from "@/lib/server/modal-wake";
 import {
   computePerceptualFingerprint,
@@ -101,6 +109,47 @@ export const Route = createFileRoute("/api/public/v1/storage/complete")({
             undefined,
             actualSize,
           );
+          // File Box safety net for older app builds that did not send a
+          // fingerprint: if this exact video is already stored for the same
+          // owner (or the platform library), drop the second copy so it never
+          // takes up space twice, and point to the existing one.
+          const storedCopy = await findFileBoxMatch(fs, {
+            fileHash,
+            sizeBytes: actualSize,
+            excludeAssetId: assetId,
+          });
+          if (storedCopy) {
+            const access = await resolvePlatformAccess(fs, user.uid, user.email, user.customClaims, user.emailVerified === true);
+            const viewer = fileBoxViewer(user.uid, access);
+            if (canReuseFileBoxItem(storedCopy, viewer)) {
+              await createStorageProviderAdapter(sourceConfiguration)
+                .deleteObject(sourceObjectKey)
+                .catch((error) => console.warn("[storage-complete] Could not remove duplicate copy", String(error).slice(0, 120)));
+              const duplicateReservationId =
+                typeof asset["storageReservationId"] === "string" ? asset["storageReservationId"] : null;
+              if (duplicateReservationId) {
+                await releaseStorageReservation(fs, duplicateReservationId).catch(() => undefined);
+              }
+              const removedAt = new Date().toISOString();
+              await fs.patchDoc("contentAssets/" + assetId, {
+                status: "duplicate_removed",
+                contentStatus: "draft",
+                fileHash,
+                duplicateOfAssetId: storedCopy.assetId,
+                storageReservationStatus: "released_duplicate",
+                updatedAt: removedAt,
+              });
+              await writeAuditLog(fs, {
+                actorUid: user.uid,
+                action: "content.duplicate_copy_removed",
+                targetType: "contentAsset",
+                targetId: assetId,
+                reason: "Same video already stored in the File Box",
+                metadata: { channelId, existingAssetId: storedCopy.assetId, sizeBytes: actualSize },
+              });
+              throw fileBoxDuplicateError(storedCopy, viewer);
+            }
+          }
           const dupResult = await detectDuplicatesAndFlag(
             fs,
             assetId,

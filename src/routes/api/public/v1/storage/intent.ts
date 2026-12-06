@@ -7,6 +7,7 @@ import { resolvePlatformAccess } from "@/lib/server/roles";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { isSafeStoragePath } from "@/lib/server/storage/security";
 import { writeAuditLog } from "@/lib/server/audit";
+import { fileBoxDuplicateError, fileBoxViewer, findFileBoxMatch } from "@/lib/server/storage/file-box";
 import {
   reserveStorageDestination,
   releaseStorageReservation,
@@ -36,6 +37,9 @@ const bodySchema = z.object({
   title: z.string().trim().min(1).max(200).optional(),
   sizeBytes: z.number().int().positive().max(MAX_SOURCE_BYTES),
   mimeType: z.string().min(1).max(100),
+  // Upload fingerprint (see src/lib/media-fingerprint.ts) used to stop the same
+  // video from being stored twice. Optional so older app builds keep working.
+  fileHash: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   transcodeProfile: z.enum(["economy", "standard", "high"]).default("standard"),
   mediaType: z.enum(["Movie", "Episode", "Video", "Trailer"]).default("Movie"),
   description: z.string().trim().max(5000).default(""),
@@ -119,6 +123,15 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
             );
           }
 
+          const access = await resolvePlatformAccess(fs, user.uid, user.email, user.customClaims, user.emailVerified === true);
+
+          // File Box: never store the same video twice. When it is already
+          // stored, the person is pointed at the existing copy instead.
+          if (body.fileHash) {
+            const existing = await findFileBoxMatch(fs, { fileHash: body.fileHash, sizeBytes: body.sizeBytes });
+            if (existing) throw fileBoxDuplicateError(existing, fileBoxViewer(user.uid, access));
+          }
+
           const assetId = crypto.randomUUID().replace(/-/g, "");
           const path = `producers/${user.uid}/${channelId}/${assetId}/${filename}`;
           if (!isSafeStoragePath(path))
@@ -177,7 +190,6 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
             ).toISOString();
 
             const isPlatform = channelId === "bq_sqwad_library" || channel?.["ownerUid"] === "platform" || channel?.["type"] === "platform";
-            const access = await resolvePlatformAccess(fs, user.uid, user.email, user.customClaims, user.emailVerified === true);
             const isOwner = access.isZillionaireOwner;
             const canDirectPublish = isOwner;
             const directPublish = Boolean(body.directPublish && canDirectPublish);
@@ -238,6 +250,7 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
                 contentStatus: "draft",
                 declaredSizeBytes: body.sizeBytes,
                 declaredMimeType: body.mimeType.toLowerCase(),
+                clientFileHash: body.fileHash ?? null,
                 storageReservationId: reservation?.reservationId ?? null,
                 storageReservationBytes: reservation?.reservedBytes ?? 0,
                 status: "uploading",

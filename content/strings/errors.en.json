@@ -36,5 +36,10 @@
   "TOPUP_CURRENCY_NOT_CONFIGURED": "Paystack cannot process this wallet currency for this account. Please use the BQ SQWAD TV app to top up your wallet.",
   "INVALID_PASSWORD": "The entered owner password does not match the password currently loaded by the server. If the saved setting is correct, redeploy or restart the server so it loads the latest setting.",
   "ZILLIONAIRE_PASSWORD_INVALID": "The entered owner password does not match the password currently loaded by the server. If the saved setting is correct, redeploy or restart the server so it loads the latest setting.",
-  "ZILLIONAIRE_PASSWORD_NOT_CONFIGURED": "Owner password protection is not configured on the running server. The deployment must load the saved owner password setting before protected actions can continue."
+  "ZILLIONAIRE_PASSWORD_NOT_CONFIGURED": "Owner password protection is not configured on the running server. The deployment must load the saved owner password setting before protected actions can continue.",
+  "MEDIA_ALREADY_IN_FILE_BOX": "This video is already in your File Box, so it won't be uploaded twice. Open File Box and tap Use again.",
+  "MEDIA_ALREADY_ON_PLATFORM": "This video is already on BQ SQWAD TV, so it can't be uploaded again. If you own the rights, please contact support.",
+  "FILE_BOX_ITEM_NOT_FOUND": "We couldn't find that video in your File Box.",
+  "FILE_BOX_ITEM_IN_RECOVERY": "This video is in deleted content. Restore it first, then use it again.",
+  "EPISODE_SLOT_REQUIRED": "Choose a series, season and episode number for this episode."
 }

@@ -3,6 +3,12 @@ import { z } from "zod";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { requirePlatformRole } from "@/lib/server/roles";
+import { commitStorageReservation } from "@/lib/server/storage/reservations";
+import {
+  resolveStorageDestinationConfiguration,
+  validateStorageDestinationMetadata,
+} from "@/lib/server/storage/registry";
+import { inspectStorageObject } from "@/lib/server/storage/transfers";
 
 const schema = z.object({ uploadSessionId: z.string().regex(/^[A-Fa-f0-9]{32}$/) });
 
@@ -26,8 +32,38 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/complete")
           const storagePath = String(session["storagePath"] || "");
           const filename = String(session["filename"] || "");
           const bucket = String(session["bucket"] || "");
-          if (bucket !== "bq-sqwad-source-media" || !storagePath.startsWith(`producers/${user.uid}/uploads/${uploadSessionId}/`)) {
+          const destinationId = typeof session["destinationId"] === "string" ? session["destinationId"] : "";
+          if ((!destinationId && bucket !== "bq-sqwad-source-media") || !storagePath.startsWith(`producers/${user.uid}/uploads/${uploadSessionId}/`)) {
             throw new ApiError(403, "UPLOAD_PATH_INVALID", "The uploaded file does not match this account.");
+          }
+          if (destinationId) {
+            // Video stored in the shared storage pool.
+            const raw = await fs.getDoc("storageDestinations/" + destinationId);
+            if (!raw) throw new ApiError(503, "UPLOAD_VERIFY_UNAVAILABLE", "Private storage could not verify this upload. Please try again.");
+            const configuration = resolveStorageDestinationConfiguration(
+              validateStorageDestinationMetadata({ ...raw, destinationId }),
+            );
+            let poolSize = 0;
+            for (let attempt = 0; attempt < 8; attempt++) {
+              try {
+                poolSize = (await inspectStorageObject(configuration, storagePath)).sizeBytes;
+                break;
+              } catch (error) {
+                const code = error instanceof ApiError ? error.code : "";
+                const retryable = ["UPLOAD_OBJECT_MISSING", "STORAGE_SIZE_UNAVAILABLE", "STORAGE_OBJECT_UNAVAILABLE"].includes(code);
+                if (!retryable || attempt === 7) {
+                  throw new ApiError(400, "UPLOAD_INCOMPLETE", "We couldn't find the finished upload yet. Please upload the file again.");
+                }
+                await new Promise((resolve) => setTimeout(resolve, Math.min(350 + attempt * 250, 2_000)));
+              }
+            }
+            if (poolSize !== Number(session["declaredSizeBytes"])) {
+              throw new ApiError(400, "UPLOAD_SIZE_MISMATCH", "The uploaded file size does not match the selected file. Please upload it again.");
+            }
+            const reservationId = typeof session["storageReservationId"] === "string" ? session["storageReservationId"] : "";
+            if (reservationId) await commitStorageReservation(fs, reservationId, poolSize);
+            await fs.patchDoc(path, { status: "uploaded", uploadedAt: new Date().toISOString(), verifiedSizeBytes: poolSize });
+            return Response.json({ success: true, uploadSessionId, storagePath, mediaKind: session["mediaKind"] });
           }
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const folder = storagePath.slice(0, storagePath.lastIndexOf("/"));

@@ -2,16 +2,28 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
-import { requirePlatformRole } from "@/lib/server/roles";
+import { requirePlatformRole, resolvePlatformAccess } from "@/lib/server/roles";
 import { requireApprovedKyc } from "@/lib/server/access";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { isSafeStoragePath } from "@/lib/server/storage/security";
+import { fileBoxDuplicateError, fileBoxViewer, findFileBoxMatch } from "@/lib/server/storage/file-box";
+import {
+  releaseStorageReservation,
+  reserveStorageDestination,
+  type StorageReservation,
+} from "@/lib/server/storage/reservations";
+import {
+  resolveStorageDestinationConfiguration,
+  validateStorageDestinationMetadata,
+} from "@/lib/server/storage/registry";
+import { createStorageUploadTarget } from "@/lib/server/storage/transfers";
 
 const schema = z.object({
   filename: z.string().trim().min(1).max(200),
   sizeBytes: z.number().int().positive().max(5_000_000_000),
   mediaKind: z.enum(["video", "poster", "backdrop", "trailer", "subtitles", "evidence"]),
   contentType: z.string().trim().min(1).max(100).optional(),
+  fileHash: z.string().regex(/^[a-f0-9]{64}$/).optional(),
 });
 
 export const Route = createFileRoute("/api/public/v1/producer/uploads/session")({
@@ -65,13 +77,66 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/session")(
             throw new ApiError(413, "UPLOAD_TOO_LARGE", "This file is larger than the supported limit.");
           }
 
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-          const { data: signed, error: signedError } = await supabaseAdmin.storage
-            .from("bq-sqwad-source-media")
-            .createSignedUploadUrl(storagePath, { upsert: false });
-          if (signedError || !signed?.signedUrl || !signed.token) {
-            console.error("[producer-upload] Could not create signed upload session", signedError?.message);
-            throw new ApiError(503, "UPLOAD_STORAGE_UNAVAILABLE", "Secure uploads are temporarily unavailable. Please try again later.");
+          // File Box: the same video is never stored twice.
+          if (body.mediaKind === "video" && body.fileHash) {
+            const existing = await findFileBoxMatch(fs, { fileHash: body.fileHash, sizeBytes: body.sizeBytes });
+            if (existing) {
+              const access = await resolvePlatformAccess(fs, user.uid, user.email, user.customClaims, user.emailVerified === true);
+              throw fileBoxDuplicateError(existing, fileBoxViewer(user.uid, access));
+            }
+          }
+
+          // Videos go to the shared storage pool automatically (the next
+          // location with room is chosen, and full locations are skipped).
+          // Small files such as rights evidence stay in the private primary
+          // bucket, which is also the fallback if the pool cannot take a video.
+          let reservation: StorageReservation | null = null;
+          let destinationId: string | null = null;
+          let bucketName = "bq-sqwad-source-media";
+          let signedUrl = "";
+          let signedToken: string | undefined;
+          if (body.mediaKind === "video") {
+            try {
+              reservation = await reserveStorageDestination(fs, {
+                purpose: "source_media",
+                incomingBytes: body.sizeBytes,
+                reservationId: uploadSessionId,
+                ttlMs: 2 * 60 * 60_000,
+              });
+              const raw = await fs.getDoc("storageDestinations/" + reservation.destinationId);
+              if (!raw) throw new ApiError(503, "STORAGE_DESTINATION_MISSING", "Storage destination unavailable.");
+              const configuration = resolveStorageDestinationConfiguration(
+                validateStorageDestinationMetadata({ ...raw, destinationId: reservation.destinationId }),
+              );
+              const target = await createStorageUploadTarget(configuration, storagePath, 3600);
+              destinationId = reservation.destinationId;
+              bucketName = configuration.metadata.bucketName;
+              signedUrl = target.signedUrl;
+              signedToken = target.token;
+            } catch (poolError) {
+              if (reservation) {
+                await releaseStorageReservation(fs, reservation.reservationId).catch(() => undefined);
+              }
+              reservation = null;
+              destinationId = null;
+              bucketName = "bq-sqwad-source-media";
+              console.warn(
+                "[producer-upload] Storage pool unavailable; using the primary source bucket",
+                poolError instanceof ApiError ? poolError.code : String(poolError).slice(0, 120),
+              );
+            }
+          }
+          if (!signedUrl) {
+            const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+            const { data: signed, error: signedError } = await supabaseAdmin.storage
+              .from("bq-sqwad-source-media")
+              .createSignedUploadUrl(storagePath, { upsert: false });
+            if (signedError || !signed?.signedUrl || !signed.token) {
+              console.error("[producer-upload] Could not create signed upload session", signedError?.message);
+              throw new ApiError(503, "UPLOAD_STORAGE_UNAVAILABLE", "Secure uploads are temporarily unavailable. Please try again later.");
+            }
+            signedUrl = signed.signedUrl;
+            signedToken = signed.token;
           }
 
           const expiresAt = new Date(Date.now() + 2 * 60 * 60_000).toISOString();
@@ -84,7 +149,10 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/session")(
             declaredSizeBytes: body.sizeBytes,
             contentType,
             filename: sanitizedFilename,
-            bucket: "bq-sqwad-source-media",
+            bucket: bucketName,
+            destinationId,
+            storageReservationId: reservation?.reservationId ?? null,
+            clientFileHash: body.fileHash ?? null,
             status: "uploading",
             expiresAt,
             createdAt: new Date().toISOString(),
@@ -94,10 +162,9 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/session")(
             {
               uploadSessionId,
               storagePath,
-              signedUrl: signed.signedUrl,
-              token: signed.token,
+              signedUrl,
+              ...(signedToken ? { token: signedToken } : {}),
               method: "PUT",
-              bucket: "bq-sqwad-source-media",
               filename: sanitizedFilename,
               mediaKind: body.mediaKind,
               contentType,

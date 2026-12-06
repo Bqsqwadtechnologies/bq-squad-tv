@@ -50,6 +50,7 @@ import { Route as ProducerIndexRouteImport } from './routes/producer.index'
 import { Route as ProducerChannelsRouteImport } from './routes/producer.channels'
 import { Route as ProducerCollaborationsRouteImport } from './routes/producer.collaborations'
 import { Route as ProducerDocsRouteImport } from './routes/producer.docs'
+import { Route as ProducerFileBoxRouteImport } from './routes/producer.file-box'
 import { Route as ProducerProfileRouteImport } from './routes/producer.profile'
 import { Route as ProducerTeamRouteImport } from './routes/producer.team'
 import { Route as ProducerUploadRouteImport } from './routes/producer.upload'
@@ -79,6 +80,7 @@ import { Route as ZillionaireCopyrightCasesRouteImport } from './routes/zilliona
 import { Route as ZillionaireDeliveryRouteImport } from './routes/zillionaire.delivery'
 import { Route as ZillionaireErrorsRouteImport } from './routes/zillionaire.errors'
 import { Route as ZillionaireFeaturesRouteImport } from './routes/zillionaire.features'
+import { Route as ZillionaireFileBoxRouteImport } from './routes/zillionaire.file-box'
 import { Route as ZillionaireFinanceRouteImport } from './routes/zillionaire.finance'
 import { Route as ZillionaireFirebaseSchemaRouteImport } from './routes/zillionaire.firebase-schema'
 import { Route as ZillionaireFraudWatchRouteImport } from './routes/zillionaire.fraud-watch'
@@ -152,6 +154,7 @@ import { Route as ApiPublicV1EpgIndexRouteImport } from './routes/api/public/v1/
 import { Route as ApiPublicV1EpgRemindRouteImport } from './routes/api/public/v1/epg/remind'
 import { Route as ApiPublicV1ErrorsBeaconRouteImport } from './routes/api/public/v1/errors/beacon'
 import { Route as ApiPublicV1ErrorsReportRouteImport } from './routes/api/public/v1/errors/report'
+import { Route as ApiPublicV1FileBoxIndexRouteImport } from './routes/api/public/v1/file-box/index'
 import { Route as ApiPublicV1KycOtpRouteImport } from './routes/api/public/v1/kyc/otp'
 import { Route as ApiPublicV1KycStringsRouteImport } from './routes/api/public/v1/kyc/strings'
 import { Route as ApiPublicV1LegalAcceptanceRouteImport } from './routes/api/public/v1/legal/acceptance'
@@ -242,6 +245,7 @@ import { Route as ApiPublicV1ChannelsChannelIdChatRouteImport } from './routes/a
 import { Route as ApiPublicV1ContentAssetsAssetIdCommentsRouteImport } from './routes/api/public/v1/content-assets/$assetId/comments'
 import { Route as ApiPublicV1ContentAssetsAssetIdRatingRouteImport } from './routes/api/public/v1/content-assets/$assetId/rating'
 import { Route as ApiPublicV1ContentAssetsAssetIdRightsEvidenceRouteImport } from './routes/api/public/v1/content-assets/$assetId/rights-evidence'
+import { Route as ApiPublicV1FileBoxAssetIdUseRouteImport } from './routes/api/public/v1/file-box/$assetId/use'
 import { Route as ApiPublicV1KycHandoffCreateRouteImport } from './routes/api/public/v1/kyc/handoff/create'
 import { Route as ApiPublicV1KycHandoffResolveRouteImport } from './routes/api/public/v1/kyc/handoff/resolve'
 import { Route as ApiPublicV1NotificationsNotificationIdReadRouteImport } from './routes/api/public/v1/notifications/$notificationId/read'
@@ -633,6 +637,11 @@ const ProducerDocsRoute = ProducerDocsRouteImport.update({
   path: '/producer/docs',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProducerFileBoxRoute = ProducerFileBoxRouteImport.update({
+  id: '/producer/file-box',
+  path: '/producer/file-box',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProducerProfileRoute = ProducerProfileRouteImport.update({
   id: '/producer/profile',
   path: '/producer/profile',
@@ -782,6 +791,11 @@ const ZillionaireErrorsRoute = ZillionaireErrorsRouteImport.update({
 const ZillionaireFeaturesRoute = ZillionaireFeaturesRouteImport.update({
   id: '/zillionaire/features',
   path: '/zillionaire/features',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ZillionaireFileBoxRoute = ZillionaireFileBoxRouteImport.update({
+  id: '/zillionaire/file-box',
+  path: '/zillionaire/file-box',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ZillionaireFinanceRoute = ZillionaireFinanceRouteImport.update({
@@ -1174,6 +1188,11 @@ const ApiPublicV1ErrorsBeaconRoute = ApiPublicV1ErrorsBeaconRouteImport.update({
 const ApiPublicV1ErrorsReportRoute = ApiPublicV1ErrorsReportRouteImport.update({
   id: '/api/public/v1/errors/report',
   path: '/api/public/v1/errors/report',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicV1FileBoxIndexRoute = ApiPublicV1FileBoxIndexRouteImport.update({
+  id: '/api/public/v1/file-box/',
+  path: '/api/public/v1/file-box/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicV1KycOtpRoute = ApiPublicV1KycOtpRouteImport.update({
@@ -1703,6 +1722,12 @@ const ApiPublicV1ContentAssetsAssetIdRightsEvidenceRoute =
     id: '/rights-evidence',
     path: '/rights-evidence',
     getParentRoute: () => ApiPublicV1ContentAssetsAssetIdRoute,
+  } as any)
+const ApiPublicV1FileBoxAssetIdUseRoute =
+  ApiPublicV1FileBoxAssetIdUseRouteImport.update({
+    id: '/api/public/v1/file-box/$assetId/use',
+    path: '/api/public/v1/file-box/$assetId/use',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicV1KycHandoffCreateRoute =
   ApiPublicV1KycHandoffCreateRouteImport.update({
@@ -2856,6 +2881,7 @@ export interface FileRoutesByFullPath {
   '/producer/channels': typeof ProducerChannelsRouteWithChildren
   '/producer/collaborations': typeof ProducerCollaborationsRoute
   '/producer/docs': typeof ProducerDocsRoute
+  '/producer/file-box': typeof ProducerFileBoxRoute
   '/producer/profile': typeof ProducerProfileRoute
   '/producer/team': typeof ProducerTeamRoute
   '/producer/upload': typeof ProducerUploadRoute
@@ -2883,6 +2909,7 @@ export interface FileRoutesByFullPath {
   '/zillionaire/delivery': typeof ZillionaireDeliveryRoute
   '/zillionaire/errors': typeof ZillionaireErrorsRoute
   '/zillionaire/features': typeof ZillionaireFeaturesRoute
+  '/zillionaire/file-box': typeof ZillionaireFileBoxRoute
   '/zillionaire/finance': typeof ZillionaireFinanceRoute
   '/zillionaire/firebase-schema': typeof ZillionaireFirebaseSchemaRoute
   '/zillionaire/fraud-watch': typeof ZillionaireFraudWatchRoute
@@ -3031,6 +3058,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/continue-watching/': typeof ApiPublicV1ContinueWatchingIndexRoute
   '/api/public/v1/devices/': typeof ApiPublicV1DevicesIndexRoute
   '/api/public/v1/epg/': typeof ApiPublicV1EpgIndexRoute
+  '/api/public/v1/file-box/': typeof ApiPublicV1FileBoxIndexRoute
   '/api/public/v1/profiles/': typeof ApiPublicV1ProfilesIndexRoute
   '/api/public/v1/recommendations/': typeof ApiPublicV1RecommendationsIndexRoute
   '/api/public/v1/watch-parties/': typeof ApiPublicV1WatchPartiesIndexRoute
@@ -3048,6 +3076,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/content-assets/$assetId/comments': typeof ApiPublicV1ContentAssetsAssetIdCommentsRoute
   '/api/public/v1/content-assets/$assetId/rating': typeof ApiPublicV1ContentAssetsAssetIdRatingRoute
   '/api/public/v1/content-assets/$assetId/rights-evidence': typeof ApiPublicV1ContentAssetsAssetIdRightsEvidenceRoute
+  '/api/public/v1/file-box/$assetId/use': typeof ApiPublicV1FileBoxAssetIdUseRoute
   '/api/public/v1/kyc/handoff/create': typeof ApiPublicV1KycHandoffCreateRoute
   '/api/public/v1/kyc/handoff/resolve': typeof ApiPublicV1KycHandoffResolveRoute
   '/api/public/v1/notifications/$notificationId/read': typeof ApiPublicV1NotificationsNotificationIdReadRoute
@@ -3276,6 +3305,7 @@ export interface FileRoutesByTo {
   '/producer/channels': typeof ProducerChannelsRouteWithChildren
   '/producer/collaborations': typeof ProducerCollaborationsRoute
   '/producer/docs': typeof ProducerDocsRoute
+  '/producer/file-box': typeof ProducerFileBoxRoute
   '/producer/profile': typeof ProducerProfileRoute
   '/producer/team': typeof ProducerTeamRoute
   '/producer/upload': typeof ProducerUploadRoute
@@ -3303,6 +3333,7 @@ export interface FileRoutesByTo {
   '/zillionaire/delivery': typeof ZillionaireDeliveryRoute
   '/zillionaire/errors': typeof ZillionaireErrorsRoute
   '/zillionaire/features': typeof ZillionaireFeaturesRoute
+  '/zillionaire/file-box': typeof ZillionaireFileBoxRoute
   '/zillionaire/finance': typeof ZillionaireFinanceRoute
   '/zillionaire/firebase-schema': typeof ZillionaireFirebaseSchemaRoute
   '/zillionaire/fraud-watch': typeof ZillionaireFraudWatchRoute
@@ -3450,6 +3481,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/continue-watching': typeof ApiPublicV1ContinueWatchingIndexRoute
   '/api/public/v1/devices': typeof ApiPublicV1DevicesIndexRoute
   '/api/public/v1/epg': typeof ApiPublicV1EpgIndexRoute
+  '/api/public/v1/file-box': typeof ApiPublicV1FileBoxIndexRoute
   '/api/public/v1/profiles': typeof ApiPublicV1ProfilesIndexRoute
   '/api/public/v1/recommendations': typeof ApiPublicV1RecommendationsIndexRoute
   '/api/public/v1/watch-parties': typeof ApiPublicV1WatchPartiesIndexRoute
@@ -3467,6 +3499,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/content-assets/$assetId/comments': typeof ApiPublicV1ContentAssetsAssetIdCommentsRoute
   '/api/public/v1/content-assets/$assetId/rating': typeof ApiPublicV1ContentAssetsAssetIdRatingRoute
   '/api/public/v1/content-assets/$assetId/rights-evidence': typeof ApiPublicV1ContentAssetsAssetIdRightsEvidenceRoute
+  '/api/public/v1/file-box/$assetId/use': typeof ApiPublicV1FileBoxAssetIdUseRoute
   '/api/public/v1/kyc/handoff/create': typeof ApiPublicV1KycHandoffCreateRoute
   '/api/public/v1/kyc/handoff/resolve': typeof ApiPublicV1KycHandoffResolveRoute
   '/api/public/v1/notifications/$notificationId/read': typeof ApiPublicV1NotificationsNotificationIdReadRoute
@@ -3696,6 +3729,7 @@ export interface FileRoutesById {
   '/producer/channels': typeof ProducerChannelsRouteWithChildren
   '/producer/collaborations': typeof ProducerCollaborationsRoute
   '/producer/docs': typeof ProducerDocsRoute
+  '/producer/file-box': typeof ProducerFileBoxRoute
   '/producer/profile': typeof ProducerProfileRoute
   '/producer/team': typeof ProducerTeamRoute
   '/producer/upload': typeof ProducerUploadRoute
@@ -3723,6 +3757,7 @@ export interface FileRoutesById {
   '/zillionaire/delivery': typeof ZillionaireDeliveryRoute
   '/zillionaire/errors': typeof ZillionaireErrorsRoute
   '/zillionaire/features': typeof ZillionaireFeaturesRoute
+  '/zillionaire/file-box': typeof ZillionaireFileBoxRoute
   '/zillionaire/finance': typeof ZillionaireFinanceRoute
   '/zillionaire/firebase-schema': typeof ZillionaireFirebaseSchemaRoute
   '/zillionaire/fraud-watch': typeof ZillionaireFraudWatchRoute
@@ -3871,6 +3906,7 @@ export interface FileRoutesById {
   '/api/public/v1/continue-watching/': typeof ApiPublicV1ContinueWatchingIndexRoute
   '/api/public/v1/devices/': typeof ApiPublicV1DevicesIndexRoute
   '/api/public/v1/epg/': typeof ApiPublicV1EpgIndexRoute
+  '/api/public/v1/file-box/': typeof ApiPublicV1FileBoxIndexRoute
   '/api/public/v1/profiles/': typeof ApiPublicV1ProfilesIndexRoute
   '/api/public/v1/recommendations/': typeof ApiPublicV1RecommendationsIndexRoute
   '/api/public/v1/watch-parties/': typeof ApiPublicV1WatchPartiesIndexRoute
@@ -3888,6 +3924,7 @@ export interface FileRoutesById {
   '/api/public/v1/content-assets/$assetId/comments': typeof ApiPublicV1ContentAssetsAssetIdCommentsRoute
   '/api/public/v1/content-assets/$assetId/rating': typeof ApiPublicV1ContentAssetsAssetIdRatingRoute
   '/api/public/v1/content-assets/$assetId/rights-evidence': typeof ApiPublicV1ContentAssetsAssetIdRightsEvidenceRoute
+  '/api/public/v1/file-box/$assetId/use': typeof ApiPublicV1FileBoxAssetIdUseRoute
   '/api/public/v1/kyc/handoff/create': typeof ApiPublicV1KycHandoffCreateRoute
   '/api/public/v1/kyc/handoff/resolve': typeof ApiPublicV1KycHandoffResolveRoute
   '/api/public/v1/notifications/$notificationId/read': typeof ApiPublicV1NotificationsNotificationIdReadRoute
@@ -4118,6 +4155,7 @@ export interface FileRouteTypes {
     | '/producer/channels'
     | '/producer/collaborations'
     | '/producer/docs'
+    | '/producer/file-box'
     | '/producer/profile'
     | '/producer/team'
     | '/producer/upload'
@@ -4145,6 +4183,7 @@ export interface FileRouteTypes {
     | '/zillionaire/delivery'
     | '/zillionaire/errors'
     | '/zillionaire/features'
+    | '/zillionaire/file-box'
     | '/zillionaire/finance'
     | '/zillionaire/firebase-schema'
     | '/zillionaire/fraud-watch'
@@ -4293,6 +4332,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/continue-watching/'
     | '/api/public/v1/devices/'
     | '/api/public/v1/epg/'
+    | '/api/public/v1/file-box/'
     | '/api/public/v1/profiles/'
     | '/api/public/v1/recommendations/'
     | '/api/public/v1/watch-parties/'
@@ -4310,6 +4350,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/content-assets/$assetId/comments'
     | '/api/public/v1/content-assets/$assetId/rating'
     | '/api/public/v1/content-assets/$assetId/rights-evidence'
+    | '/api/public/v1/file-box/$assetId/use'
     | '/api/public/v1/kyc/handoff/create'
     | '/api/public/v1/kyc/handoff/resolve'
     | '/api/public/v1/notifications/$notificationId/read'
@@ -4538,6 +4579,7 @@ export interface FileRouteTypes {
     | '/producer/channels'
     | '/producer/collaborations'
     | '/producer/docs'
+    | '/producer/file-box'
     | '/producer/profile'
     | '/producer/team'
     | '/producer/upload'
@@ -4565,6 +4607,7 @@ export interface FileRouteTypes {
     | '/zillionaire/delivery'
     | '/zillionaire/errors'
     | '/zillionaire/features'
+    | '/zillionaire/file-box'
     | '/zillionaire/finance'
     | '/zillionaire/firebase-schema'
     | '/zillionaire/fraud-watch'
@@ -4712,6 +4755,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/continue-watching'
     | '/api/public/v1/devices'
     | '/api/public/v1/epg'
+    | '/api/public/v1/file-box'
     | '/api/public/v1/profiles'
     | '/api/public/v1/recommendations'
     | '/api/public/v1/watch-parties'
@@ -4729,6 +4773,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/content-assets/$assetId/comments'
     | '/api/public/v1/content-assets/$assetId/rating'
     | '/api/public/v1/content-assets/$assetId/rights-evidence'
+    | '/api/public/v1/file-box/$assetId/use'
     | '/api/public/v1/kyc/handoff/create'
     | '/api/public/v1/kyc/handoff/resolve'
     | '/api/public/v1/notifications/$notificationId/read'
@@ -4957,6 +5002,7 @@ export interface FileRouteTypes {
     | '/producer/channels'
     | '/producer/collaborations'
     | '/producer/docs'
+    | '/producer/file-box'
     | '/producer/profile'
     | '/producer/team'
     | '/producer/upload'
@@ -4984,6 +5030,7 @@ export interface FileRouteTypes {
     | '/zillionaire/delivery'
     | '/zillionaire/errors'
     | '/zillionaire/features'
+    | '/zillionaire/file-box'
     | '/zillionaire/finance'
     | '/zillionaire/firebase-schema'
     | '/zillionaire/fraud-watch'
@@ -5132,6 +5179,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/continue-watching/'
     | '/api/public/v1/devices/'
     | '/api/public/v1/epg/'
+    | '/api/public/v1/file-box/'
     | '/api/public/v1/profiles/'
     | '/api/public/v1/recommendations/'
     | '/api/public/v1/watch-parties/'
@@ -5149,6 +5197,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/content-assets/$assetId/comments'
     | '/api/public/v1/content-assets/$assetId/rating'
     | '/api/public/v1/content-assets/$assetId/rights-evidence'
+    | '/api/public/v1/file-box/$assetId/use'
     | '/api/public/v1/kyc/handoff/create'
     | '/api/public/v1/kyc/handoff/resolve'
     | '/api/public/v1/notifications/$notificationId/read'
@@ -5377,6 +5426,7 @@ export interface RootRouteChildren {
   ProducerChannelsRoute: typeof ProducerChannelsRouteWithChildren
   ProducerCollaborationsRoute: typeof ProducerCollaborationsRoute
   ProducerDocsRoute: typeof ProducerDocsRoute
+  ProducerFileBoxRoute: typeof ProducerFileBoxRoute
   ProducerProfileRoute: typeof ProducerProfileRoute
   ProducerTeamRoute: typeof ProducerTeamRoute
   ProducerUploadRoute: typeof ProducerUploadRoute
@@ -5404,6 +5454,7 @@ export interface RootRouteChildren {
   ZillionaireDeliveryRoute: typeof ZillionaireDeliveryRoute
   ZillionaireErrorsRoute: typeof ZillionaireErrorsRoute
   ZillionaireFeaturesRoute: typeof ZillionaireFeaturesRoute
+  ZillionaireFileBoxRoute: typeof ZillionaireFileBoxRoute
   ZillionaireFinanceRoute: typeof ZillionaireFinanceRoute
   ZillionaireFirebaseSchemaRoute: typeof ZillionaireFirebaseSchemaRoute
   ZillionaireFraudWatchRoute: typeof ZillionaireFraudWatchRoute
@@ -5542,6 +5593,7 @@ export interface RootRouteChildren {
   ApiPublicV1ContinueWatchingIndexRoute: typeof ApiPublicV1ContinueWatchingIndexRoute
   ApiPublicV1DevicesIndexRoute: typeof ApiPublicV1DevicesIndexRoute
   ApiPublicV1EpgIndexRoute: typeof ApiPublicV1EpgIndexRoute
+  ApiPublicV1FileBoxIndexRoute: typeof ApiPublicV1FileBoxIndexRoute
   ApiPublicV1ProfilesIndexRoute: typeof ApiPublicV1ProfilesIndexRoute
   ApiPublicV1RecommendationsIndexRoute: typeof ApiPublicV1RecommendationsIndexRoute
   ApiPublicV1WatchPartiesIndexRoute: typeof ApiPublicV1WatchPartiesIndexRoute
@@ -5555,6 +5607,7 @@ export interface RootRouteChildren {
   ApiPublicV1AuthWebMeRoute: typeof ApiPublicV1AuthWebMeRoute
   ApiPublicV1AuthWebSessionRoute: typeof ApiPublicV1AuthWebSessionRouteWithChildren
   ApiPublicV1ChangeRequestsIdRollbackRoute: typeof ApiPublicV1ChangeRequestsIdRollbackRoute
+  ApiPublicV1FileBoxAssetIdUseRoute: typeof ApiPublicV1FileBoxAssetIdUseRoute
   ApiPublicV1KycHandoffCreateRoute: typeof ApiPublicV1KycHandoffCreateRoute
   ApiPublicV1KycHandoffResolveRoute: typeof ApiPublicV1KycHandoffResolveRoute
   ApiPublicV1PaymentsPaystackInitializeRoute: typeof ApiPublicV1PaymentsPaystackInitializeRoute
@@ -6005,6 +6058,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProducerDocsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/producer/file-box': {
+      id: '/producer/file-box'
+      path: '/producer/file-box'
+      fullPath: '/producer/file-box'
+      preLoaderRoute: typeof ProducerFileBoxRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/producer/profile': {
       id: '/producer/profile'
       path: '/producer/profile'
@@ -6206,6 +6266,13 @@ declare module '@tanstack/react-router' {
       path: '/zillionaire/features'
       fullPath: '/zillionaire/features'
       preLoaderRoute: typeof ZillionaireFeaturesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/zillionaire/file-box': {
+      id: '/zillionaire/file-box'
+      path: '/zillionaire/file-box'
+      fullPath: '/zillionaire/file-box'
+      preLoaderRoute: typeof ZillionaireFileBoxRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/zillionaire/finance': {
@@ -6717,6 +6784,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/v1/errors/report'
       fullPath: '/api/public/v1/errors/report'
       preLoaderRoute: typeof ApiPublicV1ErrorsReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/file-box/': {
+      id: '/api/public/v1/file-box/'
+      path: '/api/public/v1/file-box'
+      fullPath: '/api/public/v1/file-box/'
+      preLoaderRoute: typeof ApiPublicV1FileBoxIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/kyc/otp': {
@@ -7348,6 +7422,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/v1/content-assets/$assetId/rights-evidence'
       preLoaderRoute: typeof ApiPublicV1ContentAssetsAssetIdRightsEvidenceRouteImport
       parentRoute: typeof ApiPublicV1ContentAssetsAssetIdRoute
+    }
+    '/api/public/v1/file-box/$assetId/use': {
+      id: '/api/public/v1/file-box/$assetId/use'
+      path: '/api/public/v1/file-box/$assetId/use'
+      fullPath: '/api/public/v1/file-box/$assetId/use'
+      preLoaderRoute: typeof ApiPublicV1FileBoxAssetIdUseRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/kyc/handoff/create': {
       id: '/api/public/v1/kyc/handoff/create'
@@ -9018,6 +9099,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProducerChannelsRoute: ProducerChannelsRouteWithChildren,
   ProducerCollaborationsRoute: ProducerCollaborationsRoute,
   ProducerDocsRoute: ProducerDocsRoute,
+  ProducerFileBoxRoute: ProducerFileBoxRoute,
   ProducerProfileRoute: ProducerProfileRoute,
   ProducerTeamRoute: ProducerTeamRoute,
   ProducerUploadRoute: ProducerUploadRoute,
@@ -9045,6 +9127,7 @@ const rootRouteChildren: RootRouteChildren = {
   ZillionaireDeliveryRoute: ZillionaireDeliveryRoute,
   ZillionaireErrorsRoute: ZillionaireErrorsRoute,
   ZillionaireFeaturesRoute: ZillionaireFeaturesRoute,
+  ZillionaireFileBoxRoute: ZillionaireFileBoxRoute,
   ZillionaireFinanceRoute: ZillionaireFinanceRoute,
   ZillionaireFirebaseSchemaRoute: ZillionaireFirebaseSchemaRoute,
   ZillionaireFraudWatchRoute: ZillionaireFraudWatchRoute,
@@ -9200,6 +9283,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1ContinueWatchingIndexRoute: ApiPublicV1ContinueWatchingIndexRoute,
   ApiPublicV1DevicesIndexRoute: ApiPublicV1DevicesIndexRoute,
   ApiPublicV1EpgIndexRoute: ApiPublicV1EpgIndexRoute,
+  ApiPublicV1FileBoxIndexRoute: ApiPublicV1FileBoxIndexRoute,
   ApiPublicV1ProfilesIndexRoute: ApiPublicV1ProfilesIndexRoute,
   ApiPublicV1RecommendationsIndexRoute: ApiPublicV1RecommendationsIndexRoute,
   ApiPublicV1WatchPartiesIndexRoute: ApiPublicV1WatchPartiesIndexRoute,
@@ -9214,6 +9298,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1AuthWebSessionRoute: ApiPublicV1AuthWebSessionRouteWithChildren,
   ApiPublicV1ChangeRequestsIdRollbackRoute:
     ApiPublicV1ChangeRequestsIdRollbackRoute,
+  ApiPublicV1FileBoxAssetIdUseRoute: ApiPublicV1FileBoxAssetIdUseRoute,
   ApiPublicV1KycHandoffCreateRoute: ApiPublicV1KycHandoffCreateRoute,
   ApiPublicV1KycHandoffResolveRoute: ApiPublicV1KycHandoffResolveRoute,
   ApiPublicV1PaymentsPaystackInitializeRoute:
