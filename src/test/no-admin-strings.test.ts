@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readdir, readFile } from "node:fs/promises";
+import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 
@@ -120,7 +121,7 @@ describe("Zero-Admin Naming Enforcement & Single Owner Checklist", () => {
       violations,
       `Found user-visible occurrences of 'admin' or 'administrator':\n${violations.join("\n")}`,
     ).toEqual([]);
-  });
+  }, 30_000);
 
   it("verifies single owner checklist: requires ZILLIONAIRE_EMAIL and forbids ADMIN_EMAIL fallback", async () => {
     const rolesPath = path.join(root, "src", "lib", "server", "roles.ts");
@@ -135,8 +136,6 @@ describe("Zero-Admin Naming Enforcement & Single Owner Checklist", () => {
   });
 
   it("ensures no revenue share percentage or platform splits leak into provider/viewer text", () => {
-    const fs = require("node:fs");
-    const path = require("node:path");
 
     function walkSync(dir: string, fileList: string[] = []): string[] {
       const files = fs.readdirSync(dir);

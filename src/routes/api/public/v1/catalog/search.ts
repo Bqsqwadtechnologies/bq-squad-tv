@@ -3,6 +3,7 @@ import { Firestore, type QueryFilter } from "@/lib/server/firebase-admin";
 import { errorBody, getUserProfile, requireUser } from "@/lib/server/api";
 import { toChannelSummary, visibleChannels } from "./-shared";
 import { isAvailableInRegion } from "@/lib/server/region-availability";
+import { listLiveTitles } from "@/lib/server/published-titles";
 
 export const Route = createFileRoute("/api/public/v1/catalog/search")({
   server: {
@@ -45,7 +46,43 @@ export const Route = createFileRoute("/api/public/v1/catalog/search")({
                 .includes(queryText),
             );
           }
-          const summaries = results.map(toChannelSummary);
+          const summaries = results.map((channel) => ({
+            ...toChannelSummary(channel),
+            kind: "channel" as const,
+          }));
+
+          // Approved, live movies, series and videos are searchable by title, category and genre.
+          const liveTitles = await listLiveTitles(fs, {
+            adultEligible,
+            viewerCountry,
+            limit: 500,
+          }).catch(() => []);
+          const titleMatches = liveTitles
+            .filter((title) => {
+              if (category && title.category.toLowerCase() !== category.toLowerCase()) return false;
+              if (!queryText) return true;
+              return (
+                title.title.toLowerCase().includes(queryText) ||
+                title.category.toLowerCase().includes(queryText) ||
+                (title.genre ?? "").toLowerCase().includes(queryText) ||
+                title.channelTitle.toLowerCase().includes(queryText)
+              );
+            })
+            .slice(0, 60)
+            .map((title) => ({
+              id: title.id,
+              kind: "title" as const,
+              title: title.title,
+              category: title.category,
+              genre: title.genre,
+              posterUrl: title.posterUrl,
+              channelId: title.channelId,
+              channelTitle: title.channelTitle,
+              isLive: false,
+              currentProgramme: null,
+              language: null,
+              isFree: title.pricingMode === "free",
+            }));
 
           // Rule N10: Search by producer name returns the producer page
           let matchingProducers: Array<{
@@ -76,7 +113,8 @@ export const Route = createFileRoute("/api/public/v1/catalog/search")({
           }
 
           return Response.json({
-            results: summaries,
+            results: [...titleMatches, ...summaries],
+            titles: titleMatches,
             channels: summaries,
             producers: matchingProducers,
           });

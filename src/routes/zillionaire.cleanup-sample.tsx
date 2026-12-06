@@ -41,6 +41,8 @@ type SampleItem = {
   sizeBytes?: number;
 };
 
+type CleanupScope = "fake_live_streams" | "all_sample_content" | "all_titles";
+
 type ScanResult = {
   dryRun: boolean;
   totalRecordsFound: number;
@@ -111,7 +113,11 @@ function CleanupSampleContentInner({
   const [authenticatorCode, setAuthenticatorCode] = useState("");
   const [typedConfirmation, setTypedConfirmation] = useState("");
   const [reason, setReason] = useState("");
-  const [cleanupScope, setCleanupScope] = useState<"fake_live_streams" | "all_sample_content">("all_sample_content");
+  const [cleanupScope, setCleanupScope] = useState<CleanupScope>("all_sample_content");
+  // "All titles" mode: titles the owner ticks to keep. Everything else is deleted.
+  const [keepIds, setKeepIds] = useState<Set<string>>(new Set());
+  const requiredConfirmation =
+    cleanupScope === "all_titles" ? "DELETE_ALL_TITLES" : "DELETE_SAMPLE_CONTENT";
 
   const handleScanDryRun = async () => {
     setIsScanning(true);
@@ -124,13 +130,18 @@ function CleanupSampleContentInner({
           ...headers,
           "content-type": "application/json",
         },
-        body: JSON.stringify({ dryRun: true, scope: cleanupScope }),
+        body: JSON.stringify({
+          dryRun: true,
+          scope: cleanupScope,
+          ...(cleanupScope === "all_titles" ? { keepAssetIds: [] } : {}),
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error?.message || "Failed to scan sample records.");
       }
       setScanResult(data);
+      setKeepIds(new Set());
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Error performing dry-run scan.");
     } finally {
@@ -139,8 +150,8 @@ function CleanupSampleContentInner({
   };
 
   const handleExecuteCleanup = async () => {
-    if (typedConfirmation !== "DELETE_SAMPLE_CONTENT") {
-      setError('You must type "DELETE_SAMPLE_CONTENT" exactly to confirm execution.');
+    if (typedConfirmation !== requiredConfirmation) {
+      setError(`You must type "${requiredConfirmation}" exactly to confirm execution.`);
       return;
     }
     if (reason.trim().length < 5) {
@@ -193,6 +204,7 @@ function CleanupSampleContentInner({
           confirmation: typedConfirmation,
           reason: reason.trim(),
           scope: cleanupScope,
+          ...(cleanupScope === "all_titles" ? { keepAssetIds: Array.from(keepIds) } : {}),
         }),
       });
 
@@ -226,7 +238,7 @@ function CleanupSampleContentInner({
   };
 
   const isFormValid =
-    typedConfirmation === "DELETE_SAMPLE_CONTENT" &&
+    typedConfirmation === requiredConfirmation &&
     reason.trim().length >= 5 &&
     password.length > 0 &&
     /^\d{6}$/.test(authenticatorCode) &&
@@ -307,7 +319,7 @@ function CleanupSampleContentInner({
                   <select
                     value={cleanupScope}
                     onChange={(event) => {
-                      setCleanupScope(event.target.value as "fake_live_streams" | "all_sample_content");
+                      setCleanupScope(event.target.value as CleanupScope);
                       setScanResult(null);
                       setCleanupResult(null);
                     }}
@@ -316,9 +328,12 @@ function CleanupSampleContentInner({
                   >
                     <option value="fake_live_streams">Only fake / test live streams</option>
                     <option value="all_sample_content">All demo content and sample storage records (default)</option>
+                    <option value="all_titles">Every movie, video, series and episode (database + storage)</option>
                   </select>
                   <p className="mt-2 text-xs text-slate-400">
-                    Fake-stream cleanup targets placeholder domains and clearly seeded live-channel records. Real stream URLs are left untouched.
+                    {cleanupScope === "all_titles"
+                      ? "Deletes every title from the catalogue, the File Box, the database and the storage buckets (uploaded source, processed stream files and rights evidence). Tick any title in the list below to keep it."
+                      : "Fake-stream cleanup targets placeholder domains and clearly seeded live-channel records. Real stream URLs are left untouched."}
                   </p>
                 </div>
                 {/* Step 1: Dry run */}
@@ -412,13 +427,13 @@ function CleanupSampleContentInner({
 
                     <div>
                       <label className="text-[11px] font-bold uppercase text-slate-400 block mb-1">
-                        Type <code className="text-rose-400 font-mono">DELETE_SAMPLE_CONTENT</code> to confirm
+                        Type <code className="text-rose-400 font-mono">{requiredConfirmation}</code> to confirm
                       </label>
                       <input
                         type="text"
                         value={typedConfirmation}
                         onChange={(e) => setTypedConfirmation(e.target.value)}
-                        placeholder="DELETE_SAMPLE_CONTENT"
+                        placeholder={requiredConfirmation}
                         className="w-full rounded-xl border border-white/10 bg-[#030b2a] px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-400 font-mono"
                       />
                     </div>
@@ -481,6 +496,7 @@ function CleanupSampleContentInner({
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-white/10 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    {cleanupScope === "all_titles" && <th className="py-2.5 px-3">Keep</th>}
                     <th className="py-2.5 px-3">Collection</th>
                     <th className="py-2.5 px-3">Identifier</th>
                     <th className="py-2.5 px-3">Title / Path</th>
@@ -491,6 +507,23 @@ function CleanupSampleContentInner({
                 <tbody className="divide-y divide-white/5">
                   {scanResult.sampleItems.map((item) => (
                     <tr key={`${item.collection}_${item.id}`} className="hover:bg-white/[0.02]">
+                      {cleanupScope === "all_titles" && (
+                        <td className="py-2.5 px-3">
+                          {item.collection === "contentAssets" ? (
+                            <input
+                              type="checkbox"
+                              aria-label={`Keep ${item.title}`}
+                              checked={keepIds.has(item.id)}
+                              onChange={() => {
+                                const next = new Set(keepIds);
+                                if (next.has(item.id)) next.delete(item.id);
+                                else next.add(item.id);
+                                setKeepIds(next);
+                              }}
+                            />
+                          ) : null}
+                        </td>
+                      )}
                       <td className="py-2.5 px-3 font-semibold text-cyan-300 capitalize">{item.collection}</td>
                       <td className="py-2.5 px-3 font-mono text-[11px] text-slate-300">{item.id}</td>
                       <td className="py-2.5 px-3 text-white font-medium">{item.title}</td>

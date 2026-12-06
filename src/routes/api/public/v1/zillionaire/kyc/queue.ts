@@ -104,7 +104,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/queue")({
             let autoIdValid = true;
             let autoRegValid = true;
             let autoAgeValid = true;
-            let autoPayoutMatch = true;
+            const autoPayoutMatch = true;
 
             try {
               if (p.idTypeId && p.maskedIdNumber) {

@@ -1,4 +1,12 @@
 import { applyChangeRequestGoLive } from "@/lib/server/change-requests";
+import {
+  TITLE_CATEGORIES,
+  buildApprovedLicense,
+  ensureProducerTitleChannel,
+  hasPlayableOutput,
+  parseTitleCategory,
+  queueTranscodeForApprovedTitle,
+} from "@/lib/server/published-titles";
 import { createInAppNotification } from "@/lib/server/notifications";
 import { createFileRoute } from "@tanstack/react-router";
 import { Firestore } from "@/lib/server/firebase-admin";
@@ -311,6 +319,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                 previewPlayer,
                 storage,
                 contentType: asset["contentType"] || "video",
+                category: asset["category"] || null,
+                genre: asset["genre"] || null,
                 channelId: asset["channelId"] || null,
                 channelTitle: asset["channelTitle"] || null,
                 seriesId: asset["seriesId"] || null,
@@ -952,6 +962,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
             notes: string;
             reasonCode?: string;
             assignedTo?: string;
+            /** Where the approved title is shelved for viewers, e.g. "Movies". */
+            category?: string;
           };
 
           if (
@@ -993,6 +1005,23 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
           if (body.action === "assign" && !String(body.assignedTo || "").trim()) {
             return Response.json(
               { error: "assignedTo is required for assignment." },
+              { status: 400 },
+            );
+          }
+
+          // Approving a video or episode puts it live, so it must be filed under a category.
+          const approvesTitles =
+            body.action === "approve" &&
+            body.itemIds.some((id) => /^(video|episode):/.test(String(id)));
+          const approvedCategory = parseTitleCategory(body.category);
+          if (approvesTitles && !approvedCategory) {
+            return Response.json(
+              {
+                error:
+                  "Choose the category this title goes under before approving (" +
+                  TITLE_CATEGORIES.join(", ") +
+                  ").",
+              },
               { status: 400 },
             );
           }
@@ -1115,8 +1144,14 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                 if (type === "change_request") {
                   await applyChangeRequestGoLive(fs, rawId, user.uid);
                 } else if (type === "video" || type === "episode" || type === "artwork") {
+                  const current = await fs.getDoc(`contentAssets/${rawId}`);
+                  if (!current) throw new Error("This title no longer exists.");
+                  // Viewers can only play a title once it is processed ("ready"). If it is still
+                  // processing, it goes live automatically when processing finishes.
+                  const playable = type === "artwork" || hasPlayableOutput(current);
                   await fs.patchDoc(`contentAssets/${rawId}`, {
-                    status: "published",
+                    ...(playable ? { status: "ready" } : {}),
+                    approvalStatus: "approved",
                     contentStatus: "published",
                     published: true,
                     liveAt: now,
@@ -1139,24 +1174,59 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                   if (isApprove) {
                     const current = await fs.getDoc(`contentAssets/${rawId}`);
                     if (!current) throw new Error("This title no longer exists.");
-                    const currentStatus = String(current["status"] || "").toLowerCase();
-                    // Leave in-flight upload / processing states alone so the pipeline can finish;
-                    // the approval is remembered in approvalStatus and applied when it does.
-                    const inFlight = [
-                      "uploading",
-                      "uploaded",
-                      "uploaded_pending_transcode",
-                      "queued",
-                      "processing",
-                      "verifying",
-                    ].includes(currentStatus);
+                    const isVideo = type === "video" || type === "episode";
+                    // Approval is the go-live decision: the title gets a carrier channel, verified
+                    // worldwide rights, and either goes live now or as soon as processing ends.
+                    let channelId =
+                      typeof current["channelId"] === "string" ? current["channelId"] : "";
+                    if (isVideo && !channelId) {
+                      const producerUid = String(
+                        current["producerUid"] || current["ownerUid"] || "",
+                      );
+                      const submittedFrom =
+                        current["submittedFrom"] && typeof current["submittedFrom"] === "object"
+                          ? (current["submittedFrom"] as Record<string, unknown>)
+                          : {};
+                      channelId = await ensureProducerTitleChannel(
+                        fs,
+                        producerUid,
+                        String(
+                          submittedFrom["producerName"] ||
+                            current["ownerName"] ||
+                            current["producerName"] ||
+                            "",
+                        ),
+                      );
+                    }
+                    const goLiveNow = !isVideo || hasPlayableOutput(current);
+                    const queued =
+                      isVideo && !goLiveNow
+                        ? await queueTranscodeForApprovedTitle(fs, rawId, current, channelId, now)
+                        : null;
                     const pricing = titlePricing!;
                     await fs.patchDoc(`contentAssets/${rawId}`, {
-                      ...(inFlight || currentStatus === "published" || currentStatus === "ready"
-                        ? {}
-                        : { status: "approved" }),
-                      contentStatus:
-                        current["published"] === true ? current["contentStatus"] : "ready",
+                      ...(isVideo
+                        ? {
+                            channelId,
+                            category: approvedCategory,
+                            deliveryMode:
+                              typeof current["deliveryMode"] === "string"
+                                ? current["deliveryMode"]
+                                : "bq_hosted",
+                            license: buildApprovedLicense(current["license"], user.uid, now),
+                            ...(queued ?? {}),
+                          }
+                        : {}),
+                      ...(goLiveNow
+                        ? {
+                            status: "ready",
+                            contentStatus: "published",
+                            published: true,
+                            publishedAt: now,
+                            publishedBy: user.uid,
+                            liveAt: now,
+                          }
+                        : { contentStatus: "published", published: true }),
                       rightsReviewStatus: "verified",
                       approvalStatus: "approved",
                       pricingMode: pricing.pricingMode,
@@ -1177,7 +1247,6 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                       ...(body.countryPricingOverrides
                         ? { countryPricingOverrides: body.countryPricingOverrides }
                         : {}),
-                      published: current["published"] === true,
                       ownerReviewRequired: false,
                       duplicateDetected: false,
                       reviewQueueFlag: null,

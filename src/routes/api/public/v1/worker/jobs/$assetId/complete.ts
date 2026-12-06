@@ -415,20 +415,23 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/$assetId/comple
             completedLicense["territoryCodes"].length > 0,
           );
           const completedAt = new Date().toISOString();
+          // A reviewer may approve while the video is still processing. That approval is the
+          // go-live decision, so the title becomes watchable the moment processing finishes.
+          const approvedDuringProcessing =
+            completedAsset?.["approvalStatus"] === "approved" &&
+            completedAsset?.["duplicateDetected"] !== true;
+          const goesLive = publishDirectly || approvedDuringProcessing;
           await fs.patchDoc("contentAssets/" + assetId, {
-            // A reviewer may approve while the video is still processing; keep that decision.
-            status: publishDirectly
-              ? "ready"
-              : completedAsset?.["approvalStatus"] === "approved"
-                ? "approved"
-                : "processed_pending_review",
-            ...(publishDirectly
+            status: goesLive ? "ready" : "processed_pending_review",
+            ...(goesLive
               ? {
                   contentStatus: "published",
                   published: true,
                   publishedAt: completedAt,
                   publishedBy:
-                    typeof completedAsset?.["ownerUid"] === "string"
+                    approvedDuringProcessing && typeof completedAsset?.["reviewedBy"] === "string"
+                      ? completedAsset["reviewedBy"]
+                      : typeof completedAsset?.["ownerUid"] === "string"
                       ? completedAsset["ownerUid"]
                       : "platform",
                 }

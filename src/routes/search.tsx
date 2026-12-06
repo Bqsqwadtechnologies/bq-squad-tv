@@ -6,6 +6,9 @@ import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
 
 type SearchItem = {
   id: string;
+  kind?: "channel" | "title";
+  genre?: string | null;
+  isFree?: boolean;
   title: string;
   category: string;
   posterUrl: string | null;
@@ -246,27 +249,51 @@ function SearchPage() {
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {filteredResults.map((item) => (
-                <Link
-                  key={item.id}
-                  to="/channels/$channelId"
-                  params={{ channelId: item.id }}
-                  className="group overflow-hidden rounded-2xl border border-white/10 bg-[#0C1738] transition hover:border-[#00D8F5]/50 hover:shadow-lg"
-                >
-                  <div className="aspect-[2/3] w-full bg-gradient-to-t from-[#030B2A] to-[#142456] flex items-end p-3">
+              {filteredResults.map((item) => {
+                const body = (
+                  <div
+                    className="aspect-[2/3] w-full bg-gradient-to-t from-[#030B2A] to-[#142456] bg-cover bg-center flex items-end p-3"
+                    style={item.posterUrl ? { backgroundImage: `linear-gradient(to top, rgba(3,11,42,.95), rgba(3,11,42,.1)), url(${JSON.stringify(item.posterUrl)})` } : undefined}
+                  >
                     <div className="w-full">
                       <span className="rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-[#00D8F5]">
-                        {currencySymbol}
-                        {item.pricePerMinute ?? "0.25"}/min
+                        {item.kind === "title"
+                          ? item.isFree
+                            ? "Free"
+                            : "Pay per minute"
+                          : `${currencySymbol}${item.pricePerMinute ?? "0.25"}/min`}
                       </span>
                       <h3 className="mt-1 line-clamp-1 text-xs font-bold text-white group-hover:text-[#00D8F5]">
                         {item.title}
                       </h3>
-                      <p className="text-[11px] text-slate-400">{item.category}</p>
+                      <p className="text-[11px] text-slate-400">
+                        {item.category}
+                        {item.genre ? ` · ${item.genre}` : ""}
+                      </p>
                     </div>
                   </div>
-                </Link>
-              ))}
+                );
+                const cardClass =
+                  "group overflow-hidden rounded-2xl border border-white/10 bg-[#0C1738] transition hover:border-[#00D8F5]/50 hover:shadow-lg";
+                return item.kind === "title" ? (
+                  <a
+                    key={"title:" + item.id}
+                    href={"/content/" + encodeURIComponent(item.id)}
+                    className={cardClass}
+                  >
+                    {body}
+                  </a>
+                ) : (
+                  <Link
+                    key={"channel:" + item.id}
+                    to="/channels/$channelId"
+                    params={{ channelId: item.id }}
+                    className={cardClass}
+                  >
+                    {body}
+                  </Link>
+                );
+              })}
             </div>
           )}
         </section>

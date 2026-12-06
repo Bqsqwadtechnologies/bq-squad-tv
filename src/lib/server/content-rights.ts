@@ -62,8 +62,10 @@ export function assertContentPlaybackRights(input: ContentRightsRequest): void {
 
   const territory = input.viewerCountry.trim().toUpperCase();
   const territories = license["territoryCodes"];
+  // A worldwide license ("*") does not depend on knowing where the viewer is.
+  const worldwide = Array.isArray(territories) && territories.includes("*");
   if (
-    !/^[A-Z]{2}$/.test(territory) ||
+    (!worldwide && !/^[A-Z]{2}$/.test(territory)) ||
     !Array.isArray(territories) ||
     !territories.some(
       (entry) => entry === "*" || (typeof entry === "string" && entry.toUpperCase() === territory),
@@ -77,7 +79,7 @@ export function assertContentPlaybackRights(input: ContentRightsRequest): void {
   }
 
   const platforms = license["platforms"];
-  if (!Array.isArray(platforms) || !platforms.includes(input.platform)) {
+  if (!Array.isArray(platforms) || !(platforms.includes(input.platform) || platforms.includes("*"))) {
     throw new ApiError(
       403,
       "PLATFORM_NOT_AUTHORIZED",

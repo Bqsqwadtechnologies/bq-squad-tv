@@ -84,6 +84,31 @@ export type ApprovalType =
   | "legal_issue"
   | "change_request";
 
+/** Must match TITLE_CATEGORIES on the server (src/lib/server/published-titles.ts). */
+const TITLE_CATEGORY_OPTIONS = [
+  "Movies",
+  "Series",
+  "Kids",
+  "Documentary",
+  "Music",
+  "Comedy",
+  "Sports",
+  "News",
+  "Faith",
+  "Entertainment",
+];
+
+/** Videos and episodes go live on approval, so they need a category. */
+function needsCategory(
+  activeItem: { id: string; itemType: string },
+  selectedIds: Set<string>,
+): boolean {
+  if (activeItem.id !== "bulk") {
+    return activeItem.itemType === "video" || activeItem.itemType === "episode";
+  }
+  return Array.from(selectedIds).some((id) => /^(video|episode):/.test(id));
+}
+
 export type ApprovalItem = {
   id: string;
   itemType: ApprovalType;
@@ -197,6 +222,8 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
   // Pricing at approval: Free (default) or one price per minute in US dollars.
   const [pricingMode, setPricingMode] = useState<"free" | "per_minute">("free");
   const [priceDollars, setPriceDollars] = useState("0.05");
+  // Where an approved video or episode is shelved for viewers. Required before approving.
+  const [approvalCategory, setApprovalCategory] = useState("");
   const [regionPreview, setRegionPreview] = useState<RegionRate[]>([]);
   const [regionPreviewError, setRegionPreviewError] = useState("");
   // Full review details for the open item.
@@ -206,6 +233,23 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
 
   const priceCents = Math.round((Number.parseFloat(priceDollars) || 0) * 100);
   const priceValid = pricingMode === "free" || (priceCents >= 1 && priceCents <= 5000);
+
+  useEffect(() => {
+    if (!activeItem || activeItem.id === "bulk") {
+      setApprovalCategory("");
+    } else {
+      const submitted = String(activeItem.details["category"] ?? "").toLowerCase();
+      const contentType = String(activeItem.details["contentType"] ?? "").toLowerCase();
+      const match =
+        TITLE_CATEGORY_OPTIONS.find((c) => c.toLowerCase() === submitted) ??
+        (contentType === "series" || activeItem.itemType === "episode"
+          ? "Series"
+          : contentType === "movie"
+            ? "Movies"
+            : "");
+      setApprovalCategory(match);
+    }
+  }, [activeItem]);
 
   useEffect(() => {
     if (!activeItem || activeItem.id === "bulk") {
@@ -361,6 +405,7 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
           reasonCode: action === "reject" ? rejectionCode : undefined,
           assignedTo: assignedMember.trim() || undefined,
           pricingMode: action === "approve" ? pricingMode : undefined,
+          category: action === "approve" ? approvalCategory || undefined : undefined,
           basePricePerMinuteUsdMinor:
             action === "approve" && pricingMode === "per_minute" ? priceCents : undefined,
         }),
@@ -383,9 +428,11 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
 
       setActionMessage(
         action === "approve"
-          ? pricingMode === "free"
-            ? "Approved as free in every region. The producer has been notified."
-            : `Approved at $${(priceCents / 100).toFixed(2)} per minute (converted for every region). The producer has been notified.`
+          ? `Approved under ${approvalCategory || "its category"} ${
+              pricingMode === "free"
+                ? "as free in every region"
+                : `at $${(priceCents / 100).toFixed(2)} per minute (converted for every region)`
+            }. It is live for viewers now, or goes live automatically the moment processing finishes. The producer has been notified.`
           : "Decision applied. Notification sent to submitter.",
       );
       setSelectedIds(new Set());
@@ -1159,6 +1206,32 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
               </div>
             )}
 
+            {/* Category: required before a video or episode can be approved */}
+            {needsCategory(activeItem, selectedIds) && (
+              <div className="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3 space-y-2">
+                <label htmlFor="approval-category" className="block text-xs font-bold text-amber-200">
+                  Category for viewers (required to approve)
+                </label>
+                <select
+                  id="approval-category"
+                  value={approvalCategory}
+                  onChange={(e) => setApprovalCategory(e.target.value)}
+                  className="w-full rounded-lg border border-white/10 bg-[#030919] px-3 py-2 text-sm text-white"
+                >
+                  <option value="">Choose a category…</option>
+                  {TITLE_CATEGORY_OPTIONS.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[11px] text-slate-400">
+                  Approving puts the title live under this category, so viewers can find, search and
+                  watch it.
+                </p>
+              </div>
+            )}
+
             {/* Price: Free (default) or one price per minute, converted for every region */}
             {(activeItem.itemType === "video" ||
               activeItem.itemType === "episode" ||
@@ -1405,7 +1478,11 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
 
               <button
                 type="button"
-                disabled={actionBusy || !priceValid}
+                disabled={
+                  actionBusy ||
+                  !priceValid ||
+                  (needsCategory(activeItem, selectedIds) && !approvalCategory)
+                }
                 onClick={() =>
                   handleDecision(
                     "approve",
@@ -1421,7 +1498,7 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
                   : activeItem.itemType === "video" ||
                       activeItem.itemType === "episode" ||
                       activeItem.itemType === "artwork"
-                    ? `${activeItem.status === "approved" ? "Update price" : "Approve"} · ${
+                    ? `${activeItem.status === "approved" ? "Save & publish" : "Approve & publish"} · ${
                         pricingMode === "free" ? "Free" : `$${(priceCents / 100).toFixed(2)}/min`
                       }`
                     : "Approve"}

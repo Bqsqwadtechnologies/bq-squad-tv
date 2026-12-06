@@ -8,6 +8,8 @@ export type ViewerBottomNavProps = {
 export function ViewerBottomNav({ activeTab }: ViewerBottomNavProps) {
   let pathname: string | undefined;
   try {
+    // Called on every render (never skipped); the try only guards rendering outside a router.
+    // eslint-disable-next-line react-hooks/rules-of-hooks
     pathname = useRouterState({ select: (s) => s?.location?.pathname });
   } catch {
     // Graceful fallback when outside RouterProvider context

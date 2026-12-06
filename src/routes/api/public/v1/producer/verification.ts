@@ -204,6 +204,27 @@ export const Route = createFileRoute("/api/public/v1/producer/verification")({
               "EMAIL_VERIFICATION_REQUIRED",
               "Verify your email before submitting producer verification.",
             );
+          // Company email rule (Rule N3.5) is checked before field validation so a business on a
+          // freemail account hears the real reason instead of a generic "incomplete" error.
+          const rawEntityType = await request
+            .clone()
+            .json()
+            .then((raw: unknown) =>
+              raw && typeof raw === "object" ? (raw as Record<string, unknown>)["entityType"] : null,
+            )
+            .catch(() => null);
+          if (
+            typeof rawEntityType === "string" &&
+            rawEntityType !== "individual" &&
+            user.email &&
+            !isBusinessDomainEmail(user.email)
+          ) {
+            throw new ApiError(
+              400,
+              "COMPANY_EMAIL_REQUIRED",
+              "Registered businesses and companies must register with a corporate domain email (freemail accounts are not accepted for licensed businesses).",
+            );
+          }
           const body = await parseBody(request, schema);
 
           // 18+ age verification check for individual producers

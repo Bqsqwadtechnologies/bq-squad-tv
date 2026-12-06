@@ -7,11 +7,16 @@ import { requireZillionaireModule } from "@/lib/server/roles";
 import { requireStepUp } from "@/lib/server/zillionaire-access";
 import { rebuildStoragePoolIndex } from "@/lib/server/storage/pool-index";
 import { deleteChannelSchedule } from "@/lib/server/channel-schedule";
+import { purgeTitleStorage } from "@/lib/server/storage/title-purge";
 
 const bodySchema = z.object({
   dryRun: z.boolean().default(true),
-  scope: z.enum(["fake_live_streams", "all_sample_content"]).default("all_sample_content"),
+  scope: z
+    .enum(["fake_live_streams", "all_sample_content", "all_titles"])
+    .default("all_sample_content"),
   confirmation: z.string().optional(),
+  /** all_titles only: titles to keep. Everything else is deleted. */
+  keepAssetIds: z.array(z.string().regex(/^[A-Za-z0-9_-]{1,100}$/)).max(500).default([]),
   reason: z.string().trim().min(5).max(1000).optional(),
 });
 
@@ -61,6 +66,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/cleanup-sample"
               "OWNER_ONLY",
               "Only the platform owner can inspect or clean up sample content.",
             );
+          }
+
+          if (body.scope === "all_titles") {
+            return await purgeAllTitles(fs, request, user.uid, body);
           }
 
           if (!body.dryRun) {
@@ -403,3 +412,177 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/cleanup-sample"
     },
   },
 });
+
+/**
+ * Wipes every movie, video, series and episode from the catalogue, the database and storage,
+ * except titles the owner chose to keep. Dry run lists exactly what would go.
+ */
+async function purgeAllTitles(
+  fs: Firestore,
+  request: Request,
+  uid: string,
+  body: z.infer<typeof bodySchema>,
+): Promise<Response> {
+  const keep = new Set(body.keepAssetIds);
+  const [assets, series, episodes] = await Promise.all([
+    fs.query("contentAssets", { limit: 2000 }),
+    fs.query("series", { limit: 1000 }).catch(() => []),
+    fs.query("episodes", { limit: 2000 }).catch(() => []),
+  ]);
+  const doomedAssets = assets.filter((asset) => !keep.has(asset.__id));
+  const keptSeriesIds = new Set(
+    assets
+      .filter((asset) => keep.has(asset.__id) && typeof asset["seriesId"] === "string")
+      .map((asset) => String(asset["seriesId"])),
+  );
+  const doomedSeries = series.filter((row) => !keptSeriesIds.has(row.__id) && !keep.has(row.__id));
+  const doomedEpisodes = episodes.filter((row) => {
+    const assetId = String(row["assetId"] ?? row["contentAssetId"] ?? "");
+    return !keep.has(row.__id) && !(assetId && keep.has(assetId)) &&
+      !(typeof row["seriesId"] === "string" && keptSeriesIds.has(row["seriesId"]));
+  });
+
+  const sampleItems: SampleItem[] = [
+    ...doomedAssets.map((asset) => ({
+      collection: "contentAssets",
+      id: asset.__id,
+      title: String(asset["title"] || asset["name"] || asset.__id),
+      reason: [
+        String(asset["status"] || "unknown"),
+        asset["published"] === true ? "published" : "not published",
+        typeof asset["category"] === "string" ? asset["category"] : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      sizeBytes: Number(asset["actualSizeBytes"] || asset["declaredSizeBytes"] || 0) +
+        Number(asset["actualHlsBytes"] || 0),
+    })),
+    ...doomedSeries.map((row) => ({
+      collection: "series",
+      id: row.__id,
+      title: String(row["title"] || row["name"] || row.__id),
+      reason: "Series",
+    })),
+    ...doomedEpisodes.map((row) => ({
+      collection: "episodes",
+      id: row.__id,
+      title: String(row["title"] || row["name"] || row.__id),
+      reason: "Episode",
+    })),
+  ];
+  const estimatedBytesFreed = sampleItems.reduce((sum, item) => sum + (item.sizeBytes || 0), 0);
+
+  if (body.dryRun) {
+    return Response.json({
+      dryRun: true,
+      scope: "all_titles",
+      totalRecordsFound: sampleItems.length,
+      channelsFound: 0,
+      contentAssetsFound: doomedAssets.length,
+      seriesFound: doomedSeries.length,
+      episodesFound: doomedEpisodes.length,
+      storageDestinationsFound: 0,
+      storageObjectsFound: 0,
+      epgProgrammesFound: 0,
+      channelProgrammesFound: 0,
+      keptCount: assets.length - doomedAssets.length,
+      estimatedBytesFreed,
+      sampleItems,
+    });
+  }
+
+  requireStepUp(request, uid, "permanent_delete");
+  if (body.confirmation !== "DELETE_ALL_TITLES") {
+    throw new ApiError(400, "INVALID_CONFIRMATION", "Typed confirmation must match DELETE_ALL_TITLES exactly.");
+  }
+  if (!body.reason || body.reason.trim().length < 5) {
+    throw new ApiError(400, "REASON_REQUIRED", "A reason of at least 5 characters is required.");
+  }
+
+  let storageObjectsDeleted = 0;
+  let bytesFreed = 0;
+  const storageErrors: string[] = [];
+  for (const asset of doomedAssets) {
+    const purge = await purgeTitleStorage(fs, asset.__id, asset).catch((error) => ({
+      objectsDeleted: 0,
+      bytesFreed: 0,
+      errors: [String(error).slice(0, 120)],
+    }));
+    storageObjectsDeleted += purge.objectsDeleted;
+    bytesFreed += purge.bytesFreed;
+    for (const error of purge.errors) storageErrors.push(asset.__id + " " + error);
+    const sessionIds = [asset["mediaUploadSessionId"], asset["evidenceUploadSessionId"]].filter(
+      (value): value is string => typeof value === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(value),
+    );
+    await Promise.all([
+      fs.deleteDoc("contentAssets/" + asset.__id).catch(() => {}),
+      fs.deleteDoc("videoTranscodeJobs/" + asset.__id).catch(() => {}),
+      fs.deleteDoc("movie_curation_overrides/" + asset.__id).catch(() => {}),
+      ...sessionIds.map((id) => fs.deleteDoc("producerUploadSessions/" + id).catch(() => {})),
+    ]);
+  }
+  for (const row of doomedSeries) await fs.deleteDoc("series/" + row.__id).catch(() => {});
+  for (const row of doomedEpisodes) await fs.deleteDoc("episodes/" + row.__id).catch(() => {});
+
+  // Channels that pointed at a deleted title stop advertising it.
+  const doomedIds = new Set(doomedAssets.map((asset) => asset.__id));
+  const channels = await fs.query("channels", { limit: 500 }).catch(() => []);
+  for (const channel of channels) {
+    if (typeof channel["currentAssetId"] === "string" && doomedIds.has(channel["currentAssetId"])) {
+      await fs.patchDoc("channels/" + channel.__id, { currentAssetId: null }).catch(() => {});
+    }
+  }
+
+  const now = new Date().toISOString();
+  const reportId = `cleanup_rep_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
+  await fs.set(`sampleCleanupReports/${reportId}`, {
+    reportId,
+    scope: "all_titles",
+    executedBy: uid,
+    reason: body.reason,
+    executedAt: now,
+    contentAssetsDeleted: doomedAssets.length,
+    seriesDeleted: doomedSeries.length,
+    episodesDeleted: doomedEpisodes.length,
+    storageObjectsDeleted,
+    bytesFreed,
+    keptAssetIds: [...keep],
+    storageErrors: storageErrors.slice(0, 200),
+    deletedItems: sampleItems,
+  }).catch(() => {});
+  await fs.set(`auditLog/audit_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`, {
+    action: "PURGE_ALL_TITLES",
+    actorUid: uid,
+    targetType: "system",
+    targetId: reportId,
+    reason: body.reason,
+    metadata: {
+      contentAssetsDeleted: doomedAssets.length,
+      seriesDeleted: doomedSeries.length,
+      episodesDeleted: doomedEpisodes.length,
+      storageObjectsDeleted,
+      bytesFreed,
+      storageErrorCount: storageErrors.length,
+    },
+    createdAt: now,
+  }).catch(() => {});
+
+  return Response.json({
+    dryRun: false,
+    success: true,
+    scope: "all_titles",
+    reportId,
+    totalRecordsDeleted: sampleItems.length,
+    channelsDeleted: 0,
+    contentAssetsDeleted: doomedAssets.length,
+    seriesDeleted: doomedSeries.length,
+    episodesDeleted: doomedEpisodes.length,
+    storageDestinationsDeleted: 0,
+    storageObjectsDeleted,
+    epgProgrammesDeleted: 0,
+    channelProgrammesDeleted: 0,
+    estimatedBytesFreed: bytesFreed,
+    storageErrors: storageErrors.slice(0, 20),
+    executedAt: now,
+  });
+}

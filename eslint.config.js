@@ -34,6 +34,10 @@ export default tseslint.config(
       ],
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",
+      // Firestore documents arrive untyped; `any` is tracked as a warning rather than failing CI.
+      "@typescript-eslint/no-explicit-any": "warn",
+      // Best-effort storage writes (localStorage, optional fields) intentionally swallow errors.
+      "no-empty": ["error", { allowEmptyCatch: true }],
     },
   },
   eslintPluginPrettier,

@@ -3,6 +3,7 @@ import { Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, getUserProfile, requireUser } from "@/lib/server/api";
 import { toChannelSummary, visibleChannels } from "./-shared";
 import { isAvailableInRegion } from "@/lib/server/region-availability";
+import { isPlaybackChannel, isTitleLive } from "@/lib/server/published-titles";
 import {
   calculateLiveTrendingScore,
   calculateVodTrendingScore,
@@ -30,14 +31,10 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
                 filters: [{ field: "published", op: "EQUAL", value: true }],
                 limit: 200,
               }).catch(() => []),
+              // One equality filter needs no composite index; liveness is checked below.
               fs.query("contentAssets", {
-                filters: [
-                  { field: "featured", op: "EQUAL", value: true },
-                  { field: "status", op: "EQUAL", value: "ready" },
-                  { field: "contentStatus", op: "EQUAL", value: "published" },
-                ],
-                orderByField: "featureRank",
-                limit: 50,
+                filters: [{ field: "contentStatus", op: "EQUAL", value: "published" }],
+                limit: 500,
               }).catch(() => []),
               fs.query("trendingPromotions", {
                 filters: [{ field: "status", op: "EQUAL", value: "ACTIVE" }],
@@ -60,7 +57,34 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
             const assetId = String(override["assetId"] || override["__id"] || "");
             if (assetId) overrideByAsset.set(assetId, override);
           }
+          // Titles ride on carrier channels (a producer's title channel or the platform library)
+          // that never appear in channel lists, so resolve those separately.
+          const carrierIds = [
+            ...new Set(
+              featuredAssets
+                .map((asset) => (typeof asset["channelId"] === "string" ? asset["channelId"] : ""))
+                .filter((id) => id && !channels.some((channel) => channel.__id === id)),
+            ),
+          ];
+          const carriers = new Map<string, Record<string, unknown> | null>();
+          await Promise.all(
+            carrierIds.map(async (id) => {
+              carriers.set(id, await fs.getDoc("channels/" + id).catch(() => null));
+            }),
+          );
+          const titleChannelTitle = (channelId: string): string | null => {
+            const listed = channels.find((channel) => channel.__id === channelId);
+            if (listed) return typeof listed["title"] === "string" ? listed["title"] : "Channel";
+            const carrier = carriers.get(channelId);
+            if (!carrier || !isPlaybackChannel(carrier)) return null;
+            if (carrier["adultOnly"] === true && !profile.adultEligible) return null;
+            return carrier["isSystemLibrary"] === true
+              ? "BQ SQWAD TV"
+              : String(carrier["title"] ?? carrier["name"] ?? "BQ SQWAD TV");
+          };
           const regionAllowedAssets = featuredAssets.filter((asset) => {
+            if (!isTitleLive(asset)) return false;
+            if (asset["adultOnly"] === true && !profile.adultEligible) return false;
             const override = overrideByAsset.get(asset.__id);
             return isAvailableInRegion(
               asset["regionAvailability"] ?? override?.["regionAvailability"],
@@ -68,7 +92,6 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
             );
           });
           const summaries = channels.map(toChannelSummary);
-          const visibleChannelIds = new Set(channels.map((channel) => channel.__id));
 
           // 1. Organic scored trending calculation
           const organicItems: TrendingItem[] = [];
@@ -102,7 +125,7 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
           for (const asset of regionAllowedAssets) {
             if (
               typeof asset["channelId"] === "string" &&
-              visibleChannelIds.has(asset["channelId"] as string)
+              titleChannelTitle(asset["channelId"] as string) !== null
             ) {
               const watchMinutes = Number(asset["watchMinutes"] || 0);
               const uniqueViewers = Number(asset["uniqueViewers"] || 0);
@@ -136,28 +159,34 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
             trendingConfig,
           );
 
-          const featuredContent = featuredAssets
+          // Every live title, featured ones first (by rank), then the newest.
+          const featuredContent = regionAllowedAssets
             .filter(
               (asset) =>
                 typeof asset["channelId"] === "string" &&
-                visibleChannelIds.has(asset["channelId"] as string),
+                titleChannelTitle(asset["channelId"] as string) !== null,
             )
             .sort((left, right) => {
+              const lf = left["featured"] === true ? 0 : 1;
+              const rf = right["featured"] === true ? 0 : 1;
+              if (lf !== rf) return lf - rf;
               const leftRank =
                 typeof left["featureRank"] === "number" ? (left["featureRank"] as number) : 10_000;
               const rightRank =
                 typeof right["featureRank"] === "number"
                   ? (right["featureRank"] as number)
                   : 10_000;
-              return leftRank - rightRank;
+              if (leftRank !== rightRank) return leftRank - rightRank;
+              return String(right["publishedAt"] ?? "").localeCompare(
+                String(left["publishedAt"] ?? ""),
+              );
             })
             .map((asset) => {
               const channelId = asset["channelId"] as string;
-              const channel = channels.find((item) => item.__id === channelId);
               return {
                 id: asset.__id,
                 channelId,
-                channelTitle: typeof channel?.["title"] === "string" ? channel["title"] : "Channel",
+                channelTitle: titleChannelTitle(channelId) ?? "BQ SQWAD TV",
                 title: typeof asset["title"] === "string" ? asset["title"] : "Untitled",
                 category: typeof asset["category"] === "string" ? asset["category"] : "Movie",
                 genre:

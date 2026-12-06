@@ -10,7 +10,7 @@ describe("Batch 8: Web and Android Parity", () => {
 
   it("opens both Provider Console entry points on the live TV website", () => {
     const browseSource = fs.readFileSync(browseScreensPath, "utf-8");
-    const providerUrls = [...browseSource.matchAll(/openUri\("(https:\/\/[^\"]+\/provider)"\)/g)]
+    const providerUrls = [...browseSource.matchAll(/openUri\("(https:\/\/[^"]+\/provider)"\)/g)]
       .map((match) => match[1]);
     expect(providerUrls).toEqual([
       "https://tv.bqsqwad.com/provider",

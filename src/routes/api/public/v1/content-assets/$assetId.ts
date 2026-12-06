@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isPlaybackChannel } from "@/lib/server/published-titles";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, getUserProfile, requireUser } from "@/lib/server/api";
 import { assertContentAgeEligibility } from "@/lib/server/content-rating";
@@ -38,7 +39,7 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId")({
           const assetLicense = asset["license"] as Record<string, unknown> | undefined;
           if (Array.isArray(assetLicense?.["territoryCodes"]) && assetLicense["territoryCodes"].length > 0 && viewerCountry) {
             const allowedTerritories = (assetLicense["territoryCodes"] as string[]).map((t) => String(t).toUpperCase());
-            if (!allowedTerritories.includes(viewerCountry) && !allowedTerritories.includes("GLOBAL")) {
+            if (!allowedTerritories.includes(viewerCountry) && !allowedTerritories.includes("GLOBAL") && !allowedTerritories.includes("*")) {
               throw new ApiError(404, "CONTENT_NOT_AVAILABLE_IN_REGION", "This title is not available in your country.");
             }
           }
@@ -64,7 +65,7 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId")({
           if (
             !channel ||
             !isAvailableInRegion(channel["regionAvailability"], viewerCountry) ||
-            (channel["published"] !== true && !isPrivatePreview) ||
+            (!isPlaybackChannel(channel) && !isPrivatePreview) ||
             String(channel["status"] ?? "").toUpperCase() === "SUSPENDED" ||
             (asset["contentStatus"] !== "published" && !isPrivatePreview)
           ) {

@@ -1,4 +1,5 @@
 import { verifyPreviewToken } from "@/lib/server/preview-grants";
+import { isPlaybackChannel } from "@/lib/server/published-titles";
 import { requireVerifiedViewer } from "@/lib/server/access";
 import { createFileRoute } from "@tanstack/react-router";
 import { assertLegalAcceptance } from "@/lib/server/legal-acceptance";
@@ -214,7 +215,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
           const channel = await fs.getDoc("channels/" + body.channelId);
           if (
             !channel ||
-            (channel["published"] !== true && !isPreviewGrant) ||
+            (!isPlaybackChannel(channel) && !isPreviewGrant) ||
             String(channel["status"] ?? "").toUpperCase() === "SUSPENDED"
           ) {
             throw new ApiError(
@@ -272,9 +273,11 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
             channel["adultOnly"] === true || asset["adultOnly"] === true,
             asset["contentRating"] ?? channel["contentRating"],
           );
-          // A user-selected account country is suitable for currency defaults, not proof of licensed territory.
-          // Fail closed until a trusted, host-provided geolocation adapter is configured.
-          const viewerCountry = "";
+          // A user-selected account country is suitable for currency defaults, not proof of licensed
+          // territory, so only the hosting edge's geolocation header is trusted. Titles licensed for
+          // every territory ("*") play even when the edge sends no country.
+          const edgeCountry = (request.headers.get("cf-ipcountry") ?? "").trim().toUpperCase();
+          const viewerCountry = /^[A-Z]{2}$/.test(edgeCountry) && edgeCountry !== "XX" ? edgeCountry : "";
           const rights =
             asset["license"] && typeof asset["license"] === "object"
               ? (asset["license"] as Record<string, unknown>)

@@ -36,6 +36,11 @@ export function toChannelSummary(doc: ChannelDoc): ChannelSummary {
 /** Adult-tagged channels are removed entirely for viewers who are not adult-eligible. */
 export function visibleChannels(docs: ChannelDoc[], adultEligible: boolean): ChannelDoc[] {
   return docs.filter(
-    (doc) => doc["published"] === true && doc["testOnly"] !== true && (adultEligible || doc["adultOnly"] !== true),
+    (doc) =>
+      doc["published"] === true &&
+      doc["testOnly"] !== true &&
+      // Per-producer on-demand carriers hold titles, not a live schedule.
+      doc["hideFromChannelList"] !== true &&
+      (adultEligible || doc["adultOnly"] !== true),
   );
 }
