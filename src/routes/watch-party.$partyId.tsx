@@ -21,6 +21,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
+import { HlsVideo } from "@/components/HlsVideo";
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
 
 interface Participant {
@@ -66,7 +67,10 @@ export const Route = createFileRoute("/watch-party/$partyId")({
       { title: "Watch Party | BQ SQWAD TV" },
       { name: "description", content: "Watch together with synced playback and live chat." },
       { property: "og:title", content: "Join my Watch Party on BQ SQWAD TV" },
-      { property: "og:description", content: "Watch movies, live TV, and shows together in real time." },
+      {
+        property: "og:description",
+        content: "Watch movies, live TV, and shows together in real time.",
+      },
       { property: "twitter:card", content: "summary_large_image" },
     ],
   }),
@@ -194,7 +198,11 @@ function WatchPartyPage() {
           currentTime: time,
         }),
       });
-      setParty((prev) => (prev ? { ...prev, playbackState: action === "play" ? "playing" : "paused", currentTime: time } : prev));
+      setParty((prev) =>
+        prev
+          ? { ...prev, playbackState: action === "play" ? "playing" : "paused", currentTime: time }
+          : prev,
+      );
       if (videoRef.current) {
         if (action === "play") videoRef.current.play().catch(() => {});
         else videoRef.current.pause();
@@ -216,7 +224,9 @@ function WatchPartyPage() {
       });
       if (res.ok) {
         const data = await res.json();
-        setParty((prev) => prev ? { ...prev, chatMessages: [...(prev.chatMessages || []), data.message] } : prev);
+        setParty((prev) =>
+          prev ? { ...prev, chatMessages: [...(prev.chatMessages || []), data.message] } : prev,
+        );
         setChatMessage("");
       }
     } finally {
@@ -233,10 +243,14 @@ function WatchPartyPage() {
         headers: await getWebAuthHeaders(token),
         body: JSON.stringify({ action: "kick", targetUid }),
       });
-      setParty((prev) => prev ? {
-        ...prev,
-        participants: prev.participants.filter((p) => p.uid !== targetUid),
-      } : prev);
+      setParty((prev) =>
+        prev
+          ? {
+              ...prev,
+              participants: prev.participants.filter((p) => p.uid !== targetUid),
+            }
+          : prev,
+      );
     } catch {
       // kick error
     }
@@ -279,7 +293,10 @@ function WatchPartyPage() {
       <main className="min-h-screen bg-[#020817] flex flex-col items-center justify-center text-white p-4">
         <div className="max-w-md w-full bg-slate-900/80 border border-red-500/30 rounded-2xl p-6 text-center">
           <p className="text-red-400 font-bold mb-4">{error || "Watch party unavailable."}</p>
-          <Link to="/" className="inline-flex items-center gap-2 text-cyan-400 text-sm font-semibold hover:underline">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 text-cyan-400 text-sm font-semibold hover:underline"
+          >
             <ArrowLeft size={16} /> Return to Home
           </Link>
         </div>
@@ -309,7 +326,9 @@ function WatchPartyPage() {
           {/* Room Code Badge */}
           <div className="flex items-center gap-1.5 bg-white/5 border border-white/10 px-2.5 py-1 rounded-xl text-xs">
             <span className="text-slate-400">Code:</span>
-            <span className="font-mono font-bold text-cyan-400 tracking-wider">{party.roomCode}</span>
+            <span className="font-mono font-bold text-cyan-400 tracking-wider">
+              {party.roomCode}
+            </span>
             <button
               onClick={copyShareLink}
               title="Copy Share Link"
@@ -343,22 +362,32 @@ function WatchPartyPage() {
         {/* Left: Player & Sync Controls */}
         <section className="lg:col-span-2 xl:col-span-3 flex flex-col bg-black border-b lg:border-b-0 lg:border-r border-white/10">
           <div className="relative aspect-video w-full bg-slate-950 flex items-center justify-center overflow-hidden">
-            <video
-              ref={videoRef}
-              src={party.streamUrl || "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"}
-              poster={party.posterUrl || undefined}
-              controls={isHost}
-              className="w-full h-full object-contain"
-              onPlay={() => {
-                if (isHost && party.playbackState !== "playing") handleHostPlayback("play");
-              }}
-              onPause={() => {
-                if (isHost && party.playbackState !== "paused") handleHostPlayback("pause");
-              }}
-              onSeeked={() => {
-                if (isHost) handleHostPlayback(party.playbackState === "playing" ? "play" : "pause", videoRef.current?.currentTime);
-              }}
-            />
+            {party.streamUrl ? (
+              <HlsVideo
+                ref={videoRef}
+                src={party.streamUrl}
+                poster={party.posterUrl || undefined}
+                controls={isHost}
+                className="w-full h-full object-contain"
+                onPlay={() => {
+                  if (isHost && party.playbackState !== "playing") handleHostPlayback("play");
+                }}
+                onPause={() => {
+                  if (isHost && party.playbackState !== "paused") handleHostPlayback("pause");
+                }}
+                onSeeked={() => {
+                  if (isHost)
+                    handleHostPlayback(
+                      party.playbackState === "playing" ? "play" : "pause",
+                      videoRef.current?.currentTime,
+                    );
+                }}
+              />
+            ) : (
+              <p className="px-6 text-center text-sm text-slate-400">
+                The host has not started a stream for this room yet.
+              </p>
+            )}
 
             {/* Non-host synced state overlay */}
             {!isHost && (
@@ -375,13 +404,19 @@ function WatchPartyPage() {
               {isHost ? (
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={() => handleHostPlayback(party.playbackState === "playing" ? "pause" : "play")}
+                    onClick={() =>
+                      handleHostPlayback(party.playbackState === "playing" ? "pause" : "play")
+                    }
                     className="flex items-center gap-2 bg-cyan-400 text-[#020817] px-4 py-2 rounded-xl text-xs font-bold hover:bg-cyan-300 transition"
                   >
                     {party.playbackState === "playing" ? <Pause size={15} /> : <Play size={15} />}
-                    <span>{party.playbackState === "playing" ? "Pause for All" : "Play for All"}</span>
+                    <span>
+                      {party.playbackState === "playing" ? "Pause for All" : "Play for All"}
+                    </span>
                   </button>
-                  <span className="text-xs text-slate-400">You control synced playback for the room</span>
+                  <span className="text-xs text-slate-400">
+                    You control synced playback for the room
+                  </span>
                 </div>
               ) : (
                 <div className="text-xs text-slate-400 flex items-center gap-2">
@@ -408,7 +443,9 @@ function WatchPartyPage() {
             <div className="flex items-center justify-between mb-2">
               <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                 <Users size={14} />
-                <span>Party Watchers ({party.participants?.length || 0}/{party.maxParticipants})</span>
+                <span>
+                  Party Watchers ({party.participants?.length || 0}/{party.maxParticipants})
+                </span>
               </h2>
               <span className="text-[10px] text-cyan-400">{party.contentRating} rated</span>
             </div>
@@ -421,7 +458,11 @@ function WatchPartyPage() {
                 >
                   <span className="size-1.5 rounded-full bg-emerald-400" />
                   <span className="font-medium truncate max-w-[90px]">{p.email.split("@")[0]}</span>
-                  {p.isHost && <span className="text-[9px] bg-cyan-400/20 text-cyan-300 px-1 rounded">Host</span>}
+                  {p.isHost && (
+                    <span className="text-[9px] bg-cyan-400/20 text-cyan-300 px-1 rounded">
+                      Host
+                    </span>
+                  )}
                   {isHost && !p.isHost && (
                     <button
                       onClick={() => handleKick(p.uid)}
@@ -463,7 +504,10 @@ function WatchPartyPage() {
           </div>
 
           {/* Chat Input */}
-          <form onSubmit={handleSendChat} className="p-3 border-t border-white/10 bg-slate-900/60 flex gap-2">
+          <form
+            onSubmit={handleSendChat}
+            className="p-3 border-t border-white/10 bg-slate-900/60 flex gap-2"
+          >
             <input
               type="text"
               value={chatMessage}

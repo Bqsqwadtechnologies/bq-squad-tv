@@ -22,6 +22,7 @@ import {
   Check,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { HlsVideo } from "@/components/HlsVideo";
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
 
 type Channel = {
@@ -33,6 +34,8 @@ type Channel = {
   currentProgramme: string | null;
   language: string | null;
   streamUrl?: string | null;
+  playable?: boolean;
+  paid?: boolean;
 };
 
 type Programme = {
@@ -89,7 +92,8 @@ function ChannelPage() {
       body: JSON.stringify(body),
     });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.message ?? data.error ?? "The action could not be completed.");
+    if (!response.ok)
+      throw new Error(data.message ?? data.error ?? "The action could not be completed.");
     return data;
   }
 
@@ -104,7 +108,9 @@ function ChannelPage() {
       });
       if (typeof data.likeCount === "number") setLikeCount(data.likeCount);
       if (typeof data.dislikeCount === "number") setDislikeCount(data.dislikeCount);
-      setUserReaction(data.userReaction === "like" || data.userReaction === "dislike" ? data.userReaction : null);
+      setUserReaction(
+        data.userReaction === "like" || data.userReaction === "dislike" ? data.userReaction : null,
+      );
     } catch (caught) {
       setChatError(caught instanceof Error ? caught.message : "Could not save reaction.");
     }
@@ -122,7 +128,9 @@ function ChannelPage() {
         maxParticipants: 10,
       });
       if (typeof data.party?.id === "string") {
-        window.location.assign(`/watch-party/${encodeURIComponent(data.party.id)}?code=${encodeURIComponent(data.party.roomCode ?? "")}`);
+        window.location.assign(
+          `/watch-party/${encodeURIComponent(data.party.id)}?code=${encodeURIComponent(data.party.roomCode ?? "")}`,
+        );
       }
     } catch (caught) {
       setChatError(caught instanceof Error ? caught.message : "Could not create watch party.");
@@ -134,7 +142,10 @@ function ChannelPage() {
   async function handleShare() {
     try {
       if (navigator.share) {
-        await navigator.share({ title: details?.channel.title ?? "BQ SQWAD TV", url: window.location.href });
+        await navigator.share({
+          title: details?.channel.title ?? "BQ SQWAD TV",
+          url: window.location.href,
+        });
       } else {
         await navigator.clipboard.writeText(window.location.href);
         setCopiedLink(true);
@@ -146,7 +157,45 @@ function ChannelPage() {
   }
 
   // Player state
-  const [isPlaying, setIsPlaying] = useState(true);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playbackUrl, setPlaybackUrl] = useState("");
+  const [playError, setPlayError] = useState("");
+  const [starting, setStarting] = useState(false);
+  const [needsSignIn, setNeedsSignIn] = useState(false);
+  const videoElementRef = useRef<HTMLVideoElement>(null);
+
+  async function startLive() {
+    setStarting(true);
+    setPlayError("");
+    try {
+      const token = await restoreWebSession();
+      if (!token) {
+        setNeedsSignIn(true);
+        throw new Error("Sign in to watch this channel.");
+      }
+      const response = await fetch("/api/public/v1/channels/" + encodeURIComponent(channelId), {
+        method: "POST",
+        headers: { ...(await getWebAuthHeaders(token)), "Content-Type": "application/json" },
+        body: "{}",
+        cache: "no-store",
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        playbackUrl?: string;
+        message?: string;
+        error?: string;
+      };
+      if (!response.ok || !data.playbackUrl) {
+        throw new Error(data.message ?? data.error ?? "This channel cannot be played right now.");
+      }
+      setPlaybackUrl(data.playbackUrl);
+    } catch (caught) {
+      setPlayError(
+        caught instanceof Error ? caught.message : "This channel cannot be played right now.",
+      );
+    } finally {
+      setStarting(false);
+    }
+  }
   const [isMuted, setIsMuted] = useState(false);
   const [volume, setVolume] = useState(0.8);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -221,7 +270,9 @@ function ChannelPage() {
         if (active) setDetails(data);
       } catch (caught) {
         if (active) {
-          setError(caught instanceof Error ? caught.message : "This channel is not available right now.");
+          setError(
+            caught instanceof Error ? caught.message : "This channel is not available right now.",
+          );
           setDetails(null);
         }
       } finally {
@@ -363,30 +414,73 @@ function ChannelPage() {
               onClick={handleUserInteraction}
               className="relative aspect-video w-full overflow-hidden rounded-3xl border border-white/10 bg-black shadow-2xl group"
             >
-              {/* Simulated / Real Stream Video Element */}
+              {playbackUrl ? (
+                <HlsVideo
+                  ref={videoElementRef}
+                  src={playbackUrl}
+                  autoPlay
+                  controls
+                  playsInline
+                  muted={isMuted}
+                  className="absolute inset-0 z-20 h-full w-full bg-black"
+                  onPlay={() => setIsPlaying(true)}
+                  onPause={() => setIsPlaying(false)}
+                  onStreamError={(text) => {
+                    setPlayError(text);
+                    setPlaybackUrl("");
+                    setIsPlaying(false);
+                  }}
+                />
+              ) : null}
               <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#061238] via-black to-[#0A1A4A]">
-                <div className="text-center">
+                <div className="px-6 text-center">
                   <div className="mx-auto grid h-20 w-20 place-items-center rounded-3xl border border-[#00D8F5]/30 bg-[#00D8F5]/10 text-[#00D8F5] shadow-[0_0_30px_rgba(0,216,245,0.25)]">
                     <Tv2 size={42} />
                   </div>
                   <p className="mt-4 text-sm font-bold text-slate-300">
-                    {details.channel.title} · Live Broadcast
+                    {details.channel.title} ·{" "}
+                    {details.channel.isLive ? "Live now" : "Not broadcasting right now"}
                   </p>
+                  {playError ? (
+                    <p role="alert" className="mt-2 text-xs text-amber-300">
+                      {playError}{" "}
+                      {needsSignIn ? (
+                        <Link to="/account" className="font-bold text-[#00D8F5] underline">
+                          Sign in
+                        </Link>
+                      ) : null}
+                    </p>
+                  ) : null}
+                  {!details.channel.playable ? (
+                    <p className="mt-2 text-xs text-slate-400">
+                      No live stream is set up for this channel yet.
+                    </p>
+                  ) : null}
                 </div>
               </div>
 
               {/* Player Overlay Controls */}
               <div
                 className={`absolute inset-0 flex flex-col justify-between bg-gradient-to-t from-black/80 via-transparent to-black/60 p-4 sm:p-6 transition-opacity duration-300 ${
-                  overlayVisible ? "opacity-100" : "opacity-0 pointer-events-none"
+                  playbackUrl
+                    ? "hidden"
+                    : overlayVisible
+                      ? "opacity-100"
+                      : "opacity-0 pointer-events-none"
                 }`}
               >
                 {/* Top overlay: live badge & title */}
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-red-600/90 px-2.5 py-0.5 text-xs font-black tracking-wider text-white shadow-sm">
-                      <span className="h-2 w-2 rounded-full bg-white animate-pulse" /> LIVE
-                    </span>
+                    {details.channel.isLive ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-red-600/90 px-2.5 py-0.5 text-xs font-black tracking-wider text-white shadow-sm">
+                        <span className="h-2 w-2 rounded-full bg-white animate-pulse" /> LIVE
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-bold text-slate-300">
+                        OFFLINE
+                      </span>
+                    )}
                     <span className="text-sm font-bold">{details.channel.title}</span>
                   </div>
                   <span className="flex items-center gap-2 text-xs text-slate-300 font-medium">
@@ -396,7 +490,6 @@ function ChannelPage() {
                     >
                       {formatElapsed(sessionElapsed)}
                     </span>
-                    1080p HD
                   </span>
                 </div>
 
@@ -404,11 +497,13 @@ function ChannelPage() {
                 <div className="flex items-center justify-center">
                   <button
                     type="button"
+                    aria-label={details.channel.isLive ? "Watch live" : "Channel offline"}
+                    disabled={starting || !details.channel.isLive || !details.channel.playable}
                     onClick={(e) => {
                       e.stopPropagation();
-                      setIsPlaying(!isPlaying);
+                      void startLive();
                     }}
-                    className="grid h-16 w-16 place-items-center rounded-full bg-[#00D8F5]/20 text-[#00D8F5] backdrop-blur-md transition hover:scale-110"
+                    className="grid h-16 w-16 place-items-center rounded-full bg-[#00D8F5]/20 text-[#00D8F5] backdrop-blur-md transition hover:scale-110 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100"
                   >
                     {isPlaying ? (
                       <Pause size={28} />
@@ -420,10 +515,6 @@ function ChannelPage() {
 
                 {/* Bottom overlay: glowing cyan progress bar & action controls */}
                 <div className="space-y-3">
-                  <div className="relative h-1.5 w-full rounded-full bg-white/20">
-                    <div className="absolute left-0 top-0 h-full w-full rounded-full bg-gradient-to-r from-[#0052D4] to-[#00D8F5] shadow-[0_0_12px_rgba(0,216,245,0.8)]" />
-                  </div>
-
                   <div className="flex items-center justify-between text-slate-200">
                     <div className="flex items-center gap-3">
                       <button
@@ -492,10 +583,15 @@ function ChannelPage() {
                       type="button"
                       onClick={() => void handleReaction("like")}
                       className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition ${
-                        userReaction === "like" ? "bg-cyan-400 text-slate-950 font-bold" : "text-slate-300 hover:text-white"
+                        userReaction === "like"
+                          ? "bg-cyan-400 text-slate-950 font-bold"
+                          : "text-slate-300 hover:text-white"
                       }`}
                     >
-                      <ThumbsUp size={13} className={userReaction === "like" ? "fill-current" : ""} />
+                      <ThumbsUp
+                        size={13}
+                        className={userReaction === "like" ? "fill-current" : ""}
+                      />
                       <span>{likeCount}</span>
                     </button>
                     <div className="h-3 w-px bg-white/10" />
@@ -503,10 +599,15 @@ function ChannelPage() {
                       type="button"
                       onClick={() => void handleReaction("dislike")}
                       className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition ${
-                        userReaction === "dislike" ? "bg-rose-400 text-slate-950 font-bold" : "text-slate-300 hover:text-white"
+                        userReaction === "dislike"
+                          ? "bg-rose-400 text-slate-950 font-bold"
+                          : "text-slate-300 hover:text-white"
                       }`}
                     >
-                      <ThumbsDown size={13} className={userReaction === "dislike" ? "fill-current" : ""} />
+                      <ThumbsDown
+                        size={13}
+                        className={userReaction === "dislike" ? "fill-current" : ""}
+                      />
                       <span>{dislikeCount}</span>
                     </button>
                   </div>
@@ -528,7 +629,11 @@ function ChannelPage() {
                     onClick={handleShare}
                     className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white transition"
                   >
-                    {copiedLink ? <Check size={13} className="text-emerald-400" /> : <Share2 size={13} />}
+                    {copiedLink ? (
+                      <Check size={13} className="text-emerald-400" />
+                    ) : (
+                      <Share2 size={13} />
+                    )}
                     <span>{copiedLink ? "Copied" : "Share"}</span>
                   </button>
 
@@ -685,16 +790,25 @@ function ChannelPage() {
         ) : (
           <div className="mt-16 rounded-3xl border border-white/10 bg-[#07143D] p-8 text-center max-w-lg mx-auto">
             <p className="text-base font-bold text-white">
-              {error?.toLowerCase().includes("sign-in") || error?.toLowerCase().includes("token") || error?.toLowerCase().includes("firebase") || error?.toLowerCase().includes("unauthenticated")
+              {error?.toLowerCase().includes("sign-in") ||
+              error?.toLowerCase().includes("token") ||
+              error?.toLowerCase().includes("firebase") ||
+              error?.toLowerCase().includes("unauthenticated")
                 ? "Sign in to watch this channel"
                 : error || "Channel Unavailable"}
             </p>
             <p className="mt-2 text-xs text-slate-400">
-              {error?.toLowerCase().includes("sign-in") || error?.toLowerCase().includes("token") || error?.toLowerCase().includes("firebase") || error?.toLowerCase().includes("unauthenticated")
+              {error?.toLowerCase().includes("sign-in") ||
+              error?.toLowerCase().includes("token") ||
+              error?.toLowerCase().includes("firebase") ||
+              error?.toLowerCase().includes("unauthenticated")
                 ? "Sign in to your BQ SQWAD TV account to watch this broadcast feed."
                 : "This broadcast feed is currently offline or unreachable."}
             </p>
-            {error?.toLowerCase().includes("sign-in") || error?.toLowerCase().includes("token") || error?.toLowerCase().includes("firebase") || error?.toLowerCase().includes("unauthenticated") ? (
+            {error?.toLowerCase().includes("sign-in") ||
+            error?.toLowerCase().includes("token") ||
+            error?.toLowerCase().includes("firebase") ||
+            error?.toLowerCase().includes("unauthenticated") ? (
               <a
                 href="/account"
                 className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#00D8F5] px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:brightness-110"

@@ -3,6 +3,7 @@ import { Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, getUserProfile, requireUser } from "@/lib/server/api";
 import { toChannelSummary, visibleChannels } from "./-shared";
 import { isAvailableInRegion } from "@/lib/server/region-availability";
+import { refreshCloudflareLiveStatus } from "@/lib/server/cloudflare-stream";
 import { isPlaybackChannel, isTitleLive } from "@/lib/server/published-titles";
 import {
   calculateLiveTrendingScore,
@@ -25,33 +26,48 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
           const profile = await getUserProfile(fs, user.uid);
           const viewerCountry = request.headers.get("cf-ipcountry")?.trim().toUpperCase() ?? "";
 
-          const [rawChannels, featuredAssets, promotions, trendingConfig, homeRails, heroSlots, movieOverrides] =
-            await Promise.all([
-              fs.query("channels", {
+          const [
+            rawChannels,
+            featuredAssets,
+            promotions,
+            trendingConfig,
+            homeRails,
+            heroSlots,
+            movieOverrides,
+          ] = await Promise.all([
+            fs
+              .query("channels", {
                 filters: [{ field: "published", op: "EQUAL", value: true }],
                 limit: 200,
-              }).catch(() => []),
-              // One equality filter needs no composite index; liveness is checked below.
-              fs.query("contentAssets", {
+              })
+              .catch(() => []),
+            // One equality filter needs no composite index; liveness is checked below.
+            fs
+              .query("contentAssets", {
                 filters: [{ field: "contentStatus", op: "EQUAL", value: "published" }],
                 limit: 500,
-              }).catch(() => []),
-              fs.query("trendingPromotions", {
+              })
+              .catch(() => []),
+            fs
+              .query("trendingPromotions", {
                 filters: [{ field: "status", op: "EQUAL", value: "ACTIVE" }],
                 limit: 50,
-              }).catch(() => []),
-              getTrendingConfig(fs),
-              getHomeRailsConfig(fs),
-              getHeroBannerSlots(fs, {
-                country: viewerCountry,
-                audience: profile.adultEligible ? "all" : "kids",
-              }),
-              fs.query("movie_curation_overrides", { limit: 500 }).catch(() => []),
-            ]);
+              })
+              .catch(() => []),
+            getTrendingConfig(fs),
+            getHomeRailsConfig(fs),
+            getHeroBannerSlots(fs, {
+              country: viewerCountry,
+              audience: profile.adultEligible ? "all" : "kids",
+            }),
+            fs.query("movie_curation_overrides", { limit: 500 }).catch(() => []),
+          ]);
 
           const channels = visibleChannels(rawChannels, profile.adultEligible).filter((channel) =>
             isAvailableInRegion(channel["regionAvailability"], viewerCountry),
           );
+          // Cloudflare-backed live channels go live on their own when the encoder connects.
+          await refreshCloudflareLiveStatus(fs, channels);
           const overrideByAsset = new Map<string, Record<string, unknown>>();
           for (const override of movieOverrides) {
             const assetId = String(override["assetId"] || override["__id"] || "");

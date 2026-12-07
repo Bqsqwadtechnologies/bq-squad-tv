@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
 import { BrandWatermark } from "@/components/BrandWatermark";
+import { HlsVideo } from "@/components/HlsVideo";
 
 type Content = {
   id: string;
@@ -124,13 +125,13 @@ export function ContentDetailsPage() {
   const [partyBusy, setPartyBusy] = useState(false);
   const [commentReportModalOpen, setCommentReportModalOpen] = useState(false);
   const [targetCommentId, setTargetCommentId] = useState("");
-  const [commentReportReason, setCommentReportReason] = useState<"harassment" | "hate_speech" | "spam" | "inappropriate" | "spoiler" | "other">("spam");
+  const [commentReportReason, setCommentReportReason] = useState<
+    "harassment" | "hate_speech" | "spam" | "inappropriate" | "spoiler" | "other"
+  >("spam");
   const [commentReportDetails, setCommentReportDetails] = useState("");
   const [commentReportBusy, setCommentReportBusy] = useState(false);
 
-
   const [nextEpisodeCountdown, setNextEpisodeCountdown] = useState<number | null>(null);
-
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const sessionRef = useRef("");
@@ -182,7 +183,9 @@ export function ContentDetailsPage() {
     setNextEpisodeAvailable(contentResult.content.category === "series");
     setComments(commentsResult);
     // Load reaction counts once for this content item.
-    fetch("/api/public/v1/reactions?targetType=video&targetId=" + encodeURIComponent(assetId), { headers })
+    fetch("/api/public/v1/reactions?targetType=video&targetId=" + encodeURIComponent(assetId), {
+      headers,
+    })
       .then((r) => r.json())
       .then((data) => {
         if (typeof data.likeCount === "number") setLikeCount(data.likeCount);
@@ -190,7 +193,6 @@ export function ContentDetailsPage() {
         if (data.userReaction) setUserReaction(data.userReaction);
       })
       .catch(() => {});
-
   }
 
   useEffect(() => {
@@ -228,7 +230,8 @@ export function ContentDetailsPage() {
         const idAuthToken = await restoreWebSession();
         if (!idAuthToken) throw new Error("Sign in to view content details.");
         const params = new URLSearchParams(window.location.search);
-        const grantToken = params.get("preview") === "true" ? params.get("previewToken") ?? "" : "";
+        const grantToken =
+          params.get("preview") === "true" ? (params.get("previewToken") ?? "") : "";
         if (active) {
           setAuthToken(idAuthToken);
           setPreviewToken(grantToken);
@@ -349,7 +352,11 @@ export function ContentDetailsPage() {
       setSessionId(id);
       setPlaybackUrl(url);
       setElapsedSeconds(0);
-      setMessage(isPrivatePreview ? "Private preview started. No viewing charges will be applied." : "Playback session started. Charges are based on verified playback time.");
+      setMessage(
+        isPrivatePreview
+          ? "Private preview started. No viewing charges will be applied."
+          : "Playback session started. Charges are based on verified playback time.",
+      );
 
       if (resumeFrom && resumeFrom > 0) {
         setTimeout(() => {
@@ -444,7 +451,6 @@ export function ContentDetailsPage() {
     });
   }
 
-
   async function handleReaction(vote: "like" | "dislike") {
     const nextVote = userReaction === vote ? "none" : vote;
     try {
@@ -484,7 +490,9 @@ export function ContentDetailsPage() {
         }),
       });
       if (res["party"] && (res["party"] as any).id) {
-        window.location.assign(`/watch-party/${(res["party"] as any).id}?code=${(res["party"] as any).roomCode}`);
+        window.location.assign(
+          `/watch-party/${(res["party"] as any).id}?code=${(res["party"] as any).roomCode}`,
+        );
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create watch party.");
@@ -601,7 +609,8 @@ export function ContentDetailsPage() {
         }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "The copyright report could not be submitted.");
+      if (!response.ok)
+        throw new Error(result.error || "The copyright report could not be submitted.");
       setReportOpen(false);
       setReportDetails("");
       setRightsBasis("");
@@ -610,9 +619,13 @@ export function ContentDetailsPage() {
       setSignature("");
       setGoodFaithStatement(false);
       setReportDeclaration(false);
-      setMessage("Copyright report received. Video is now under review and counter-notice window is open.");
+      setMessage(
+        "Copyright report received. Video is now under review and counter-notice window is open.",
+      );
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "The copyright report could not be submitted.");
+      setError(
+        caught instanceof Error ? caught.message : "The copyright report could not be submitted.",
+      );
     } finally {
       setReportBusy(false);
     }
@@ -677,7 +690,9 @@ export function ContentDetailsPage() {
                 onClick={() => void handleReaction("like")}
                 title="Like"
                 className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition ${
-                  userReaction === "like" ? "bg-cyan-400 text-slate-950 font-bold" : "text-slate-300 hover:text-white"
+                  userReaction === "like"
+                    ? "bg-cyan-400 text-slate-950 font-bold"
+                    : "text-slate-300 hover:text-white"
                 }`}
               >
                 <ThumbsUp size={13} className={userReaction === "like" ? "fill-current" : ""} />
@@ -689,10 +704,15 @@ export function ContentDetailsPage() {
                 onClick={() => void handleReaction("dislike")}
                 title="Dislike"
                 className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition ${
-                  userReaction === "dislike" ? "bg-rose-400 text-slate-950 font-bold" : "text-slate-300 hover:text-white"
+                  userReaction === "dislike"
+                    ? "bg-rose-400 text-slate-950 font-bold"
+                    : "text-slate-300 hover:text-white"
                 }`}
               >
-                <ThumbsDown size={13} className={userReaction === "dislike" ? "fill-current" : ""} />
+                <ThumbsDown
+                  size={13}
+                  className={userReaction === "dislike" ? "fill-current" : ""}
+                />
                 <span>{dislikeCount}</span>
               </button>
             </div>
@@ -712,7 +732,11 @@ export function ContentDetailsPage() {
               type="button"
               onClick={() => {
                 setReminderActive((prev) => !prev);
-                setMessage(reminderActive ? "Watchlist reminder disabled." : "Reminder set! You will be notified of new episodes.");
+                setMessage(
+                  reminderActive
+                    ? "Watchlist reminder disabled."
+                    : "Reminder set! You will be notified of new episodes.",
+                );
               }}
               title="Toggle reminder"
               className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
@@ -722,7 +746,9 @@ export function ContentDetailsPage() {
               }`}
             >
               <Bell size={14} className={reminderActive ? "fill-amber-300" : ""} />
-              <span className="hidden sm:inline">{reminderActive ? "Reminder On" : "Remind Me"}</span>
+              <span className="hidden sm:inline">
+                {reminderActive ? "Reminder On" : "Remind Me"}
+              </span>
             </button>
 
             <button
@@ -754,43 +780,128 @@ export function ContentDetailsPage() {
         </div>
 
         {reportOpen && (
-          <form onSubmit={submitCopyrightReport} className="mt-5 space-y-3 rounded-2xl border border-amber-300/20 bg-[#111b3b] p-4 sm:p-6">
+          <form
+            onSubmit={submitCopyrightReport}
+            className="mt-5 space-y-3 rounded-2xl border border-amber-300/20 bg-[#111b3b] p-4 sm:p-6"
+          >
             <div>
               <h2 className="text-sm font-bold text-amber-100 flex items-center gap-2">
                 <AlertTriangle size={16} className="text-amber-400" />
                 Report this video (Copyright / Ownership Notice)
               </h2>
               <p className="mt-1 text-xs leading-5 text-slate-300">
-                Use this form to file a formal infringement notice. Submitting places this video under review and notifies the producer for counter-notice.
+                Use this form to file a formal infringement notice. Submitting places this video
+                under review and notifies the producer for counter-notice.
               </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
-              <input required value={reporterName} onChange={(e) => setReporterName(e.target.value)} placeholder="Reporter full name *" className="rounded-lg border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white" />
-              <input required type="email" value={reporterEmail} onChange={(e) => setReporterEmail(e.target.value)} placeholder="Reporter contact email *" className="rounded-lg border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white" />
-              <input value={reporterOrganization} onChange={(e) => setReporterOrganization(e.target.value)} placeholder="Organization / Studio (optional)" className="rounded-lg border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white" />
+              <input
+                required
+                value={reporterName}
+                onChange={(e) => setReporterName(e.target.value)}
+                placeholder="Reporter full name *"
+                className="rounded-lg border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white"
+              />
+              <input
+                required
+                type="email"
+                value={reporterEmail}
+                onChange={(e) => setReporterEmail(e.target.value)}
+                placeholder="Reporter contact email *"
+                className="rounded-lg border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white"
+              />
+              <input
+                value={reporterOrganization}
+                onChange={(e) => setReporterOrganization(e.target.value)}
+                placeholder="Organization / Studio (optional)"
+                className="rounded-lg border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white"
+              />
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <input value={rightsHolderName} onChange={(e) => setRightsHolderName(e.target.value)} placeholder="Rights holder / Owner name" className="rounded-lg border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white" />
-              <input type="email" value={rightsHolderEmail} onChange={(e) => setRightsHolderEmail(e.target.value)} placeholder="Rights holder contact email" className="rounded-lg border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white" />
+              <input
+                value={rightsHolderName}
+                onChange={(e) => setRightsHolderName(e.target.value)}
+                placeholder="Rights holder / Owner name"
+                className="rounded-lg border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white"
+              />
+              <input
+                type="email"
+                value={rightsHolderEmail}
+                onChange={(e) => setRightsHolderEmail(e.target.value)}
+                placeholder="Rights holder contact email"
+                className="rounded-lg border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white"
+              />
             </div>
-            <textarea required minLength={10} value={workClaimed || rightsBasis} onChange={(e) => { setWorkClaimed(e.target.value); setRightsBasis(e.target.value); }} placeholder="Identify the copyrighted work claimed to be infringed (title, registration, description) *" rows={3} className="w-full rounded-lg border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white" />
-            <input value={proofLinkOrPath} onChange={(e) => setProofLinkOrPath(e.target.value)} placeholder="Proof link, official catalogue entry or proof file URL (optional)" className="w-full rounded-lg border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white" />
+            <textarea
+              required
+              minLength={10}
+              value={workClaimed || rightsBasis}
+              onChange={(e) => {
+                setWorkClaimed(e.target.value);
+                setRightsBasis(e.target.value);
+              }}
+              placeholder="Identify the copyrighted work claimed to be infringed (title, registration, description) *"
+              rows={3}
+              className="w-full rounded-lg border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white"
+            />
+            <input
+              value={proofLinkOrPath}
+              onChange={(e) => setProofLinkOrPath(e.target.value)}
+              placeholder="Proof link, official catalogue entry or proof file URL (optional)"
+              className="w-full rounded-lg border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white"
+            />
             <div className="space-y-2 rounded-xl border border-white/10 bg-[#071336] p-3 text-xs text-slate-300">
               <label className="flex items-start gap-2">
-                <input type="checkbox" required checked={goodFaithStatement} onChange={(e) => setGoodFaithStatement(e.target.checked)} className="mt-0.5 accent-cyan-400" />
-                <span>I have a good faith belief that the use of this content is not authorized by the copyright owner, agent, or the law.</span>
+                <input
+                  type="checkbox"
+                  required
+                  checked={goodFaithStatement}
+                  onChange={(e) => setGoodFaithStatement(e.target.checked)}
+                  className="mt-0.5 accent-cyan-400"
+                />
+                <span>
+                  I have a good faith belief that the use of this content is not authorized by the
+                  copyright owner, agent, or the law.
+                </span>
               </label>
               <label className="flex items-start gap-2">
-                <input type="checkbox" required checked={reportDeclaration} onChange={(e) => setReportDeclaration(e.target.checked)} className="mt-0.5 accent-cyan-400" />
-                <span>I confirm under penalty of perjury that the information provided is accurate and that I am the owner or authorized representative.</span>
+                <input
+                  type="checkbox"
+                  required
+                  checked={reportDeclaration}
+                  onChange={(e) => setReportDeclaration(e.target.checked)}
+                  className="mt-0.5 accent-cyan-400"
+                />
+                <span>
+                  I confirm under penalty of perjury that the information provided is accurate and
+                  that I am the owner or authorized representative.
+                </span>
               </label>
             </div>
             <div>
-              <input required value={signature} onChange={(e) => setSignature(e.target.value)} placeholder="Electronic signature (type full legal name) *" className="w-full rounded-lg border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white" />
+              <input
+                required
+                value={signature}
+                onChange={(e) => setSignature(e.target.value)}
+                placeholder="Electronic signature (type full legal name) *"
+                className="w-full rounded-lg border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white"
+              />
             </div>
             <div className="flex justify-end gap-2 pt-1">
-              <button type="button" onClick={() => setReportOpen(false)} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:text-white">Cancel</button>
-              <button type="submit" disabled={reportBusy} className="rounded-lg bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 disabled:opacity-50 hover:brightness-110">{reportBusy ? "Submitting…" : "Submit Report"}</button>
+              <button
+                type="button"
+                onClick={() => setReportOpen(false)}
+                className="rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:text-white"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={reportBusy}
+                className="rounded-lg bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 disabled:opacity-50 hover:brightness-110"
+              >
+                {reportBusy ? "Submitting…" : "Submit Report"}
+              </button>
             </div>
           </form>
         )}
@@ -811,7 +922,8 @@ export function ContentDetailsPage() {
           <>
             {isPrivatePreview && (
               <div className="mt-6 rounded-xl border border-cyan-400/30 bg-cyan-400/10 p-4 text-sm text-cyan-100">
-                <strong>Private preview mode.</strong> This content is visible only through your authorised preview link. Playback is unbilled and does not publish the content.
+                <strong>Private preview mode.</strong> This content is visible only through your
+                authorised preview link. Playback is unbilled and does not publish the content.
               </div>
             )}
             <section className="mt-7 grid gap-7 rounded-3xl border border-white/10 bg-gradient-to-br from-[#0b286f] to-[#07143d] p-5 sm:grid-cols-[240px_1fr] sm:p-8">
@@ -837,16 +949,26 @@ export function ContentDetailsPage() {
                 {content.producer && (
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                     <span className="text-blue-100/60">By</span>
-                    <Link to="/p/$slug" params={{ slug: content.producer.slug }} className="font-semibold text-cyan-200 hover:underline">
+                    <Link
+                      to="/p/$slug"
+                      params={{ slug: content.producer.slug }}
+                      className="font-semibold text-cyan-200 hover:underline"
+                    >
                       {content.producer.name}
                     </Link>
                     {content.producer.verified && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-cyan-400/10 px-2 py-1 font-semibold text-cyan-200" title="Producer identity approved">
+                      <span
+                        className="inline-flex items-center gap-1 rounded-full bg-cyan-400/10 px-2 py-1 font-semibold text-cyan-200"
+                        title="Producer identity approved"
+                      >
                         <BadgeCheck className="h-3.5 w-3.5" /> Verified producer
                       </span>
                     )}
                     {content.producer.blueVerified && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-1 font-semibold text-blue-300" title="Monthly public verification active">
+                      <span
+                        className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-1 font-semibold text-blue-300"
+                        title="Monthly public verification active"
+                      >
                         <BadgeCheck className="h-3.5 w-3.5" /> Blue tick
                       </span>
                     )}
@@ -898,7 +1020,8 @@ export function ContentDetailsPage() {
                     onClick={() => void startPlayback(hasPromptedResume ? 0 : savedResumeTime)}
                     className="inline-flex items-center gap-2 rounded-xl bg-cyan-300 px-5 py-3 text-sm font-extrabold text-[#031039] disabled:opacity-50 hover:brightness-110 transition"
                   >
-                    <Play size={16} fill="currentColor" /> {busy ? "Starting…" : isPrivatePreview ? "Preview now" : "Watch now"}
+                    <Play size={16} fill="currentColor" />{" "}
+                    {busy ? "Starting…" : isPrivatePreview ? "Preview now" : "Watch now"}
                   </button>
                   {sessionId ? (
                     <button
@@ -933,12 +1056,15 @@ export function ContentDetailsPage() {
             {playbackUrl ? (
               <section className="mt-7 rounded-3xl border border-cyan-300/20 bg-[#07143d] p-4 sm:p-6 space-y-4">
                 {/* Low Balance Warning */}
-                {wallet && content.ratePerMinuteMinor > 0 && (wallet.balanceMinor / content.ratePerMinuteMinor) < 5 ? (
+                {wallet &&
+                content.ratePerMinuteMinor > 0 &&
+                wallet.balanceMinor / content.ratePerMinuteMinor < 5 ? (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-amber-200">
                     <div className="flex items-center gap-2.5 text-xs">
                       <AlertTriangle size={18} className="text-amber-400 shrink-0" />
                       <span>
-                        <strong>Low balance alert:</strong> Under 5 minutes of viewing credit remaining. Top up to prevent stream interruption.
+                        <strong>Low balance alert:</strong> Under 5 minutes of viewing credit
+                        remaining. Top up to prevent stream interruption.
                       </span>
                     </div>
                     <Link
@@ -956,9 +1082,10 @@ export function ContentDetailsPage() {
                       AGE RATING: {content.contentRating}
                     </div>
                   )}
-                  <video
+                  <HlsVideo
                     ref={videoRef}
                     src={playbackUrl}
+                    onStreamError={(text) => setError(text)}
                     controls
                     playsInline
                     className="aspect-video w-full bg-black"
@@ -997,21 +1124,37 @@ export function ContentDetailsPage() {
                       className="absolute left-3 top-3 z-20 inline-flex items-center gap-2 rounded-lg border border-white/15 bg-black/45 px-2.5 py-1.5 opacity-80 transition hover:opacity-100"
                       aria-label="BQ SQWAD TV Original. Learn more about the originality mark."
                     >
-                      <img src="/brand/bq-sqwad-tv-logo.png" alt="" aria-hidden="true" className="h-5 w-auto max-w-12 object-contain" />
-                      <span className="text-[9px] font-extrabold uppercase tracking-wider text-white">BQ SQWAD TV Original</span>
-                      <span className="text-[9px] font-semibold text-cyan-200 underline">Learn more</span>
+                      <img
+                        src="/brand/bq-sqwad-tv-logo.png"
+                        alt=""
+                        aria-hidden="true"
+                        className="h-5 w-auto max-w-12 object-contain"
+                      />
+                      <span className="text-[9px] font-extrabold uppercase tracking-wider text-white">
+                        BQ SQWAD TV Original
+                      </span>
+                      <span className="text-[9px] font-semibold text-cyan-200 underline">
+                        Learn more
+                      </span>
                     </a>
                   )}
-                  {content.producer && (content.producer.brandOverlayLogoUrl || content.producer.brandOverlayText) && (
-                    <div className="pointer-events-none absolute right-3 top-3 z-20 flex max-w-[38%] items-center justify-end gap-2 rounded-lg border border-white/10 bg-black/35 px-2.5 py-1.5 opacity-70">
-                      {content.producer.brandOverlayLogoUrl && (
-                        <img src={content.producer.brandOverlayLogoUrl} alt="" className="max-h-9 max-w-16 object-contain" />
-                      )}
-                      {content.producer.brandOverlayText && (
-                        <span className="truncate text-[10px] font-bold text-white drop-shadow">{content.producer.brandOverlayText}</span>
-                      )}
-                    </div>
-                  )}
+                  {content.producer &&
+                    (content.producer.brandOverlayLogoUrl || content.producer.brandOverlayText) && (
+                      <div className="pointer-events-none absolute right-3 top-3 z-20 flex max-w-[38%] items-center justify-end gap-2 rounded-lg border border-white/10 bg-black/35 px-2.5 py-1.5 opacity-70">
+                        {content.producer.brandOverlayLogoUrl && (
+                          <img
+                            src={content.producer.brandOverlayLogoUrl}
+                            alt=""
+                            className="max-h-9 max-w-16 object-contain"
+                          />
+                        )}
+                        {content.producer.brandOverlayText && (
+                          <span className="truncate text-[10px] font-bold text-white drop-shadow">
+                            {content.producer.brandOverlayText}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   {sessionId && (
                     <div className="pointer-events-none absolute bottom-4 left-4 z-10 select-none opacity-30">
                       <span className="font-mono text-[10px] font-semibold text-white/80 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
@@ -1060,7 +1203,7 @@ export function ContentDetailsPage() {
                       type="button"
                       onClick={() => {
                         setReportOpen(true);
-                        window.scrollTo({ top: 400, behavior: 'smooth' });
+                        window.scrollTo({ top: 400, behavior: "smooth" });
                       }}
                       title="Report this video"
                       aria-label="Report this video"
@@ -1077,7 +1220,7 @@ export function ContentDetailsPage() {
                           setMessage(
                             content?.category === "series"
                               ? "Next episode queued — preparing playback stream."
-                              : "No additional episodes available for this feature."
+                              : "No additional episodes available for this feature.",
                           );
                         }}
                         className="flex items-center gap-1.5 rounded-xl bg-cyan-400 px-3 py-1.5 text-xs font-bold text-slate-950 hover:brightness-110"
@@ -1282,10 +1425,16 @@ export function ContentDetailsPage() {
                 <h3 className="text-lg font-bold flex items-center gap-2 text-cyan-300">
                   <Users size={18} /> Start a Watch Party
                 </h3>
-                <button onClick={() => setPartyModalOpen(false)} className="text-slate-400 hover:text-white">✕</button>
+                <button
+                  onClick={() => setPartyModalOpen(false)}
+                  className="text-slate-400 hover:text-white"
+                >
+                  ✕
+                </button>
               </div>
               <p className="text-xs text-slate-300 mb-4 leading-relaxed">
-                Watch with friends in sync! You host the room and control playback. Every participant is billed individually for their own watch time.
+                Watch with friends in sync! You host the room and control playback. Every
+                participant is billed individually for their own watch time.
               </p>
               <div className="space-y-4">
                 <div>
@@ -1303,7 +1452,10 @@ export function ContentDetailsPage() {
                 </div>
                 <div className="rounded-xl bg-white/5 border border-white/10 p-3 text-xs text-slate-400">
                   <p className="font-bold text-slate-200 mb-1">Kids Safe Mode Protected</p>
-                  <p>Restricted content ratings ({content?.contentRating || "G"}) will be enforced for all participants.</p>
+                  <p>
+                    Restricted content ratings ({content?.contentRating || "G"}) will be enforced
+                    for all participants.
+                  </p>
                 </div>
                 <div className="flex justify-end gap-2 pt-2">
                   <button
@@ -1330,19 +1482,30 @@ export function ContentDetailsPage() {
         {/* Comment Report Modal */}
         {commentReportModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-            <form onSubmit={submitCommentReport} className="max-w-md w-full rounded-3xl border border-amber-400/30 bg-[#07143D] p-6 shadow-2xl">
+            <form
+              onSubmit={submitCommentReport}
+              className="max-w-md w-full rounded-3xl border border-amber-400/30 bg-[#07143D] p-6 shadow-2xl"
+            >
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-bold flex items-center gap-2 text-amber-300">
                   <Flag size={18} /> Report Comment
                 </h3>
-                <button type="button" onClick={() => setCommentReportModalOpen(false)} className="text-slate-400 hover:text-white">✕</button>
+                <button
+                  type="button"
+                  onClick={() => setCommentReportModalOpen(false)}
+                  className="text-slate-400 hover:text-white"
+                >
+                  ✕
+                </button>
               </div>
               <p className="text-xs text-slate-300 mb-4">
                 Help us keep BQ SQWAD TV safe and welcoming. Why are you reporting this comment?
               </p>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-400 mb-1.5">Reason</label>
+                  <label className="block text-xs font-semibold text-slate-400 mb-1.5">
+                    Reason
+                  </label>
                   <select
                     value={commentReportReason}
                     onChange={(e) => setCommentReportReason(e.target.value as any)}
@@ -1357,7 +1520,9 @@ export function ContentDetailsPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-400 mb-1.5">Additional Details (optional)</label>
+                  <label className="block text-xs font-semibold text-slate-400 mb-1.5">
+                    Additional Details (optional)
+                  </label>
                   <textarea
                     rows={3}
                     value={commentReportDetails}
@@ -1386,7 +1551,6 @@ export function ContentDetailsPage() {
             </form>
           </div>
         )}
-
 
         {/* Watch Party Modal */}
         {partyModalOpen && (
@@ -1396,10 +1560,16 @@ export function ContentDetailsPage() {
                 <h3 className="text-lg font-bold flex items-center gap-2 text-cyan-300">
                   <Users size={18} /> Start a Watch Party
                 </h3>
-                <button onClick={() => setPartyModalOpen(false)} className="text-slate-400 hover:text-white">✕</button>
+                <button
+                  onClick={() => setPartyModalOpen(false)}
+                  className="text-slate-400 hover:text-white"
+                >
+                  ✕
+                </button>
               </div>
               <p className="text-xs text-slate-300 mb-4 leading-relaxed">
-                Watch with friends in sync! You host the room and control playback. Every participant is billed individually for their own watch time.
+                Watch with friends in sync! You host the room and control playback. Every
+                participant is billed individually for their own watch time.
               </p>
               <div className="space-y-4">
                 <div>
@@ -1417,7 +1587,10 @@ export function ContentDetailsPage() {
                 </div>
                 <div className="rounded-xl bg-white/5 border border-white/10 p-3 text-xs text-slate-400">
                   <p className="font-bold text-slate-200 mb-1">Kids Safe Mode Protected</p>
-                  <p>Restricted content ratings ({content?.contentRating || "G"}) will be enforced for all participants.</p>
+                  <p>
+                    Restricted content ratings ({content?.contentRating || "G"}) will be enforced
+                    for all participants.
+                  </p>
                 </div>
                 <div className="flex justify-end gap-2 pt-2">
                   <button
@@ -1444,19 +1617,30 @@ export function ContentDetailsPage() {
         {/* Comment Report Modal */}
         {commentReportModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-            <form onSubmit={submitCommentReport} className="max-w-md w-full rounded-3xl border border-amber-400/30 bg-[#07143D] p-6 shadow-2xl">
+            <form
+              onSubmit={submitCommentReport}
+              className="max-w-md w-full rounded-3xl border border-amber-400/30 bg-[#07143D] p-6 shadow-2xl"
+            >
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-bold flex items-center gap-2 text-amber-300">
                   <Flag size={18} /> Report Comment
                 </h3>
-                <button type="button" onClick={() => setCommentReportModalOpen(false)} className="text-slate-400 hover:text-white">✕</button>
+                <button
+                  type="button"
+                  onClick={() => setCommentReportModalOpen(false)}
+                  className="text-slate-400 hover:text-white"
+                >
+                  ✕
+                </button>
               </div>
               <p className="text-xs text-slate-300 mb-4">
                 Help us keep BQ SQWAD TV safe and welcoming. Why are you reporting this comment?
               </p>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-400 mb-1.5">Reason</label>
+                  <label className="block text-xs font-semibold text-slate-400 mb-1.5">
+                    Reason
+                  </label>
                   <select
                     value={commentReportReason}
                     onChange={(e) => setCommentReportReason(e.target.value as any)}
@@ -1471,7 +1655,9 @@ export function ContentDetailsPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-400 mb-1.5">Additional Details (optional)</label>
+                  <label className="block text-xs font-semibold text-slate-400 mb-1.5">
+                    Additional Details (optional)
+                  </label>
                   <textarea
                     rows={3}
                     value={commentReportDetails}
@@ -1500,7 +1686,6 @@ export function ContentDetailsPage() {
             </form>
           </div>
         )}
-
       </div>
     </main>
   );
