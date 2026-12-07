@@ -4,6 +4,7 @@ import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, getWallet, parseBody, requireUser } from "@/lib/server/api";
 import { getPricingConfig } from "@/lib/server/pricing";
 import { consumeGooglePlayProduct } from "@/lib/server/google-play";
+import { rewardReferralSafely } from "@/lib/server/referrals";
 import {
   creditGooglePlayPurchase,
   getGooglePlayProducts,
@@ -92,6 +93,14 @@ export const Route = createFileRoute("/api/public/v1/wallet/google-play/verify")
               packageName,
               productId: body.productId,
               purchaseToken: body.purchaseToken,
+            });
+          }
+          if (result.credited) {
+            await rewardReferralSafely(fs, {
+              uid: user.uid,
+              creditMinor: product.creditMinor,
+              walletCurrency: currency,
+              reference: "play_" + (verifiedOrderId ?? body.productId),
             });
           }
           return Response.json({

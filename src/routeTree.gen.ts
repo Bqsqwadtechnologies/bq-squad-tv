@@ -195,6 +195,7 @@ import { Route as ApiPublicV1ProviderTeamRouteImport } from './routes/api/public
 import { Route as ApiPublicV1ProviderVerificationRouteImport } from './routes/api/public/v1/provider/verification'
 import { Route as ApiPublicV1QualitySettingsRouteImport } from './routes/api/public/v1/quality/settings'
 import { Route as ApiPublicV1RecommendationsIndexRouteImport } from './routes/api/public/v1/recommendations/index'
+import { Route as ApiPublicV1ReferralsIndexRouteImport } from './routes/api/public/v1/referrals/index'
 import { Route as ApiPublicV1SearchV2RouteImport } from './routes/api/public/v1/search/v2'
 import { Route as ApiPublicV1SessionsStartRouteImport } from './routes/api/public/v1/sessions/start'
 import { Route as ApiPublicV1SportsCompetitionsRouteImport } from './routes/api/public/v1/sports/competitions'
@@ -1425,6 +1426,12 @@ const ApiPublicV1RecommendationsIndexRoute =
   ApiPublicV1RecommendationsIndexRouteImport.update({
     id: '/api/public/v1/recommendations/',
     path: '/api/public/v1/recommendations/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicV1ReferralsIndexRoute =
+  ApiPublicV1ReferralsIndexRouteImport.update({
+    id: '/api/public/v1/referrals/',
+    path: '/api/public/v1/referrals/',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicV1SearchV2Route = ApiPublicV1SearchV2RouteImport.update({
@@ -3061,6 +3068,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/file-box/': typeof ApiPublicV1FileBoxIndexRoute
   '/api/public/v1/profiles/': typeof ApiPublicV1ProfilesIndexRoute
   '/api/public/v1/recommendations/': typeof ApiPublicV1RecommendationsIndexRoute
+  '/api/public/v1/referrals/': typeof ApiPublicV1ReferralsIndexRoute
   '/api/public/v1/watch-parties/': typeof ApiPublicV1WatchPartiesIndexRoute
   '/api/public/v1/watchlist/': typeof ApiPublicV1WatchlistIndexRoute
   '/api/public/v1/ads/$adId/events': typeof ApiPublicV1AdsAdIdEventsRoute
@@ -3484,6 +3492,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/file-box': typeof ApiPublicV1FileBoxIndexRoute
   '/api/public/v1/profiles': typeof ApiPublicV1ProfilesIndexRoute
   '/api/public/v1/recommendations': typeof ApiPublicV1RecommendationsIndexRoute
+  '/api/public/v1/referrals': typeof ApiPublicV1ReferralsIndexRoute
   '/api/public/v1/watch-parties': typeof ApiPublicV1WatchPartiesIndexRoute
   '/api/public/v1/watchlist': typeof ApiPublicV1WatchlistIndexRoute
   '/api/public/v1/ads/$adId/events': typeof ApiPublicV1AdsAdIdEventsRoute
@@ -3909,6 +3918,7 @@ export interface FileRoutesById {
   '/api/public/v1/file-box/': typeof ApiPublicV1FileBoxIndexRoute
   '/api/public/v1/profiles/': typeof ApiPublicV1ProfilesIndexRoute
   '/api/public/v1/recommendations/': typeof ApiPublicV1RecommendationsIndexRoute
+  '/api/public/v1/referrals/': typeof ApiPublicV1ReferralsIndexRoute
   '/api/public/v1/watch-parties/': typeof ApiPublicV1WatchPartiesIndexRoute
   '/api/public/v1/watchlist/': typeof ApiPublicV1WatchlistIndexRoute
   '/api/public/v1/ads/$adId/events': typeof ApiPublicV1AdsAdIdEventsRoute
@@ -4335,6 +4345,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/file-box/'
     | '/api/public/v1/profiles/'
     | '/api/public/v1/recommendations/'
+    | '/api/public/v1/referrals/'
     | '/api/public/v1/watch-parties/'
     | '/api/public/v1/watchlist/'
     | '/api/public/v1/ads/$adId/events'
@@ -4758,6 +4769,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/file-box'
     | '/api/public/v1/profiles'
     | '/api/public/v1/recommendations'
+    | '/api/public/v1/referrals'
     | '/api/public/v1/watch-parties'
     | '/api/public/v1/watchlist'
     | '/api/public/v1/ads/$adId/events'
@@ -5182,6 +5194,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/file-box/'
     | '/api/public/v1/profiles/'
     | '/api/public/v1/recommendations/'
+    | '/api/public/v1/referrals/'
     | '/api/public/v1/watch-parties/'
     | '/api/public/v1/watchlist/'
     | '/api/public/v1/ads/$adId/events'
@@ -5596,6 +5609,7 @@ export interface RootRouteChildren {
   ApiPublicV1FileBoxIndexRoute: typeof ApiPublicV1FileBoxIndexRoute
   ApiPublicV1ProfilesIndexRoute: typeof ApiPublicV1ProfilesIndexRoute
   ApiPublicV1RecommendationsIndexRoute: typeof ApiPublicV1RecommendationsIndexRoute
+  ApiPublicV1ReferralsIndexRoute: typeof ApiPublicV1ReferralsIndexRoute
   ApiPublicV1WatchPartiesIndexRoute: typeof ApiPublicV1WatchPartiesIndexRoute
   ApiPublicV1WatchlistIndexRoute: typeof ApiPublicV1WatchlistIndexRoute
   ApiPublicV1AdsAdIdEventsRoute: typeof ApiPublicV1AdsAdIdEventsRoute
@@ -7071,6 +7085,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/v1/recommendations'
       fullPath: '/api/public/v1/recommendations/'
       preLoaderRoute: typeof ApiPublicV1RecommendationsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/referrals/': {
+      id: '/api/public/v1/referrals/'
+      path: '/api/public/v1/referrals'
+      fullPath: '/api/public/v1/referrals/'
+      preLoaderRoute: typeof ApiPublicV1ReferralsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/search/v2': {
@@ -9286,6 +9307,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1FileBoxIndexRoute: ApiPublicV1FileBoxIndexRoute,
   ApiPublicV1ProfilesIndexRoute: ApiPublicV1ProfilesIndexRoute,
   ApiPublicV1RecommendationsIndexRoute: ApiPublicV1RecommendationsIndexRoute,
+  ApiPublicV1ReferralsIndexRoute: ApiPublicV1ReferralsIndexRoute,
   ApiPublicV1WatchPartiesIndexRoute: ApiPublicV1WatchPartiesIndexRoute,
   ApiPublicV1WatchlistIndexRoute: ApiPublicV1WatchlistIndexRoute,
   ApiPublicV1AdsAdIdEventsRoute: ApiPublicV1AdsAdIdEventsRoute,

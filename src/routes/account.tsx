@@ -16,6 +16,7 @@ import {
   signOutWeb,
   verifyEmailCode,
 } from "@/lib/firebase-web-auth";
+import { ReferralCard } from "@/components/ReferralCard";
 
 export const Route = createFileRoute("/account")({
   component: AccountPage,
@@ -27,11 +28,15 @@ export const Route = createFileRoute("/account")({
   }),
 });
 
-
 function sanitizeViewerError(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message) {
     const msg = error.message;
-    if (msg.includes("Firebase") || msg.includes("firestore") || msg.includes("Internal") || msg.includes("ECONNREFUSED")) {
+    if (
+      msg.includes("Firebase") ||
+      msg.includes("firestore") ||
+      msg.includes("Internal") ||
+      msg.includes("ECONNREFUSED")
+    ) {
       return fallback;
     }
     return msg;
@@ -109,14 +114,19 @@ function AccountPage() {
   >([]);
 
   useEffect(() => {
-    const storedTheme = localStorage.getItem("bq-sqwad-theme") || localStorage.getItem("bq_console_theme");
-    const initialTheme = storedTheme === "light" || storedTheme === "dark" || storedTheme === "system"
-      ? storedTheme
-      : "system";
+    const storedTheme =
+      localStorage.getItem("bq-sqwad-theme") || localStorage.getItem("bq_console_theme");
+    const initialTheme =
+      storedTheme === "light" || storedTheme === "dark" || storedTheme === "system"
+        ? storedTheme
+        : "system";
     const applyTheme = (mode: "system" | "light" | "dark") => {
-      const resolved = mode === "system"
-        ? (window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark")
-        : mode;
+      const resolved =
+        mode === "system"
+          ? window.matchMedia?.("(prefers-color-scheme: light)").matches
+            ? "light"
+            : "dark"
+          : mode;
       document.documentElement.classList.toggle("dark", resolved === "dark");
       document.documentElement.classList.toggle("light", resolved === "light");
       localStorage.setItem("bq-sqwad-theme", mode);
@@ -137,9 +147,16 @@ function AccountPage() {
       setAccountEmail(account.email ?? "");
       setEmail(account.email ?? "");
       setPublicId(account.publicId ?? null);
-       setCanOpenProducerConsole(account.emailVerified === true && (account.isOwner === true || (account.roles?.includes("producer") === true && account.producerPlanActive === true)));
-       setCanOpenProviderConsole(account.emailVerified === true && (account.isOwner === true || account.roles?.includes("provider") === true));
-       setCanOpenZillionaireDashboard(account.emailVerified === true && account.isOwner === true);
+      setCanOpenProducerConsole(
+        account.emailVerified === true &&
+          (account.isOwner === true ||
+            (account.roles?.includes("producer") === true && account.producerPlanActive === true)),
+      );
+      setCanOpenProviderConsole(
+        account.emailVerified === true &&
+          (account.isOwner === true || account.roles?.includes("provider") === true),
+      );
+      setCanOpenZillionaireDashboard(account.emailVerified === true && account.isOwner === true);
       void loadAccountCountry();
       try {
         const preferenceResponse = await fetch("/api/public/v1/profile/preferences", {
@@ -148,7 +165,11 @@ function AccountPage() {
         });
         if (preferenceResponse.ok) {
           const preference = (await preferenceResponse.json()) as { themeMode?: string };
-          if (preference.themeMode === "system" || preference.themeMode === "light" || preference.themeMode === "dark") {
+          if (
+            preference.themeMode === "system" ||
+            preference.themeMode === "light" ||
+            preference.themeMode === "dark"
+          ) {
             setThemeMode(preference.themeMode);
             applyTheme(preference.themeMode);
           }
@@ -182,9 +203,12 @@ function AccountPage() {
 
   async function saveThemePreference(next: "system" | "light" | "dark") {
     setThemeMode(next);
-    const resolved = next === "system"
-      ? (window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark")
-      : next;
+    const resolved =
+      next === "system"
+        ? window.matchMedia?.("(prefers-color-scheme: light)").matches
+          ? "light"
+          : "dark"
+        : next;
     localStorage.setItem("bq-sqwad-theme", next);
     localStorage.setItem("bq_console_theme", next);
     document.documentElement.classList.toggle("dark", resolved === "dark");
@@ -337,8 +361,15 @@ function AccountPage() {
       navigateAway("/profile/setup");
       return;
     }
-    setCanOpenProducerConsole(account?.emailVerified === true && (account.isOwner === true || (account.roles?.includes("producer") === true && account.producerPlanActive === true)));
-    setCanOpenProviderConsole(account?.emailVerified === true && (account.isOwner === true || account.roles?.includes("provider") === true));
+    setCanOpenProducerConsole(
+      account?.emailVerified === true &&
+        (account.isOwner === true ||
+          (account.roles?.includes("producer") === true && account.producerPlanActive === true)),
+    );
+    setCanOpenProviderConsole(
+      account?.emailVerified === true &&
+        (account.isOwner === true || account.roles?.includes("provider") === true),
+    );
     setCanOpenZillionaireDashboard(account?.emailVerified === true && account.isOwner === true);
     if (account?.emailVerified) {
       setSignedIn(true);
@@ -607,18 +638,33 @@ function AccountPage() {
   if (googleStage !== "idle") {
     return (
       <main className="flex min-h-screen items-center justify-center bg-background px-4 text-foreground">
-        <div className="flex max-w-sm flex-col items-center text-center" role="status" aria-live="polite">
+        <div
+          className="flex max-w-sm flex-col items-center text-center"
+          role="status"
+          aria-live="polite"
+        >
           <BrandLogo variant="horizontal" className="h-10 w-auto" />
-          <span className="mt-8 h-10 w-10 animate-spin rounded-full border-4 border-primary/20 border-t-primary" aria-hidden="true" />
+          <span
+            className="mt-8 h-10 w-10 animate-spin rounded-full border-4 border-primary/20 border-t-primary"
+            aria-hidden="true"
+          />
           <p className="mt-5 text-base font-semibold">Signing you in with Google…</p>
           {googleStage === "slow" && (
             <>
-              <p className="mt-2 text-sm text-muted-foreground">This is taking longer than usual.</p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                This is taking longer than usual.
+              </p>
               <div className="mt-5 flex gap-3">
-                <a href="/" className="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground">
+                <a
+                  href="/"
+                  className="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground"
+                >
                   Go to Home
                 </a>
-                <a href="/account" className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold">
+                <a
+                  href="/account"
+                  className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold"
+                >
                   Try again
                 </a>
               </div>
@@ -639,7 +685,9 @@ function AccountPage() {
           Appearance
           <select
             value={themeMode}
-            onChange={(event) => void saveThemePreference(event.target.value as "system" | "light" | "dark")}
+            onChange={(event) =>
+              void saveThemePreference(event.target.value as "system" | "light" | "dark")
+            }
             className="mt-2 w-full rounded-xl border border-input bg-background px-3 py-3 text-foreground shadow-sm focus:border-primary"
             aria-label="Choose appearance"
           >
@@ -654,7 +702,9 @@ function AccountPage() {
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-700 dark:text-cyan-300">
                 Updated terms
               </p>
-              <h1 className="mt-3 text-2xl font-black text-slate-900 dark:text-white">Please review these pages</h1>
+              <h1 className="mt-3 text-2xl font-black text-slate-900 dark:text-white">
+                Please review these pages
+              </h1>
               <p className="mt-3 text-sm leading-6 text-muted-foreground">
                 We have updated one or more documents. Review each current version before continuing
                 to watch.
@@ -698,8 +748,12 @@ function AccountPage() {
                   <span className="inline-block rounded-full bg-cyan-100 dark:bg-cyan-400/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-cyan-800 dark:text-cyan-300">
                     Viewer
                   </span>
-                  <h1 className="mt-1 text-xl font-black truncate text-slate-900 dark:text-white">{accountEmail.split("@")[0]}</h1>
-                  <p className="text-xs text-slate-500 dark:text-blue-100/60 truncate">{accountEmail}</p>
+                  <h1 className="mt-1 text-xl font-black truncate text-slate-900 dark:text-white">
+                    {accountEmail.split("@")[0]}
+                  </h1>
+                  <p className="text-xs text-slate-500 dark:text-blue-100/60 truncate">
+                    {accountEmail}
+                  </p>
                   {publicId && (
                     <div className="mt-1.5 flex items-center gap-1.5 font-mono text-xs text-cyan-700 dark:text-cyan-300">
                       <span className="rounded bg-cyan-100/70 dark:bg-cyan-900/30 px-2 py-0.5 border border-cyan-300/40 dark:border-cyan-500/30">
@@ -764,7 +818,9 @@ function AccountPage() {
                       </span>
                       <div className="mt-1 text-xl font-black text-slate-900 dark:text-white">
                         {viewerAnalytics.summary.totalMinutesWatched}{" "}
-                        <span className="text-xs font-normal text-cyan-600 dark:text-cyan-300">mins</span>
+                        <span className="text-xs font-normal text-cyan-600 dark:text-cyan-300">
+                          mins
+                        </span>
                       </div>
                       <p className="text-[10px] text-slate-500 dark:text-blue-100/50">
                         {viewerAnalytics.summary.totalHoursWatched} hrs total
@@ -777,7 +833,9 @@ function AccountPage() {
                       <div className="mt-1 text-xl font-black text-slate-900 dark:text-white">
                         {viewerAnalytics.summary.totalSessionsCount}
                       </div>
-                      <p className="text-[10px] text-slate-500 dark:text-blue-100/50">Streams watched</p>
+                      <p className="text-[10px] text-slate-500 dark:text-blue-100/50">
+                        Streams watched
+                      </p>
                     </div>
                   </div>
 
@@ -792,7 +850,9 @@ function AccountPage() {
                             key={ch.channelId}
                             className="flex items-center justify-between text-xs"
                           >
-                            <span className="truncate text-slate-800 dark:text-white font-medium">{ch.title}</span>
+                            <span className="truncate text-slate-800 dark:text-white font-medium">
+                              {ch.title}
+                            </span>
                             <span className="font-bold text-cyan-700 dark:text-cyan-300 ml-2">
                               {ch.minutesWatched}m
                             </span>
@@ -813,7 +873,9 @@ function AccountPage() {
                             key={vid.assetId}
                             className="flex items-center justify-between text-xs"
                           >
-                            <span className="truncate text-slate-800 dark:text-white font-medium">{vid.title}</span>
+                            <span className="truncate text-slate-800 dark:text-white font-medium">
+                              {vid.title}
+                            </span>
                             <span className="font-bold text-cyan-700 dark:text-cyan-300 ml-2">
                               {vid.minutesWatched}m
                             </span>
@@ -882,7 +944,9 @@ function AccountPage() {
                   </p>
                   <div className="rounded-lg bg-slate-100 dark:bg-white/5 px-3 py-2 text-xs text-slate-600 dark:text-blue-100/70">
                     Detected country: <strong>{countryCode || "Not available"}</strong>
-                    <span className="ml-2">Wallet currency: <strong>{walletCurrency}</strong></span>
+                    <span className="ml-2">
+                      Wallet currency: <strong>{walletCurrency}</strong>
+                    </span>
                   </div>
                   {canChangeCountry && (
                     <label className="block text-xs font-semibold text-slate-700 dark:text-blue-100/80">
@@ -906,7 +970,8 @@ function AccountPage() {
                         <option value="JP">Japan — JPY</option>
                       </select>
                       <span className="mt-1 block text-[11px] text-slate-500 dark:text-blue-100/50">
-                        This changes only the owner account for testing. Wallet currency changes require a zero balance and no active sessions.
+                        This changes only the owner account for testing. Wallet currency changes
+                        require a zero balance and no active sessions.
                       </span>
                     </label>
                   )}
@@ -929,14 +994,48 @@ function AccountPage() {
                 </div>
               )}
 
+              <ReferralCard />
+
               {/* Console shortcuts appear only for the matching verified identity. */}
               {canOpenProducerConsole || canOpenProviderConsole || canOpenZillionaireDashboard ? (
                 <div className="mt-6 border-t border-slate-200 dark:border-white/10 pt-5">
-                  <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-700 dark:text-cyan-300">Consoles</p>
+                  <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-700 dark:text-cyan-300">
+                    Consoles
+                  </p>
                   <div className="mt-3 grid gap-2">
-                    {canOpenProducerConsole ? <a href="/producer" className="flex flex-col items-center justify-center rounded-xl border border-slate-200 dark:border-cyan-400/20 bg-slate-50 dark:bg-[#030b2a] p-3 text-center text-sm font-bold text-slate-800 dark:text-cyan-100 hover:border-cyan-400 transition shadow-sm"><span>Producer Console</span><span className="mt-0.5 text-[10px] font-normal text-slate-500 dark:text-blue-100/50">Content management</span></a> : null}
-                    {canOpenProviderConsole ? <a href="/provider" className="flex flex-col items-center justify-center rounded-xl border border-slate-200 dark:border-indigo-400/20 bg-slate-50 dark:bg-[#030b2a] p-3 text-center text-sm font-bold text-slate-800 dark:text-indigo-100 hover:border-indigo-400 transition shadow-sm"><span>Provider Console</span><span className="mt-0.5 text-[10px] font-normal text-slate-500 dark:text-blue-100/50">Licensed channel partner access</span></a> : null}
-                    {canOpenZillionaireDashboard ? <a href="/zillionaire" className="flex flex-col items-center justify-center rounded-xl border border-amber-300/30 bg-amber-50 dark:bg-amber-400/10 p-3 text-center text-sm font-bold text-amber-900 dark:text-amber-100 hover:border-amber-400 transition shadow-sm"><span>Zillionaire Dashboard</span><span className="mt-0.5 text-[10px] font-normal text-amber-700 dark:text-amber-200/70">Verified owner · password protected</span></a> : null}
+                    {canOpenProducerConsole ? (
+                      <a
+                        href="/producer"
+                        className="flex flex-col items-center justify-center rounded-xl border border-slate-200 dark:border-cyan-400/20 bg-slate-50 dark:bg-[#030b2a] p-3 text-center text-sm font-bold text-slate-800 dark:text-cyan-100 hover:border-cyan-400 transition shadow-sm"
+                      >
+                        <span>Producer Console</span>
+                        <span className="mt-0.5 text-[10px] font-normal text-slate-500 dark:text-blue-100/50">
+                          Content management
+                        </span>
+                      </a>
+                    ) : null}
+                    {canOpenProviderConsole ? (
+                      <a
+                        href="/provider"
+                        className="flex flex-col items-center justify-center rounded-xl border border-slate-200 dark:border-indigo-400/20 bg-slate-50 dark:bg-[#030b2a] p-3 text-center text-sm font-bold text-slate-800 dark:text-indigo-100 hover:border-indigo-400 transition shadow-sm"
+                      >
+                        <span>Provider Console</span>
+                        <span className="mt-0.5 text-[10px] font-normal text-slate-500 dark:text-blue-100/50">
+                          Licensed channel partner access
+                        </span>
+                      </a>
+                    ) : null}
+                    {canOpenZillionaireDashboard ? (
+                      <a
+                        href="/zillionaire"
+                        className="flex flex-col items-center justify-center rounded-xl border border-amber-300/30 bg-amber-50 dark:bg-amber-400/10 p-3 text-center text-sm font-bold text-amber-900 dark:text-amber-100 hover:border-amber-400 transition shadow-sm"
+                      >
+                        <span>Zillionaire Dashboard</span>
+                        <span className="mt-0.5 text-[10px] font-normal text-amber-700 dark:text-amber-200/70">
+                          Verified owner · password protected
+                        </span>
+                      </a>
+                    ) : null}
                   </div>
                 </div>
               ) : null}
@@ -972,7 +1071,9 @@ function AccountPage() {
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-700 dark:text-cyan-300">
                 Email verification
               </p>
-              <h1 className="mt-3 text-2xl font-black text-slate-900 dark:text-white">Check your inbox</h1>
+              <h1 className="mt-3 text-2xl font-black text-slate-900 dark:text-white">
+                Check your inbox
+              </h1>
               <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-blue-100/70">
                 Enter the six-digit code sent to {email || accountEmail}. It expires after 10
                 minutes.
@@ -1056,10 +1157,7 @@ function AccountPage() {
                     className="mt-2 w-full rounded-xl border border-input bg-background px-4 py-3 text-foreground outline-none focus:border-primary shadow-sm"
                   />
                 </label>
-                <GoogleSignInButton
-                  onCredential={handleGoogleCredential}
-                  disabled={busy}
-                />
+                <GoogleSignInButton onCredential={handleGoogleCredential} disabled={busy} />
                 <button
                   type="submit"
                   disabled={
@@ -1144,11 +1242,19 @@ function AccountPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
           <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-5 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-border pb-2.5">
-              <h3 className="font-bold text-destructive text-sm">Delete Account &amp; Personal Data</h3>
-              <button onClick={() => setShowDeleteModal(false)} className="text-muted-foreground hover:text-foreground">✕</button>
+              <h3 className="font-bold text-destructive text-sm">
+                Delete Account &amp; Personal Data
+              </h3>
+              <button
+                onClick={() => setShowDeleteModal(false)}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                ✕
+              </button>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Are you sure you want to delete your account? This action is permanent and will delete or anonymise your personal profile, credentials, and playback history.
+              Are you sure you want to delete your account? This action is permanent and will delete
+              or anonymise your personal profile, credentials, and playback history.
             </p>
             <div className="flex justify-end gap-2 pt-1">
               <button

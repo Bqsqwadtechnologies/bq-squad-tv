@@ -6,6 +6,7 @@ import { creditPaystackPayment, fetchPaystackVerification } from "@/lib/server/p
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { recordRiskSignal } from "@/lib/server/risk-engine";
 import { activateProducerBlueTickPayment } from "@/lib/server/producer-blue-verification";
+import { rewardReferralSafely } from "@/lib/server/referrals";
 
 const schema = z.object({ reference: z.string().min(8).max(100) });
 
@@ -25,8 +26,12 @@ export const Route = createFileRoute("/api/public/v1/payments/paystack/verify")(
           if (!payment || payment["uid"] !== user.uid || payment["provider"] !== "paystack") {
             throw new ApiError(404, "PAYMENT_NOT_FOUND", "This payment could not be found.");
           }
-          const currency = typeof payment["currency"] === "string" ? payment["currency"] as string : "NGN";
-          const walletCurrency = typeof payment["walletCurrency"] === "string" ? payment["walletCurrency"] as string : currency;
+          const currency =
+            typeof payment["currency"] === "string" ? (payment["currency"] as string) : "NGN";
+          const walletCurrency =
+            typeof payment["walletCurrency"] === "string"
+              ? (payment["walletCurrency"] as string)
+              : currency;
           const verified = await fetchPaystackVerification(reference);
           const metadata = verified["metadata"] as Record<string, unknown> | undefined;
           if (
@@ -34,7 +39,8 @@ export const Route = createFileRoute("/api/public/v1/payments/paystack/verify")(
             verified["currency"] !== currency ||
             verified["amount"] !== payment["amountMinor"] ||
             metadata?.["uid"] !== user.uid ||
-            (payment["paymentType"] === "producer_blue_tick" && metadata?.["paymentType"] !== "producer_blue_tick")
+            (payment["paymentType"] === "producer_blue_tick" &&
+              metadata?.["paymentType"] !== "producer_blue_tick")
           ) {
             await recordRiskSignal(fs, user.uid, "failed_payment");
             throw new ApiError(402, "PAYMENT_NOT_CONFIRMED", "The payment has not been confirmed.");
@@ -57,6 +63,14 @@ export const Route = createFileRoute("/api/public/v1/payments/paystack/verify")(
             currency,
             walletCurrency,
           });
+          if (result.credited) {
+            await rewardReferralSafely(fs, {
+              uid: user.uid,
+              creditMinor: payment["creditMinor"] as number,
+              walletCurrency,
+              reference,
+            });
+          }
           return Response.json({ ...result, currency: walletCurrency, providerCurrency: currency });
         } catch (error) {
           return errorBody(error);

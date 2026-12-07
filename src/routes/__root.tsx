@@ -11,6 +11,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { captureInviteCodeFromUrl } from "@/lib/referral-capture";
 import { getActiveWebIdToken, getWebAuthHeaders } from "@/lib/firebase-web-auth";
 
 import appCss from "../styles.css?url";
@@ -125,6 +126,9 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useEffect(() => {
+    captureInviteCodeFromUrl(window.location.search);
+  }, []);
+  useEffect(() => {
     let active = true;
     void (async () => {
       try {
@@ -137,10 +141,14 @@ function RootComponent() {
         if (!response.ok) return;
         const data = (await response.json()) as { themeMode?: "system" | "light" | "dark" };
         const themeMode = data.themeMode;
-        if (!active || (themeMode !== "system" && themeMode !== "light" && themeMode !== "dark")) return;
-        const mode: "light" | "dark" = themeMode === "system"
-          ? (window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark")
-          : themeMode;
+        if (!active || (themeMode !== "system" && themeMode !== "light" && themeMode !== "dark"))
+          return;
+        const mode: "light" | "dark" =
+          themeMode === "system"
+            ? window.matchMedia?.("(prefers-color-scheme: light)").matches
+              ? "light"
+              : "dark"
+            : themeMode;
         document.documentElement.classList.toggle("dark", mode === "dark");
         document.documentElement.classList.toggle("light", mode === "light");
         if (themeMode === "system") {
@@ -154,13 +162,16 @@ function RootComponent() {
         // Keep the cached theme if profile preferences cannot be loaded.
       }
     })();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
   useEffect(() => {
     const media = window.matchMedia?.("(prefers-color-scheme: light)");
     if (!media) return;
     const syncSystemTheme = () => {
-      const saved = localStorage.getItem("bq-sqwad-theme") || localStorage.getItem("bq_console_theme");
+      const saved =
+        localStorage.getItem("bq-sqwad-theme") || localStorage.getItem("bq_console_theme");
       if (saved !== "system") return;
       document.documentElement.classList.toggle("light", media.matches);
       document.documentElement.classList.toggle("dark", !media.matches);

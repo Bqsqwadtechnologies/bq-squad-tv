@@ -7,6 +7,7 @@ import {
   paystackEventDocumentId,
   verifyPaystackSignature,
 } from "@/lib/server/paystack";
+import { rewardReferralSafely } from "@/lib/server/referrals";
 import { activateProducerBlueTickPayment } from "@/lib/server/producer-blue-verification";
 
 export const Route = createFileRoute("/api/public/v1/payments/paystack/webhook")({
@@ -48,8 +49,12 @@ export const Route = createFileRoute("/api/public/v1/payments/paystack/webhook")
           ) {
             return Response.json({ received: true });
           }
-          const currency = typeof payment["currency"] === "string" ? payment["currency"] as string : "NGN";
-          const walletCurrency = typeof payment["walletCurrency"] === "string" ? payment["walletCurrency"] as string : currency;
+          const currency =
+            typeof payment["currency"] === "string" ? (payment["currency"] as string) : "NGN";
+          const walletCurrency =
+            typeof payment["walletCurrency"] === "string"
+              ? (payment["walletCurrency"] as string)
+              : currency;
           const verified = await fetchPaystackVerification(reference);
           const metadata = verified["metadata"] as Record<string, unknown> | undefined;
           if (
@@ -57,7 +62,8 @@ export const Route = createFileRoute("/api/public/v1/payments/paystack/webhook")
             verified["currency"] !== currency ||
             verified["amount"] !== payment["amountMinor"] ||
             metadata?.["uid"] !== payment["uid"] ||
-            (payment["paymentType"] === "producer_blue_tick" && metadata?.["paymentType"] !== "producer_blue_tick")
+            (payment["paymentType"] === "producer_blue_tick" &&
+              metadata?.["paymentType"] !== "producer_blue_tick")
           ) {
             return Response.json({ received: true });
           }
@@ -70,7 +76,7 @@ export const Route = createFileRoute("/api/public/v1/payments/paystack/webhook")
             });
             return Response.json({ received: true, blueTickActivated: true });
           }
-          await creditPaystackPayment(fs, {
+          const credit = await creditPaystackPayment(fs, {
             reference,
             uid: payment["uid"],
             amountMinor: payment["amountMinor"] as number,
@@ -79,6 +85,14 @@ export const Route = createFileRoute("/api/public/v1/payments/paystack/webhook")
             currency,
             walletCurrency,
           });
+          if (credit.credited) {
+            await rewardReferralSafely(fs, {
+              uid: String(payment["uid"]),
+              creditMinor: payment["creditMinor"] as number,
+              walletCurrency,
+              reference,
+            });
+          }
           return Response.json({ received: true });
         } catch (error) {
           return errorBody(error);
