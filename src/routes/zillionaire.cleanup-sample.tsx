@@ -120,6 +120,8 @@ function CleanupSampleContentInner({
   const [cleanupScope, setCleanupScope] = useState<CleanupScope>("all_sample_content");
   // "All titles" mode: titles the owner ticks to keep. Everything else is deleted.
   const [keepIds, setKeepIds] = useState<Set<string>>(new Set());
+  // "All titles" mode: also delete every channel (live TV and producer channels).
+  const [includeChannels, setIncludeChannels] = useState(false);
   const requiredConfirmation =
     cleanupScope === "all_titles" ? "DELETE_ALL_TITLES" : "DELETE_SAMPLE_CONTENT";
 
@@ -137,7 +139,7 @@ function CleanupSampleContentInner({
         body: JSON.stringify({
           dryRun: true,
           scope: cleanupScope,
-          ...(cleanupScope === "all_titles" ? { keepAssetIds: [] } : {}),
+          ...(cleanupScope === "all_titles" ? { keepAssetIds: [], includeChannels } : {}),
         }),
       });
       const data = await res.json();
@@ -210,7 +212,9 @@ function CleanupSampleContentInner({
           confirmation: typedConfirmation,
           reason: reason.trim(),
           scope: cleanupScope,
-          ...(cleanupScope === "all_titles" ? { keepAssetIds: Array.from(keepIds) } : {}),
+          ...(cleanupScope === "all_titles"
+            ? { keepAssetIds: Array.from(keepIds), includeChannels }
+            : {}),
         }),
       });
 
@@ -355,6 +359,25 @@ function CleanupSampleContentInner({
                       ? "Deletes every title from the catalogue, the File Box, the database and the storage buckets (uploaded source, processed stream files and rights evidence). Tick any title in the list below to keep it."
                       : "Fake-stream cleanup targets placeholder domains and clearly seeded live-channel records. Real stream URLs are left untouched."}
                   </p>
+                  {cleanupScope === "all_titles" && (
+                    <label className="mt-3 flex items-start gap-2 text-xs text-slate-200">
+                      <input
+                        type="checkbox"
+                        checked={includeChannels}
+                        disabled={isScanning || isExecuting}
+                        onChange={(event) => {
+                          setIncludeChannels(event.target.checked);
+                          setScanResult(null);
+                          setCleanupResult(null);
+                        }}
+                        className="mt-0.5"
+                      />
+                      <span>
+                        Also delete every channel (live TV channels, producer channels) and their
+                        schedules. Run the scan again after changing this.
+                      </span>
+                    </label>
+                  )}
                 </div>
                 {/* Step 1: Dry run */}
                 <div className="rounded-2xl border border-white/10 bg-white/5 p-4 space-y-3">

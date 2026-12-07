@@ -21,6 +21,8 @@ const bodySchema = z.object({
     .max(500)
     .default([]),
   reason: z.string().trim().min(5).max(1000).optional(),
+  /** all_titles only: also delete every channel (live TV and producer channels) and its schedule. */
+  includeChannels: z.boolean().default(false),
 });
 
 type SampleItem = {
@@ -486,7 +488,24 @@ async function purgeAllTitles(
     );
   });
 
+  // Optional: every channel goes too, except the platform media library that carries future titles.
+  const allChannels = body.includeChannels
+    ? await fs.query("channels", { limit: 1000 }).catch(() => [])
+    : [];
+  const doomedChannels = allChannels.filter(
+    (channel) => !(channel["isSystemLibrary"] === true && channel["ownerUid"] === "platform"),
+  );
+
   const sampleItems: SampleItem[] = [
+    ...doomedChannels.map((channel) => ({
+      collection: "channels",
+      id: channel.__id,
+      title: String(channel["title"] || channel["name"] || channel.__id),
+      reason: [
+        String(channel["channelType"] || channel["type"] || "channel"),
+        channel["published"] === true ? "published" : "not published",
+      ].join(" · "),
+    })),
     ...doomedAssets.map((asset) => ({
       collection: "contentAssets",
       id: asset.__id,
@@ -522,7 +541,7 @@ async function purgeAllTitles(
       dryRun: true,
       scope: "all_titles",
       totalRecordsFound: sampleItems.length,
-      channelsFound: 0,
+      channelsFound: doomedChannels.length,
       contentAssetsFound: doomedAssets.length,
       seriesFound: doomedSeries.length,
       episodesFound: doomedEpisodes.length,
@@ -582,12 +601,41 @@ async function purgeAllTitles(
     }
   }
 
+  let channelProgrammesDeleted = 0;
+  let epgProgrammesDeleted = 0;
+  if (doomedChannels.length > 0) {
+    const doomedChannelIds = new Set(doomedChannels.map((channel) => channel.__id));
+    for (const channel of doomedChannels) {
+      const programmes = await fs
+        .query("channels/" + channel.__id + "/schedule", { limit: 500 })
+        .catch(() => []);
+      for (const programme of programmes) {
+        await deleteChannelSchedule(fs, channel.__id, programme.__id).catch(() => {});
+        channelProgrammesDeleted++;
+      }
+      await fs.deleteDoc("channels/" + channel.__id).catch(() => {});
+    }
+    const epg = await fs.query("epgSchedule", { limit: 2000 }).catch(() => []);
+    for (const programme of epg) {
+      if (
+        typeof programme["channelId"] === "string" &&
+        doomedChannelIds.has(programme["channelId"])
+      ) {
+        await fs.deleteDoc("epgSchedule/" + programme.__id).catch(() => {});
+        epgProgrammesDeleted++;
+      }
+    }
+  }
+
   const now = new Date().toISOString();
   const reportId = `cleanup_rep_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
   await fs
     .set(`sampleCleanupReports/${reportId}`, {
       reportId,
       scope: "all_titles",
+      channelsDeleted: doomedChannels.length,
+      channelProgrammesDeleted,
+      epgProgrammesDeleted,
       executedBy: uid,
       reason: body.reason,
       executedAt: now,
@@ -612,6 +660,7 @@ async function purgeAllTitles(
         contentAssetsDeleted: doomedAssets.length,
         seriesDeleted: doomedSeries.length,
         episodesDeleted: doomedEpisodes.length,
+        channelsDeleted: doomedChannels.length,
         storageObjectsDeleted,
         bytesFreed,
         storageErrorCount: storageErrors.length,
@@ -626,14 +675,14 @@ async function purgeAllTitles(
     scope: "all_titles",
     reportId,
     totalRecordsDeleted: sampleItems.length,
-    channelsDeleted: 0,
+    channelsDeleted: doomedChannels.length,
     contentAssetsDeleted: doomedAssets.length,
     seriesDeleted: doomedSeries.length,
     episodesDeleted: doomedEpisodes.length,
     storageDestinationsDeleted: 0,
     storageObjectsDeleted,
-    epgProgrammesDeleted: 0,
-    channelProgrammesDeleted: 0,
+    epgProgrammesDeleted,
+    channelProgrammesDeleted,
     estimatedBytesFreed: bytesFreed,
     storageErrors: storageErrors.slice(0, 20),
     executedAt: now,
