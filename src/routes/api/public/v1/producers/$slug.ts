@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, requireUser } from "@/lib/server/api";
 import { resolveProducerBySlugOrId, formatPublicProducer } from "@/lib/server/producer-profile";
+import { listPageTitles } from "@/lib/server/platform-page";
 
 export const Route = createFileRoute("/api/public/v1/producers/$slug")({
   server: {
@@ -27,13 +28,8 @@ export const Route = createFileRoute("/api/public/v1/producers/$slug")({
           }
 
           // Fetch approved and published titles for this producer
-          const titles = await fs.query("contentAssets", {
-            filters: [
-              { field: "ownerUid", op: "EQUAL", value: uid },
-              { field: "status", op: "EQUAL", value: "ready" },
-            ],
-            limit: 100,
-          });
+          // Only titles that are approved and live (the platform page lists the BQ SQWAD TV library).
+          const titles = await listPageTitles(fs, uid, 100);
 
           // Group into movies and series
           const publishedTitles = titles.map((t) => ({

@@ -11,6 +11,7 @@ import { assertContentPlaybackRights, type PlaybackPlatform } from "@/lib/server
 import { consumeIntegrityChallenge } from "@/lib/server/integrity-challenge";
 import { verifyPlayIntegrityToken } from "@/lib/server/play-integrity";
 import { getPricingConfig, requireMinorUnitAmount } from "@/lib/server/pricing";
+import { getPlatformSettings } from "@/lib/server/platform-settings";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { isSafeStoragePath, signPlaybackToken } from "@/lib/server/storage/security";
 import { signSessionLeaseToken } from "@/lib/server/session-lease-token";
@@ -467,12 +468,16 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
             typeof pricing["producerShareBpsByChannel"] === "object"
               ? (pricing["producerShareBpsByChannel"] as Record<string, unknown>)
               : {};
+          // Producer title channels carry no split of their own; fall back to the platform-wide
+          // default producer share so approved producer titles always play.
+          const explicitShare =
+            configuredShares[body.channelId] ??
+            channel["producerShareBps"] ??
+            pricing["defaultProducerShareBps"];
           const shareBps = platformOwned
             ? 0
             : integer(
-                configuredShares[body.channelId] ??
-                  channel["producerShareBps"] ??
-                  pricing["defaultProducerShareBps"],
+                explicitShare ?? (await getPlatformSettings(fs)).defaultProducerShareBps,
               );
           if (shareBps === null || shareBps > 10_000) {
             throw new ApiError(

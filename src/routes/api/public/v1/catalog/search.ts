@@ -1,3 +1,4 @@
+import { PLATFORM_PAGE_NAME, ensurePlatformPage } from "@/lib/server/platform-page";
 import { createFileRoute } from "@tanstack/react-router";
 import { Firestore, type QueryFilter } from "@/lib/server/firebase-admin";
 import { errorBody, getUserProfile, requireUser } from "@/lib/server/api";
@@ -94,6 +95,10 @@ export const Route = createFileRoute("/api/public/v1/catalog/search")({
           }> = [];
 
           if (queryText) {
+            // The verified BQ SQWAD TV page is created on first search for it.
+            if (queryText.length >= 2 && PLATFORM_PAGE_NAME.toLowerCase().includes(queryText)) {
+              await ensurePlatformPage(fs).catch(() => null);
+            }
             const allProducers = await fs.query("producers", { limit: 100 });
             matchingProducers = allProducers
               .filter((p) => {

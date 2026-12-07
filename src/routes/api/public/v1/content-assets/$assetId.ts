@@ -1,3 +1,4 @@
+import { PLATFORM_PAGE_UID, ensurePlatformPage, isPlatformTitle } from "@/lib/server/platform-page";
 import { createFileRoute } from "@tanstack/react-router";
 import { isPlaybackChannel } from "@/lib/server/published-titles";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
@@ -157,7 +158,15 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId")({
             : [];
 
           // Resolve public producer identity and optional transparent video branding.
-          const producerUid = typeof asset["ownerUid"] === "string" ? asset["ownerUid"] : typeof asset["producerUid"] === "string" ? asset["producerUid"] : null;
+          // Zillionaire uploads belong to the verified BQ SQWAD TV page, not the uploader.
+          const producerUid = isPlatformTitle(asset)
+            ? PLATFORM_PAGE_UID
+            : typeof asset["producerUid"] === "string"
+              ? asset["producerUid"]
+              : typeof asset["ownerUid"] === "string"
+                ? asset["ownerUid"]
+                : null;
+          if (producerUid === PLATFORM_PAGE_UID) await ensurePlatformPage(fs).catch(() => null);
           let producerSummary: {
             slug: string;
             name: string;

@@ -132,10 +132,9 @@ function HomePage() {
           const session = await restoreWebSession();
           if (session) {
             const headers = await getWebAuthHeaders(session);
-            const [walletRes, historyRes, profileRes] = await Promise.all([
+            const [walletRes, historyRes] = await Promise.all([
               fetch("/api/public/v1/wallet", { headers, cache: "no-store" }),
               fetch("/api/public/v1/wallet/watch-history?limit=10", { headers, cache: "no-store" }),
-              fetch("/api/public/v1/profile", { headers, cache: "no-store" }),
             ]);
 
             if (active && walletRes.ok) {
@@ -165,18 +164,6 @@ function HomePage() {
               }
             }
 
-            if (active && profileRes.ok) {
-              const pData = await profileRes.json();
-              if (pData.referralCode) {
-                setUserReferralCode(pData.referralCode);
-              }
-              if (typeof pData.rewardsBalance === "number") {
-                setRewardPoints(String(pData.rewardsBalance));
-              }
-              if (typeof pData.referralCount === "number") {
-                setReferralCount(pData.referralCount);
-              }
-            }
           }
         } catch {}
 

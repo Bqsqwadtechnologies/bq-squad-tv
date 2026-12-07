@@ -1,4 +1,5 @@
 import { Firestore, ApiError } from "./firebase-admin";
+import { PLATFORM_PAGE_UID, ensurePlatformPage, isPlatformPageSlug } from "./platform-page";
 
 export interface PublicProducer {
   uid: string;
@@ -26,6 +27,11 @@ export async function resolveProducerBySlugOrId(
   const clean = (slugOrId || "").trim();
   if (!clean) {
     throw new ApiError(404, "PRODUCER_NOT_FOUND", "Producer profile not found.");
+  }
+
+  // 0. The verified BQ SQWAD TV page (platform library).
+  if (isPlatformPageSlug(clean)) {
+    return { producerDoc: await ensurePlatformPage(fs), uid: PLATFORM_PAGE_UID };
   }
 
   // 1. Direct UID lookup
@@ -75,7 +81,8 @@ export function formatPublicProducer(
   uid: string,
   totalTitles = 0,
 ): PublicProducer {
-  const isKycApproved = producer["verificationStatus"] === "APPROVED";
+  const isPlatformPage = uid === PLATFORM_PAGE_UID || producer["isPlatformPage"] === true;
+  const isKycApproved = isPlatformPage || producer["verificationStatus"] === "APPROVED";
   const name =
     (typeof producer["displayName"] === "string" && producer["displayName"].trim()) ||
     (typeof producer["name"] === "string" && producer["name"].trim()) ||
@@ -97,10 +104,10 @@ export function formatPublicProducer(
   const blueVerifiedUntil = typeof producer["publicVerificationUntil"] === "string"
     ? producer["publicVerificationUntil"] as string
     : null;
-  const blueVerified =
+  const blueVerified = isPlatformPage || (
     producer["publicVerificationStatus"] === "ACTIVE" &&
     Boolean(blueVerifiedUntil) &&
-    Date.parse(blueVerifiedUntil!) > Date.now();
+    Date.parse(blueVerifiedUntil!) > Date.now());
 
   return {
     uid,

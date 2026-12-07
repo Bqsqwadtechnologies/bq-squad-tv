@@ -1,3 +1,4 @@
+import { isRealProducer } from "@/lib/server/platform-page";
 import { createFileRoute } from "@tanstack/react-router";
 import { errorBody, requireUser } from "@/lib/server/api";
 import { Firestore } from "@/lib/server/firebase-admin";
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/producers/")({
           const q = url.searchParams.get("q")?.toLowerCase().trim();
           const status = url.searchParams.get("status")?.toUpperCase().trim();
 
-          const producers = await fs.query("producers", { limit: 100 });
+          const producers = (await fs.query("producers", { limit: 100 })).filter(isRealProducer);
 
           let mapped = producers.map((p) => {
             const uid = String(p.__id || p["id"] || p["uid"] || "");

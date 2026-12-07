@@ -1,3 +1,4 @@
+import { isRealProducer } from "@/lib/server/platform-page";
 import { createFileRoute } from "@tanstack/react-router";
 import { Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, requireUser } from "@/lib/server/api";
@@ -29,7 +30,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/overview")({
             fs.query("videoAssets", { limit: 100 }).catch(() => []),
             fs.query("payments", { limit: 100 }).catch(() => []),
             fs.query("providerAllowlist", { limit: 100 }).catch(() => []),
-            fs.query("producers", { limit: 100 }).catch(() => []),
+            fs.query("producers", { limit: 100 }).then((rows) => rows.filter(isRealProducer)).catch(() => []),
             fs.query("auditLog", { limit: 10, orderByField: "createdAt", descending: true }).catch(() => []),
           ]);
 

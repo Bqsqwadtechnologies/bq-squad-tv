@@ -85,27 +85,27 @@ function SettingsPage() {
         const account = await getWebAccount();
         setIsZillionaireOwner(account?.emailVerified === true && account.isOwner === true);
         const headers = await getWebAuthHeaders(token);
-        const [preferencesResponse, profileResponse, publicProfileResponse, notificationResponse] = await Promise.all([
+        const [preferencesResponse, publicProfileResponse, notificationResponse] = await Promise.all([
           fetch("/api/public/v1/profile/preferences", { headers, cache: "no-store" }),
-          fetch("/api/public/v1/profile", { headers, cache: "no-store" }),
           fetch("/api/public/v1/viewer/profile", { headers, cache: "no-store" }),
           fetch("/api/public/v1/user/notification-preferences", { headers, cache: "no-store" }),
         ]);
         if (preferencesResponse.ok) {
-          const preferences = (await preferencesResponse.json()) as { themeMode?: ThemeChoice };
+          const preferences = (await preferencesResponse.json()) as {
+            themeMode?: ThemeChoice;
+            isUnder18?: boolean;
+            kidsModeLocked?: boolean;
+          };
+          if (preferences.isUnder18 || preferences.kidsModeLocked) {
+            setIsUnder18(true);
+            setKidsModeActive(true);
+          }
           if (preferences.themeMode === "system" || preferences.themeMode === "light" || preferences.themeMode === "dark") {
             setThemePreference(preferences.themeMode);
             try {
               if (preferences.themeMode === "system") localStorage.removeItem("bq-sqwad-theme");
               else localStorage.setItem("bq-sqwad-theme", preferences.themeMode);
             } catch {}
-          }
-        }
-        if (profileResponse.ok) {
-          const data = await profileResponse.json();
-          if (data.isUnder18 || data.kidsModeLocked) {
-            setIsUnder18(true);
-            setKidsModeActive(true);
           }
         }
         if (publicProfileResponse.ok) {

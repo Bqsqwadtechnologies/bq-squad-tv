@@ -993,7 +993,7 @@ export function ContentDetailsPage() {
 
                   {content.bqOriginalMark && (
                     <a
-                      href="/pages/bq-sqwad-originals"
+                      href="/p/bq-sqwad-tv"
                       className="absolute left-3 top-3 z-20 inline-flex items-center gap-2 rounded-lg border border-white/15 bg-black/45 px-2.5 py-1.5 opacity-80 transition hover:opacity-100"
                       aria-label="BQ SQWAD TV Original. Learn more about the originality mark."
                     >
