@@ -205,7 +205,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/upload/")({
               masterPlaylistUrl:
                 a["masterPlaylistUrl"] || a["hlsMasterUrl"] || a["streamUrl"] || null,
               regionAvailability: a["regionAvailability"] || { mode: "GLOBAL", countries: [] },
-              territoryCodes: (a["license"] as any)?.territoryCodes || [],
+              territoryCodes:
+                (a["license"] as Record<string, unknown> | undefined)?.["territoryCodes"] || [],
               createdAt: a["createdAt"] || null,
               updatedAt: a["updatedAt"] || null,
             };

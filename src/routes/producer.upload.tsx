@@ -889,7 +889,9 @@ function ProducerUploadInner({
                       <button
                         key={type}
                         type="button"
-                        onClick={() => updateForm("contentType", type as any)}
+                        onClick={() =>
+                          updateForm("contentType", type as UploadFormData["contentType"])
+                        }
                         className={`p-3 rounded-xl border text-left flex items-center gap-3 transition ${
                           form.contentType === type
                             ? "border-primary bg-primary/10 text-primary font-bold"
@@ -1013,7 +1015,9 @@ function ProducerUploadInner({
                     <label className="text-xs font-medium">Age Rating</label>
                     <select
                       value={form.ageRating}
-                      onChange={(e) => updateForm("ageRating", e.target.value as any)}
+                      onChange={(e) =>
+                        updateForm("ageRating", e.target.value as UploadFormData["ageRating"])
+                      }
                       className="w-full mt-1 px-3 py-2 rounded-lg border border-border bg-background text-sm"
                     >
                       <option value="G">G - General Audiences</option>
@@ -1229,7 +1233,9 @@ function ProducerUploadInner({
                     <label className="text-xs font-medium">License Type</label>
                     <select
                       value={form.licenseType}
-                      onChange={(e) => updateForm("licenseType", e.target.value as any)}
+                      onChange={(e) =>
+                        updateForm("licenseType", e.target.value as UploadFormData["licenseType"])
+                      }
                       className="w-full mt-1 px-3 py-2 rounded-lg border border-border bg-background text-sm"
                     >
                       <option value="owned">Sole Proprietary Owner (100% owned)</option>

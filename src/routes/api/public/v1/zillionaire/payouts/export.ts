@@ -85,16 +85,22 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/payouts/export"
                 beneficiaryName:
                   (payoutProfile?.["beneficiaryName"] as string) ||
                   (kycProfile?.["legalName"] as string) ||
-                  ((p["payoutAccount"] as any)?.accountName as string) ||
+                  ((p["payoutAccount"] as Record<string, unknown> | undefined)?.[
+                    "accountName"
+                  ] as string) ||
                   uid,
                 accountNumber,
                 bankName:
                   (payoutProfile?.["bankName"] as string) ||
-                  ((p["payoutAccount"] as any)?.bankName as string) ||
+                  ((p["payoutAccount"] as Record<string, unknown> | undefined)?.[
+                    "bankName"
+                  ] as string) ||
                   "Bank Transfer",
                 swiftBic:
                   (payoutProfile?.["swiftBic"] as string) ||
-                  ((p["payoutAccount"] as any)?.bankCode as string) ||
+                  ((p["payoutAccount"] as Record<string, unknown> | undefined)?.[
+                    "bankCode"
+                  ] as string) ||
                   "",
                 routingCode: (payoutProfile?.["routingCode"] as string) || "",
                 bankAddress: (payoutProfile?.["bankAddress"] as string) || "Head Office",

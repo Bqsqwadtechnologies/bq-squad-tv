@@ -78,20 +78,30 @@ export const Route = createFileRoute("/api/public/v1/producer/channels/$channelI
               commentsOpen: a["commentsOpen"] !== false,
               posterUrl: a["posterUrl"] || null,
               createdAt: a["createdAt"] || null,
-              rightsReviewStatus: a["rightsReviewStatus"] || (a["license"] as any)?.status || null,
+              rightsReviewStatus:
+                a["rightsReviewStatus"] ||
+                (a["license"] as Record<string, unknown> | undefined)?.["status"] ||
+                null,
               rejectionReasonCode:
-                a["rejectionReasonCode"] || (a["license"] as any)?.rejectionReasonCode || null,
+                a["rejectionReasonCode"] ||
+                (a["license"] as Record<string, unknown> | undefined)?.["rejectionReasonCode"] ||
+                null,
               rejectionReasonLabel:
-                a["rejectionReasonCode"] || (a["license"] as any)?.rejectionReasonCode
+                a["rejectionReasonCode"] ||
+                (a["license"] as Record<string, unknown> | undefined)?.["rejectionReasonCode"]
                   ? REJECTION_REASON_LABELS[
                       (a["rejectionReasonCode"] ||
-                        (a["license"] as any)?.rejectionReasonCode) as RejectionReasonCode
+                        (a["license"] as Record<string, unknown> | undefined)?.[
+                          "rejectionReasonCode"
+                        ]) as RejectionReasonCode
                     ] ||
                     a["rejectionReasonCode"] ||
-                    (a["license"] as any)?.rejectionReasonCode
+                    (a["license"] as Record<string, unknown> | undefined)?.["rejectionReasonCode"]
                   : null,
               rejectionMessage:
-                a["rejectionMessage"] || (a["license"] as any)?.reviewReason || null,
+                a["rejectionMessage"] ||
+                (a["license"] as Record<string, unknown> | undefined)?.["reviewReason"] ||
+                null,
               appealAllowed: a["appealAllowed"] !== false,
               appealSubmitted: a["appealSubmitted"] === true,
               reviewQueueFlag: a["reviewQueueFlag"] || null,

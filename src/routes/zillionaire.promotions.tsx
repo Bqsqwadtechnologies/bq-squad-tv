@@ -268,7 +268,9 @@ function PromotionsInner({
                     </label>
                     <select
                       value={discountType}
-                      onChange={(e) => setDiscountType(e.target.value as any)}
+                      onChange={(e) =>
+                        setDiscountType(e.target.value as "percent" | "fixed_credits")
+                      }
                       className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
                     >
                       <option value="percent">Percentage (%)</option>

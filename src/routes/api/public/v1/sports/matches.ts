@@ -33,14 +33,14 @@ export const Route = createFileRoute("/api/public/v1/sports/matches")({
             const match: SportsFixture = {
               id: matchId,
               competitionId: String(fixDoc["competitionId"] || ""),
-              homeTeam: fixDoc["homeTeam"] as any,
-              awayTeam: fixDoc["awayTeam"] as any,
+              homeTeam: fixDoc["homeTeam"] as SportsFixture["homeTeam"],
+              awayTeam: fixDoc["awayTeam"] as SportsFixture["awayTeam"],
               round: String(fixDoc["round"] || ""),
               ...(fixDoc["group"] ? { group: String(fixDoc["group"]) } : {}),
-              stage: fixDoc["stage"] as any,
+              stage: fixDoc["stage"] as NonNullable<SportsFixture["stage"]>,
               kickoffIso: String(fixDoc["kickoffIso"] || ""),
               venue: String(fixDoc["venue"] || ""),
-              status: fixDoc["status"] as any,
+              status: fixDoc["status"] as SportsFixture["status"],
               ...(typeof fixDoc["homeScore"] === "number"
                 ? { homeScore: fixDoc["homeScore"] }
                 : {}),
@@ -68,14 +68,14 @@ export const Route = createFileRoute("/api/public/v1/sports/matches")({
             .map((f) => ({
               id: String(f["id"] || f.__id),
               competitionId: String(f["competitionId"] || ""),
-              homeTeam: f["homeTeam"] as any,
-              awayTeam: f["awayTeam"] as any,
+              homeTeam: f["homeTeam"] as SportsFixture["homeTeam"],
+              awayTeam: f["awayTeam"] as SportsFixture["awayTeam"],
               round: String(f["round"] || ""),
               ...(f["group"] ? { group: String(f["group"]) } : {}),
-              stage: f["stage"] as any,
+              stage: f["stage"] as NonNullable<SportsFixture["stage"]>,
               kickoffIso: String(f["kickoffIso"] || ""),
               venue: String(f["venue"] || ""),
-              status: f["status"] as any,
+              status: f["status"] as SportsFixture["status"],
               ...(typeof f["homeScore"] === "number" ? { homeScore: f["homeScore"] } : {}),
               ...(typeof f["awayScore"] === "number" ? { awayScore: f["awayScore"] } : {}),
               ...(f["liveStreamChannelId"]

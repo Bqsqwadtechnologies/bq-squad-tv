@@ -545,7 +545,9 @@ function ZillionaireReceiptsPage({
                   <label className="block font-semibold text-slate-300 mb-1">Receipt Type</label>
                   <select
                     value={issueType}
-                    onChange={(e) => setIssueType(e.target.value as any)}
+                    onChange={(e) =>
+                      setIssueType(e.target.value as "topup" | "charge" | "refund" | "payout")
+                    }
                     className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white"
                   >
                     <option value="topup">Wallet Top-up (BQ-REC-...)</option>

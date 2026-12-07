@@ -288,7 +288,7 @@ function RightsReviewContent({
             ].map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => setStatusFilter(tab.id as any)}
+                onClick={() => setStatusFilter(tab.id as typeof statusFilter)}
                 className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
                   statusFilter === tab.id
                     ? "bg-cyan-500 text-black shadow-md shadow-cyan-500/20"

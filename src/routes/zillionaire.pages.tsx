@@ -747,7 +747,9 @@ function DocumentsHubDashboard({ token, account }: { token: string; account: Con
                         </label>
                         <select
                           value={audience}
-                          onChange={(e) => setAudience(e.target.value as any)}
+                          onChange={(e) =>
+                            setAudience(e.target.value as "public" | "producer" | "provider")
+                          }
                           className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
                         >
                           <option value="public">Public (All viewers & visitors)</option>

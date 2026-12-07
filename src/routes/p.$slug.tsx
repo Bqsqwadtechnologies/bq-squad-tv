@@ -440,7 +440,7 @@ function PublicProducerProfilePage() {
           ].map(({ id, label, icon: Icon }) => (
             <button
               key={id}
-              onClick={() => setActiveTab(id as any)}
+              onClick={() => setActiveTab(id as "titles" | "about" | "community")}
               className={`flex items-center gap-2 px-6 py-3 font-semibold text-sm border-b-2 transition ${
                 activeTab === id
                   ? "border-primary text-primary"

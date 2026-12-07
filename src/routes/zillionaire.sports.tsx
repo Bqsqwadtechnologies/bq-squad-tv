@@ -745,7 +745,10 @@ function SportsControlContent() {
                     <select
                       value={fixtureForm.status}
                       onChange={(e) =>
-                        setFixtureForm({ ...fixtureForm, status: e.target.value as any })
+                        setFixtureForm({
+                          ...fixtureForm,
+                          status: e.target.value as "scheduled" | "live" | "ended",
+                        })
                       }
                       className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-500 font-bold"
                     >
@@ -853,7 +856,7 @@ function SportsControlContent() {
                             round: f.round,
                             kickoffIso: f.kickoffIso.slice(0, 16),
                             venue: f.venue,
-                            status: f.status as any,
+                            status: f.status as "scheduled" | "live" | "ended",
                             homeScore: f.homeScore ?? 0,
                             awayScore: f.awayScore ?? 0,
                             liveStreamChannelId: f.liveStreamChannelId || "",

@@ -739,7 +739,7 @@ function WalletPage() {
                     {item.amountMinor >= 0 ? "+" : "−"}
                     {formatMoney(
                       Math.abs(item.amountMinor),
-                      (item as any).currency ?? wallet?.currency ?? "USD",
+                      (item as { currency?: string }).currency ?? wallet?.currency ?? "USD",
                     )}
                   </p>
                 </div>

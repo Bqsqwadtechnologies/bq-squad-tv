@@ -345,7 +345,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/series/")({
               throw new ApiError(404, "SERIES_NOT_FOUND", "Series not found.");
             }
 
-            const seasons = ((seriesDoc["seasons"] as any) || []) as SeasonRecord[];
+            const seasons = (seriesDoc["seasons"] as SeasonRecord[] | undefined) || [];
             const seasonId = `season_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
             const newSeason: SeasonRecord = {
               id: seasonId,
@@ -384,7 +384,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/series/")({
               throw new ApiError(404, "SERIES_NOT_FOUND", "Series not found.");
             }
 
-            const seasons = ((seriesDoc["seasons"] as any) || []) as SeasonRecord[];
+            const seasons = (seriesDoc["seasons"] as SeasonRecord[] | undefined) || [];
             const seasonMap = new Map(seasons.map((s) => [s.id, s]));
             const reordered: SeasonRecord[] = [];
 
@@ -427,7 +427,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/series/")({
               throw new ApiError(404, "SERIES_NOT_FOUND", "Series not found.");
             }
 
-            const seasons = ((seriesDoc["seasons"] as any) || []) as SeasonRecord[];
+            const seasons = (seriesDoc["seasons"] as SeasonRecord[] | undefined) || [];
             const season = seasons.find((s) => s.id === body.seasonId);
             if (!season) {
               throw new ApiError(404, "SEASON_NOT_FOUND", "Season not found.");
@@ -480,7 +480,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/series/")({
               throw new ApiError(404, "SERIES_NOT_FOUND", "Series not found.");
             }
 
-            const seasons = ((seriesDoc["seasons"] as any) || []) as SeasonRecord[];
+            const seasons = (seriesDoc["seasons"] as SeasonRecord[] | undefined) || [];
             const season = seasons.find((s) => s.id === body.seasonId);
             if (!season) {
               throw new ApiError(404, "SEASON_NOT_FOUND", "Season not found.");
@@ -543,7 +543,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/series/")({
               throw new ApiError(404, "SERIES_NOT_FOUND", "Series not found.");
             }
 
-            const seasons = ((seriesDoc["seasons"] as any) || []) as SeasonRecord[];
+            const seasons = (seriesDoc["seasons"] as SeasonRecord[] | undefined) || [];
             const season = seasons.find((s) => s.id === body.seasonId);
             if (!season) {
               throw new ApiError(404, "SEASON_NOT_FOUND", "Season not found.");
@@ -592,7 +592,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/series/")({
               throw new ApiError(404, "SERIES_NOT_FOUND", "Series not found.");
             }
 
-            const seasons = ((seriesDoc["seasons"] as any) || []) as SeasonRecord[];
+            const seasons = (seriesDoc["seasons"] as SeasonRecord[] | undefined) || [];
             const season = seasons.find((s) => s.id === body.seasonId);
             if (!season) {
               throw new ApiError(404, "SEASON_NOT_FOUND", "Season not found.");
@@ -634,7 +634,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/series/")({
               throw new ApiError(404, "SERIES_NOT_FOUND", "Series not found.");
             }
 
-            const seasons = ((seriesDoc["seasons"] as any) || []) as SeasonRecord[];
+            const seasons = (seriesDoc["seasons"] as SeasonRecord[] | undefined) || [];
             const season = seasons.find((s) => s.id === body.seasonId);
             if (!season) {
               throw new ApiError(404, "SEASON_NOT_FOUND", "Season not found.");

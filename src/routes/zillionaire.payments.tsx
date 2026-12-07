@@ -198,7 +198,10 @@ function ZillionairePaymentsPage({
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <ConsoleKpiCard
             title="Total Inflow Volume"
-            value={formatMoney(stats.totalVolumeMinor, (stats as any).currency || "USD")}
+            value={formatMoney(
+              stats.totalVolumeMinor,
+              (stats as { currency?: string }).currency || "USD",
+            )}
             change="Net completed top-ups"
             icon={<ArrowDownLeft className="w-5 h-5" />}
             color="green"

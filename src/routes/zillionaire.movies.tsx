@@ -1969,7 +1969,9 @@ function ZillionaireMoviesPage({
                     <label className="block font-semibold text-slate-300 mb-1">Age Rating:</label>
                     <select
                       value={editAgeRating}
-                      onChange={(e) => setEditAgeRating(e.target.value as any)}
+                      onChange={(e) =>
+                        setEditAgeRating(e.target.value as "G" | "PG" | "12" | "15" | "18")
+                      }
                       className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white"
                     >
                       <option value="G">G - General</option>

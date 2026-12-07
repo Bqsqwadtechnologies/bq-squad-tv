@@ -53,12 +53,16 @@ export const Route = createFileRoute(
           const beneficiaryName =
             (payoutProfile?.["beneficiaryName"] as string) ||
             (kycProfile?.["legalName"] as string) ||
-            ((payout["payoutAccount"] as any)?.accountName as string) ||
+            ((payout["payoutAccount"] as Record<string, unknown> | undefined)?.[
+              "accountName"
+            ] as string) ||
             uid;
 
           const bankName =
             (payoutProfile?.["bankName"] as string) ||
-            ((payout["payoutAccount"] as any)?.bankName as string) ||
+            ((payout["payoutAccount"] as Record<string, unknown> | undefined)?.[
+              "bankName"
+            ] as string) ||
             "Bank Wire";
 
           const bankAddress = (payoutProfile?.["bankAddress"] as string) || "Head Office";
@@ -70,7 +74,9 @@ export const Route = createFileRoute(
 
           const swiftBic =
             (payoutProfile?.["swiftBic"] as string) ||
-            ((payout["payoutAccount"] as any)?.bankCode as string) ||
+            ((payout["payoutAccount"] as Record<string, unknown> | undefined)?.[
+              "bankCode"
+            ] as string) ||
             "";
 
           const routingCode = (payoutProfile?.["routingCode"] as string) || "";

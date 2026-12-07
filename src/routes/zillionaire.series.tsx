@@ -936,7 +936,9 @@ function ZillionaireSeriesPage({
                   <label className="block text-slate-300 font-semibold mb-1">Status</label>
                   <select
                     value={formStatus}
-                    onChange={(e) => setFormStatus(e.target.value as any)}
+                    onChange={(e) =>
+                      setFormStatus(e.target.value as "DRAFT" | "PUBLISHED" | "COMING_SOON")
+                    }
                     className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white"
                   >
                     <option value="DRAFT">Draft</option>
@@ -1113,7 +1115,11 @@ function ZillionaireSeriesPage({
                     <label className="block text-slate-300 font-semibold mb-1">Status</label>
                     <select
                       value={epStatus}
-                      onChange={(e) => setEpStatus(e.target.value as any)}
+                      onChange={(e) =>
+                        setEpStatus(
+                          e.target.value as "DRAFT" | "READY" | "PUBLISHED" | "COMING_SOON",
+                        )
+                      }
                       className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-white"
                     >
                       <option value="DRAFT">Draft</option>

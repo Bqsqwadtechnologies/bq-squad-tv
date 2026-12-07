@@ -1848,7 +1848,9 @@ function AbuseFraudDefensePanel({ token, isOwner }: { token: string; isOwner: bo
                 <label className="block text-xs font-semibold text-slate-300">Status</label>
                 <select
                   value={newStatus}
-                  onChange={(e) => setNewStatus(e.target.value as any)}
+                  onChange={(e) =>
+                    setNewStatus(e.target.value as "blacklisted" | "greylisted" | "allowed")
+                  }
                   className="mt-1 w-full rounded-xl border border-white/10 bg-slate-950 p-2 text-sm text-white"
                 >
                   <option value="blacklisted">Blacklisted (Blocked)</option>

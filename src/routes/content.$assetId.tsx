@@ -489,10 +489,9 @@ export function ContentDetailsPage() {
           maxParticipants: partyMaxParticipants,
         }),
       });
-      if (res["party"] && (res["party"] as any).id) {
-        window.location.assign(
-          `/watch-party/${(res["party"] as any).id}?code=${(res["party"] as any).roomCode}`,
-        );
+      const party = res["party"] as { id?: string; roomCode?: string } | undefined;
+      if (party?.id) {
+        window.location.assign(`/watch-party/${party.id}?code=${party.roomCode ?? ""}`);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create watch party.");
@@ -1508,7 +1507,17 @@ export function ContentDetailsPage() {
                   </label>
                   <select
                     value={commentReportReason}
-                    onChange={(e) => setCommentReportReason(e.target.value as any)}
+                    onChange={(e) =>
+                      setCommentReportReason(
+                        e.target.value as
+                          | "harassment"
+                          | "hate_speech"
+                          | "spam"
+                          | "inappropriate"
+                          | "spoiler"
+                          | "other",
+                      )
+                    }
                     className="w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white"
                   >
                     <option value="harassment">Harassment or Bullying</option>
@@ -1643,7 +1652,17 @@ export function ContentDetailsPage() {
                   </label>
                   <select
                     value={commentReportReason}
-                    onChange={(e) => setCommentReportReason(e.target.value as any)}
+                    onChange={(e) =>
+                      setCommentReportReason(
+                        e.target.value as
+                          | "harassment"
+                          | "hate_speech"
+                          | "spam"
+                          | "inappropriate"
+                          | "spoiler"
+                          | "other",
+                      )
+                    }
                     className="w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white"
                   >
                     <option value="harassment">Harassment or Bullying</option>

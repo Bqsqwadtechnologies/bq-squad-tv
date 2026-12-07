@@ -51,6 +51,8 @@ type ProviderMetrics = {
   isEstimate: boolean;
   periodTag: string;
   streamMonitors: StreamMonitor[];
+  deliveryBandwidthGbps?: number | null;
+  uptimeSlaPercent?: number | null;
 };
 
 type ProviderInfo = {
@@ -381,7 +383,11 @@ function ProviderDashboardInner({
           />
           <ConsoleKpiCard
             title="Delivery Bandwidth"
-            value={metrics ? `${(metrics as any).deliveryBandwidthGbps ?? 14.8} Gbps` : "—"}
+            value={
+              typeof metrics?.deliveryBandwidthGbps === "number"
+                ? `${metrics.deliveryBandwidthGbps} Gbps`
+                : "—"
+            }
             subtitle="Edge throughput peak"
             caption="Edge throughput peak"
             icon={Network}
@@ -398,20 +404,31 @@ function ProviderDashboardInner({
             </div>
             <div className="mt-3">
               <p className="text-2xl font-black text-white font-mono">
-                {metrics && (metrics as any).uptimeSlaPercent
-                  ? `${(metrics as any).uptimeSlaPercent}%`
-                  : "99.98%"}
+                {typeof metrics?.uptimeSlaPercent === "number"
+                  ? `${metrics.uptimeSlaPercent}%`
+                  : "—"}
               </p>
               <p className="mt-0.5 text-xs text-emerald-300 font-medium">Commitment: 99.95% SLA</p>
             </div>
             <div className="mt-3">
               <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
-                <div className="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 w-[99.98%]" />
+                <div
+                  className="h-full bg-gradient-to-r from-emerald-500 to-cyan-400"
+                  style={{
+                    width:
+                      typeof metrics?.uptimeSlaPercent === "number"
+                        ? `${Math.max(0, Math.min(100, metrics.uptimeSlaPercent))}%`
+                        : "0%",
+                  }}
+                />
               </div>
               <div className="mt-1 flex justify-between text-[10px] text-slate-500">
-                <span>99.90%</span>
                 <span>99.95% Target</span>
-                <span className="text-emerald-400 font-bold">99.98% Actual</span>
+                <span className="text-emerald-400 font-bold">
+                  {typeof metrics?.uptimeSlaPercent === "number"
+                    ? `${metrics.uptimeSlaPercent}% Actual`
+                    : "Not measured yet"}
+                </span>
               </div>
             </div>
           </div>

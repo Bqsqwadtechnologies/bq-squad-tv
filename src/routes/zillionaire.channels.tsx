@@ -1162,7 +1162,7 @@ function ZillionaireChannelsPage({
                   <button
                     key={step}
                     type="button"
-                    onClick={() => setWizardStep(step as any)}
+                    onClick={() => setWizardStep(step as 1 | 2 | 3 | 4)}
                     className={`py-1.5 rounded-lg font-bold text-xs transition ${
                       wizardStep === step
                         ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
@@ -1259,7 +1259,7 @@ function ZillionaireChannelsPage({
                         onChange={(e) =>
                           setWizardForm({
                             ...wizardForm,
-                            contentRating: e.target.value as any,
+                            contentRating: e.target.value as "G" | "PG" | "13+" | "16+" | "18+",
                             adultOnly: e.target.value === "18+",
                           })
                         }
@@ -1355,7 +1355,10 @@ function ZillionaireChannelsPage({
                     <select
                       value={wizardForm.partnerRole}
                       onChange={(e) =>
-                        setWizardForm({ ...wizardForm, partnerRole: e.target.value as any })
+                        setWizardForm({
+                          ...wizardForm,
+                          partnerRole: e.target.value as "Manager" | "Editor" | "Viewer",
+                        })
                       }
                       className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white"
                     >

@@ -26,12 +26,12 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/receipts/$recei
             uid: (receiptDoc["uid"] as string) || "",
             customerEmail: (receiptDoc["customerEmail"] as string) || "",
             customerName: (receiptDoc["customerName"] as string) || "Viewer",
-            type: (receiptDoc["type"] as any) || "topup",
+            type: (receiptDoc["type"] as ReceiptRecord["type"] | undefined) || "topup",
             amountMinor: Number(receiptDoc["amountMinor"] || 0),
             currency: (receiptDoc["currency"] as string) || "NGN",
             paymentReference: (receiptDoc["paymentReference"] as string) || "",
             paymentProvider: (receiptDoc["paymentProvider"] as string) || "Paystack",
-            status: (receiptDoc["status"] as any) || "ISSUED",
+            status: (receiptDoc["status"] as ReceiptRecord["status"] | undefined) || "ISSUED",
             items: Array.isArray(receiptDoc["items"])
               ? receiptDoc["items"]
               : [

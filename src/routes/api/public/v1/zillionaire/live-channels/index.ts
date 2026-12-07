@@ -192,7 +192,7 @@ const actionSchema = z.discriminatedUnion("action", [
 export const Route = createFileRoute("/api/public/v1/zillionaire/live-channels/")({
   server: {
     handlers: {
-      GET: async (event: any) => {
+      GET: async (event) => {
         try {
           const request = event.request;
           const user = await requireUser(request);
@@ -294,7 +294,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/live-channels/"
         }
       },
 
-      POST: async (event: any) => {
+      POST: async (event) => {
         try {
           const request = event.request;
           const user = await requireUser(request);

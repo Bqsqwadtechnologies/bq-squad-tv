@@ -185,7 +185,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/movies/curation
           const shelvesDoc = await fs.getDoc("curation/shelves");
           let shelves: ShelfDefinition[] = DEFAULT_SHELVES;
           const shelfItems = shelvesDoc
-            ? shelvesDoc["items"] || (shelvesDoc["data"] as any)?.items
+            ? shelvesDoc["items"] || (shelvesDoc["data"] as { items?: unknown } | undefined)?.items
             : null;
           if (Array.isArray(shelfItems)) {
             shelves = shelfItems as ShelfDefinition[];
@@ -195,7 +195,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/movies/curation
           const heroesDoc = await fs.getDoc("curation/hero_rotation");
           let heroes: FeaturedHero[] = [];
           const heroItems = heroesDoc
-            ? heroesDoc["items"] || (heroesDoc["data"] as any)?.items
+            ? heroesDoc["items"] || (heroesDoc["data"] as { items?: unknown } | undefined)?.items
             : null;
           if (Array.isArray(heroItems)) {
             heroes = heroItems as FeaturedHero[];
@@ -324,7 +324,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/movies/curation
             const heroesDoc = await fs.getDoc("curation/hero_rotation");
             let items: FeaturedHero[] = [];
             const heroItems = heroesDoc
-              ? heroesDoc["items"] || (heroesDoc["data"] as any)?.items
+              ? heroesDoc["items"] || (heroesDoc["data"] as { items?: unknown } | undefined)?.items
               : null;
             if (Array.isArray(heroItems)) {
               items = heroItems as FeaturedHero[];

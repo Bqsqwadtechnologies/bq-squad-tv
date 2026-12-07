@@ -521,7 +521,7 @@ export function FinanceBody({
         <div className="flex items-center gap-2 self-end sm:self-auto">
           <select
             value={range}
-            onChange={(e) => setRange(e.target.value as any)}
+            onChange={(e) => setRange(e.target.value as "7d" | "30d" | "90d")}
             className="bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white/80 focus:outline-none focus:ring-1 focus:ring-blue-500"
           >
             <option value="7d">Last 7 Days</option>
