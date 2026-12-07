@@ -37,6 +37,31 @@ import {
   ConsoleStatusBadge,
 } from "@/components/ConsoleShell";
 
+/** Plain-language summary of where approved titles stand after an approval. */
+function approvalLiveSummary(
+  results: Array<{ success: boolean; liveState?: "live" | "processing" | "no_source" }>,
+): string {
+  const states = results.filter((r) => r.success).map((r) => r.liveState);
+  const live = states.filter((s) => s === "live").length;
+  const processing = states.filter((s) => s === "processing").length;
+  const missing = states.filter((s) => s === "no_source").length;
+  const parts: string[] = [];
+  if (live) parts.push(live === 1 ? "It is live for viewers now." : `${live} titles are live now.`);
+  if (processing)
+    parts.push(
+      processing === 1
+        ? "The video is still being prepared for streaming. It appears on Home, Movies and Search by itself as soon as that finishes. Track it in File Box."
+        : `${processing} videos are still being prepared for streaming and appear for viewers by themselves when ready.`,
+    );
+  if (missing)
+    parts.push(
+      missing === 1
+        ? "No uploaded video file was found for this title, so viewers can't watch it until a file is uploaded."
+        : `${missing} titles have no uploaded video file yet.`,
+    );
+  return parts.join(" ");
+}
+
 export const Route = createFileRoute("/zillionaire/approvals")({
   component: ApprovalsRoute,
   head: () => ({
@@ -414,7 +439,12 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
       const result = (await res.json()) as {
         error?: string;
         success?: boolean;
-        results?: Array<{ id: string; success: boolean; error?: string }>;
+        results?: Array<{
+          id: string;
+          success: boolean;
+          error?: string;
+          liveState?: "live" | "processing" | "no_source";
+        }>;
       };
       if (!res.ok) throw new Error(result.error ?? "Failed to process decision.");
       const failed = (result.results || []).filter((r) => !r.success);
@@ -432,7 +462,7 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
               pricingMode === "free"
                 ? "as free in every region"
                 : `at $${(priceCents / 100).toFixed(2)} per minute (converted for every region)`
-            }. It is live for viewers now, or goes live automatically the moment processing finishes. The producer has been notified.`
+            }. ${approvalLiveSummary(result.results || [])} The producer has been notified.`
           : "Decision applied. Notification sent to submitter.",
       );
       setSelectedIds(new Set());

@@ -108,16 +108,15 @@
   --sidebar-ring: oklch(0.72 0.17 240);
 }
 
-
 /* Complete semantic light palette. Apply the .light class to the document root. */
 .light {
   color-scheme: light;
   --background: oklch(0.965 0.012 250);
-  --foreground: oklch(0.20 0.035 265);
+  --foreground: oklch(0.2 0.035 265);
   --card: oklch(0.985 0.008 250);
-  --card-foreground: oklch(0.20 0.035 265);
+  --card-foreground: oklch(0.2 0.035 265);
   --popover: oklch(0.985 0.008 250);
-  --popover-foreground: oklch(0.20 0.035 265);
+  --popover-foreground: oklch(0.2 0.035 265);
   --primary: oklch(0.48 0.17 250);
   --primary-foreground: oklch(0.99 0.004 250);
   --secondary: oklch(0.925 0.018 250);
@@ -125,8 +124,8 @@
   --muted: oklch(0.93 0.014 250);
   --muted-foreground: oklch(0.43 0.035 260);
   --accent: oklch(0.92 0.045 215);
-  --accent-foreground: oklch(0.20 0.035 265);
-  --destructive: oklch(0.52 0.20 27);
+  --accent-foreground: oklch(0.2 0.035 265);
+  --destructive: oklch(0.52 0.2 27);
   --destructive-foreground: oklch(0.99 0.004 250);
   --border: oklch(0.89 0.015 255);
   --input: oklch(0.89 0.015 255);
@@ -137,11 +136,11 @@
   --chart-4: oklch(0.62 0.12 200);
   --chart-5: oklch(0.58 0.13 255);
   --sidebar: oklch(0.97 0.012 250);
-  --sidebar-foreground: oklch(0.20 0.035 265);
+  --sidebar-foreground: oklch(0.2 0.035 265);
   --sidebar-primary: oklch(0.48 0.17 250);
   --sidebar-primary-foreground: oklch(0.99 0.004 250);
   --sidebar-accent: oklch(0.92 0.045 215);
-  --sidebar-accent-foreground: oklch(0.20 0.035 265);
+  --sidebar-accent-foreground: oklch(0.2 0.035 265);
   --sidebar-border: oklch(0.86 0.018 255);
   --sidebar-ring: oklch(0.48 0.17 250);
 }
@@ -192,7 +191,6 @@
   }
 }
 
-
 /* Keyboard visibility, browser zoom and reduced-motion support. */
 @layer base {
   html {
@@ -217,7 +215,6 @@
     }
   }
 }
-
 
 /* Keep dashboard pages on the user's saved theme, including legacy hard-coded panels. */
 .console-theme-surface.light [class~="bg-[#030b2a]"],
@@ -257,7 +254,6 @@
   color-scheme: light;
 }
 
-
 /* Apply the saved light theme to legacy viewer and account surfaces too. */
 .light [class~="bg-[#030b2a]"],
 .light [class~="bg-slate-900"],
@@ -284,7 +280,6 @@
 .light [class~="bg-slate-900"] [class~="text-slate-300"] {
   color: var(--foreground) !important;
 }
-
 
 /* Light-theme compatibility for the legacy Live TV viewer surface. */
 .light .viewer-theme-surface {
@@ -315,7 +310,6 @@
 .light .viewer-theme-surface [class~="border-white/10"] {
   border-color: var(--border) !important;
 }
-
 
 /* Theme bridge for older console/viewer pages that still contain fixed navy utility colours.
    These selectors are deliberately limited to dark navy surface tokens so brand/status colours
@@ -380,7 +374,6 @@
   border-color: var(--border) !important;
 }
 
-
 /* Reverse bridge for viewer pages originally authored with a fixed white palette.
    Scope it to those page roots so white controls/indicators elsewhere keep their intended styling. */
 .dark .legacy-light-surface[class~="bg-[#F8FAFC]"],
@@ -422,7 +415,6 @@
   border-color: var(--border) !important;
 }
 
-
 /* Complete light-mode mapping for legacy translucent controls and secondary text. */
 .light [class~="bg-white/10"],
 .light [class~="bg-white/15"],
@@ -432,4 +424,38 @@
 .light [class~="text-slate-200"],
 .light [class~="text-slate-300"] {
   color: var(--foreground) !important;
+}
+
+/*
+ * Readable secondary text. Dim greys on the dark navy background were hard to read, so in the
+ * dark theme they use a clearer blue-grey (the background stays as it is). In the light theme
+ * the pale greys meant for dark panels switch to the theme's dark text colours.
+ */
+:root:not(.light) [class~="text-slate-600"]:not(:hover),
+:root:not(.light) [class~="text-slate-500"]:not(:hover) {
+  color: oklch(0.76 0.03 250) !important;
+}
+:root:not(.light) [class~="text-slate-400"]:not(:hover) {
+  color: oklch(0.82 0.025 250) !important;
+}
+:root:not(.light) [class~="text-white/30"]:not(:hover),
+:root:not(.light) [class~="text-white/40"]:not(:hover),
+:root:not(.light) [class~="text-white/50"]:not(:hover),
+:root:not(.light) [class~="text-white/60"]:not(:hover) {
+  color: rgb(255 255 255 / 0.78) !important;
+}
+:root:not(.light) [class*="placeholder-slate-"]::placeholder,
+:root:not(.light) [class*="placeholder:text-slate-"]::placeholder {
+  color: oklch(0.7 0.03 250) !important;
+}
+/* Text sitting on photos, players and solid dark overlays keeps its light colour. */
+.light :not([class*="bg-black"] *, [class*="from-black"] *, video ~ *)[class~="text-slate-100"],
+.light :not([class*="bg-black"] *, [class*="from-black"] *, video ~ *)[class~="text-slate-200"],
+.light :not([class*="bg-black"] *, [class*="from-black"] *, video ~ *)[class~="text-slate-300"] {
+  color: var(--foreground) !important;
+}
+.light :not([class*="bg-black"] *, [class*="from-black"] *, video ~ *)[class~="text-slate-400"],
+.light :not([class*="bg-black"] *, [class*="from-black"] *, video ~ *)[class~="text-slate-500"],
+.light :not([class*="bg-black"] *, [class*="from-black"] *, video ~ *)[class~="text-slate-600"] {
+  color: var(--muted-foreground) !important;
 }

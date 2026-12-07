@@ -83,6 +83,28 @@ function formatBytes(bytes: number): string {
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
 }
 
+/** Reads the readable message out of any API error body (string or nested object). */
+async function readApiResponse(res: Response): Promise<Record<string, unknown>> {
+  try {
+    return (await res.json()) as Record<string, unknown>;
+  } catch {
+    return { message: `The server answered with an error (HTTP ${res.status}). Try again.` };
+  }
+}
+
+function apiErrorMessage(data: Record<string, unknown>, fallback: string): string {
+  const nested = data["error"];
+  if (typeof data["message"] === "string" && data["message"]) return data["message"];
+  if (typeof nested === "string" && nested) return nested;
+  if (
+    nested &&
+    typeof nested === "object" &&
+    typeof (nested as { message?: unknown }).message === "string"
+  )
+    return String((nested as { message: string }).message);
+  return fallback;
+}
+
 function ZillionaireCleanupSampleRoute() {
   return (
     <ConsolePageGuard role="zillionaire" module="system">
@@ -117,11 +139,11 @@ function CleanupSampleContentInner({
   const [authenticatorCode, setAuthenticatorCode] = useState("");
   const [typedConfirmation, setTypedConfirmation] = useState("");
   const [reason, setReason] = useState("");
-  const [cleanupScope, setCleanupScope] = useState<CleanupScope>("all_sample_content");
+  const [cleanupScope, setCleanupScope] = useState<CleanupScope>("all_titles");
   // "All titles" mode: titles the owner ticks to keep. Everything else is deleted.
   const [keepIds, setKeepIds] = useState<Set<string>>(new Set());
   // "All titles" mode: also delete every channel (live TV and producer channels).
-  const [includeChannels, setIncludeChannels] = useState(false);
+  const [includeChannels, setIncludeChannels] = useState(true);
   const requiredConfirmation =
     cleanupScope === "all_titles" ? "DELETE_ALL_TITLES" : "DELETE_SAMPLE_CONTENT";
 
@@ -142,11 +164,12 @@ function CleanupSampleContentInner({
           ...(cleanupScope === "all_titles" ? { keepAssetIds: [], includeChannels } : {}),
         }),
       });
-      const data = await res.json();
+      const data = await readApiResponse(res);
       if (!res.ok) {
-        throw new Error(data.error?.message || "Failed to scan sample records.");
+        throw new Error(apiErrorMessage(data, "The scan could not run. Try again."));
       }
-      setScanResult(data);
+      setScanResult(data as unknown as ScanResult);
+      setCleanupResult(null);
       setKeepIds(new Set());
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Error performing dry-run scan.");
@@ -190,12 +213,13 @@ function CleanupSampleContentInner({
         }),
       });
 
-      const stepUpData = await stepUpRes.json();
-      if (!stepUpRes.ok || !stepUpData.token) {
+      const stepUpData = await readApiResponse(stepUpRes);
+      if (!stepUpRes.ok || typeof stepUpData["token"] !== "string") {
         throw new Error(
-          stepUpData.message ||
-            stepUpData.error ||
+          apiErrorMessage(
+            stepUpData,
             "Owner verification failed. Check the password and authenticator code.",
+          ),
         );
       }
 
@@ -205,7 +229,7 @@ function CleanupSampleContentInner({
         headers: {
           ...headers,
           "content-type": "application/json",
-          "x-zillionaire-step-up": stepUpData.token,
+          "x-zillionaire-step-up": String(stepUpData["token"]),
         },
         body: JSON.stringify({
           dryRun: false,
@@ -218,12 +242,12 @@ function CleanupSampleContentInner({
         }),
       });
 
-      const data = await res.json();
+      const data = await readApiResponse(res);
       if (!res.ok) {
-        throw new Error(data.error?.message || "Sample content deletion failed.");
+        throw new Error(apiErrorMessage(data, "The deletion could not finish. Try again."));
       }
 
-      setCleanupResult(data);
+      setCleanupResult(data as unknown as CleanupResult);
       // Refresh scan result to show 0
       setScanResult({
         dryRun: false,
@@ -251,7 +275,7 @@ function CleanupSampleContentInner({
     typedConfirmation === requiredConfirmation &&
     reason.trim().length >= 5 &&
     password.length > 0 &&
-    /^\d{6}$/.test(authenticatorCode) &&
+    (authenticatorCode === "" || /^\d{6}$/.test(authenticatorCode)) &&
     scanResult !== null;
 
   return (
@@ -455,7 +479,7 @@ function CleanupSampleContentInner({
 
                     <div>
                       <label className="text-[11px] font-bold uppercase text-slate-400 block mb-1">
-                        Authenticator code
+                        Authenticator code (only if you set one up)
                       </label>
                       <input
                         type="text"
@@ -467,7 +491,7 @@ function CleanupSampleContentInner({
                         onChange={(e) =>
                           setAuthenticatorCode(e.target.value.replace(/\D/g, "").slice(0, 6))
                         }
-                        placeholder="6-digit code from your authenticator app"
+                        placeholder="Leave empty if you have no authenticator app"
                         className="w-full rounded-xl border border-white/10 bg-[#030b2a] px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-400 font-mono tracking-[0.3em]"
                       />
                     </div>
@@ -542,6 +566,13 @@ function CleanupSampleContentInner({
             />
           </div>
         </div>
+
+        {scanResult && scanResult.dryRun && scanResult.sampleItems.length === 0 && (
+          <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200">
+            The scan finished and found nothing to delete for this scope. Pick another scope above
+            if you expected results.
+          </div>
+        )}
 
         {/* Detailed Findings Table */}
         {scanResult && scanResult.sampleItems.length > 0 && (

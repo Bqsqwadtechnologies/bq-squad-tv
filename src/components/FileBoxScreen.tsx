@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Archive, HardDrive, Play, RefreshCw, Search } from "lucide-react";
+import { Archive, HardDrive, Play, RefreshCw, Search, Trash2 } from "lucide-react";
 import type { ConsoleAccount } from "@/components/ConsolePageGuard";
 import {
   ConsoleShell,
@@ -38,14 +38,18 @@ function formatBytes(bytes: number | null): string {
 function statusLabel(item: FileBoxItem): string {
   if (item.inRecovery) return "In deleted content";
   const status = item.status.toLowerCase();
-  if (item.contentStatus === "published" || status === "published") return "Live";
-  if (status === "uploading") return "Uploading";
-  if (
+  const processing =
     status.includes("transcod") ||
     status.includes("processing") ||
-    status === "uploaded_pending_transcode"
-  )
-    return "Processing";
+    status === "uploaded_pending_transcode" ||
+    status === "verifying";
+  if (status === "failed" || status === "transcode_failed") return "Processing failed";
+  // Approved but the stream files are still being made: viewers see it as soon as this ends.
+  if ((item.contentStatus === "published" || status === "published") && processing)
+    return "Approved · preparing stream";
+  if (item.contentStatus === "published" || status === "published") return "Live";
+  if (status === "uploading") return "Uploading";
+  if (processing) return "Processing";
   if (status === "ready") return "Ready";
   if (status === "pending" || item.contentStatus === "pending_review") return "In review";
   return item.status || "Stored";
@@ -77,6 +81,7 @@ export function FileBoxScreen({
   const [editTitle, setEditTitle] = useState("");
   const [editType, setEditType] = useState<"Movie" | "Video" | "Trailer">("Movie");
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -164,6 +169,48 @@ export function FileBoxScreen({
     setEditType(
       item.mediaType === "Video" || item.mediaType === "Trailer" ? item.mediaType : "Movie",
     );
+  }
+
+  async function remove(item: FileBoxItem) {
+    const ok = window.confirm(
+      `Delete "${item.title}" permanently?\n\nThis removes the video file, its stream files, artwork and its listing from the whole app. It can't be undone.`,
+    );
+    if (!ok) return;
+    if (isOffline()) {
+      setError(OFFLINE_MESSAGE);
+      return;
+    }
+    setDeletingId(item.id);
+    setError("");
+    setNotice("");
+    try {
+      const headers = await getWebAuthHeaders(token);
+      const response = await fetch(
+        "/api/public/v1/file-box/" + encodeURIComponent(item.id) + "/delete",
+        {
+          method: "POST",
+          headers: { ...headers, "content-type": "application/json" },
+          body: JSON.stringify({ confirm: true }),
+        },
+      );
+      const data = (await response.json().catch(() => ({}))) as {
+        code?: string;
+        message?: string;
+        storageWarnings?: string[];
+      };
+      if (!response.ok) throw new Error(friendlyApiError(response.status, data));
+      setItems((current) => current.filter((row) => row.id !== item.id));
+      setNotice(
+        data.storageWarnings && data.storageWarnings.length > 0
+          ? `"${item.title}" was removed from the app. Some stored files could not be reached and will be cleaned up later.`
+          : `"${item.title}" was deleted from the app and from storage.`,
+      );
+      await load();
+    } catch (caught) {
+      setError(friendlyThrownError(caught, "We couldn't delete that video. Please try again."));
+    } finally {
+      setDeletingId(null);
+    }
   }
 
   async function saveReuse() {
@@ -350,6 +397,16 @@ export function FileBoxScreen({
                         Use again
                       </button>
                     )}
+                    <button
+                      type="button"
+                      disabled={deletingId === item.id}
+                      onClick={() => void remove(item)}
+                      aria-label={`Delete ${item.title}`}
+                      className="inline-flex items-center gap-1 rounded-lg border border-rose-400/50 px-3 py-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/15 disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      {deletingId === item.id ? "Deleting…" : "Delete"}
+                    </button>
                   </div>
                 </li>
               ))}

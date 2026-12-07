@@ -246,6 +246,7 @@ import { Route as ApiPublicV1ChannelsChannelIdChatRouteImport } from './routes/a
 import { Route as ApiPublicV1ContentAssetsAssetIdCommentsRouteImport } from './routes/api/public/v1/content-assets/$assetId/comments'
 import { Route as ApiPublicV1ContentAssetsAssetIdRatingRouteImport } from './routes/api/public/v1/content-assets/$assetId/rating'
 import { Route as ApiPublicV1ContentAssetsAssetIdRightsEvidenceRouteImport } from './routes/api/public/v1/content-assets/$assetId/rights-evidence'
+import { Route as ApiPublicV1FileBoxAssetIdDeleteRouteImport } from './routes/api/public/v1/file-box/$assetId/delete'
 import { Route as ApiPublicV1FileBoxAssetIdUseRouteImport } from './routes/api/public/v1/file-box/$assetId/use'
 import { Route as ApiPublicV1KycHandoffCreateRouteImport } from './routes/api/public/v1/kyc/handoff/create'
 import { Route as ApiPublicV1KycHandoffResolveRouteImport } from './routes/api/public/v1/kyc/handoff/resolve'
@@ -1730,6 +1731,12 @@ const ApiPublicV1ContentAssetsAssetIdRightsEvidenceRoute =
     path: '/rights-evidence',
     getParentRoute: () => ApiPublicV1ContentAssetsAssetIdRoute,
   } as any)
+const ApiPublicV1FileBoxAssetIdDeleteRoute =
+  ApiPublicV1FileBoxAssetIdDeleteRouteImport.update({
+    id: '/api/public/v1/file-box/$assetId/delete',
+    path: '/api/public/v1/file-box/$assetId/delete',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1FileBoxAssetIdUseRoute =
   ApiPublicV1FileBoxAssetIdUseRouteImport.update({
     id: '/api/public/v1/file-box/$assetId/use',
@@ -3084,6 +3091,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/content-assets/$assetId/comments': typeof ApiPublicV1ContentAssetsAssetIdCommentsRoute
   '/api/public/v1/content-assets/$assetId/rating': typeof ApiPublicV1ContentAssetsAssetIdRatingRoute
   '/api/public/v1/content-assets/$assetId/rights-evidence': typeof ApiPublicV1ContentAssetsAssetIdRightsEvidenceRoute
+  '/api/public/v1/file-box/$assetId/delete': typeof ApiPublicV1FileBoxAssetIdDeleteRoute
   '/api/public/v1/file-box/$assetId/use': typeof ApiPublicV1FileBoxAssetIdUseRoute
   '/api/public/v1/kyc/handoff/create': typeof ApiPublicV1KycHandoffCreateRoute
   '/api/public/v1/kyc/handoff/resolve': typeof ApiPublicV1KycHandoffResolveRoute
@@ -3508,6 +3516,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/content-assets/$assetId/comments': typeof ApiPublicV1ContentAssetsAssetIdCommentsRoute
   '/api/public/v1/content-assets/$assetId/rating': typeof ApiPublicV1ContentAssetsAssetIdRatingRoute
   '/api/public/v1/content-assets/$assetId/rights-evidence': typeof ApiPublicV1ContentAssetsAssetIdRightsEvidenceRoute
+  '/api/public/v1/file-box/$assetId/delete': typeof ApiPublicV1FileBoxAssetIdDeleteRoute
   '/api/public/v1/file-box/$assetId/use': typeof ApiPublicV1FileBoxAssetIdUseRoute
   '/api/public/v1/kyc/handoff/create': typeof ApiPublicV1KycHandoffCreateRoute
   '/api/public/v1/kyc/handoff/resolve': typeof ApiPublicV1KycHandoffResolveRoute
@@ -3934,6 +3943,7 @@ export interface FileRoutesById {
   '/api/public/v1/content-assets/$assetId/comments': typeof ApiPublicV1ContentAssetsAssetIdCommentsRoute
   '/api/public/v1/content-assets/$assetId/rating': typeof ApiPublicV1ContentAssetsAssetIdRatingRoute
   '/api/public/v1/content-assets/$assetId/rights-evidence': typeof ApiPublicV1ContentAssetsAssetIdRightsEvidenceRoute
+  '/api/public/v1/file-box/$assetId/delete': typeof ApiPublicV1FileBoxAssetIdDeleteRoute
   '/api/public/v1/file-box/$assetId/use': typeof ApiPublicV1FileBoxAssetIdUseRoute
   '/api/public/v1/kyc/handoff/create': typeof ApiPublicV1KycHandoffCreateRoute
   '/api/public/v1/kyc/handoff/resolve': typeof ApiPublicV1KycHandoffResolveRoute
@@ -4361,6 +4371,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/content-assets/$assetId/comments'
     | '/api/public/v1/content-assets/$assetId/rating'
     | '/api/public/v1/content-assets/$assetId/rights-evidence'
+    | '/api/public/v1/file-box/$assetId/delete'
     | '/api/public/v1/file-box/$assetId/use'
     | '/api/public/v1/kyc/handoff/create'
     | '/api/public/v1/kyc/handoff/resolve'
@@ -4785,6 +4796,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/content-assets/$assetId/comments'
     | '/api/public/v1/content-assets/$assetId/rating'
     | '/api/public/v1/content-assets/$assetId/rights-evidence'
+    | '/api/public/v1/file-box/$assetId/delete'
     | '/api/public/v1/file-box/$assetId/use'
     | '/api/public/v1/kyc/handoff/create'
     | '/api/public/v1/kyc/handoff/resolve'
@@ -5210,6 +5222,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/content-assets/$assetId/comments'
     | '/api/public/v1/content-assets/$assetId/rating'
     | '/api/public/v1/content-assets/$assetId/rights-evidence'
+    | '/api/public/v1/file-box/$assetId/delete'
     | '/api/public/v1/file-box/$assetId/use'
     | '/api/public/v1/kyc/handoff/create'
     | '/api/public/v1/kyc/handoff/resolve'
@@ -5621,6 +5634,7 @@ export interface RootRouteChildren {
   ApiPublicV1AuthWebMeRoute: typeof ApiPublicV1AuthWebMeRoute
   ApiPublicV1AuthWebSessionRoute: typeof ApiPublicV1AuthWebSessionRouteWithChildren
   ApiPublicV1ChangeRequestsIdRollbackRoute: typeof ApiPublicV1ChangeRequestsIdRollbackRoute
+  ApiPublicV1FileBoxAssetIdDeleteRoute: typeof ApiPublicV1FileBoxAssetIdDeleteRoute
   ApiPublicV1FileBoxAssetIdUseRoute: typeof ApiPublicV1FileBoxAssetIdUseRoute
   ApiPublicV1KycHandoffCreateRoute: typeof ApiPublicV1KycHandoffCreateRoute
   ApiPublicV1KycHandoffResolveRoute: typeof ApiPublicV1KycHandoffResolveRoute
@@ -7443,6 +7457,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/v1/content-assets/$assetId/rights-evidence'
       preLoaderRoute: typeof ApiPublicV1ContentAssetsAssetIdRightsEvidenceRouteImport
       parentRoute: typeof ApiPublicV1ContentAssetsAssetIdRoute
+    }
+    '/api/public/v1/file-box/$assetId/delete': {
+      id: '/api/public/v1/file-box/$assetId/delete'
+      path: '/api/public/v1/file-box/$assetId/delete'
+      fullPath: '/api/public/v1/file-box/$assetId/delete'
+      preLoaderRoute: typeof ApiPublicV1FileBoxAssetIdDeleteRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/file-box/$assetId/use': {
       id: '/api/public/v1/file-box/$assetId/use'
@@ -9320,6 +9341,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1AuthWebSessionRoute: ApiPublicV1AuthWebSessionRouteWithChildren,
   ApiPublicV1ChangeRequestsIdRollbackRoute:
     ApiPublicV1ChangeRequestsIdRollbackRoute,
+  ApiPublicV1FileBoxAssetIdDeleteRoute: ApiPublicV1FileBoxAssetIdDeleteRoute,
   ApiPublicV1FileBoxAssetIdUseRoute: ApiPublicV1FileBoxAssetIdUseRoute,
   ApiPublicV1KycHandoffCreateRoute: ApiPublicV1KycHandoffCreateRoute,
   ApiPublicV1KycHandoffResolveRoute: ApiPublicV1KycHandoffResolveRoute,

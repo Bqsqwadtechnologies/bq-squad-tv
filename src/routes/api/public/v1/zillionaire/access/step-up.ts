@@ -17,7 +17,12 @@ import { writeAuditLog } from "@/lib/server/audit";
 
 const schema = z.object({
   password: z.string().min(1).max(256),
-  code: z.string().regex(/^\d{6}$/),
+  /** Required only once the owner has turned on an authenticator app. */
+  code: z
+    .string()
+    .regex(/^\d{6}$/)
+    .optional()
+    .or(z.literal("").transform(() => undefined)),
   scope: z.enum([
     "wallet_adjust",
     "payment_reversal",
@@ -61,14 +66,16 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/access/step-up"
             );
           }
           const mfa = await fs.getDoc(`zillionaireMfa/${user.uid}`);
-          if (mfa?.["enabled"] !== true || typeof mfa["secret"] !== "string")
+          // Owners without an authenticator app confirm with the owner password alone (the same
+          // check that opens the dashboard). Once an authenticator is on, its code is required.
+          const mfaEnabled = mfa?.["enabled"] === true && typeof mfa["secret"] === "string";
+          if (mfaEnabled && !body.code)
             throw new ApiError(
-              423,
-              "OWNER_MFA_REQUIRED",
-              "Complete owner authenticator setup before continuing.",
+              400,
+              "ZILLIONAIRE_AUTHENTICATOR_CODE_REQUIRED",
+              "Enter the 6-digit code from your authenticator app.",
             );
-          const secret = decryptTotpSecret(mfa["secret"]);
-          if (!verifyTotp(secret, body.code)) {
+          if (mfaEnabled && !verifyTotp(decryptTotpSecret(String(mfa["secret"])), body.code!)) {
             const result = recordFailure(user.uid);
             await new Promise((resolve) =>
               setTimeout(resolve, getProgressiveDelayMs(result.attempts)),
@@ -89,7 +96,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/access/step-up"
             targetType: "owner_security",
             targetId: user.uid,
             reason: body.reason,
-            metadata: { scope: body.scope, expiresAt: grant.expiresAt },
+            metadata: {
+              scope: body.scope,
+              expiresAt: grant.expiresAt,
+              method: mfaEnabled ? "password_and_authenticator" : "password_only",
+            },
           });
           return Response.json({
             token: grant.token,

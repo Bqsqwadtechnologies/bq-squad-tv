@@ -41,7 +41,8 @@ describe("Google sign-in button", () => {
   it("tells the user to use email when Google sign-in is not configured", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(configResponse({ googleClientId: "", googleConfigured: false })),
+      // A fresh response per call: the module preload and the component each read one.
+      vi.fn(() => Promise.resolve(configResponse({ googleClientId: "", googleConfigured: false }))),
     );
     const GoogleSignInButton = await loadButton();
     render(<GoogleSignInButton onCredential={vi.fn()} />);

@@ -239,7 +239,7 @@ fun SettingsScreen(
         )
         ListItem(
             headlineContent = { Text("Studio & dashboards") },
-            supportingContent = { Text("Zillionaire Dashboard, Producer Console and Provider Console") },
+            supportingContent = { Text("Owner, Producer and Provider consoles") },
             modifier = Modifier.clickable(onClick = onConsoles),
         )
         ListItem(

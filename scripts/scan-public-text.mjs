@@ -193,8 +193,11 @@ for (const top of [
           relative === "src/routes/settings.tsx" ||
           relative === "src/routes/account.tsx");
       if (isPrivateConsoleSource(file) || accountIdentityException) continue;
-      const index = content.toLowerCase().indexOf(term.toLowerCase());
-      if (index < 0) continue;
+      // Whole words only, so "Invite" never matches "Vite".
+      const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const match = new RegExp("(?<![A-Za-z0-9])" + escaped + "(?![A-Za-z0-9])", "i").exec(content);
+      if (!match) continue;
+      const index = match.index;
       const line = content.slice(0, index).split("\n").length;
       findings.push(`${relative}:${line}: possible public wording contains "${term}"`);
     }

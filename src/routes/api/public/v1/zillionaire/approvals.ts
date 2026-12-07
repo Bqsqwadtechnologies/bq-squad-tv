@@ -16,6 +16,7 @@ import { requireZillionaireModule } from "@/lib/server/roles";
 import { writeAuditLog } from "@/lib/server/audit";
 import { loadApprovalDetail } from "@/lib/server/approval-detail";
 import { getPricingConfig } from "@/lib/server/pricing";
+import { wakeModalVideoWorker } from "@/lib/server/modal-wake";
 import { buildTitlePricing, parseBasePriceUsdMinor } from "@/lib/server/title-pricing";
 
 export type ApprovalType =
@@ -1052,7 +1053,14 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
               : buildTitlePricing("free", 0, config);
           }
 
-          const results: Array<{ id: string; success: boolean; error?: string }> = [];
+          const results: Array<{
+            id: string;
+            success: boolean;
+            error?: string;
+            /** Approved titles only: live now, still processing, or no uploaded file yet. */
+            liveState?: "live" | "processing" | "no_source";
+          }> = [];
+          const liveStates = new Map<string, "live" | "processing" | "no_source">();
           const now = new Date().toISOString();
 
           for (const compoundId of body.itemIds) {
@@ -1207,6 +1215,17 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                       isVideo && !goLiveNow
                         ? await queueTranscodeForApprovedTitle(fs, rawId, current, channelId, now)
                         : null;
+                    if (isVideo) {
+                      const hasSource = Boolean(
+                        current["sourceObjectKey"] ||
+                        current["sourcePath"] ||
+                        current["mediaStoragePath"],
+                      );
+                      liveStates.set(
+                        compoundId,
+                        goLiveNow ? "live" : queued || hasSource ? "processing" : "no_source",
+                      );
+                    }
                     const pricing = titlePricing!;
                     await fs.patchDoc(`contentAssets/${rawId}`, {
                       ...(isVideo
@@ -1433,7 +1452,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                 }
               }
 
-              results.push({ id: compoundId, success: true });
+              const liveState = liveStates.get(compoundId);
+              results.push({ id: compoundId, success: true, ...(liveState ? { liveState } : {}) });
             } catch (err) {
               results.push({
                 id: compoundId,
@@ -1441,6 +1461,12 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                 error: err instanceof Error ? err.message : "Update failed",
               });
             }
+          }
+
+          // Approved titles still waiting on processing: start the video worker now instead of
+          // waiting for its next scheduled check.
+          if (results.some((r) => r.success && r.liveState === "processing")) {
+            await wakeModalVideoWorker(fs).catch(() => {});
           }
 
           return Response.json({
