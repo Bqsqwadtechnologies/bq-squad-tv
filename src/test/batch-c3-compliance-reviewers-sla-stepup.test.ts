@@ -11,7 +11,10 @@ import { Route as RevealRoute } from "@/routes/api/public/v1/zillionaire/kyc/rev
 import { Route as ExportCaseRoute } from "@/routes/api/public/v1/zillionaire/kyc/export-case";
 import { generateShortLivedViewerUrl } from "@/lib/server/kyc/storage";
 
-const mockDb: Map<string, any> = ((globalThis as any).__sharedTestFirestore ??= new Map<string, any>());
+const mockDb: Map<string, any> = ((globalThis as any).__sharedTestFirestore ??= new Map<
+  string,
+  any
+>());
 
 vi.mock("@/lib/server/firebase-admin", () => {
   return {
@@ -78,13 +81,17 @@ vi.mock("@/lib/server/rate-limit", () => ({
 describe("Batch C3 — Compliance Reviewers, Workflows, SLA, 60s Watermarked Viewer, and Step-Up Export", () => {
   beforeEach(() => {
     mockDb.clear();
-    process.env["KYC_VAULT_SIGNING_SECRET"] = "super-secret-vault-signing-key-32-bytes-minimum-length!";
+    process.env["KYC_VAULT_SIGNING_SECRET"] =
+      "super-secret-vault-signing-key-32-bytes-minimum-length!";
     process.env["KYC_FIELD_ENCRYPTION_KEY"] = Buffer.alloc(32, 7).toString("base64");
     process.env["ZILLIONAIRE_EMAIL"] = "owner@bqsqwad.tv";
-    process.env["ZILLIONAIRE_ACCESS_SIGNING_SECRET"] = "super-secret-zillionaire-step-up-signing-secret-32-bytes!";
+    process.env["ZILLIONAIRE_ACCESS_SIGNING_SECRET"] =
+      "super-secret-zillionaire-step-up-signing-secret-32-bytes!";
 
     vi.spyOn(apiModule, "requireUser").mockImplementation(async (req: Request) => {
-      const testUid = req.headers.get("x-test-user-id") || req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+      const testUid =
+        req.headers.get("x-test-user-id") ||
+        req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
       if (!testUid) {
         const { ApiError } = await import("@/lib/server/firebase-admin");
         throw new ApiError(401, "UNAUTHENTICATED", "Sign-in token required.");
@@ -108,7 +115,13 @@ describe("Batch C3 — Compliance Reviewers, Workflows, SLA, 60s Watermarked Vie
       });
 
       const fs = { getDoc: async (p: string) => mockDb.get(p) || null } as any;
-      const access = await resolvePlatformAccess(fs, "officer_active", "officer@test.com", {}, true);
+      const access = await resolvePlatformAccess(
+        fs,
+        "officer_active",
+        "officer@test.com",
+        {},
+        true,
+      );
 
       expect(access.zillionaireModules).toContain("compliance");
     });
@@ -122,7 +135,13 @@ describe("Batch C3 — Compliance Reviewers, Workflows, SLA, 60s Watermarked Vie
       });
 
       const fs = { getDoc: async (p: string) => mockDb.get(p) || null } as any;
-      const access = await resolvePlatformAccess(fs, "officer_expired", "expired@test.com", {}, true);
+      const access = await resolvePlatformAccess(
+        fs,
+        "officer_expired",
+        "expired@test.com",
+        {},
+        true,
+      );
 
       expect(access.zillionaireModules).not.toContain("compliance");
     });
@@ -170,7 +189,9 @@ describe("Batch C3 — Compliance Reviewers, Workflows, SLA, 60s Watermarked Vie
       const data = await res.json();
 
       expect(data.ok).toBe(true);
-      expect(data.cannedRejectionReasons.DOCUMENT_EXPIRED).toBe(CANNED_REJECTION_REASONS.DOCUMENT_EXPIRED);
+      expect(data.cannedRejectionReasons.DOCUMENT_EXPIRED).toBe(
+        CANNED_REJECTION_REASONS.DOCUMENT_EXPIRED,
+      );
       expect(data.slaOverview.pendingCount).toBe(2);
       expect(data.slaOverview.slaBreachedCount).toBe(1);
       expect(data.reviewerWorkload["officer_1"]).toBe(1);
@@ -471,7 +492,9 @@ describe("Batch C3 — Compliance Reviewers, Workflows, SLA, 60s Watermarked Vie
       const res = await handler({ request: req });
       expect([200, 404]).toContain(res.status);
 
-      const audits = Array.from(mockDb.values()).filter((v) => v.action === "kyc_sensitive_field_revealed");
+      const audits = Array.from(mockDb.values()).filter(
+        (v) => v.action === "kyc_sensitive_field_revealed",
+      );
       if (res.status === 200) {
         expect(audits.length).toBe(1);
         expect(audits[0].reason).toContain("national voter database");
@@ -585,7 +608,9 @@ describe("Batch C3 — Compliance Reviewers, Workflows, SLA, 60s Watermarked Vie
       expect(data.caseFile.applicantProfile.uid).toBe("case_to_export");
       expect(data.caseFile.exportMetadata.exportedBy).toBe("owner_user");
 
-      const audits = Array.from(mockDb.values()).filter((v) => v.action === "kyc.case_file_exported");
+      const audits = Array.from(mockDb.values()).filter(
+        (v) => v.action === "kyc.case_file_exported",
+      );
       expect(audits.length).toBe(1);
       expect(audits[0].reason).toContain("High Court subpoena");
     });

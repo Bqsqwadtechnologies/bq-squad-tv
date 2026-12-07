@@ -72,9 +72,13 @@ export const Route = createFileRoute("/api/public/v1/sports/competitions")({
                 status: f["status"] as any,
                 ...(typeof f["homeScore"] === "number" ? { homeScore: f["homeScore"] } : {}),
                 ...(typeof f["awayScore"] === "number" ? { awayScore: f["awayScore"] } : {}),
-                ...(f["liveStreamChannelId"] ? { liveStreamChannelId: String(f["liveStreamChannelId"]) } : {}),
+                ...(f["liveStreamChannelId"]
+                  ? { liveStreamChannelId: String(f["liveStreamChannelId"]) }
+                  : {}),
                 ...(f["liveStreamUrl"] ? { liveStreamUrl: String(f["liveStreamUrl"]) } : {}),
-                ...(f["highlightsAssetId"] ? { highlightsAssetId: String(f["highlightsAssetId"]) } : {}),
+                ...(f["highlightsAssetId"]
+                  ? { highlightsAssetId: String(f["highlightsAssetId"]) }
+                  : {}),
               }));
 
             const standings = computeStandings(teams, fixtures);

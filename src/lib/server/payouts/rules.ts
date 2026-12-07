@@ -71,7 +71,11 @@ export function getMinimumPayoutForCurrency(rules: PayoutRules, currency: string
   return rules.minimumPayoutUSDMinor;
 }
 
-export function isDualApprovalRequired(rules: PayoutRules, currency: string, amountMinor: number): boolean {
+export function isDualApprovalRequired(
+  rules: PayoutRules,
+  currency: string,
+  amountMinor: number,
+): boolean {
   if (currency === "USD") {
     return amountMinor >= rules.dualApprovalThresholdUSDMinor;
   }
@@ -81,7 +85,11 @@ export function isDualApprovalRequired(rules: PayoutRules, currency: string, amo
   return amountMinor >= rules.dualApprovalThresholdUSDMinor;
 }
 
-export function isStepUpRequired(rules: PayoutRules, currency: string, amountMinor: number): boolean {
+export function isStepUpRequired(
+  rules: PayoutRules,
+  currency: string,
+  amountMinor: number,
+): boolean {
   if (currency === "USD") {
     return amountMinor >= rules.stepUpThresholdUSDMinor;
   }

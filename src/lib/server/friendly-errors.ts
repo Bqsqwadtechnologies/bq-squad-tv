@@ -46,5 +46,9 @@ export function getFriendlyErrorMessage(code: string, fallback?: string): string
     }
   }
 
-  return catalogue["INTERNAL"] ?? catalogue["GENERIC_ERROR"] ?? "Something went wrong on our end. Please try again shortly.";
+  return (
+    catalogue["INTERNAL"] ??
+    catalogue["GENERIC_ERROR"] ??
+    "Something went wrong on our end. Please try again shortly."
+  );
 }

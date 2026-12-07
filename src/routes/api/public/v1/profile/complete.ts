@@ -1,7 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
-import { ageInYears, validateAccountAge, errorBody, parseBody, requireUser } from "@/lib/server/api";
+import {
+  ageInYears,
+  validateAccountAge,
+  errorBody,
+  parseBody,
+  requireUser,
+} from "@/lib/server/api";
 import { hashParentalPin } from "@/lib/server/parental-pin";
 import { currencyForCountry, normalizeCountryCode } from "@/lib/server/currency";
 import { detectCountryFromRequest } from "@/lib/server/country-detection";
@@ -144,15 +150,19 @@ export const Route = createFileRoute("/api/public/v1/profile/complete")({
             email: user.email,
             accountId,
             dateOfBirth: body.dateOfBirth,
-            ...(nextCountry ? {
-              countryCode: nextCountry,
-              countryDetectionSource: detectedCountry ? "ip" : (existingProfile?.["countryDetectionSource"] ?? "unknown"),
-            } : {}),
+            ...(nextCountry
+              ? {
+                  countryCode: nextCountry,
+                  countryDetectionSource: detectedCountry
+                    ? "ip"
+                    : (existingProfile?.["countryDetectionSource"] ?? "unknown"),
+                }
+              : {}),
             profileComplete: true,
             adultAgeVerified,
             adultIdentityVerified,
             adultEligible: verifiedAdultEligible,
-            kidsSafeMode: isUnder18 ? true : (existingProfile?.["kidsSafeMode"] === true),
+            kidsSafeMode: isUnder18 ? true : existingProfile?.["kidsSafeMode"] === true,
             kidsModeLocked: isUnder18,
             parentalPinEnabled: typeof body.parentalPin === "string",
             ...(nextCountry ? { preferredCurrency: nextCurrency } : {}),
@@ -174,7 +184,7 @@ export const Route = createFileRoute("/api/public/v1/profile/complete")({
             accountId,
             adultEligible: verifiedAdultEligible,
             isUnder18,
-            kidsSafeMode: isUnder18 ? true : (existingProfile?.["kidsSafeMode"] === true),
+            kidsSafeMode: isUnder18 ? true : existingProfile?.["kidsSafeMode"] === true,
             kidsModeLocked: isUnder18,
             parentalPinEnabled: typeof body.parentalPin === "string",
             ...(nextCountry

@@ -31,7 +31,11 @@ export async function ensureAccountId(
         if (winner?.["uid"] === uid) return existing;
       }
     } else {
-      throw new ApiError(409, "ACCOUNT_ID_COLLISION", "Your account reference needs support review.");
+      throw new ApiError(
+        409,
+        "ACCOUNT_ID_COLLISION",
+        "Your account reference needs support review.",
+      );
     }
   }
 
@@ -44,19 +48,27 @@ export async function ensureAccountId(
         uid,
         createdAt: new Date().toISOString(),
       });
-      await fs.setDoc("users/" + uid, {
-        accountId,
-        updatedAt: new Date().toISOString(),
-      }, { merge: true });
+      await fs.setDoc(
+        "users/" + uid,
+        {
+          accountId,
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true },
+      );
       return accountId;
     } catch (error) {
       if (error instanceof ApiError && error.code === "CONFLICT") {
         const winner = await fs.getDoc("accountIdIndex/" + accountId);
         if (winner?.["uid"] === uid) {
-          await fs.setDoc("users/" + uid, {
-            accountId,
-            updatedAt: new Date().toISOString(),
-          }, { merge: true });
+          await fs.setDoc(
+            "users/" + uid,
+            {
+              accountId,
+              updatedAt: new Date().toISOString(),
+            },
+            { merge: true },
+          );
           return accountId;
         }
         continue;
@@ -64,5 +76,9 @@ export async function ensureAccountId(
       throw error;
     }
   }
-  throw new ApiError(503, "ACCOUNT_ID_UNAVAILABLE", "Could not assign an account reference. Please retry.");
+  throw new ApiError(
+    503,
+    "ACCOUNT_ID_UNAVAILABLE",
+    "Could not assign an account reference. Please retry.",
+  );
 }

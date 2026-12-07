@@ -82,7 +82,7 @@ describe("Batch A7 — Zillionaire KYC Review Queue & Decision Actions", () => {
         reviewerUid: "reviewer_1",
         status: "rejected",
         reason: "no", // too short (< 3 chars)
-      })
+      }),
     ).rejects.toThrow(/rejection reason of at least 3 characters is required/i);
   });
 

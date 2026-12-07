@@ -4,7 +4,9 @@ import { errorBody, requireUser } from "@/lib/server/api";
 import { requireZillionaireModule } from "@/lib/server/roles";
 import { decryptSensitiveField } from "@/lib/server/kyc/types";
 
-export const Route = createFileRoute("/api/public/v1/zillionaire/payouts/$payoutId/transfer-details")({
+export const Route = createFileRoute(
+  "/api/public/v1/zillionaire/payouts/$payoutId/transfer-details",
+)({
   server: {
     handlers: {
       GET: async ({ request, params }) => {
@@ -31,9 +33,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/payouts/$payout
           let unmaskedAccountNumber = (payoutProfile?.["accountNumberMasked"] as string) || "";
           if (payoutProfile?.["accountNumberEncrypted"]) {
             try {
-              const enc = typeof payoutProfile["accountNumberEncrypted"] === "string"
-                ? JSON.parse(payoutProfile["accountNumberEncrypted"] as string)
-                : payoutProfile["accountNumberEncrypted"];
+              const enc =
+                typeof payoutProfile["accountNumberEncrypted"] === "string"
+                  ? JSON.parse(payoutProfile["accountNumberEncrypted"] as string)
+                  : payoutProfile["accountNumberEncrypted"];
               unmaskedAccountNumber = decryptSensitiveField(enc);
             } catch {
               // fallback to masked if decryption fails
@@ -71,7 +74,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/payouts/$payout
             "";
 
           const routingCode = (payoutProfile?.["routingCode"] as string) || "";
-          const country = (payoutProfile?.["country"] as string) || (kycProfile?.["country"] as string) || "NG";
+          const country =
+            (payoutProfile?.["country"] as string) || (kycProfile?.["country"] as string) || "NG";
 
           const isLocal = country === "NG" && currency === "NGN";
           const feesNote = isLocal
@@ -93,14 +97,26 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/payouts/$payout
           // 10. Fees Note
           // 11. Reference to Use
           const orderedFields = [
-            { key: "beneficiaryName", label: "Beneficiary Full Legal Name", value: beneficiaryName },
+            {
+              key: "beneficiaryName",
+              label: "Beneficiary Full Legal Name",
+              value: beneficiaryName,
+            },
             { key: "accountNumber", label: "Account Number / IBAN", value: unmaskedAccountNumber },
             { key: "bankName", label: "Bank Name", value: bankName },
             { key: "swiftBic", label: "SWIFT / BIC Code", value: swiftBic },
             { key: "routingCode", label: "Routing / Sort Code", value: routingCode },
             { key: "bankAddress", label: "Bank Address", value: bankAddress },
-            { key: "beneficiaryAddress", label: "Beneficiary Physical Address", value: beneficiaryAddress },
-            { key: "countryAndCurrency", label: "Country & Currency", value: `${country} (${currency})` },
+            {
+              key: "beneficiaryAddress",
+              label: "Beneficiary Physical Address",
+              value: beneficiaryAddress,
+            },
+            {
+              key: "countryAndCurrency",
+              label: "Country & Currency",
+              value: `${country} (${currency})`,
+            },
             { key: "amount", label: "Transfer Amount", value: `${currency} ${amountFormatted}` },
             { key: "feesNote", label: "Fees Note", value: feesNote },
             { key: "transferReference", label: "Transfer Reference", value: transferReference },

@@ -6,7 +6,11 @@ import { requirePlatformRole, resolvePlatformAccess } from "@/lib/server/roles";
 import { requireApprovedKyc } from "@/lib/server/access";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { isSafeStoragePath } from "@/lib/server/storage/security";
-import { fileBoxDuplicateError, fileBoxViewer, findFileBoxMatch } from "@/lib/server/storage/file-box";
+import {
+  fileBoxDuplicateError,
+  fileBoxViewer,
+  findFileBoxMatch,
+} from "@/lib/server/storage/file-box";
 import {
   releaseStorageReservation,
   reserveStorageDestination,
@@ -23,7 +27,10 @@ const schema = z.object({
   sizeBytes: z.number().int().positive().max(5_000_000_000),
   mediaKind: z.enum(["video", "poster", "backdrop", "trailer", "subtitles", "evidence"]),
   contentType: z.string().trim().min(1).max(100).optional(),
-  fileHash: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  fileHash: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
 });
 
 export const Route = createFileRoute("/api/public/v1/producer/uploads/session")({
@@ -64,8 +71,15 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/session")(
             evidence: ["application/pdf", "image/jpeg", "image/png", "image/webp"],
           };
           const inferredType: Record<string, string> = {
-            mp4: "video/mp4", mov: "video/quicktime", mkv: "video/x-matroska", webm: "video/webm",
-            pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp",
+            mp4: "video/mp4",
+            mov: "video/quicktime",
+            mkv: "video/x-matroska",
+            webm: "video/webm",
+            pdf: "application/pdf",
+            jpg: "image/jpeg",
+            jpeg: "image/jpeg",
+            png: "image/png",
+            webp: "image/webp",
           };
           const extension = sanitizedFilename.toLowerCase().split(".").pop() || "";
           const contentType = (body.contentType || inferredType[extension] || "").toLowerCase();
@@ -74,14 +88,27 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/session")(
           }
           const maxSize = body.mediaKind === "video" ? 5_000_000_000 : 25_000_000;
           if (body.sizeBytes > maxSize) {
-            throw new ApiError(413, "UPLOAD_TOO_LARGE", "This file is larger than the supported limit.");
+            throw new ApiError(
+              413,
+              "UPLOAD_TOO_LARGE",
+              "This file is larger than the supported limit.",
+            );
           }
 
           // File Box: the same video is never stored twice.
           if (body.mediaKind === "video" && body.fileHash) {
-            const existing = await findFileBoxMatch(fs, { fileHash: body.fileHash, sizeBytes: body.sizeBytes });
+            const existing = await findFileBoxMatch(fs, {
+              fileHash: body.fileHash,
+              sizeBytes: body.sizeBytes,
+            });
             if (existing) {
-              const access = await resolvePlatformAccess(fs, user.uid, user.email, user.customClaims, user.emailVerified === true);
+              const access = await resolvePlatformAccess(
+                fs,
+                user.uid,
+                user.email,
+                user.customClaims,
+                user.emailVerified === true,
+              );
               throw fileBoxDuplicateError(existing, fileBoxViewer(user.uid, access));
             }
           }
@@ -104,9 +131,17 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/session")(
                 ttlMs: 2 * 60 * 60_000,
               });
               const raw = await fs.getDoc("storageDestinations/" + reservation.destinationId);
-              if (!raw) throw new ApiError(503, "STORAGE_DESTINATION_MISSING", "Storage destination unavailable.");
+              if (!raw)
+                throw new ApiError(
+                  503,
+                  "STORAGE_DESTINATION_MISSING",
+                  "Storage destination unavailable.",
+                );
               const configuration = resolveStorageDestinationConfiguration(
-                validateStorageDestinationMetadata({ ...raw, destinationId: reservation.destinationId }),
+                validateStorageDestinationMetadata({
+                  ...raw,
+                  destinationId: reservation.destinationId,
+                }),
               );
               const target = await createStorageUploadTarget(configuration, storagePath, 3600);
               destinationId = reservation.destinationId;
@@ -115,7 +150,9 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/session")(
               signedToken = target.token;
             } catch (poolError) {
               if (reservation) {
-                await releaseStorageReservation(fs, reservation.reservationId).catch(() => undefined);
+                await releaseStorageReservation(fs, reservation.reservationId).catch(
+                  () => undefined,
+                );
               }
               reservation = null;
               destinationId = null;
@@ -132,8 +169,15 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/session")(
               .from("bq-sqwad-source-media")
               .createSignedUploadUrl(storagePath, { upsert: false });
             if (signedError || !signed?.signedUrl || !signed.token) {
-              console.error("[producer-upload] Could not create signed upload session", signedError?.message);
-              throw new ApiError(503, "UPLOAD_STORAGE_UNAVAILABLE", "Secure uploads are temporarily unavailable. Please try again later.");
+              console.error(
+                "[producer-upload] Could not create signed upload session",
+                signedError?.message,
+              );
+              throw new ApiError(
+                503,
+                "UPLOAD_STORAGE_UNAVAILABLE",
+                "Secure uploads are temporarily unavailable. Please try again later.",
+              );
             }
             signedUrl = signed.signedUrl;
             signedToken = signed.token;

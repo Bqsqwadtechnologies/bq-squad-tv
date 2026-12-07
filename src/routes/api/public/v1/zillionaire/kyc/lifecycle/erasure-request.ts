@@ -67,7 +67,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/lifecycle/e
               metadata: {
                 retentionYears,
                 statutoryRetentionActive: true,
-                message: "Non-statutory data redacted. Financial and AML records retained pursuant to statutory retention laws.",
+                message:
+                  "Non-statutory data redacted. Financial and AML records retained pursuant to statutory retention laws.",
               },
             });
 
@@ -120,7 +121,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/lifecycle/e
             type: "full_erasure_retained_financial_ledger",
             uid: body.uid,
             financialRecordsPreserved: true,
-            message: "Data subject PII and document vault references permanently erased. Financial ledger integrity preserved.",
+            message:
+              "Data subject PII and document vault references permanently erased. Financial ledger integrity preserved.",
           });
         } catch (error) {
           return errorBody(error);

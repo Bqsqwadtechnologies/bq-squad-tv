@@ -77,13 +77,19 @@ export const Route = createFileRoute("/api/public/v1/payments/paystack/initializ
           let offer: ReturnType<typeof getPaystackCheckoutTopup>;
           try {
             const checkoutPricing = await withPaystackExchangeRates(pricing, walletCurrency);
-            offer = getPaystackCheckoutTopup(checkoutPricing, packageId, walletCurrency, customAmountMinor);
+            offer = getPaystackCheckoutTopup(
+              checkoutPricing,
+              packageId,
+              walletCurrency,
+              customAmountMinor,
+            );
           } catch (error) {
-            if (error instanceof ApiError && (
-              error.code === "PAYMENT_CURRENCY_UNSUPPORTED" ||
-              error.code === "TOPUP_CURRENCY_NOT_CONFIGURED" ||
-              error.code === "TOPUP_UNAVAILABLE"
-            )) {
+            if (
+              error instanceof ApiError &&
+              (error.code === "PAYMENT_CURRENCY_UNSUPPORTED" ||
+                error.code === "TOPUP_CURRENCY_NOT_CONFIGURED" ||
+                error.code === "TOPUP_UNAVAILABLE")
+            ) {
               throw new ApiError(
                 400,
                 "PAYSTACK_CURRENCY_UNAVAILABLE",
@@ -172,7 +178,11 @@ export const Route = createFileRoute("/api/public/v1/payments/paystack/initializ
             );
             await recordRiskSignal(fs, user.uid, "failed_payment");
             const providerMessage = typeof result.message === "string" ? result.message : "";
-            if (/currency.*(not supported|unsupported|not enabled)|unsupported.*currency/i.test(providerMessage)) {
+            if (
+              /currency.*(not supported|unsupported|not enabled)|unsupported.*currency/i.test(
+                providerMessage,
+              )
+            ) {
               throw new ApiError(
                 400,
                 "PAYSTACK_CURRENCY_UNAVAILABLE",

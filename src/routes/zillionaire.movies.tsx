@@ -65,24 +65,56 @@ export const Route = createFileRoute("/zillionaire/movies")({
 });
 
 const REGION_COUNTRY_OPTIONS: Array<{ code: string; name: string }> = [
-  { code: "NG", name: "Nigeria" }, { code: "GH", name: "Ghana" }, { code: "KE", name: "Kenya" },
-  { code: "ZA", name: "South Africa" }, { code: "US", name: "United States" }, { code: "GB", name: "United Kingdom" },
-  { code: "CA", name: "Canada" }, { code: "AU", name: "Australia" }, { code: "NZ", name: "New Zealand" },
-  { code: "DE", name: "Germany" }, { code: "FR", name: "France" }, { code: "ES", name: "Spain" },
-  { code: "IT", name: "Italy" }, { code: "NL", name: "Netherlands" }, { code: "BE", name: "Belgium" },
-  { code: "IE", name: "Ireland" }, { code: "PT", name: "Portugal" }, { code: "CH", name: "Switzerland" },
-  { code: "SE", name: "Sweden" }, { code: "NO", name: "Norway" }, { code: "DK", name: "Denmark" },
-  { code: "IN", name: "India" }, { code: "PK", name: "Pakistan" }, { code: "BD", name: "Bangladesh" },
-  { code: "JP", name: "Japan" }, { code: "KR", name: "South Korea" }, { code: "SG", name: "Singapore" },
-  { code: "MY", name: "Malaysia" }, { code: "ID", name: "Indonesia" }, { code: "PH", name: "Philippines" },
-  { code: "TH", name: "Thailand" }, { code: "AE", name: "United Arab Emirates" }, { code: "SA", name: "Saudi Arabia" },
-  { code: "EG", name: "Egypt" }, { code: "MA", name: "Morocco" }, { code: "TZ", name: "Tanzania" },
-  { code: "UG", name: "Uganda" }, { code: "RW", name: "Rwanda" }, { code: "ZM", name: "Zambia" },
-  { code: "ZW", name: "Zimbabwe" }, { code: "BR", name: "Brazil" }, { code: "MX", name: "Mexico" },
-  { code: "AR", name: "Argentina" }, { code: "CL", name: "Chile" }, { code: "CO", name: "Colombia" },
-  { code: "TR", name: "Türkiye" }, { code: "IL", name: "Israel" }, { code: "QA", name: "Qatar" },
+  { code: "NG", name: "Nigeria" },
+  { code: "GH", name: "Ghana" },
+  { code: "KE", name: "Kenya" },
+  { code: "ZA", name: "South Africa" },
+  { code: "US", name: "United States" },
+  { code: "GB", name: "United Kingdom" },
+  { code: "CA", name: "Canada" },
+  { code: "AU", name: "Australia" },
+  { code: "NZ", name: "New Zealand" },
+  { code: "DE", name: "Germany" },
+  { code: "FR", name: "France" },
+  { code: "ES", name: "Spain" },
+  { code: "IT", name: "Italy" },
+  { code: "NL", name: "Netherlands" },
+  { code: "BE", name: "Belgium" },
+  { code: "IE", name: "Ireland" },
+  { code: "PT", name: "Portugal" },
+  { code: "CH", name: "Switzerland" },
+  { code: "SE", name: "Sweden" },
+  { code: "NO", name: "Norway" },
+  { code: "DK", name: "Denmark" },
+  { code: "IN", name: "India" },
+  { code: "PK", name: "Pakistan" },
+  { code: "BD", name: "Bangladesh" },
+  { code: "JP", name: "Japan" },
+  { code: "KR", name: "South Korea" },
+  { code: "SG", name: "Singapore" },
+  { code: "MY", name: "Malaysia" },
+  { code: "ID", name: "Indonesia" },
+  { code: "PH", name: "Philippines" },
+  { code: "TH", name: "Thailand" },
+  { code: "AE", name: "United Arab Emirates" },
+  { code: "SA", name: "Saudi Arabia" },
+  { code: "EG", name: "Egypt" },
+  { code: "MA", name: "Morocco" },
+  { code: "TZ", name: "Tanzania" },
+  { code: "UG", name: "Uganda" },
+  { code: "RW", name: "Rwanda" },
+  { code: "ZM", name: "Zambia" },
+  { code: "ZW", name: "Zimbabwe" },
+  { code: "BR", name: "Brazil" },
+  { code: "MX", name: "Mexico" },
+  { code: "AR", name: "Argentina" },
+  { code: "CL", name: "Chile" },
+  { code: "CO", name: "Colombia" },
+  { code: "TR", name: "Türkiye" },
+  { code: "IL", name: "Israel" },
+  { code: "QA", name: "Qatar" },
 ];
- 
+
 interface ContentAsset {
   id: string;
   title: string;
@@ -130,14 +162,24 @@ function ZillionaireMoviesPage({
   onLock,
 }: {
   token: string;
-  account: { uid: string; email?: string | null; roles?: string[]; modules?: string[]; isOwner?: boolean } | null;
+  account: {
+    uid: string;
+    email?: string | null;
+    roles?: string[];
+    modules?: string[];
+    isOwner?: boolean;
+  } | null;
   onLock?: () => void;
 }) {
-  const [activeTab, setActiveTab] = useState<"CATALOGUE" | "SHELVES" | "HERO_ROTATION" | "CURATION_OVERRIDES">("CATALOGUE");
+  const [activeTab, setActiveTab] = useState<
+    "CATALOGUE" | "SHELVES" | "HERO_ROTATION" | "CURATION_OVERRIDES"
+  >("CATALOGUE");
   const [assets, setAssets] = useState<ContentAsset[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"ALL" | "PUBLISHED" | "UNPUBLISHED" | "BLOCKED" | "DELETED" | "FEATURED">("ALL");
+  const [statusFilter, setStatusFilter] = useState<
+    "ALL" | "PUBLISHED" | "UNPUBLISHED" | "BLOCKED" | "DELETED" | "FEATURED"
+  >("ALL");
 
   // Selection for bulk actions
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -171,7 +213,10 @@ function ZillionaireMoviesPage({
     minChars: number;
     onConfirm: (value: string) => void | Promise<void>;
   }) {
-    const value = window.prompt(`${options.title}\n${options.description}`, options.defaultValue ?? "");
+    const value = window.prompt(
+      `${options.title}\n${options.description}`,
+      options.defaultValue ?? "",
+    );
     if (value === null) return;
     if (value.trim().length < options.minChars) {
       setActionFeedback(`Please enter at least ${options.minChars} characters.`);
@@ -184,14 +229,18 @@ function ZillionaireMoviesPage({
   const [curationLoading, setCurationLoading] = useState(false);
   const [shelves, setShelves] = useState<ShelfDefinition[]>([]);
   const [heroes, setHeroes] = useState<FeaturedHero[]>([]);
-  const [curationOverrides, setCurationOverrides] = useState<Record<string, MovieCurationOverride>>({});
+  const [curationOverrides, setCurationOverrides] = useState<Record<string, MovieCurationOverride>>(
+    {},
+  );
 
   // Curation Overrides Active Movie Selection
   const [selectedMovieForOverride, setSelectedMovieForOverride] = useState<string>("");
   const [overridePinRank, setOverridePinRank] = useState<number>(0);
   const [overrideTags, setOverrideTags] = useState<string>("");
   const [overrideSimilarIds, setOverrideSimilarIds] = useState<string[]>([]);
-  const [overrideRegionMode, setOverrideRegionMode] = useState<"GLOBAL" | "WHITELIST" | "BLACKLIST">("GLOBAL");
+  const [overrideRegionMode, setOverrideRegionMode] = useState<
+    "GLOBAL" | "WHITELIST" | "BLACKLIST"
+  >("GLOBAL");
   const [overrideCountries, setOverrideCountries] = useState<string>("");
   const [overrideAvailableFrom, setOverrideAvailableFrom] = useState<string>("");
   const [overrideAvailableTo, setOverrideAvailableTo] = useState<string>("");
@@ -220,7 +269,9 @@ function ZillionaireMoviesPage({
       if (searchQuery) params.set("q", searchQuery);
       if (statusFilter !== "ALL") params.set("status", statusFilter);
 
-      const res = await fetch(`/api/public/v1/zillionaire/content-assets/?${params.toString()}`, { headers });
+      const res = await fetch(`/api/public/v1/zillionaire/content-assets/?${params.toString()}`, {
+        headers,
+      });
       if (res.ok) {
         const data = await res.json();
         setAssets(data.assets || []);
@@ -255,7 +306,9 @@ function ZillionaireMoviesPage({
       setActionFeedback("Private preview opened in a new tab.");
     } catch (caught) {
       previewWindow?.close();
-      setActionFeedback(caught instanceof Error ? caught.message : "Could not open the private preview.");
+      setActionFeedback(
+        caught instanceof Error ? caught.message : "Could not open the private preview.",
+      );
     }
   }
 
@@ -317,7 +370,12 @@ function ZillionaireMoviesPage({
         setOverrideAvailableTo("");
       }
       if (cur.pricingOverride) {
-        setOverridePricePerMin(cur.pricingOverride.pricePerMinute !== null && cur.pricingOverride.pricePerMinute !== undefined ? String(cur.pricingOverride.pricePerMinute) : "");
+        setOverridePricePerMin(
+          cur.pricingOverride.pricePerMinute !== null &&
+            cur.pricingOverride.pricePerMinute !== undefined
+            ? String(cur.pricingOverride.pricePerMinute)
+            : "",
+        );
         setOverrideFreeMins(cur.pricingOverride.freePreviewMinutes || 0);
       } else {
         setOverridePricePerMin("");
@@ -367,28 +425,48 @@ function ZillionaireMoviesPage({
     openPrompt({
       title: `Confirm ${stage === "approve" ? "Approval" : "Publishing"}`,
       description: `Enter the review and compliance reason for ${stage}:`,
-      defaultValue: stage === "approve" ? "Reviewed content, age rating and rights evidence" : "Approved content published after rights verification",
+      defaultValue:
+        stage === "approve"
+          ? "Reviewed content, age rating and rights evidence"
+          : "Approved content published after rights verification",
       confirmLabel: stage === "approve" ? "Approve" : "Go Live",
       minChars: 3,
       onConfirm: async (reason) => {
         setSubmittingAction(true);
-    setActionFeedback(null);
-    try {
-      const headers = await getWebAuthHeaders(token);
-      const response = await fetch("/api/public/v1/zillionaire/content-assets/" + encodeURIComponent(assetId) + "/" + stage, {
-        method: "POST",
-        headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify({ reason }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || data.error || "The publication action could not be completed.");
-      setActionFeedback(stage === "approve" ? "Video approved for the separate publishing step." : "Video published successfully.");
-      await fetchAssets();
-    } catch (caught) {
-      setActionFeedback(caught instanceof Error ? caught.message : "The publication action could not be completed.");
-    } finally {
-      setSubmittingAction(false);
-    }
+        setActionFeedback(null);
+        try {
+          const headers = await getWebAuthHeaders(token);
+          const response = await fetch(
+            "/api/public/v1/zillionaire/content-assets/" +
+              encodeURIComponent(assetId) +
+              "/" +
+              stage,
+            {
+              method: "POST",
+              headers: { ...headers, "Content-Type": "application/json" },
+              body: JSON.stringify({ reason }),
+            },
+          );
+          const data = await response.json();
+          if (!response.ok)
+            throw new Error(
+              data.message || data.error || "The publication action could not be completed.",
+            );
+          setActionFeedback(
+            stage === "approve"
+              ? "Video approved for the separate publishing step."
+              : "Video published successfully.",
+          );
+          await fetchAssets();
+        } catch (caught) {
+          setActionFeedback(
+            caught instanceof Error
+              ? caught.message
+              : "The publication action could not be completed.",
+          );
+        } finally {
+          setSubmittingAction(false);
+        }
       },
     });
   };
@@ -401,32 +479,32 @@ function ZillionaireMoviesPage({
       minChars: 3,
       onConfirm: async (reason) => {
         setSubmittingAction(true);
-    setActionFeedback(null);
-    try {
-      const headers = await getWebAuthHeaders(token);
-      const res = await fetch("/api/public/v1/zillionaire/content-assets/", {
-        method: "POST",
-        headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action,
-          assetIds: Array.from(selectedIds),
-          reason: reason.trim(),
-          ...extra,
-        }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setActionFeedback(`Bulk ${action} succeeded for ${selectedIds.size} titles.`);
-        setSelectedIds(new Set());
-        await fetchAssets();
-      } else {
-        setActionFeedback(`Bulk action failed: ${data.message || data.error}`);
-      }
-    } catch (err: unknown) {
-      setActionFeedback(err instanceof Error ? err.message : "Error executing bulk action.");
-    } finally {
-      setSubmittingAction(false);
-    }
+        setActionFeedback(null);
+        try {
+          const headers = await getWebAuthHeaders(token);
+          const res = await fetch("/api/public/v1/zillionaire/content-assets/", {
+            method: "POST",
+            headers: { ...headers, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action,
+              assetIds: Array.from(selectedIds),
+              reason: reason.trim(),
+              ...extra,
+            }),
+          });
+          const data = await res.json();
+          if (res.ok) {
+            setActionFeedback(`Bulk ${action} succeeded for ${selectedIds.size} titles.`);
+            setSelectedIds(new Set());
+            await fetchAssets();
+          } else {
+            setActionFeedback(`Bulk action failed: ${data.message || data.error}`);
+          }
+        } catch (err: unknown) {
+          setActionFeedback(err instanceof Error ? err.message : "Error executing bulk action.");
+        } finally {
+          setSubmittingAction(false);
+        }
       },
     });
   };
@@ -439,29 +517,29 @@ function ZillionaireMoviesPage({
       minChars: 3,
       onConfirm: async (reason) => {
         setSubmittingAction(true);
-    try {
-      const headers = await getWebAuthHeaders(token);
-      const res = await fetch("/api/public/v1/zillionaire/movies/curation/", {
-        method: "POST",
-        headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "SAVE_SHELVES",
-          shelves,
-          reason: reason.trim(),
-        }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setActionFeedback("Collections and shelves updated and verified.");
-        if (data.shelves) setShelves(data.shelves);
-      } else {
-        setActionFeedback(`Failed saving shelves: ${data.message || data.error}`);
-      }
-    } catch (err: unknown) {
-      setActionFeedback(err instanceof Error ? err.message : "Error saving shelves.");
-    } finally {
-      setSubmittingAction(false);
-    }
+        try {
+          const headers = await getWebAuthHeaders(token);
+          const res = await fetch("/api/public/v1/zillionaire/movies/curation/", {
+            method: "POST",
+            headers: { ...headers, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "SAVE_SHELVES",
+              shelves,
+              reason: reason.trim(),
+            }),
+          });
+          const data = await res.json();
+          if (res.ok) {
+            setActionFeedback("Collections and shelves updated and verified.");
+            if (data.shelves) setShelves(data.shelves);
+          } else {
+            setActionFeedback(`Failed saving shelves: ${data.message || data.error}`);
+          }
+        } catch (err: unknown) {
+          setActionFeedback(err instanceof Error ? err.message : "Error saving shelves.");
+        } finally {
+          setSubmittingAction(false);
+        }
       },
     });
   };
@@ -474,29 +552,29 @@ function ZillionaireMoviesPage({
       minChars: 3,
       onConfirm: async (reason) => {
         setSubmittingAction(true);
-    try {
-      const headers = await getWebAuthHeaders(token);
-      const res = await fetch("/api/public/v1/zillionaire/movies/curation/", {
-        method: "POST",
-        headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "SAVE_HERO_ROTATION",
-          heroes,
-          reason: reason.trim(),
-        }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setActionFeedback("Featured hero rotation updated and saved.");
-        if (data.heroes) setHeroes(data.heroes);
-      } else {
-        setActionFeedback(`Failed saving heroes: ${data.message || data.error}`);
-      }
-    } catch (err: unknown) {
-      setActionFeedback(err instanceof Error ? err.message : "Error saving heroes.");
-    } finally {
-      setSubmittingAction(false);
-    }
+        try {
+          const headers = await getWebAuthHeaders(token);
+          const res = await fetch("/api/public/v1/zillionaire/movies/curation/", {
+            method: "POST",
+            headers: { ...headers, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "SAVE_HERO_ROTATION",
+              heroes,
+              reason: reason.trim(),
+            }),
+          });
+          const data = await res.json();
+          if (res.ok) {
+            setActionFeedback("Featured hero rotation updated and saved.");
+            if (data.heroes) setHeroes(data.heroes);
+          } else {
+            setActionFeedback(`Failed saving heroes: ${data.message || data.error}`);
+          }
+        } catch (err: unknown) {
+          setActionFeedback(err instanceof Error ? err.message : "Error saving heroes.");
+        } finally {
+          setSubmittingAction(false);
+        }
       },
     });
   };
@@ -509,66 +587,67 @@ function ZillionaireMoviesPage({
       confirmLabel: "Save Curation",
       minChars: 3,
       onConfirm: async (reason) => {
+        const countries = overrideCountries
+          .split(",")
+          .map((c) => c.trim().toUpperCase())
+          .filter((c) => c.length === 2);
 
-    const countries = overrideCountries
-      .split(",")
-      .map((c) => c.trim().toUpperCase())
-      .filter((c) => c.length === 2);
+        const tags = overrideTags
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean);
 
-    const tags = overrideTags
-      .split(",")
-      .map((t) => t.trim())
-      .filter(Boolean);
+        const priceNum = overridePricePerMin.trim() ? parseFloat(overridePricePerMin) : null;
 
-    const priceNum = overridePricePerMin.trim() ? parseFloat(overridePricePerMin) : null;
-
-    setSubmittingAction(true);
-    try {
-      const headers = await getWebAuthHeaders(token);
-      const res = await fetch("/api/public/v1/zillionaire/movies/curation/", {
-        method: "POST",
-        headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "SET_MOVIE_CURATION",
-          override: {
-            assetId: selectedMovieForOverride,
-            pinRank: overridePinRank,
-            tags,
-            similarTitleIds: overrideSimilarIds,
-            regionAvailability: {
-              mode: overrideRegionMode,
-              countries,
-              availableFrom: overrideAvailableFrom || null,
-              availableTo: overrideAvailableTo || null,
-            },
-            pricingOverride: {
-              pricePerMinute: priceNum,
-              freePreviewMinutes: overrideFreeMins,
-              currency: "NGN",
-            },
-          },
-          reason: reason.trim(),
-        }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setActionFeedback(`Curation overrides saved for movie ${selectedMovieForOverride}.`);
-        await fetchCurationData();
-      } else {
-        setActionFeedback(`Failed saving overrides: ${data.message || data.error}`);
-      }
-    } catch (err: unknown) {
-      setActionFeedback(err instanceof Error ? err.message : "Error saving movie overrides.");
-    } finally {
-      setSubmittingAction(false);
-    }
+        setSubmittingAction(true);
+        try {
+          const headers = await getWebAuthHeaders(token);
+          const res = await fetch("/api/public/v1/zillionaire/movies/curation/", {
+            method: "POST",
+            headers: { ...headers, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "SET_MOVIE_CURATION",
+              override: {
+                assetId: selectedMovieForOverride,
+                pinRank: overridePinRank,
+                tags,
+                similarTitleIds: overrideSimilarIds,
+                regionAvailability: {
+                  mode: overrideRegionMode,
+                  countries,
+                  availableFrom: overrideAvailableFrom || null,
+                  availableTo: overrideAvailableTo || null,
+                },
+                pricingOverride: {
+                  pricePerMinute: priceNum,
+                  freePreviewMinutes: overrideFreeMins,
+                  currency: "NGN",
+                },
+              },
+              reason: reason.trim(),
+            }),
+          });
+          const data = await res.json();
+          if (res.ok) {
+            setActionFeedback(`Curation overrides saved for movie ${selectedMovieForOverride}.`);
+            await fetchCurationData();
+          } else {
+            setActionFeedback(`Failed saving overrides: ${data.message || data.error}`);
+          }
+        } catch (err: unknown) {
+          setActionFeedback(err instanceof Error ? err.message : "Error saving movie overrides.");
+        } finally {
+          setSubmittingAction(false);
+        }
       },
     });
   };
 
   const stats = useMemo(() => {
     const total = assets.length;
-    const published = assets.filter((a) => a.contentStatus === "published" && a.status !== "BLOCKED" && a.status !== "DELETED").length;
+    const published = assets.filter(
+      (a) => a.contentStatus === "published" && a.status !== "BLOCKED" && a.status !== "DELETED",
+    ).length;
     const blocked = assets.filter((a) => a.status === "BLOCKED" || a.status === "TAKEDOWN").length;
     const activeShelvesCount = shelves.filter((s) => s.enabled).length;
     const activeHeroesCount = heroes.filter((h) => h.status === "ACTIVE").length;
@@ -603,7 +682,10 @@ function ZillionaireMoviesPage({
         {actionFeedback && (
           <div className="p-3 bg-cyan-950/60 border border-cyan-800 rounded-lg text-cyan-200 text-xs flex items-center justify-between">
             <span>{actionFeedback}</span>
-            <button onClick={() => setActionFeedback(null)} className="text-cyan-400 hover:text-white">
+            <button
+              onClick={() => setActionFeedback(null)}
+              className="text-cyan-400 hover:text-white"
+            >
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -710,7 +792,9 @@ function ZillionaireMoviesPage({
                   </div>
 
                   <div className="flex gap-2 w-full md:w-auto overflow-x-auto pb-1">
-                    {(["ALL", "PUBLISHED", "UNPUBLISHED", "BLOCKED", "DELETED", "FEATURED"] as const).map((st) => (
+                    {(
+                      ["ALL", "PUBLISHED", "UNPUBLISHED", "BLOCKED", "DELETED", "FEATURED"] as const
+                    ).map((st) => (
                       <button
                         key={st}
                         onClick={() => setStatusFilter(st)}
@@ -815,7 +899,14 @@ function ZillionaireMoviesPage({
                     render: (a: ContentAsset) => (
                       <div className="flex items-center gap-3">
                         {a.posterUrl ? (
-                          <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded bg-slate-900"><img src={a.posterUrl} alt="" className="h-full w-full object-cover border border-slate-800" /><BrandWatermark /></div>
+                          <div className="relative h-14 w-10 shrink-0 overflow-hidden rounded bg-slate-900">
+                            <img
+                              src={a.posterUrl}
+                              alt=""
+                              className="h-full w-full object-cover border border-slate-800"
+                            />
+                            <BrandWatermark />
+                          </div>
                         ) : (
                           <div className="w-10 h-14 rounded bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-600">
                             <Film className="w-5 h-5" />
@@ -824,14 +915,21 @@ function ZillionaireMoviesPage({
                         <div>
                           <div className="font-bold text-white flex items-center gap-1.5">
                             <span>{a.title}</span>
-                            {a.featured && <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />}
+                            {a.featured && (
+                              <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                            )}
                           </div>
                           <div className="text-xs text-slate-400 flex items-center gap-2 mt-0.5">
                             <span>Channel: {a.channelId}</span>
                             <span>•</span>
                             <span>Rating: {a.ageRating}</span>
                             <span>•</span>
-                            <span>Rights: {a.ownershipDeclaration && a.copyrightDeclaration ? "Declared" : "Declaration missing"}</span>
+                            <span>
+                              Rights:{" "}
+                              {a.ownershipDeclaration && a.copyrightDeclaration
+                                ? "Declared"
+                                : "Declaration missing"}
+                            </span>
                             <span>•</span>
                             <span>{a.category}</span>
                           </div>
@@ -843,11 +941,17 @@ function ZillionaireMoviesPage({
                     key: "status",
                     header: "Status",
                     render: (a: ContentAsset) => {
-                      if (a.status === "BLOCKED") return <ConsoleStatusBadge status="FAILED" text="BLOCKED" />;
-                      if (a.status === "TAKEDOWN") return <ConsoleStatusBadge status="FAILED" text="TAKEDOWN" />;
-                      if (a.deletedAt) return <ConsoleStatusBadge status="ARCHIVED" text="DELETED" />;
-                      if (a.contentStatus === "published") return <ConsoleStatusBadge status="ACTIVE" text="PUBLISHED" />;
-                      return <ConsoleStatusBadge status="PENDING" text={a.contentStatus.toUpperCase()} />;
+                      if (a.status === "BLOCKED")
+                        return <ConsoleStatusBadge status="FAILED" text="BLOCKED" />;
+                      if (a.status === "TAKEDOWN")
+                        return <ConsoleStatusBadge status="FAILED" text="TAKEDOWN" />;
+                      if (a.deletedAt)
+                        return <ConsoleStatusBadge status="ARCHIVED" text="DELETED" />;
+                      if (a.contentStatus === "published")
+                        return <ConsoleStatusBadge status="ACTIVE" text="PUBLISHED" />;
+                      return (
+                        <ConsoleStatusBadge status="PENDING" text={a.contentStatus.toUpperCase()} />
+                      );
                     },
                   },
                   {
@@ -855,8 +959,12 @@ function ZillionaireMoviesPage({
                     header: "Views / Watch Mins",
                     render: (a: ContentAsset) => (
                       <div className="text-xs">
-                        <div className="text-slate-200 font-semibold">{a.viewsCount.toLocaleString()} views</div>
-                        <div className="text-slate-400">{a.totalWatchMinutes.toLocaleString()} mins</div>
+                        <div className="text-slate-200 font-semibold">
+                          {a.viewsCount.toLocaleString()} views
+                        </div>
+                        <div className="text-slate-400">
+                          {a.totalWatchMinutes.toLocaleString()} mins
+                        </div>
                       </div>
                     ),
                   },
@@ -868,7 +976,11 @@ function ZillionaireMoviesPage({
                         <button
                           onClick={() => void handlePreviewAsset(a)}
                           disabled={a.status !== "ready" || !a.masterPlaylistUrl}
-                          title={a.status === "ready" && a.masterPlaylistUrl ? "Preview Video" : "Preview available after video processing"}
+                          title={
+                            a.status === "ready" && a.masterPlaylistUrl
+                              ? "Preview Video"
+                              : "Preview available after video processing"
+                          }
                           className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           <Play className="w-3.5 h-3.5" />
@@ -879,7 +991,14 @@ function ZillionaireMoviesPage({
                             setEditTitle(a.title);
                             setEditDesc(a.description || "");
                             setEditCategory(a.category || "general");
-                            setEditAgeRating(a.ageRating === "G" || a.ageRating === "12" || a.ageRating === "15" || a.ageRating === "18" ? a.ageRating : "PG");
+                            setEditAgeRating(
+                              a.ageRating === "G" ||
+                                a.ageRating === "12" ||
+                                a.ageRating === "15" ||
+                                a.ageRating === "18"
+                                ? a.ageRating
+                                : "PG",
+                            );
                           }}
                           title="Edit Details"
                           className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded"
@@ -896,16 +1015,18 @@ function ZillionaireMoviesPage({
                             Approve
                           </button>
                         )}
-                        {a.status === "ready" && a.contentStatus !== "published" && a.rightsStatus === "verified" && (
-                          <button
-                            onClick={() => void executePublicationAction(a.id, "publish")}
-                            disabled={submittingAction}
-                            title="Publish approved content with verified rights"
-                            className="rounded bg-emerald-950 px-2 py-1 text-[10px] font-bold text-emerald-200 hover:bg-emerald-900 disabled:opacity-50"
-                          >
-                            Publish
-                          </button>
-                        )}
+                        {a.status === "ready" &&
+                          a.contentStatus !== "published" &&
+                          a.rightsStatus === "verified" && (
+                            <button
+                              onClick={() => void executePublicationAction(a.id, "publish")}
+                              disabled={submittingAction}
+                              title="Publish approved content with verified rights"
+                              className="rounded bg-emerald-950 px-2 py-1 text-[10px] font-bold text-emerald-200 hover:bg-emerald-900 disabled:opacity-50"
+                            >
+                              Publish
+                            </button>
+                          )}
                         <button
                           onClick={() => {
                             setTargetAssetId(a.id);
@@ -988,7 +1109,9 @@ function ZillionaireMoviesPage({
               }
             >
               <p className="text-xs text-slate-400 mb-4">
-                Define the rows shown on the viewer home and discovery surfaces. Reorder shelves, toggle active visibility, pin specific titles to the front of each shelf, and assign catalogue movies.
+                Define the rows shown on the viewer home and discovery surfaces. Reorder shelves,
+                toggle active visibility, pin specific titles to the front of each shelf, and assign
+                catalogue movies.
               </p>
 
               <div className="space-y-4">
@@ -1014,7 +1137,9 @@ function ZillionaireMoviesPage({
                               </span>
                             )}
                           </div>
-                          <div className="text-xs text-slate-400">{shelf.title} — {shelf.description}</div>
+                          <div className="text-xs text-slate-400">
+                            {shelf.title} — {shelf.description}
+                          </div>
                         </div>
                       </div>
 
@@ -1087,7 +1212,10 @@ function ZillionaireMoviesPage({
                     {/* Shelf Content / Titles */}
                     <div className="space-y-2">
                       <div className="flex items-center justify-between text-xs text-slate-400">
-                        <span>Assigned Titles ({shelf.assetIds.length}) & Pinned ({shelf.pinnedAssetIds.length})</span>
+                        <span>
+                          Assigned Titles ({shelf.assetIds.length}) & Pinned (
+                          {shelf.pinnedAssetIds.length})
+                        </span>
                         <div className="flex items-center gap-2">
                           <select
                             onChange={(e) => {
@@ -1095,7 +1223,7 @@ function ZillionaireMoviesPage({
                               if (!val) return;
                               if (!shelf.assetIds.includes(val)) {
                                 const updated = [...shelves];
-                            if (!updated[sIdx]) return;
+                                if (!updated[sIdx]) return;
                                 updated[sIdx].assetIds.push(val);
                                 setShelves(updated);
                               }
@@ -1120,8 +1248,8 @@ function ZillionaireMoviesPage({
                           {shelf.type === "trending"
                             ? "Dynamic system aggregation active. You can pin manual priority titles above."
                             : shelf.type === "new_releases"
-                            ? "Dynamic chronological releases active. Manual overrides can be pinned."
-                            : "No manual titles assigned yet. Select from the dropdown above to add."}
+                              ? "Dynamic chronological releases active. Manual overrides can be pinned."
+                              : "No manual titles assigned yet. Select from the dropdown above to add."}
                         </div>
                       ) : (
                         <div className="flex flex-wrap gap-2 pt-1">
@@ -1137,12 +1265,14 @@ function ZillionaireMoviesPage({
                                     : "bg-slate-950 border-slate-800 text-slate-300"
                                 }`}
                               >
-                                <span className="font-semibold">{assetObj ? assetObj.title : assetId}</span>
+                                <span className="font-semibold">
+                                  {assetObj ? assetObj.title : assetId}
+                                </span>
                                 <button
                                   type="button"
                                   onClick={() => {
                                     const updated = [...shelves];
-                            if (!updated[sIdx]) return;
+                                    if (!updated[sIdx]) return;
                                     const pinned = new Set(updated[sIdx].pinnedAssetIds);
                                     if (pinned.has(assetId)) pinned.delete(assetId);
                                     else pinned.add(assetId);
@@ -1158,9 +1288,13 @@ function ZillionaireMoviesPage({
                                   type="button"
                                   onClick={() => {
                                     const updated = [...shelves];
-                            if (!updated[sIdx]) return;
-                                    updated[sIdx].assetIds = updated[sIdx].assetIds.filter((id) => id !== assetId);
-                                    updated[sIdx].pinnedAssetIds = updated[sIdx].pinnedAssetIds.filter((id) => id !== assetId);
+                                    if (!updated[sIdx]) return;
+                                    updated[sIdx].assetIds = updated[sIdx].assetIds.filter(
+                                      (id) => id !== assetId,
+                                    );
+                                    updated[sIdx].pinnedAssetIds = updated[
+                                      sIdx
+                                    ].pinnedAssetIds.filter((id) => id !== assetId);
                                     setShelves(updated);
                                   }}
                                   title="Remove from shelf"
@@ -1220,7 +1354,8 @@ function ZillionaireMoviesPage({
               }
             >
               <p className="text-xs text-slate-400 mb-4">
-                The top homepage hero rotates scheduled promotional banners for prestige releases, high-priority movies, and exclusive streams.
+                The top homepage hero rotates scheduled promotional banners for prestige releases,
+                high-priority movies, and exclusive streams.
               </p>
 
               {heroes.length === 0 ? (
@@ -1228,7 +1363,8 @@ function ZillionaireMoviesPage({
                   <Sparkles className="w-8 h-8 text-amber-400 mx-auto" />
                   <div className="text-white font-bold text-sm">No Featured Hero Slides</div>
                   <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                    Create the first hero carousel item to showcase flagship movies and premiere titles.
+                    Create the first hero carousel item to showcase flagship movies and premiere
+                    titles.
                   </p>
                 </div>
               ) : (
@@ -1240,7 +1376,11 @@ function ZillionaireMoviesPage({
                     >
                       <div className="flex items-start gap-4">
                         {hero.bannerUrl ? (
-                          <img src={hero.bannerUrl} alt="" className="w-24 h-14 object-cover rounded bg-slate-950 border border-slate-800" />
+                          <img
+                            src={hero.bannerUrl}
+                            alt=""
+                            className="w-24 h-14 object-cover rounded bg-slate-950 border border-slate-800"
+                          />
                         ) : (
                           <div className="w-24 h-14 rounded bg-slate-950 border border-slate-800 flex items-center justify-center text-slate-600">
                             <Sparkles className="w-5 h-5 text-amber-500/50" />
@@ -1248,7 +1388,9 @@ function ZillionaireMoviesPage({
                         )}
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-white text-sm">{hero.headline || hero.title}</span>
+                            <span className="font-bold text-white text-sm">
+                              {hero.headline || hero.title}
+                            </span>
                             <span className="px-2 py-0.5 rounded text-2xs font-bold bg-amber-950 text-amber-300 border border-amber-800">
                               {hero.badgeText}
                             </span>
@@ -1257,8 +1399,8 @@ function ZillionaireMoviesPage({
                                 hero.status === "ACTIVE"
                                   ? "bg-emerald-950 text-emerald-300 border border-emerald-800"
                                   : hero.status === "SCHEDULED"
-                                  ? "bg-blue-950 text-blue-300 border border-blue-800"
-                                  : "bg-slate-800 text-slate-400"
+                                    ? "bg-blue-950 text-blue-300 border border-blue-800"
+                                    : "bg-slate-800 text-slate-400"
                               }`}
                             >
                               {hero.status}
@@ -1266,10 +1408,18 @@ function ZillionaireMoviesPage({
                           </div>
                           <div className="text-xs text-slate-300 mt-0.5">{hero.tagline}</div>
                           <div className="text-2xs text-slate-400 mt-1 flex flex-wrap gap-3">
-                            <span>Target: <code>{hero.assetId}</code></span>
-                            <span>Button: <strong>{hero.ctaText}</strong> ({hero.ctaUrl})</span>
-                            {hero.startDate && <span>From: {new Date(hero.startDate).toLocaleDateString()}</span>}
-                            {hero.endDate && <span>To: {new Date(hero.endDate).toLocaleDateString()}</span>}
+                            <span>
+                              Target: <code>{hero.assetId}</code>
+                            </span>
+                            <span>
+                              Button: <strong>{hero.ctaText}</strong> ({hero.ctaUrl})
+                            </span>
+                            {hero.startDate && (
+                              <span>From: {new Date(hero.startDate).toLocaleDateString()}</span>
+                            )}
+                            {hero.endDate && (
+                              <span>To: {new Date(hero.endDate).toLocaleDateString()}</span>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -1332,7 +1482,9 @@ function ZillionaireMoviesPage({
             <ConsoleCard title="Movie Curation, Regional Availability & Monetization Overrides">
               <div className="space-y-4">
                 <p className="text-xs text-slate-400">
-                  Select a title from the catalogue to configure its priority ranking, category tags, similar movie recommendations, regional availability windows (country whitelists/blacklists), and price per minute overrides.
+                  Select a title from the catalogue to configure its priority ranking, category
+                  tags, similar movie recommendations, regional availability windows (country
+                  whitelists/blacklists), and price per minute overrides.
                 </p>
 
                 {/* Movie Picker */}
@@ -1369,7 +1521,9 @@ function ZillionaireMoviesPage({
                           placeholder="e.g. 50"
                           className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white"
                         />
-                        <span className="text-2xs text-slate-500">Higher numbers sort earlier in discovery feeds.</span>
+                        <span className="text-2xs text-slate-500">
+                          Higher numbers sort earlier in discovery feeds.
+                        </span>
                       </div>
 
                       <div>
@@ -1401,7 +1555,11 @@ function ZillionaireMoviesPage({
                             >
                               <span>{simAsset ? simAsset.title : simId}</span>
                               <button
-                                onClick={() => setOverrideSimilarIds(overrideSimilarIds.filter((id) => id !== simId))}
+                                onClick={() =>
+                                  setOverrideSimilarIds(
+                                    overrideSimilarIds.filter((id) => id !== simId),
+                                  )
+                                }
                                 className="text-slate-400 hover:text-red-400"
                               >
                                 <X className="w-3 h-3" />
@@ -1423,7 +1581,11 @@ function ZillionaireMoviesPage({
                       >
                         <option value="">+ Pick similar movie to recommend...</option>
                         {assets
-                          .filter((a) => a.id !== selectedMovieForOverride && !overrideSimilarIds.includes(a.id))
+                          .filter(
+                            (a) =>
+                              a.id !== selectedMovieForOverride &&
+                              !overrideSimilarIds.includes(a.id),
+                          )
                           .map((a) => (
                             <option key={a.id} value={a.id}>
                               {a.title}
@@ -1441,10 +1603,18 @@ function ZillionaireMoviesPage({
 
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                         <div>
-                          <label className="block font-semibold text-slate-300 mb-1">Geographic Mode:</label>
+                          <label className="block font-semibold text-slate-300 mb-1">
+                            Geographic Mode:
+                          </label>
                           <select
                             value={overrideRegionMode}
-                            onChange={(e) => setOverrideRegionMode(e.target.value === "BLACKLIST" || e.target.value === "WHITELIST" ? e.target.value : "GLOBAL")}
+                            onChange={(e) =>
+                              setOverrideRegionMode(
+                                e.target.value === "BLACKLIST" || e.target.value === "WHITELIST"
+                                  ? e.target.value
+                                  : "GLOBAL",
+                              )
+                            }
                             className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white"
                           >
                             <option value="GLOBAL">Global (Available Everywhere)</option>
@@ -1454,34 +1624,55 @@ function ZillionaireMoviesPage({
                         </div>
 
                         <div className="md:col-span-2">
-                          <label className="block font-semibold text-slate-300 mb-2">Select countries:</label>
+                          <label className="block font-semibold text-slate-300 mb-2">
+                            Select countries:
+                          </label>
                           <div className="max-h-52 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-2 rounded-lg border border-slate-700 bg-slate-950 p-3">
                             {REGION_COUNTRY_OPTIONS.map((country) => {
-                              const selected = overrideCountries.split(",").map((code) => code.trim().toUpperCase()).includes(country.code);
+                              const selected = overrideCountries
+                                .split(",")
+                                .map((code) => code.trim().toUpperCase())
+                                .includes(country.code);
                               return (
-                                <label key={country.code} className="flex items-center gap-2 text-xs text-slate-200">
+                                <label
+                                  key={country.code}
+                                  className="flex items-center gap-2 text-xs text-slate-200"
+                                >
                                   <input
                                     type="checkbox"
                                     disabled={overrideRegionMode === "GLOBAL"}
                                     checked={selected}
                                     onChange={(event) => {
-                                      const current = new Set(overrideCountries.split(",").map((code) => code.trim().toUpperCase()).filter(Boolean));
+                                      const current = new Set(
+                                        overrideCountries
+                                          .split(",")
+                                          .map((code) => code.trim().toUpperCase())
+                                          .filter(Boolean),
+                                      );
                                       if (event.target.checked) current.add(country.code);
                                       else current.delete(country.code);
                                       setOverrideCountries(Array.from(current).join(", "));
                                     }}
                                     className="rounded border-slate-600 bg-slate-900 text-cyan-500 focus:ring-cyan-500"
                                   />
-                                  <span>{country.name} <span className="text-slate-500">({country.code})</span></span>
+                                  <span>
+                                    {country.name}{" "}
+                                    <span className="text-slate-500">({country.code})</span>
+                                  </span>
                                 </label>
                               );
                             })}
                           </div>
-                          <p className="mt-2 text-[11px] text-slate-500">For Whitelist, only ticked countries can access this title. For Blacklist, ticked countries are blocked. Global ignores this selection.</p>
+                          <p className="mt-2 text-[11px] text-slate-500">
+                            For Whitelist, only ticked countries can access this title. For
+                            Blacklist, ticked countries are blocked. Global ignores this selection.
+                          </p>
                         </div>
 
                         <div>
-                          <label className="block font-semibold text-slate-300 mb-1">Window Range:</label>
+                          <label className="block font-semibold text-slate-300 mb-1">
+                            Window Range:
+                          </label>
                           <div className="grid grid-cols-2 gap-2">
                             <input
                               type="date"
@@ -1520,7 +1711,9 @@ function ZillionaireMoviesPage({
                             placeholder="e.g. 2.50 (leave empty for channel default)"
                             className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white"
                           />
-                          <span className="text-2xs text-slate-500">Overrides standard channel price per stream minute.</span>
+                          <span className="text-2xs text-slate-500">
+                            Overrides standard channel price per stream minute.
+                          </span>
                         </div>
 
                         <div>
@@ -1534,7 +1727,9 @@ function ZillionaireMoviesPage({
                             placeholder="e.g. 5"
                             className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white"
                           />
-                          <span className="text-2xs text-slate-500">Number of minutes a viewer can watch before billing starts.</span>
+                          <span className="text-2xs text-slate-500">
+                            Number of minutes a viewer can watch before billing starts.
+                          </span>
                         </div>
                       </div>
                     </div>
@@ -1565,14 +1760,19 @@ function ZillionaireMoviesPage({
                   <Sparkles className="w-5 h-5 text-amber-400" />
                   Create Featured Hero Slide
                 </h3>
-                <button onClick={() => setShowHeroModal(false)} className="text-slate-400 hover:text-white">
+                <button
+                  onClick={() => setShowHeroModal(false)}
+                  className="text-slate-400 hover:text-white"
+                >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               <div className="space-y-3">
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">Target Movie / Title:</label>
+                  <label className="block font-semibold text-slate-300 mb-1">
+                    Target Movie / Title:
+                  </label>
                   <select
                     value={heroFormAssetId}
                     onChange={(e) => {
@@ -1582,7 +1782,8 @@ function ZillionaireMoviesPage({
                       if (found) {
                         setHeroFormTitle(found.title);
                         if (!heroFormHeadline) setHeroFormHeadline(`Watch ${found.title}`);
-                        if (!heroFormBannerUrl && found.posterUrl) setHeroFormBannerUrl(found.posterUrl);
+                        if (!heroFormBannerUrl && found.posterUrl)
+                          setHeroFormBannerUrl(found.posterUrl);
                       }
                     }}
                     className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white"
@@ -1620,7 +1821,9 @@ function ZillionaireMoviesPage({
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-slate-300 mb-1">Button CTA Text:</label>
+                    <label className="block font-semibold text-slate-300 mb-1">
+                      Button CTA Text:
+                    </label>
                     <input
                       type="text"
                       value={heroFormCtaText}
@@ -1642,7 +1845,9 @@ function ZillionaireMoviesPage({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">Banner Image URL:</label>
+                  <label className="block font-semibold text-slate-300 mb-1">
+                    Banner Image URL:
+                  </label>
                   <input
                     type="url"
                     value={heroFormBannerUrl}
@@ -1723,7 +1928,10 @@ function ZillionaireMoviesPage({
                   <Edit className="w-5 h-5 text-cyan-400" />
                   Edit Movie Details: {editingAsset.title}
                 </h3>
-                <button onClick={() => setEditingAsset(null)} className="text-slate-400 hover:text-white">
+                <button
+                  onClick={() => setEditingAsset(null)}
+                  className="text-slate-400 hover:text-white"
+                >
                   <X className="w-4 h-4" />
                 </button>
               </div>
@@ -1821,14 +2029,19 @@ function ZillionaireMoviesPage({
                   <ShieldAlert className="w-5 h-5" />
                   Copyright Takedown: {takedownAsset.title}
                 </h3>
-                <button onClick={() => setTakedownAsset(null)} className="text-slate-400 hover:text-white">
+                <button
+                  onClick={() => setTakedownAsset(null)}
+                  className="text-slate-400 hover:text-white"
+                >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               <div className="space-y-3">
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">Claimant / Rights Holder:</label>
+                  <label className="block font-semibold text-slate-300 mb-1">
+                    Claimant / Rights Holder:
+                  </label>
                   <input
                     type="text"
                     value={takedownClaimant}
@@ -1838,7 +2051,9 @@ function ZillionaireMoviesPage({
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">Complaint / Legal Reference:</label>
+                  <label className="block font-semibold text-slate-300 mb-1">
+                    Complaint / Legal Reference:
+                  </label>
                   <input
                     type="text"
                     value={takedownRef}
@@ -1848,7 +2063,9 @@ function ZillionaireMoviesPage({
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">Reason & Legal Context:</label>
+                  <label className="block font-semibold text-slate-300 mb-1">
+                    Reason & Legal Context:
+                  </label>
                   <textarea
                     rows={3}
                     value={takedownReason}
@@ -1869,7 +2086,12 @@ function ZillionaireMoviesPage({
                 </button>
                 <button
                   type="button"
-                  disabled={submittingAction || !takedownClaimant.trim() || !takedownRef.trim() || takedownReason.trim().length < 3}
+                  disabled={
+                    submittingAction ||
+                    !takedownClaimant.trim() ||
+                    !takedownRef.trim() ||
+                    takedownReason.trim().length < 3
+                  }
                   onClick={async () => {
                     await executeAction(takedownAsset.id, {
                       action: "takedown",
@@ -1897,18 +2119,24 @@ function ZillionaireMoviesPage({
                   <AlertTriangle className="w-5 h-5 text-amber-400" />
                   Confirm {pendingAction.replace(/_/g, " ").toUpperCase()}
                 </h3>
-                <button onClick={() => setPendingAction(null)} className="text-slate-400 hover:text-white">
+                <button
+                  onClick={() => setPendingAction(null)}
+                  className="text-slate-400 hover:text-white"
+                >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               <p className="text-slate-300">
-                You are executing <strong>{pendingAction}</strong> on content asset <code>{targetAssetId}</code>.
-                State the reason to record in the permanent audit trail.
+                You are executing <strong>{pendingAction}</strong> on content asset{" "}
+                <code>{targetAssetId}</code>. State the reason to record in the permanent audit
+                trail.
               </p>
 
               <div>
-                <label className="block font-semibold text-slate-300 mb-1">Reason (min 3 chars):</label>
+                <label className="block font-semibold text-slate-300 mb-1">
+                  Reason (min 3 chars):
+                </label>
                 <textarea
                   rows={3}
                   value={actionReason}
@@ -1933,7 +2161,10 @@ function ZillionaireMoviesPage({
                     const extra: Record<string, unknown> = {};
                     if (pendingAction === "feature") extra["featured"] = true;
                     if (pendingAction === "unfeature") extra["featured"] = false;
-                    if (pendingAction === "move_channel") extra["channelId"] = (window as Window & { __pendingChannelId?: string }).__pendingChannelId || "platform";
+                    if (pendingAction === "move_channel")
+                      extra["channelId"] =
+                        (window as Window & { __pendingChannelId?: string }).__pendingChannelId ||
+                        "platform";
 
                     const realAction = pendingAction === "unfeature" ? "feature" : pendingAction;
                     await executeAction(targetAssetId, {

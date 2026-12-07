@@ -57,7 +57,10 @@ export function validateExternalUrlSafe(rawUrl: string): { valid: boolean; error
     const hostname = parsed.hostname;
     for (const pattern of BLOCKED_IP_PATTERNS) {
       if (pattern.test(hostname)) {
-        return { valid: false, error: "Access to private, local, or internal addresses is prohibited." };
+        return {
+          valid: false,
+          error: "Access to private, local, or internal addresses is prohibited.",
+        };
       }
     }
     return { valid: true };
@@ -158,8 +161,10 @@ export function runChannelPreflightTests(channel: Record<string, unknown>): Auto
 
   // 3. Metadata completeness
   const name = typeof channel["name"] === "string" ? channel["name"].trim() : "";
-  const description = typeof channel["description"] === "string" ? channel["description"].trim() : "";
-  const contactEmail = typeof channel["contactEmail"] === "string" ? channel["contactEmail"].trim() : "";
+  const description =
+    typeof channel["description"] === "string" ? channel["description"].trim() : "";
+  const contactEmail =
+    typeof channel["contactEmail"] === "string" ? channel["contactEmail"].trim() : "";
 
   if (name.length < 2 || description.length < 5 || !contactEmail) {
     results.push({
@@ -168,7 +173,8 @@ export function runChannelPreflightTests(channel: Record<string, unknown>): Auto
       passed: false,
       severity: "blocker",
       details: "Channel name, description, or official contact email is incomplete.",
-      fixInstruction: "Complete your channel profile with title, description, and company contact email.",
+      fixInstruction:
+        "Complete your channel profile with title, description, and company contact email.",
     });
   } else {
     results.push({
@@ -202,7 +208,8 @@ export function runChannelPreflightTests(channel: Record<string, unknown>): Auto
   }
 
   // 5. Rights evidence
-  const rightsVerified = channel["rightsVerified"] === true || Boolean(channel["licenseDocumentUrl"]);
+  const rightsVerified =
+    channel["rightsVerified"] === true || Boolean(channel["licenseDocumentUrl"]);
   if (!rightsVerified) {
     results.push({
       checkId: "rights_evidence",
@@ -210,7 +217,8 @@ export function runChannelPreflightTests(channel: Record<string, unknown>): Auto
       passed: false,
       severity: "blocker",
       details: "Rights evidence document has not been verified.",
-      fixInstruction: "Upload your official broadcast distribution agreement or rights authorization.",
+      fixInstruction:
+        "Upload your official broadcast distribution agreement or rights authorization.",
     });
   } else {
     results.push({
@@ -223,7 +231,8 @@ export function runChannelPreflightTests(channel: Record<string, unknown>): Auto
   }
 
   // 6. Partner Privacy Policy link (Rule N21)
-  const privacyUrl = typeof channel["partnerPrivacyUrl"] === "string" ? channel["partnerPrivacyUrl"].trim() : "";
+  const privacyUrl =
+    typeof channel["partnerPrivacyUrl"] === "string" ? channel["partnerPrivacyUrl"].trim() : "";
   if (!privacyUrl) {
     results.push({
       checkId: "privacy_link",
@@ -256,7 +265,8 @@ export function runChannelPreflightTests(channel: Record<string, unknown>): Auto
   }
 
   // 7. Partner Terms link (Rule N21)
-  const termsUrl = typeof channel["partnerTermsUrl"] === "string" ? channel["partnerTermsUrl"].trim() : "";
+  const termsUrl =
+    typeof channel["partnerTermsUrl"] === "string" ? channel["partnerTermsUrl"].trim() : "";
   if (!termsUrl) {
     results.push({
       checkId: "terms_link",
@@ -311,7 +321,8 @@ export function runChannelPreflightTests(channel: Record<string, unknown>): Auto
   }
 
   // 9. Licence dates
-  const licenceStart = typeof channel["licenceStartDate"] === "string" ? channel["licenceStartDate"] : "";
+  const licenceStart =
+    typeof channel["licenceStartDate"] === "string" ? channel["licenceStartDate"] : "";
   const licenceEnd = typeof channel["licenceEndDate"] === "string" ? channel["licenceEndDate"] : "";
   if (!licenceStart || !licenceEnd) {
     results.push({

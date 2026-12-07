@@ -53,7 +53,9 @@ describe("Zillionaire Series and Episodes Pipeline API", () => {
     } as any);
     vi.spyOn(rolesModule, "requireZillionaireModule").mockResolvedValue(true as any);
     vi.spyOn(auditModule, "writeAuditLog").mockResolvedValue(undefined as any);
-    vi.spyOn(uploadAccessModule, "ensurePlatformLibraryChannel").mockResolvedValue("bq_sqwad_library");
+    vi.spyOn(uploadAccessModule, "ensurePlatformLibraryChannel").mockResolvedValue(
+      "bq_sqwad_library",
+    );
   });
 
   afterEach(() => {
@@ -82,7 +84,7 @@ describe("Zillionaire Series and Episodes Pipeline API", () => {
     };
 
     const res = await postHandler(fakeEvent);
-    
+
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.success).toBe(true);
@@ -121,7 +123,7 @@ describe("Zillionaire Series and Episodes Pipeline API", () => {
     };
 
     const res = await postHandler(fakeEvent);
-    
+
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.success).toBe(true);
@@ -170,7 +172,7 @@ describe("Zillionaire Series and Episodes Pipeline API", () => {
     };
 
     const res = await postHandler(fakeEvent);
-    
+
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.success).toBe(true);
@@ -207,11 +209,7 @@ describe("Zillionaire Series and Episodes Pipeline API", () => {
           seriesId: "s1",
           seasonId: "sn1",
           startNumber: 1,
-          episodes: [
-            { title: "Episode 1" },
-            { title: "Episode 2" },
-            { title: "Episode 3" },
-          ],
+          episodes: [{ title: "Episode 1" }, { title: "Episode 2" }, { title: "Episode 3" }],
           reason: "Bulk import",
         }),
       }),
@@ -268,7 +266,7 @@ describe("Zillionaire Series and Episodes Pipeline API", () => {
     };
 
     const res = await postHandler(fakeEvent);
-    
+
     expect(res.status).toBe(403);
   });
 });

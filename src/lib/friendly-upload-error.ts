@@ -52,14 +52,19 @@ function fieldsFromIssues(issues: unknown): string[] {
   const labels = new Set<string>();
   for (const issue of issues) {
     const text = String(issue ?? "");
-    const field = text.includes(":") ? text.slice(0, text.indexOf(":")).trim().split(".")[0] ?? "" : "";
+    const field = text.includes(":")
+      ? (text.slice(0, text.indexOf(":")).trim().split(".")[0] ?? "")
+      : "";
     if (field) labels.add(FIELD_LABELS[field] ?? field);
   }
   return [...labels];
 }
 
 /** Friendly message for a failed API response (status + parsed JSON body). */
-export function friendlyApiError(status: number, payload: ApiErrorPayload | null | undefined): string {
+export function friendlyApiError(
+  status: number,
+  payload: ApiErrorPayload | null | undefined,
+): string {
   const code = String(payload?.code ?? "");
   const serverMessage = String(payload?.message || payload?.error || "");
 
@@ -67,11 +72,7 @@ export function friendlyApiError(status: number, payload: ApiErrorPayload | null
   if (fields.length > 0) {
     return "Please complete or correct: " + fields.join(", ") + ".";
   }
-  if (
-    status === 507 ||
-    code.startsWith("STORAGE_") ||
-    code === "UPLOAD_STORAGE_UNAVAILABLE"
-  ) {
+  if (status === 507 || code.startsWith("STORAGE_") || code === "UPLOAD_STORAGE_UNAVAILABLE") {
     return TEMPORARY_UPLOAD_MESSAGE;
   }
   if (status === 401 || code === "AUTH_EXPIRED" || code === "UNAUTHENTICATED") {
@@ -105,8 +106,10 @@ export async function readFriendlyApiError(response: Response): Promise<string> 
 
 /** Friendly message when the direct file transfer to storage fails. */
 export function friendlyTransferError(status: number): string {
-  if (status === 413) return "This video is too large to upload here. Please use a file smaller than 5 GB.";
-  if (status === 401 || status === 403) return "The secure upload link expired. Please tap Upload again.";
+  if (status === 413)
+    return "This video is too large to upload here. Please use a file smaller than 5 GB.";
+  if (status === 401 || status === 403)
+    return "The secure upload link expired. Please tap Upload again.";
   return TEMPORARY_UPLOAD_MESSAGE;
 }
 
@@ -135,10 +138,12 @@ export type FileBoxDuplicate = {
 export function fileBoxDuplicateFrom(payload: unknown): FileBoxDuplicate | null {
   if (!payload || typeof payload !== "object") return null;
   const data = payload as Record<string, unknown>;
-  if (data["code"] !== "MEDIA_ALREADY_IN_FILE_BOX" || typeof data["existingAssetId"] !== "string") return null;
+  if (data["code"] !== "MEDIA_ALREADY_IN_FILE_BOX" || typeof data["existingAssetId"] !== "string")
+    return null;
   return {
     existingAssetId: data["existingAssetId"],
-    existingTitle: typeof data["existingTitle"] === "string" ? data["existingTitle"] : "Untitled video",
+    existingTitle:
+      typeof data["existingTitle"] === "string" ? data["existingTitle"] : "Untitled video",
     canReuse: data["canReuse"] === true,
     inRecovery: data["inRecovery"] === true,
   };

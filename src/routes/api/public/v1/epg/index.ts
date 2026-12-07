@@ -23,7 +23,10 @@ export const Route = createFileRoute("/api/public/v1/epg/")({
           const scheduleItems = await fs.query("epgSchedule");
 
           const grid = activeChannels
-            .filter((c: Record<string, unknown>) => !channelId || String(c["id"] || c["__id"] || "") === channelId)
+            .filter(
+              (c: Record<string, unknown>) =>
+                !channelId || String(c["id"] || c["__id"] || "") === channelId,
+            )
             .map((channel: Record<string, unknown>) => {
               const resolvedChannelId = String(channel["id"] || channel["__id"] || "");
               const channelPrograms = scheduleItems

@@ -1,4 +1,7 @@
-import { isAllowedStreamingOrigin, logRestreamingForensicAlert } from "@/lib/server/streaming/forensics";
+import {
+  isAllowedStreamingOrigin,
+  logRestreamingForensicAlert,
+} from "@/lib/server/streaming/forensics";
 import { createFileRoute } from "@tanstack/react-router";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody } from "@/lib/server/api";
@@ -160,7 +163,11 @@ export const Route = createFileRoute("/api/public/v1/streaming/hls/$")({
         try {
           const originHeader = request.headers.get("origin") || request.headers.get("referer");
           if (!isAllowedStreamingOrigin(originHeader)) {
-            throw new ApiError(403, "HOTLINK_FORBIDDEN", "Hotlinking stream resources is not permitted.");
+            throw new ApiError(
+              403,
+              "HOTLINK_FORBIDDEN",
+              "Hotlinking stream resources is not permitted.",
+            );
           }
           const url = new URL(request.url);
           const sid = sessionId(url.searchParams.get("sid"));
@@ -176,8 +183,15 @@ export const Route = createFileRoute("/api/public/v1/streaming/hls/$")({
             );
           }
           const uid = session["uid"];
-          const clientIp = request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-          if (session["lastStreamIp"] && session["lastStreamIp"] !== clientIp && clientIp !== "unknown") {
+          const clientIp =
+            request.headers.get("cf-connecting-ip") ||
+            request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+            "unknown";
+          if (
+            session["lastStreamIp"] &&
+            session["lastStreamIp"] !== clientIp &&
+            clientIp !== "unknown"
+          ) {
             void logRestreamingForensicAlert(fs, {
               sessionId: sid,
               uid,
@@ -295,7 +309,11 @@ export const Route = createFileRoute("/api/public/v1/streaming/hls/$")({
           }
           requireAdultForContent(profile, channel["adultOnly"]);
           if (!isAvailableInRegion(asset["regionAvailability"], session["viewerCountry"])) {
-            throw new ApiError(403, "CONTENT_NOT_AVAILABLE_IN_REGION", "This content is not available in your country.");
+            throw new ApiError(
+              403,
+              "CONTENT_NOT_AVAILABLE_IN_REGION",
+              "This content is not available in your country.",
+            );
           }
           assertContentPlaybackRights({
             contentStatus: asset["contentStatus"] ?? channel["contentStatus"] ?? "published",

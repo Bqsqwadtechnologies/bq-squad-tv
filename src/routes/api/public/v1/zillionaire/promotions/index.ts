@@ -29,32 +29,35 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/promotions/")({
           const promotions = Array.isArray(snap) ? snap.map((doc: any) => doc.data || doc) : [];
 
           return Response.json({
-            promotions: promotions.length > 0 ? promotions : [
-              {
-                id: "promo_welcome2026",
-                code: "WELCOME2026",
-                discountType: "percent",
-                discountValue: 20,
-                startsAt: "2026-01-01T00:00:00Z",
-                expiresAt: "2026-12-31T23:59:59Z",
-                maxUses: 10000,
-                usedCount: 342,
-                status: "ACTIVE",
-                featuredPlacement: true,
-              },
-              {
-                id: "promo_launch_credit",
-                code: "LAUNCHCREDIT",
-                discountType: "fixed_credits",
-                discountValue: 500,
-                startsAt: "2026-01-01T00:00:00Z",
-                expiresAt: "2026-06-30T23:59:59Z",
-                maxUses: 5000,
-                usedCount: 890,
-                status: "ACTIVE",
-                featuredPlacement: false,
-              },
-            ],
+            promotions:
+              promotions.length > 0
+                ? promotions
+                : [
+                    {
+                      id: "promo_welcome2026",
+                      code: "WELCOME2026",
+                      discountType: "percent",
+                      discountValue: 20,
+                      startsAt: "2026-01-01T00:00:00Z",
+                      expiresAt: "2026-12-31T23:59:59Z",
+                      maxUses: 10000,
+                      usedCount: 342,
+                      status: "ACTIVE",
+                      featuredPlacement: true,
+                    },
+                    {
+                      id: "promo_launch_credit",
+                      code: "LAUNCHCREDIT",
+                      discountType: "fixed_credits",
+                      discountValue: 500,
+                      startsAt: "2026-01-01T00:00:00Z",
+                      expiresAt: "2026-06-30T23:59:59Z",
+                      maxUses: 5000,
+                      usedCount: 890,
+                      status: "ACTIVE",
+                      featuredPlacement: false,
+                    },
+                  ],
           });
         } catch (error) {
           return errorBody(error);

@@ -22,11 +22,16 @@ export interface ChannelIntegrationChecklist {
   autoTestReport: ReturnType<typeof runChannelPreflightTests>;
 }
 
-export function computeChannelChecklist(channel: Record<string, unknown>): ChannelIntegrationChecklist {
+export function computeChannelChecklist(
+  channel: Record<string, unknown>,
+): ChannelIntegrationChecklist {
   const channelId = String(channel["id"] || channel["channelId"] || "");
   const channelName = String(channel["name"] || "Untitled Channel");
   const contentOwnerCompany = String(
-    channel["partnerCompanyName"] || channel["partnerName"] || channel["ownerCompanyName"] || "Licensed Broadcast Partner",
+    channel["partnerCompanyName"] ||
+      channel["partnerName"] ||
+      channel["ownerCompanyName"] ||
+      "Licensed Broadcast Partner",
   );
   const platformCreator = "BQ SQWAD TV";
 
@@ -34,7 +39,8 @@ export function computeChannelChecklist(channel: Record<string, unknown>): Chann
   const items: ChannelChecklistItem[] = [];
 
   // 1. Partner Privacy Policy Link
-  const privacyUrl = typeof channel["partnerPrivacyUrl"] === "string" ? channel["partnerPrivacyUrl"].trim() : "";
+  const privacyUrl =
+    typeof channel["partnerPrivacyUrl"] === "string" ? channel["partnerPrivacyUrl"].trim() : "";
   if (!privacyUrl) {
     items.push({
       key: "privacy_link",
@@ -74,7 +80,8 @@ export function computeChannelChecklist(channel: Record<string, unknown>): Chann
   }
 
   // 2. Partner Terms Link
-  const termsUrl = typeof channel["partnerTermsUrl"] === "string" ? channel["partnerTermsUrl"].trim() : "";
+  const termsUrl =
+    typeof channel["partnerTermsUrl"] === "string" ? channel["partnerTermsUrl"].trim() : "";
   if (!termsUrl) {
     items.push({
       key: "terms_link",
@@ -114,7 +121,8 @@ export function computeChannelChecklist(channel: Record<string, unknown>): Chann
   }
 
   // 3. Contact Email
-  const contactEmail = typeof channel["contactEmail"] === "string" ? channel["contactEmail"].trim() : "";
+  const contactEmail =
+    typeof channel["contactEmail"] === "string" ? channel["contactEmail"].trim() : "";
   if (!contactEmail) {
     items.push({
       key: "contact_email",
@@ -134,7 +142,8 @@ export function computeChannelChecklist(channel: Record<string, unknown>): Chann
   }
 
   // 4. Licence Details & Dates
-  const licenceStart = typeof channel["licenceStartDate"] === "string" ? channel["licenceStartDate"] : "";
+  const licenceStart =
+    typeof channel["licenceStartDate"] === "string" ? channel["licenceStartDate"] : "";
   const licenceEnd = typeof channel["licenceEndDate"] === "string" ? channel["licenceEndDate"] : "";
   const hasLicenceProof = Boolean(channel["licenseDocumentUrl"] || channel["rightsVerified"]);
 

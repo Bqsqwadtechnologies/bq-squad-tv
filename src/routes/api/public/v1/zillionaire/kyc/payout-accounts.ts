@@ -37,7 +37,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/payout-acco
             );
 
           if (!hasAccess) {
-            throw new ApiError(403, "FORBIDDEN", "Access to payout account review queue is restricted.");
+            throw new ApiError(
+              403,
+              "FORBIDDEN",
+              "Access to payout account review queue is restricted.",
+            );
           }
 
           const url = new URL(request.url);
@@ -74,7 +78,12 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/payout-acco
               const bank = (p.bankName || "").toLowerCase();
               const c = (p.country || "").toLowerCase();
               const uid = (p.uid || "").toLowerCase();
-              return name.includes(search) || bank.includes(search) || c.includes(search) || uid.includes(search);
+              return (
+                name.includes(search) ||
+                bank.includes(search) ||
+                c.includes(search) ||
+                uid.includes(search)
+              );
             });
           }
 
@@ -159,14 +168,22 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/payout-acco
             );
 
           if (!hasAccess) {
-            throw new ApiError(403, "FORBIDDEN", "Only compliance and platform owners can review payout accounts.");
+            throw new ApiError(
+              403,
+              "FORBIDDEN",
+              "Only compliance and platform owners can review payout accounts.",
+            );
           }
 
           const body = await parseBody(request, actionSchema);
           const now = new Date().toISOString();
 
           if (body.action === "reject" && (!body.reason || body.reason.trim().length < 3)) {
-            throw new ApiError(400, "REJECTION_REASON_REQUIRED", "A rejection reason of at least 3 characters is required.");
+            throw new ApiError(
+              400,
+              "REJECTION_REASON_REQUIRED",
+              "A rejection reason of at least 3 characters is required.",
+            );
           }
 
           const existing = await fs.getDoc(`payoutProfiles/${body.uid}`);
@@ -197,7 +214,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/payout-acco
             recipientUid: body.uid,
             type: "payout_account_decision",
             status: newStatus,
-            title: isApproved ? "Payout Bank Account Verified" : "Payout Bank Account Needs Attention",
+            title: isApproved
+              ? "Payout Bank Account Verified"
+              : "Payout Bank Account Needs Attention",
             message: isApproved
               ? "Your payout bank account has been verified and locked for secure payments."
               : `Your payout bank account was not approved: ${body.reason}`,

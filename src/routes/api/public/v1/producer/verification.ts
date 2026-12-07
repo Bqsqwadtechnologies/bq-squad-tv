@@ -52,7 +52,10 @@ const schema = z
         country: z.string().trim().max(100).optional(),
       })
       .optional(),
-    faceCaptureUploadId: z.string().regex(/^[A-Za-z0-9_-]{20,64}$/).optional(),
+    faceCaptureUploadId: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{20,64}$/)
+      .optional(),
     documentRoleMap: z.record(z.string()).optional(),
   })
   .superRefine((value, context) => {
@@ -149,19 +152,17 @@ export const Route = createFileRoute("/api/public/v1/producer/verification")({
           ]);
 
           const verificationStatus =
-            producerDoc?.["verificationStatus"] || (kycDoc as any)?.kycStatus?.toUpperCase() || "NOT_SUBMITTED";
+            producerDoc?.["verificationStatus"] ||
+            (kycDoc as any)?.kycStatus?.toUpperCase() ||
+            "NOT_SUBMITTED";
           const rejectionReason =
             producerDoc?.["verificationRejectionReason"] ||
             (kycDoc as any)?.kycRejectionReason ||
             null;
           const submittedAt =
-            producerDoc?.["verificationSubmittedAt"] ||
-            (kycDoc as any)?.kycSubmittedAt ||
-            null;
+            producerDoc?.["verificationSubmittedAt"] || (kycDoc as any)?.kycSubmittedAt || null;
           const reviewedAt =
-            producerDoc?.["verificationReviewedAt"] ||
-            (kycDoc as any)?.kycReviewedAt ||
-            null;
+            producerDoc?.["verificationReviewedAt"] || (kycDoc as any)?.kycReviewedAt || null;
 
           return Response.json({
             verificationStatus,
@@ -210,7 +211,9 @@ export const Route = createFileRoute("/api/public/v1/producer/verification")({
             .clone()
             .json()
             .then((raw: unknown) =>
-              raw && typeof raw === "object" ? (raw as Record<string, unknown>)["entityType"] : null,
+              raw && typeof raw === "object"
+                ? (raw as Record<string, unknown>)["entityType"]
+                : null,
             )
             .catch(() => null);
           if (
@@ -237,7 +240,11 @@ export const Route = createFileRoute("/api/public/v1/producer/verification")({
           }
 
           // Company email rule (Rule N3.5): business and company producers must use corporate domain email
-          if (body.entityType !== "individual" && user.email && !isBusinessDomainEmail(user.email)) {
+          if (
+            body.entityType !== "individual" &&
+            user.email &&
+            !isBusinessDomainEmail(user.email)
+          ) {
             throw new ApiError(
               400,
               "COMPANY_EMAIL_REQUIRED",
@@ -433,14 +440,20 @@ export const Route = createFileRoute("/api/public/v1/producer/verification")({
 
           // Batch C2: Calculate Risk Score and Duplicate Checks
           const existingPayout = await fs.getDoc(`payoutProfiles/${user.uid}`).catch(() => null);
-          const payoutAccountName = String(existingPayout?.["beneficiaryName"] || existingPayout?.["accountName"] || "");
+          const payoutAccountName = String(
+            existingPayout?.["beneficiaryName"] || existingPayout?.["accountName"] || "",
+          );
 
           let duplicateIdFound = false;
           let duplicatePhoneFound = false;
           const otherProfiles = await fs.query("kycProfiles", { limit: 100 }).catch(() => []);
           for (const other of otherProfiles) {
             if (other["uid"] === user.uid) continue;
-            if (body.idNumber && other["maskedIdNumber"] && other["maskedIdNumber"] === maskIdNumber(body.idNumber)) {
+            if (
+              body.idNumber &&
+              other["maskedIdNumber"] &&
+              other["maskedIdNumber"] === maskIdNumber(body.idNumber)
+            ) {
               duplicateIdFound = true;
             }
             if (body.phone && other["phone"] === body.phone) {
@@ -458,27 +471,29 @@ export const Route = createFileRoute("/api/public/v1/producer/verification")({
           });
 
           const verifier = getKycVerifier();
-          const verifierResult = await verifier.evaluateCase({
-            uid: user.uid,
-            role: "producer",
-            fullName: body.legalName || body.businessName || "",
-            countryCode: body.countryCode,
-            ...(body.idNumber ? { idNumber: body.idNumber } : {}),
-            ...(body.companyRegNumber ? { companyRegNumber: body.companyRegNumber } : {}),
-            documentVaultPaths: docPaths,
-            ...(body.dateOfBirth ? { dateOfBirth: body.dateOfBirth } : {}),
-          }).catch((err) => ({
-            provider: verifier.name,
-            status: "manual_review_required" as const,
-            overallScore: 0,
-            reasons: ["Verification evaluator error, falling back to manual review."],
-            checks: {},
-            performedAt: new Date().toISOString(),
-            fallbackToManual: true,
-            fallbackReason: "automatic check unavailable",
-            manualReviewRequired: true,
-            ownerNotice: "automatic check unavailable",
-          }));
+          const verifierResult = await verifier
+            .evaluateCase({
+              uid: user.uid,
+              role: "producer",
+              fullName: body.legalName || body.businessName || "",
+              countryCode: body.countryCode,
+              ...(body.idNumber ? { idNumber: body.idNumber } : {}),
+              ...(body.companyRegNumber ? { companyRegNumber: body.companyRegNumber } : {}),
+              documentVaultPaths: docPaths,
+              ...(body.dateOfBirth ? { dateOfBirth: body.dateOfBirth } : {}),
+            })
+            .catch((err) => ({
+              provider: verifier.name,
+              status: "manual_review_required" as const,
+              overallScore: 0,
+              reasons: ["Verification evaluator error, falling back to manual review."],
+              checks: {},
+              performedAt: new Date().toISOString(),
+              fallbackToManual: true,
+              fallbackReason: "automatic check unavailable",
+              manualReviewRequired: true,
+              ownerNotice: "automatic check unavailable",
+            }));
 
           await saveKycProfile(fs, {
             uid: user.uid,
@@ -490,24 +505,50 @@ export const Route = createFileRoute("/api/public/v1/producer/verification")({
             ...(body.phone !== undefined ? { phone: body.phone } : {}),
             ...(body.phoneVerified !== undefined ? { phoneVerified: body.phoneVerified } : {}),
             ...(body.idTypeId !== undefined ? { idTypeId: body.idTypeId } : {}),
-            ...(body.companyRegNumber !== undefined ? { companyRegNumber: body.companyRegNumber } : {}),
+            ...(body.companyRegNumber !== undefined
+              ? { companyRegNumber: body.companyRegNumber }
+              : {}),
             ...(body.directorName !== undefined ? { directorName: body.directorName } : {}),
-            ...(body.residentialAddress ? { residentialAddress: {
-              line1: body.residentialAddress.line1,
-              city: body.residentialAddress.city,
-              ...(body.residentialAddress.line2 !== undefined ? { line2: body.residentialAddress.line2 } : {}),
-              ...(body.residentialAddress.state !== undefined ? { state: body.residentialAddress.state } : {}),
-              ...(body.residentialAddress.postalCode !== undefined ? { postalCode: body.residentialAddress.postalCode } : {}),
-              ...(body.residentialAddress.country !== undefined ? { country: body.residentialAddress.country } : {}),
-            } } : {}),
-            ...(body.businessAddress ? { businessAddress: {
-              line1: body.businessAddress.line1,
-              city: body.businessAddress.city,
-              ...(body.businessAddress.line2 !== undefined ? { line2: body.businessAddress.line2 } : {}),
-              ...(body.businessAddress.state !== undefined ? { state: body.businessAddress.state } : {}),
-              ...(body.businessAddress.postalCode !== undefined ? { postalCode: body.businessAddress.postalCode } : {}),
-              ...(body.businessAddress.country !== undefined ? { country: body.businessAddress.country } : {}),
-            } } : {}),
+            ...(body.residentialAddress
+              ? {
+                  residentialAddress: {
+                    line1: body.residentialAddress.line1,
+                    city: body.residentialAddress.city,
+                    ...(body.residentialAddress.line2 !== undefined
+                      ? { line2: body.residentialAddress.line2 }
+                      : {}),
+                    ...(body.residentialAddress.state !== undefined
+                      ? { state: body.residentialAddress.state }
+                      : {}),
+                    ...(body.residentialAddress.postalCode !== undefined
+                      ? { postalCode: body.residentialAddress.postalCode }
+                      : {}),
+                    ...(body.residentialAddress.country !== undefined
+                      ? { country: body.residentialAddress.country }
+                      : {}),
+                  },
+                }
+              : {}),
+            ...(body.businessAddress
+              ? {
+                  businessAddress: {
+                    line1: body.businessAddress.line1,
+                    city: body.businessAddress.city,
+                    ...(body.businessAddress.line2 !== undefined
+                      ? { line2: body.businessAddress.line2 }
+                      : {}),
+                    ...(body.businessAddress.state !== undefined
+                      ? { state: body.businessAddress.state }
+                      : {}),
+                    ...(body.businessAddress.postalCode !== undefined
+                      ? { postalCode: body.businessAddress.postalCode }
+                      : {}),
+                    ...(body.businessAddress.country !== undefined
+                      ? { country: body.businessAddress.country }
+                      : {}),
+                  },
+                }
+              : {}),
             ...(body.idNumber !== undefined ? { rawIdNumber: body.idNumber } : {}),
             ...(body.taxId !== undefined ? { rawTaxNumber: body.taxId } : {}),
             ...(body.dateOfBirth !== undefined ? { rawDateOfBirth: body.dateOfBirth } : {}),

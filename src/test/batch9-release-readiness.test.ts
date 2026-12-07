@@ -15,7 +15,7 @@ describe("Batch 9: Release Readiness & Play Store Compliance", () => {
     expect(gradle).toContain("minSdk = 24");
     expect(gradle).toContain("isMinifyEnabled = true");
     expect(gradle).toContain("isShrinkResources = true");
-    expect(gradle).toContain("signingConfigs.create(\"release\")");
+    expect(gradle).toContain('signingConfigs.create("release")');
     expect(gradle).toContain("ANDROID_KEYSTORE_PATH");
     expect(gradle).toContain("ANDROID_KEYSTORE_PASSWORD");
     expect(gradle).toContain("ANDROID_KEY_ALIAS");

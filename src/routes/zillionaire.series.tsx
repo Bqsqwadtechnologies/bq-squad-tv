@@ -117,7 +117,13 @@ function ZillionaireSeriesPage({
   onLock,
 }: {
   token: string;
-  account: { uid: string; email?: string | null; roles?: string[]; modules?: string[]; isOwner?: boolean } | null;
+  account: {
+    uid: string;
+    email?: string | null;
+    roles?: string[];
+    modules?: string[];
+    isOwner?: boolean;
+  } | null;
   onLock?: () => void;
 }) {
   const [seriesList, setSeriesList] = useState<Series[]>([]);
@@ -156,7 +162,9 @@ function ZillionaireSeriesPage({
   const [epSkipIntro, setEpSkipIntro] = useState(0);
   const [epNextOffset, setEpNextOffset] = useState(30);
   const [epAgeOverride, setEpAgeOverride] = useState("");
-  const [epStatus, setEpStatus] = useState<"DRAFT" | "READY" | "PUBLISHED" | "COMING_SOON">("DRAFT");
+  const [epStatus, setEpStatus] = useState<"DRAFT" | "READY" | "PUBLISHED" | "COMING_SOON">(
+    "DRAFT",
+  );
   const [epSchedule, setEpSchedule] = useState("");
 
   // Bulk form
@@ -205,16 +213,28 @@ function ZillionaireSeriesPage({
 
   const selectedSeason = useMemo(() => {
     if (!selectedSeries) return null;
-    return selectedSeries.seasons.find((sn) => sn.id === selectedSeasonId) || selectedSeries.seasons[0] || null;
+    return (
+      selectedSeries.seasons.find((sn) => sn.id === selectedSeasonId) ||
+      selectedSeries.seasons[0] ||
+      null
+    );
   }, [selectedSeries, selectedSeasonId]);
 
   // Statistics
   const totalSeriesCount = seriesList.length;
   const totalSeasonsCount = seriesList.reduce((acc, s) => acc + s.seasons.length, 0);
-  const totalEpisodesCount = seriesList.reduce((acc, s) => acc + s.seasons.reduce((eAcc, sn) => eAcc + sn.episodes.length, 0), 0);
+  const totalEpisodesCount = seriesList.reduce(
+    (acc, s) => acc + s.seasons.reduce((eAcc, sn) => eAcc + sn.episodes.length, 0),
+    0,
+  );
   const comingSoonCount = seriesList.reduce(
-    (acc, s) => acc + s.seasons.reduce((eAcc, sn) => eAcc + sn.episodes.filter((e) => e.status === "COMING_SOON").length, 0),
-    0
+    (acc, s) =>
+      acc +
+      s.seasons.reduce(
+        (eAcc, sn) => eAcc + sn.episodes.filter((e) => e.status === "COMING_SOON").length,
+        0,
+      ),
+    0,
   );
 
   const handleCreateSeries = async () => {
@@ -390,18 +410,33 @@ function ZillionaireSeriesPage({
 
   const handleDeleteEpisode = async (episodeId: string) => {
     if (!selectedSeries || !selectedSeason) return;
-    if (!window.confirm("Remove this episode from the series? Its uploaded media file will remain in the content library.")) return;
-    const reason = window.prompt("Why are you removing this episode? (at least 3 characters)", "Remove test or incorrect episode");
+    if (
+      !window.confirm(
+        "Remove this episode from the series? Its uploaded media file will remain in the content library.",
+      )
+    )
+      return;
+    const reason = window.prompt(
+      "Why are you removing this episode? (at least 3 characters)",
+      "Remove test or incorrect episode",
+    );
     if (!reason || reason.trim().length < 3) return;
     try {
       const headers = await getWebAuthHeaders(token);
       const response = await fetch("/api/public/v1/zillionaire/series/", {
         method: "POST",
         headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "DELETE_EPISODE", seriesId: selectedSeries.id, seasonId: selectedSeason.id, episodeId, reason: reason.trim() }),
+        body: JSON.stringify({
+          action: "DELETE_EPISODE",
+          seriesId: selectedSeries.id,
+          seasonId: selectedSeason.id,
+          episodeId,
+          reason: reason.trim(),
+        }),
       });
-      const data = await response.json() as { message?: string; error?: string };
-      if (!response.ok) throw new Error(data.message || data.error || "The episode could not be removed.");
+      const data = (await response.json()) as { message?: string; error?: string };
+      if (!response.ok)
+        throw new Error(data.message || data.error || "The episode could not be removed.");
       showToast("Episode removed");
       await loadData();
     } catch (error) {
@@ -411,18 +446,31 @@ function ZillionaireSeriesPage({
 
   const handleDeleteSeries = async () => {
     if (!selectedSeries) return;
-    if (!window.confirm("Delete this series and its season/episode listing? Uploaded media files remain in the content library and are not permanently erased.")) return;
-    const reason = window.prompt("Why are you deleting this series? (at least 3 characters)", "Remove test or incorrect series");
+    if (
+      !window.confirm(
+        "Delete this series and its season/episode listing? Uploaded media files remain in the content library and are not permanently erased.",
+      )
+    )
+      return;
+    const reason = window.prompt(
+      "Why are you deleting this series? (at least 3 characters)",
+      "Remove test or incorrect series",
+    );
     if (!reason || reason.trim().length < 3) return;
     try {
       const headers = await getWebAuthHeaders(token);
       const response = await fetch("/api/public/v1/zillionaire/series/", {
         method: "POST",
         headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "DELETE_SERIES", seriesId: selectedSeries.id, reason: reason.trim() }),
+        body: JSON.stringify({
+          action: "DELETE_SERIES",
+          seriesId: selectedSeries.id,
+          reason: reason.trim(),
+        }),
       });
-      const data = await response.json() as { message?: string; error?: string };
-      if (!response.ok) throw new Error(data.message || data.error || "The series could not be deleted.");
+      const data = (await response.json()) as { message?: string; error?: string };
+      if (!response.ok)
+        throw new Error(data.message || data.error || "The series could not be deleted.");
       const remaining = seriesList.filter((item) => item.id !== selectedSeries.id);
       setSeriesList(remaining);
       setSelectedSeriesId(remaining[0]?.id ?? null);
@@ -446,7 +494,12 @@ function ZillionaireSeriesPage({
         {toastMessage && (
           <div className="p-4 bg-emerald-500/20 border border-emerald-500/40 rounded-xl text-emerald-300 text-sm flex items-center justify-between">
             <span>{toastMessage}</span>
-            <button onClick={() => setToastMessage(null)} className="text-emerald-400 hover:text-white font-bold">✕</button>
+            <button
+              onClick={() => setToastMessage(null)}
+              className="text-emerald-400 hover:text-white font-bold"
+            >
+              ✕
+            </button>
           </div>
         )}
 
@@ -555,7 +608,13 @@ function ZillionaireSeriesPage({
                             </div>
                           </div>
                           <ConsoleStatusBadge
-                            status={s.status === "PUBLISHED" ? "ACTIVE" : s.status === "COMING_SOON" ? "PENDING" : "INACTIVE"}
+                            status={
+                              s.status === "PUBLISHED"
+                                ? "ACTIVE"
+                                : s.status === "COMING_SOON"
+                                  ? "PENDING"
+                                  : "INACTIVE"
+                            }
                             text={s.status}
                           />
                         </div>
@@ -590,7 +649,9 @@ function ZillionaireSeriesPage({
                           text={selectedSeries.status}
                         />
                       </div>
-                      <p className="text-xs text-slate-400 line-clamp-2 max-w-xl">{selectedSeries.description}</p>
+                      <p className="text-xs text-slate-400 line-clamp-2 max-w-xl">
+                        {selectedSeries.description}
+                      </p>
                     </div>
 
                     <div className="flex items-center gap-2">
@@ -604,7 +665,11 @@ function ZillionaireSeriesPage({
                       >
                         + Add Season
                       </button>
-                      <button type="button" onClick={() => void handleDeleteSeries()} className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-semibold rounded-lg text-rose-300 transition">
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteSeries()}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-semibold rounded-lg text-rose-300 transition"
+                      >
                         <Trash2 className="h-3.5 w-3.5" /> Delete Series
                       </button>
                     </div>
@@ -630,7 +695,9 @@ function ZillionaireSeriesPage({
                     })}
 
                     {selectedSeries.seasons.length === 0 && (
-                      <span className="text-xs text-slate-500 italic">No seasons yet. Tap "+ Add Season".</span>
+                      <span className="text-xs text-slate-500 italic">
+                        No seasons yet. Tap "+ Add Season".
+                      </span>
                     )}
                   </div>
                 </ConsoleCard>
@@ -699,7 +766,9 @@ function ZillionaireSeriesPage({
                                   >
                                     <ArrowDown className="w-3 h-3" />
                                   </button>
-                                  <span className="font-mono text-slate-400 pl-1">{ep.episodeNumber}</span>
+                                  <span className="font-mono text-slate-400 pl-1">
+                                    {ep.episodeNumber}
+                                  </span>
                                 </div>
                               </td>
                               <td className="py-3 px-3">
@@ -711,7 +780,9 @@ function ZillionaireSeriesPage({
                                   </div>
                                 )}
                               </td>
-                              <td className="py-3 px-3 text-slate-300 font-mono">{ep.durationMinutes}m</td>
+                              <td className="py-3 px-3 text-slate-300 font-mono">
+                                {ep.durationMinutes}m
+                              </td>
                               <td className="py-3 px-3">
                                 <div className="flex items-center gap-2">
                                   {ep.skipIntroSeconds ? (
@@ -743,10 +814,10 @@ function ZillionaireSeriesPage({
                                     ep.status === "PUBLISHED"
                                       ? "ACTIVE"
                                       : ep.status === "READY"
-                                      ? "PENDING"
-                                      : ep.status === "COMING_SOON"
-                                      ? "WARNING"
-                                      : "INACTIVE"
+                                        ? "PENDING"
+                                        : ep.status === "COMING_SOON"
+                                          ? "WARNING"
+                                          : "INACTIVE"
                                   }
                                   text={ep.status}
                                 />
@@ -767,7 +838,8 @@ function ZillionaireSeriesPage({
                           {selectedSeason.episodes.length === 0 && (
                             <tr>
                               <td colSpan={7} className="py-8 text-center text-slate-500 text-xs">
-                                No episodes in this season yet. Use "+ Bulk Auto-Number" or "New Episode".
+                                No episodes in this season yet. Use "+ Bulk Auto-Number" or "New
+                                Episode".
                               </td>
                             </tr>
                           )}
@@ -783,7 +855,8 @@ function ZillionaireSeriesPage({
                   <Film className="w-12 h-12 mx-auto text-slate-600" />
                   <h3 className="text-sm font-semibold text-slate-300">No Series Selected</h3>
                   <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                    Choose a series from the left panel or click "+ New Series" to start configuring episodic content.
+                    Choose a series from the left panel or click "+ New Series" to start configuring
+                    episodic content.
                   </p>
                 </div>
               </ConsoleCard>
@@ -797,7 +870,12 @@ function ZillionaireSeriesPage({
             <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <h3 className="font-bold text-white text-base">Create New Series</h3>
-                <button onClick={() => setShowCreateSeriesModal(false)} className="text-slate-400 hover:text-white">✕</button>
+                <button
+                  onClick={() => setShowCreateSeriesModal(false)}
+                  className="text-slate-400 hover:text-white"
+                >
+                  ✕
+                </button>
               </div>
 
               <div className="space-y-3 text-xs">
@@ -892,7 +970,12 @@ function ZillionaireSeriesPage({
             <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <h3 className="font-bold text-white text-base">Add Season</h3>
-                <button onClick={() => setShowCreateSeasonModal(false)} className="text-slate-400 hover:text-white">✕</button>
+                <button
+                  onClick={() => setShowCreateSeasonModal(false)}
+                  className="text-slate-400 hover:text-white"
+                >
+                  ✕
+                </button>
               </div>
 
               <div className="space-y-3 text-xs">
@@ -940,7 +1023,12 @@ function ZillionaireSeriesPage({
             <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <h3 className="font-bold text-white text-base">Create Episode</h3>
-                <button onClick={() => setShowCreateEpisodeModal(false)} className="text-slate-400 hover:text-white">✕</button>
+                <button
+                  onClick={() => setShowCreateEpisodeModal(false)}
+                  className="text-slate-400 hover:text-white"
+                >
+                  ✕
+                </button>
               </div>
 
               <div className="space-y-3 text-xs">
@@ -968,7 +1056,9 @@ function ZillionaireSeriesPage({
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Duration (mins)</label>
+                    <label className="block text-slate-300 font-semibold mb-1">
+                      Duration (mins)
+                    </label>
                     <input
                       type="number"
                       value={epDuration}
@@ -977,7 +1067,9 @@ function ZillionaireSeriesPage({
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Skip Intro (secs)</label>
+                    <label className="block text-slate-300 font-semibold mb-1">
+                      Skip Intro (secs)
+                    </label>
                     <input
                       type="number"
                       value={epSkipIntro}
@@ -990,7 +1082,9 @@ function ZillionaireSeriesPage({
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Next Ep Offset (secs)</label>
+                    <label className="block text-slate-300 font-semibold mb-1">
+                      Next Ep Offset (secs)
+                    </label>
                     <input
                       type="number"
                       value={epNextOffset}
@@ -1029,7 +1123,9 @@ function ZillionaireSeriesPage({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Release Schedule</label>
+                    <label className="block text-slate-300 font-semibold mb-1">
+                      Release Schedule
+                    </label>
                     <input
                       type="date"
                       value={epSchedule}
@@ -1064,12 +1160,19 @@ function ZillionaireSeriesPage({
             <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-sm p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <h3 className="font-bold text-white text-base">Bulk Add Episodes</h3>
-                <button onClick={() => setShowBulkEpisodeModal(false)} className="text-slate-400 hover:text-white">✕</button>
+                <button
+                  onClick={() => setShowBulkEpisodeModal(false)}
+                  className="text-slate-400 hover:text-white"
+                >
+                  ✕
+                </button>
               </div>
 
               <div className="space-y-3 text-xs">
                 <div>
-                  <label className="block text-slate-300 font-semibold mb-1">Number of Episodes</label>
+                  <label className="block text-slate-300 font-semibold mb-1">
+                    Number of Episodes
+                  </label>
                   <input
                     type="number"
                     min={1}
@@ -1091,7 +1194,9 @@ function ZillionaireSeriesPage({
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Duration (mins)</label>
+                    <label className="block text-slate-300 font-semibold mb-1">
+                      Duration (mins)
+                    </label>
                     <input
                       type="number"
                       value={bulkDuration}
@@ -1100,7 +1205,9 @@ function ZillionaireSeriesPage({
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Intro Skip (s)</label>
+                    <label className="block text-slate-300 font-semibold mb-1">
+                      Intro Skip (s)
+                    </label>
                     <input
                       type="number"
                       value={bulkSkipIntro}

@@ -128,7 +128,14 @@ export const Route = createFileRoute("/api/public/v1/config/client")({
                 message: "Scheduled maintenance in progress.",
                 endsAt: null,
               },
-              announcement: { enabled: false, text: "", type: "info", link: "", linkLabel: "", dismissible: true },
+              announcement: {
+                enabled: false,
+                text: "",
+                type: "info",
+                link: "",
+                linkLabel: "",
+                dismissible: true,
+              },
               appVersion: {
                 minAndroidVersionCode: 1,
                 latestAndroidVersionCode: 1,

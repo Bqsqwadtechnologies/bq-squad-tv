@@ -45,17 +45,13 @@ describe("Batch N7: Country Per-Minute Pricing Engine", () => {
   });
 
   it("never falls back non-Nigerian viewers to NGN", () => {
-    const rate = resolveViewerCountryRate(
-      "FR",
-      { currency: "EUR" },
-      {
-        version: 1,
-        defaultRatePerMinuteMinor: 200,
-        minimumSessionBalanceMinor: 0,
-        defaultProducerShareBps: 7000,
-        walletTopups: {},
-      } as PricingConfig,
-    );
+    const rate = resolveViewerCountryRate("FR", { currency: "EUR" }, {
+      version: 1,
+      defaultRatePerMinuteMinor: 200,
+      minimumSessionBalanceMinor: 0,
+      defaultProducerShareBps: 7000,
+      walletTopups: {},
+    } as PricingConfig);
 
     expect(rate.currency).not.toBe("NGN");
     expect(["EUR", "USD"]).toContain(rate.currency);
@@ -63,8 +59,20 @@ describe("Batch N7: Country Per-Minute Pricing Engine", () => {
 
   it("applies bulk adjustments and round-trips CSV matrix", () => {
     const initialRules: Record<string, CountryPricingRule> = {
-      CA: { countryCode: "CA", mode: "percent_adjustment", adjustmentPercent: 0, currency: "CAD", enabled: true },
-      AU: { countryCode: "AU", mode: "percent_adjustment", adjustmentPercent: 0, currency: "AUD", enabled: true },
+      CA: {
+        countryCode: "CA",
+        mode: "percent_adjustment",
+        adjustmentPercent: 0,
+        currency: "CAD",
+        enabled: true,
+      },
+      AU: {
+        countryCode: "AU",
+        mode: "percent_adjustment",
+        adjustmentPercent: 0,
+        currency: "AUD",
+        enabled: true,
+      },
     };
 
     const adjusted = applyBulkCountryAdjustment(initialRules, 15);
@@ -85,9 +93,27 @@ describe("Batch N7: Country Per-Minute Pricing Engine", () => {
 
 describe("Batch N9: Sports Hub Standings & Brackets", () => {
   const teams = [
-    { id: "team-a", competitionId: "comp-1", name: "Team Alpha", shortCode: "ALP", country: "Nigeria" },
-    { id: "team-b", competitionId: "comp-1", name: "Team Beta", shortCode: "BET", country: "Nigeria" },
-    { id: "team-c", competitionId: "comp-1", name: "Team Gamma", shortCode: "GAM", country: "Ghana" },
+    {
+      id: "team-a",
+      competitionId: "comp-1",
+      name: "Team Alpha",
+      shortCode: "ALP",
+      country: "Nigeria",
+    },
+    {
+      id: "team-b",
+      competitionId: "comp-1",
+      name: "Team Beta",
+      shortCode: "BET",
+      country: "Nigeria",
+    },
+    {
+      id: "team-c",
+      competitionId: "comp-1",
+      name: "Team Gamma",
+      shortCode: "GAM",
+      country: "Ghana",
+    },
   ] satisfies [SportsTeam, SportsTeam, SportsTeam];
 
   it("computes official league standings with 3-1-0 points and GD tiebreakers", () => {

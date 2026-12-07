@@ -10,7 +10,9 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@/components/BrandLogo", () => ({ BrandLogo: () => <div>BQ SQWAD TV</div> }));
 vi.mock("@/lib/firebase-web-auth", () => ({
   getActiveWebIdToken: vi.fn().mockResolvedValue("id-token"),
-  getWebAccount: vi.fn().mockResolvedValue({ uid: "viewer-1", email: "viewer@example.com", emailVerified: true }),
+  getWebAccount: vi
+    .fn()
+    .mockResolvedValue({ uid: "viewer-1", email: "viewer@example.com", emailVerified: true }),
   getWebAuthHeaders: vi.fn().mockResolvedValue({ Authorization: "Bearer id-token" }),
   restoreWebSession: vi.fn().mockResolvedValue("id-token"),
 }));
@@ -42,11 +44,14 @@ describe("Wallet & Paystack Batch 5 Requirements", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
-        if (url.endsWith("/wallet")) return new Response(JSON.stringify(mockWallet), { status: 200 });
+        if (url.endsWith("/wallet"))
+          return new Response(JSON.stringify(mockWallet), { status: 200 });
         if (url.includes("/wallet/ledger"))
           return new Response(JSON.stringify(mockLedger), { status: 200 });
-        if (url.endsWith("/wallet/topups")) return new Response(JSON.stringify([]), { status: 200 });
-        if (url.endsWith("/verify")) return new Response(JSON.stringify({ credited: true }), { status: 200 });
+        if (url.endsWith("/wallet/topups"))
+          return new Response(JSON.stringify([]), { status: 200 });
+        if (url.endsWith("/verify"))
+          return new Response(JSON.stringify({ credited: true }), { status: 200 });
         return new Response("{}", { status: 200 });
       }),
     );

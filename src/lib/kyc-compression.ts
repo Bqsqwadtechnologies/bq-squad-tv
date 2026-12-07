@@ -19,7 +19,7 @@ export async function compressImageClientSide(
     maxDimension?: number;
     quality?: number;
     enabled?: boolean;
-  } = {}
+  } = {},
 ): Promise<CompressionResult> {
   const { maxDimension = 1920, quality = 0.82, enabled = true } = options;
 
@@ -68,7 +68,13 @@ export async function compressImageClientSide(
     const ctx = canvas.getContext("2d");
     if (!ctx) {
       bitmap.close();
-      return { file, originalSize, compressedSize: originalSize, compressionRatio: 0, wasCompressed: false };
+      return {
+        file,
+        originalSize,
+        compressedSize: originalSize,
+        compressionRatio: 0,
+        wasCompressed: false,
+      };
     }
 
     ctx.drawImage(bitmap, 0, 0, width, height);
@@ -80,10 +86,17 @@ export async function compressImageClientSide(
     });
 
     if (!blob || blob.size >= originalSize) {
-      return { file, originalSize, compressedSize: originalSize, compressionRatio: 0, wasCompressed: false };
+      return {
+        file,
+        originalSize,
+        compressedSize: originalSize,
+        compressionRatio: 0,
+        wasCompressed: false,
+      };
     }
 
-    const newFileName = file.name.replace(/\.[^/.]+$/, "") + (outputType === "image/jpeg" ? ".jpg" : "");
+    const newFileName =
+      file.name.replace(/\.[^/.]+$/, "") + (outputType === "image/jpeg" ? ".jpg" : "");
     const compressedFile = new File([blob], newFileName, {
       type: outputType,
       lastModified: Date.now(),

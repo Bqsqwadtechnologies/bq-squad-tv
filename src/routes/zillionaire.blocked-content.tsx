@@ -66,7 +66,11 @@ function ZillionaireBlockedContentRoute() {
       description="Dedicated immutable enforcement log of all blocked and takedown assets with one-click owner restore."
     >
       {({ token, account, onLock }) => (
-        <ZillionaireBlockedContentPage token={token} account={account} {...(onLock ? { onLock } : {})} />
+        <ZillionaireBlockedContentPage
+          token={token}
+          account={account}
+          {...(onLock ? { onLock } : {})}
+        />
       )}
     </ConsolePageGuard>
   );
@@ -78,7 +82,13 @@ function ZillionaireBlockedContentPage({
   onLock,
 }: {
   token: string;
-  account: { uid: string; email?: string | null; roles?: string[]; modules?: string[]; isOwner?: boolean } | null;
+  account: {
+    uid: string;
+    email?: string | null;
+    roles?: string[];
+    modules?: string[];
+    isOwner?: boolean;
+  } | null;
   onLock?: () => void;
 }) {
   const [items, setItems] = useState<BlockedItem[]>([]);
@@ -100,7 +110,9 @@ function ZillionaireBlockedContentPage({
       const params = new URLSearchParams();
       if (searchQuery) params.set("q", searchQuery);
 
-      const res = await fetch(`/api/public/v1/zillionaire/blocked-content/?${params.toString()}`, { headers });
+      const res = await fetch(`/api/public/v1/zillionaire/blocked-content/?${params.toString()}`, {
+        headers,
+      });
       if (res.ok) {
         const data = await res.json();
         setItems(data.items || []);
@@ -118,18 +130,23 @@ function ZillionaireBlockedContentPage({
 
   const handleOneClickUnblock = async (item: BlockedItem) => {
     const defaultReason = `Owner override unblock for "${item.title}" (${item.assetId})`;
-    const confirmed = confirm(`Are you sure you want to ONE-CLICK UNBLOCK:\n"${item.title}"?\n\nThis will immediately restore streaming eligibility.`);
+    const confirmed = confirm(
+      `Are you sure you want to ONE-CLICK UNBLOCK:\n"${item.title}"?\n\nThis will immediately restore streaming eligibility.`,
+    );
     if (!confirmed) return;
 
     setUnblockingId(item.assetId);
     setActionFeedback(null);
     try {
       const headers = await getWebAuthHeaders(token);
-      const res = await fetch(`/api/public/v1/zillionaire/blocked-content/${item.assetId}/unblock`, {
-        method: "POST",
-        headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify({ reason: defaultReason }),
-      });
+      const res = await fetch(
+        `/api/public/v1/zillionaire/blocked-content/${item.assetId}/unblock`,
+        {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({ reason: defaultReason }),
+        },
+      );
       const data = await res.json();
       if (res.ok) {
         setActionFeedback(`"${item.title}" successfully unblocked and returned to catalogue.`);
@@ -183,7 +200,10 @@ function ZillionaireBlockedContentPage({
               <CheckCircle2 className="w-4 h-4 text-cyan-400" />
               <span>{actionFeedback}</span>
             </div>
-            <button onClick={() => setActionFeedback(null)} className="text-cyan-400 hover:text-white">
+            <button
+              onClick={() => setActionFeedback(null)}
+              className="text-cyan-400 hover:text-white"
+            >
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -232,7 +252,9 @@ function ZillionaireBlockedContentPage({
               <button
                 onClick={() => setFilterType("ALL")}
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
-                  filterType === "ALL" ? "bg-cyan-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                  filterType === "ALL"
+                    ? "bg-cyan-600 text-white"
+                    : "bg-slate-800 text-slate-300 hover:bg-slate-700"
                 }`}
               >
                 All Enforcements ({stats.total})
@@ -240,7 +262,9 @@ function ZillionaireBlockedContentPage({
               <button
                 onClick={() => setFilterType("TAKEDOWN")}
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
-                  filterType === "TAKEDOWN" ? "bg-cyan-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                  filterType === "TAKEDOWN"
+                    ? "bg-cyan-600 text-white"
+                    : "bg-slate-800 text-slate-300 hover:bg-slate-700"
                 }`}
               >
                 DMCA & Copyright ({stats.takedowns})
@@ -248,7 +272,9 @@ function ZillionaireBlockedContentPage({
               <button
                 onClick={() => setFilterType("POLICY")}
                 className={`px-3 py-2 rounded-lg text-xs font-semibold ${
-                  filterType === "POLICY" ? "bg-cyan-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                  filterType === "POLICY"
+                    ? "bg-cyan-600 text-white"
+                    : "bg-slate-800 text-slate-300 hover:bg-slate-700"
                 }`}
               >
                 Policy Violations ({stats.policy})
@@ -288,13 +314,16 @@ function ZillionaireBlockedContentPage({
                       <div className="font-bold text-white text-xs">{item.title}</div>
                       <div className="text-slate-500 text-[10px] font-mono">{item.assetId}</div>
                       <div className="text-slate-400 text-[11px] mt-0.5">
-                        {item.viewsCount.toLocaleString()} views • {item.totalWatchMinutes.toLocaleString()} min watched
+                        {item.viewsCount.toLocaleString()} views •{" "}
+                        {item.totalWatchMinutes.toLocaleString()} min watched
                       </div>
                     </div>
                   </div>
                 ),
                 channel: (
-                  <span className="text-xs font-mono text-cyan-400 font-semibold">{item.channelId}</span>
+                  <span className="text-xs font-mono text-cyan-400 font-semibold">
+                    {item.channelId}
+                  </span>
                 ),
                 type: (
                   <ConsoleStatusBadge
@@ -324,7 +353,9 @@ function ZillionaireBlockedContentPage({
                     </div>
                     <div className="text-slate-500 text-[10px] flex items-center gap-1">
                       <Clock className="w-3 h-3 text-slate-500" />
-                      <span>{item.blockedAt ? new Date(item.blockedAt).toLocaleString() : "Unknown"}</span>
+                      <span>
+                        {item.blockedAt ? new Date(item.blockedAt).toLocaleString() : "Unknown"}
+                      </span>
                     </div>
                   </div>
                 ),
@@ -335,7 +366,9 @@ function ZillionaireBlockedContentPage({
                     className="px-3 py-1.5 bg-emerald-950 hover:bg-emerald-900 border border-emerald-800 text-emerald-300 hover:text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors disabled:opacity-50"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>{unblockingId === item.assetId ? "Unblocking..." : "One-Click Unblock"}</span>
+                    <span>
+                      {unblockingId === item.assetId ? "Unblocking..." : "One-Click Unblock"}
+                    </span>
                   </button>
                 ),
               }))}
@@ -350,35 +383,59 @@ function ZillionaireBlockedContentPage({
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div className="flex items-center gap-2">
                   <ShieldAlert className="w-5 h-5 text-amber-400" />
-                  <h3 className="text-base font-bold text-white">DMCA & Copyright Takedown Record</h3>
+                  <h3 className="text-base font-bold text-white">
+                    DMCA & Copyright Takedown Record
+                  </h3>
                 </div>
-                <button onClick={() => setSelectedNotice(null)} className="text-slate-400 hover:text-white">
+                <button
+                  onClick={() => setSelectedNotice(null)}
+                  className="text-slate-400 hover:text-white"
+                >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               <div className="space-y-3 bg-slate-950 p-4 rounded-lg border border-slate-800">
                 <div>
-                  <span className="text-slate-500 block text-[10px] uppercase font-bold">Target Title</span>
+                  <span className="text-slate-500 block text-[10px] uppercase font-bold">
+                    Target Title
+                  </span>
                   <span className="text-white font-semibold text-sm">{selectedNotice.title}</span>
-                  <span className="text-slate-500 font-mono block text-[11px]">{selectedNotice.assetId}</span>
+                  <span className="text-slate-500 font-mono block text-[11px]">
+                    {selectedNotice.assetId}
+                  </span>
                 </div>
                 <div className="grid grid-cols-2 gap-3 pt-2">
                   <div>
-                    <span className="text-slate-500 block text-[10px] uppercase font-bold">Claimant / Rights Holder</span>
-                    <span className="text-amber-300 font-semibold">{selectedNotice.takedownNotice.claimant || "Anonymous"}</span>
+                    <span className="text-slate-500 block text-[10px] uppercase font-bold">
+                      Claimant / Rights Holder
+                    </span>
+                    <span className="text-amber-300 font-semibold">
+                      {selectedNotice.takedownNotice.claimant || "Anonymous"}
+                    </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block text-[10px] uppercase font-bold">Complaint Reference</span>
-                    <span className="text-cyan-300 font-mono">{selectedNotice.takedownNotice.complaintRef || "N/A"}</span>
+                    <span className="text-slate-500 block text-[10px] uppercase font-bold">
+                      Complaint Reference
+                    </span>
+                    <span className="text-cyan-300 font-mono">
+                      {selectedNotice.takedownNotice.complaintRef || "N/A"}
+                    </span>
                   </div>
                 </div>
                 <div className="pt-2">
-                  <span className="text-slate-500 block text-[10px] uppercase font-bold">Formal Legal Reason & Notice Text</span>
-                  <p className="text-slate-300 mt-1 whitespace-pre-wrap">{selectedNotice.takedownNotice.reason || selectedNotice.blockedReason}</p>
+                  <span className="text-slate-500 block text-[10px] uppercase font-bold">
+                    Formal Legal Reason & Notice Text
+                  </span>
+                  <p className="text-slate-300 mt-1 whitespace-pre-wrap">
+                    {selectedNotice.takedownNotice.reason || selectedNotice.blockedReason}
+                  </p>
                 </div>
                 <div className="pt-2 text-slate-500 text-[10px]">
-                  Filing Timestamp: {selectedNotice.takedownNotice.filedAt ? new Date(selectedNotice.takedownNotice.filedAt).toLocaleString() : "N/A"}
+                  Filing Timestamp:{" "}
+                  {selectedNotice.takedownNotice.filedAt
+                    ? new Date(selectedNotice.takedownNotice.filedAt).toLocaleString()
+                    : "N/A"}
                 </div>
               </div>
 

@@ -1,14 +1,6 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  FileCheck,
-  Search,
-  Download,
-  RefreshCw,
-  ShieldAlert,
-  User,
-  Clock,
-} from "lucide-react";
+import { FileCheck, Search, Download, RefreshCw, ShieldAlert, User, Clock } from "lucide-react";
 import { ConsolePageGuard } from "@/components/ConsolePageGuard";
 import {
   ConsoleShell,
@@ -118,7 +110,9 @@ function AuditDashboard({ token }: { token: string }) {
       `"${e.targetId || ""}"`,
       `"${e.reason.replace(/"/g, '""')}"`,
     ]);
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const csvContent =
+      "data:text/csv;charset=utf-8," +
+      [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
@@ -149,14 +143,20 @@ function AuditDashboard({ token }: { token: string }) {
         />
         <ConsoleKpiCard
           title="Security & Auth Events"
-          value={entries.filter((e) => e.action.includes("security") || e.action.includes("access")).length}
+          value={
+            entries.filter((e) => e.action.includes("security") || e.action.includes("access"))
+              .length
+          }
           subtitle="Real-time telemetry"
           icon={ShieldAlert}
           variant="purple"
         />
         <ConsoleKpiCard
           title="Financial Actions"
-          value={entries.filter((e) => e.action.includes("payout") || e.action.includes("payment")).length}
+          value={
+            entries.filter((e) => e.action.includes("payout") || e.action.includes("payment"))
+              .length
+          }
           subtitle="Audited transfers"
           icon={Clock}
           variant="green"

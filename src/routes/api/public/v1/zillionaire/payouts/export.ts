@@ -33,11 +33,17 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/payouts/export"
 
           if (body.payoutIds && body.payoutIds.length > 0) {
             const requestedSet = new Set(body.payoutIds);
-            candidates = candidates.filter((c) => requestedSet.has(String(c.__id || c["id"] || "")));
+            candidates = candidates.filter((c) =>
+              requestedSet.has(String(c.__id || c["id"] || "")),
+            );
           }
 
           if (candidates.length === 0) {
-            throw new ApiError(404, "NO_APPROVED_PAYOUTS", "No approved payouts match selection for export.");
+            throw new ApiError(
+              404,
+              "NO_APPROVED_PAYOUTS",
+              "No approved payouts match selection for export.",
+            );
           }
 
           // Enrich records with payout account / KYC details
@@ -53,9 +59,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/payouts/export"
               let accountNumber = (payoutProfile?.["accountNumberMasked"] as string) || "";
               if (payoutProfile?.["accountNumberEncrypted"]) {
                 try {
-                  const enc = typeof payoutProfile["accountNumberEncrypted"] === "string"
-                    ? JSON.parse(payoutProfile["accountNumberEncrypted"] as string)
-                    : payoutProfile["accountNumberEncrypted"];
+                  const enc =
+                    typeof payoutProfile["accountNumberEncrypted"] === "string"
+                      ? JSON.parse(payoutProfile["accountNumberEncrypted"] as string)
+                      : payoutProfile["accountNumberEncrypted"];
                   accountNumber = decryptSensitiveField(enc);
                 } catch {
                   // fallback to masked
@@ -65,7 +72,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/payouts/export"
               const currency = (p["currency"] as string) || "NGN";
               const amountMinor = Number(p["amountMinor"] || 0);
               const amount = (amountMinor / 100).toFixed(2);
-              const country = (payoutProfile?.["country"] as string) || (kycProfile?.["country"] as string) || "NG";
+              const country =
+                (payoutProfile?.["country"] as string) ||
+                (kycProfile?.["country"] as string) ||
+                "NG";
               const isLocal = country === "NG" && currency === "NGN";
 
               return {
@@ -143,7 +153,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/payouts/export"
             escapeCsvField(item.payoutId),
           ]);
 
-          const csvContent = [headers.map(escapeCsvField).join(","), ...rows.map((r) => r.join(","))].join("\n");
+          const csvContent = [
+            headers.map(escapeCsvField).join(","),
+            ...rows.map((r) => r.join(",")),
+          ].join("\n");
 
           // Audit the batch export
           const now = new Date().toISOString();

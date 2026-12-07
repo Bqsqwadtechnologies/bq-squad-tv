@@ -65,7 +65,10 @@ export const Route = createFileRoute("/p/$slug")({
   head: () => ({
     meta: [
       { title: "Producer Profile | BQ SQWAD TV" },
-      { name: "description", content: "Discover movies and series from verified independent producers." },
+      {
+        name: "description",
+        content: "Discover movies and series from verified independent producers.",
+      },
     ],
   }),
 });
@@ -212,14 +215,17 @@ function PublicProducerProfilePage() {
     if (!reportingCommentId || !reportReasonInput.trim()) return;
     setReportSubmitting(true);
     try {
-      const res = await fetch(`/api/public/v1/producers/${slug}/comments/${reportingCommentId}/report`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+      const res = await fetch(
+        `/api/public/v1/producers/${slug}/comments/${reportingCommentId}/report`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ reason: reportReasonInput.trim() }),
         },
-        body: JSON.stringify({ reason: reportReasonInput.trim() }),
-      });
+      );
       if (res.ok) {
         setReportSuccess("Comment has been reported for moderation review.");
         setReportingCommentId(null);
@@ -234,10 +240,12 @@ function PublicProducerProfilePage() {
 
   function handleShare() {
     if (navigator.share) {
-      navigator.share({
-        title: producer?.name || "Producer on BQ SQWAD TV",
-        url: window.location.href,
-      }).catch(() => {});
+      navigator
+        .share({
+          title: producer?.name || "Producer on BQ SQWAD TV",
+          url: window.location.href,
+        })
+        .catch(() => {});
     } else {
       navigator.clipboard.writeText(window.location.href);
       setActionNotice("Profile link copied to clipboard!");
@@ -338,9 +346,7 @@ function PublicProducerProfilePage() {
                   </span>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground font-mono">
-                @{producer.slug}
-              </p>
+              <p className="text-xs text-muted-foreground font-mono">@{producer.slug}</p>
               <div className="flex items-center gap-3 text-xs text-muted-foreground pt-1">
                 <span className="flex items-center gap-1">
                   <Users className="w-3.5 h-3.5 text-primary" />
@@ -506,9 +512,7 @@ function PublicProducerProfilePage() {
                           <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                           {t.averageStars > 0 ? t.averageStars.toFixed(1) : "New"}
                         </span>
-                        {t.releaseDate && (
-                          <span>{new Date(t.releaseDate).getFullYear()}</span>
-                        )}
+                        {t.releaseDate && <span>{new Date(t.releaseDate).getFullYear()}</span>}
                       </div>
                     </div>
                   </Link>
@@ -561,13 +565,22 @@ function PublicProducerProfilePage() {
         {activeTab === "community" && (
           <div className="pt-6 max-w-3xl space-y-6">
             {/* New Comment Box */}
-            <form onSubmit={handlePostComment} className="p-4 rounded-2xl border border-border bg-card space-y-3">
-              <label className="text-xs font-semibold block">Leave a comment for this producer</label>
+            <form
+              onSubmit={handlePostComment}
+              className="p-4 rounded-2xl border border-border bg-card space-y-3"
+            >
+              <label className="text-xs font-semibold block">
+                Leave a comment for this producer
+              </label>
               <textarea
                 rows={3}
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
-                placeholder={token ? "Write your thoughts or words of encouragement..." : "Sign in to post a comment"}
+                placeholder={
+                  token
+                    ? "Write your thoughts or words of encouragement..."
+                    : "Sign in to post a comment"
+                }
                 disabled={!token || commentBusy}
                 className="w-full px-3 py-2 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-1 focus:ring-primary"
               />
@@ -577,13 +590,21 @@ function PublicProducerProfilePage() {
                   disabled={!token || commentBusy || !newComment.trim()}
                   className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-50"
                 >
-                  {commentBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                  {commentBusy ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Send className="w-3.5 h-3.5" />
+                  )}
                   Post Comment
                 </button>
               </div>
             </form>
 
-            {commentNotice && <p role="status" className="text-xs text-emerald-500">{commentNotice}</p>}
+            {commentNotice && (
+              <p role="status" className="text-xs text-emerald-500">
+                {commentNotice}
+              </p>
+            )}
             {/* Comments Stream */}
             <div className="space-y-3">
               {comments.length === 0 ? (
@@ -614,9 +635,7 @@ function PublicProducerProfilePage() {
                         Report
                       </button>
                     </div>
-                    <p className="text-xs text-muted-foreground leading-relaxed pl-9">
-                      {c.body}
-                    </p>
+                    <p className="text-xs text-muted-foreground leading-relaxed pl-9">{c.body}</p>
                   </div>
                 ))
               )}
@@ -636,11 +655,17 @@ function PublicProducerProfilePage() {
             <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-5 shadow-2xl space-y-4">
               <div className="flex items-center justify-between border-b border-border pb-2.5">
                 <h3 className="font-bold text-foreground text-sm">Report Inappropriate Comment</h3>
-                <button onClick={() => setReportingCommentId(null)} className="text-muted-foreground hover:text-foreground">✕</button>
+                <button
+                  onClick={() => setReportingCommentId(null)}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  ✕
+                </button>
               </div>
               <div className="space-y-3">
                 <p className="text-xs text-muted-foreground">
-                  Please provide a brief reason explaining how this comment violates community guidelines:
+                  Please provide a brief reason explaining how this comment violates community
+                  guidelines:
                 </p>
                 <textarea
                   value={reportReasonInput}

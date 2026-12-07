@@ -72,7 +72,13 @@ function ZillionairePaymentsPage({
   onLock,
 }: {
   token: string;
-  account: { uid: string; email?: string | null; roles?: string[]; modules?: string[]; isOwner?: boolean } | null;
+  account: {
+    uid: string;
+    email?: string | null;
+    roles?: string[];
+    modules?: string[];
+    isOwner?: boolean;
+  } | null;
   onLock?: () => void;
 }) {
   const [payments, setPayments] = useState<PaymentItem[]>([]);
@@ -98,7 +104,9 @@ function ZillionairePaymentsPage({
       if (statusFilter !== "ALL") params.set("status", statusFilter);
       if (searchQuery) params.set("q", searchQuery);
 
-      const res = await fetch(`/api/public/v1/zillionaire/payments/?${params.toString()}`, { headers });
+      const res = await fetch(`/api/public/v1/zillionaire/payments/?${params.toString()}`, {
+        headers,
+      });
       if (res.ok) {
         const data = await res.json();
         setPayments(data.payments || []);
@@ -222,19 +230,25 @@ function ZillionairePaymentsPage({
         <div className="rounded-2xl border border-white/10 bg-[#07143D] p-5 shadow-lg">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
             <div className="flex items-center gap-3">
-              <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${
-                health?.configured ? "bg-emerald-500/20 text-emerald-400" : "bg-amber-500/20 text-amber-400"
-              }`}>
+              <div
+                className={`flex h-10 w-10 items-center justify-center rounded-xl ${
+                  health?.configured
+                    ? "bg-emerald-500/20 text-emerald-400"
+                    : "bg-amber-500/20 text-amber-400"
+                }`}
+              >
                 <CreditCard className="h-5 w-5" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-bold text-white">Paystack Gateway Health</h3>
-                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                    health?.configured
-                      ? "bg-emerald-500/20 text-emerald-300"
-                      : "bg-amber-500/20 text-amber-300"
-                  }`}>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      health?.configured
+                        ? "bg-emerald-500/20 text-emerald-300"
+                        : "bg-amber-500/20 text-amber-300"
+                    }`}
+                  >
                     {health?.configured ? `ACTIVE (${health.mode.toUpperCase()})` : "KEY PENDING"}
                   </span>
                 </div>
@@ -251,9 +265,17 @@ function ZillionairePaymentsPage({
             </div>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-4 text-[11px] text-slate-400">
-            <span>Key status: <strong className="text-white font-mono">{health?.keyPrefix || "sk_***"}</strong></span>
+            <span>
+              Key status:{" "}
+              <strong className="text-white font-mono">{health?.keyPrefix || "sk_***"}</strong>
+            </span>
             <span>•</span>
-            <span>Supported currencies: <strong className="text-cyan-300 font-mono">{health?.supportedCurrencies?.join(", ") || "NGN, GHS, ZAR, KES, USD, XOF"}</strong></span>
+            <span>
+              Supported currencies:{" "}
+              <strong className="text-cyan-300 font-mono">
+                {health?.supportedCurrencies?.join(", ") || "NGN, GHS, ZAR, KES, USD, XOF"}
+              </strong>
+            </span>
           </div>
         </div>
 
@@ -277,7 +299,9 @@ function ZillionairePaymentsPage({
                   key={filter}
                   onClick={() => setStatusFilter(filter)}
                   className={`px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                    statusFilter === filter ? "bg-cyan-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                    statusFilter === filter
+                      ? "bg-cyan-600 text-white"
+                      : "bg-slate-800 text-slate-300 hover:bg-slate-700"
                   }`}
                 >
                   {filter}
@@ -308,7 +332,9 @@ function ZillionairePaymentsPage({
                 id: p.id,
                 payment: (
                   <div className="text-xs space-y-0.5">
-                    <div className="font-mono font-bold text-white truncate max-w-[180px]">{p.id}</div>
+                    <div className="font-mono font-bold text-white truncate max-w-[180px]">
+                      {p.id}
+                    </div>
                     <div className="flex items-center gap-1">
                       <span className="px-1.5 py-0.2 bg-slate-800 rounded font-mono text-[10px] uppercase text-cyan-300 font-semibold">
                         {p.gateway}
@@ -320,7 +346,9 @@ function ZillionairePaymentsPage({
                   </div>
                 ),
                 user: (
-                  <div className="text-xs font-mono text-slate-300 truncate max-w-[140px]">{p.uid}</div>
+                  <div className="text-xs font-mono text-slate-300 truncate max-w-[140px]">
+                    {p.uid}
+                  </div>
                 ),
                 amount: (
                   <div className="text-xs">
@@ -340,7 +368,13 @@ function ZillionairePaymentsPage({
                 ),
                 status: (
                   <ConsoleStatusBadge
-                    status={p.status === "COMPLETED" ? "active" : p.status === "REVERSED" ? "error" : "inactive"}
+                    status={
+                      p.status === "COMPLETED"
+                        ? "active"
+                        : p.status === "REVERSED"
+                          ? "error"
+                          : "inactive"
+                    }
                     label={p.status}
                   />
                 ),
@@ -389,7 +423,10 @@ function ZillionairePaymentsPage({
                     Reverse Top-Up Payment (Step {reversalStep} of 2)
                   </h3>
                 </div>
-                <button onClick={() => setReverseTarget(null)} className="text-slate-400 hover:text-white">
+                <button
+                  onClick={() => setReverseTarget(null)}
+                  className="text-slate-400 hover:text-white"
+                >
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -443,7 +480,9 @@ function ZillionairePaymentsPage({
               ) : (
                 <div className="space-y-3">
                   <p className="text-amber-300 font-semibold">
-                    Step 2: Type <code className="bg-slate-950 px-1 py-0.5 rounded text-white">REVERSE</code> below to permanently execute this clawback:
+                    Step 2: Type{" "}
+                    <code className="bg-slate-950 px-1 py-0.5 rounded text-white">REVERSE</code>{" "}
+                    below to permanently execute this clawback:
                   </p>
 
                   <input

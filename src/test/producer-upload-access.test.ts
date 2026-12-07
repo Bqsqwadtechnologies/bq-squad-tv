@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { ensurePlatformLibraryChannel, requireAuthorizedChannelUpload } from "@/lib/server/producer-upload-access";
+import {
+  ensurePlatformLibraryChannel,
+  requireAuthorizedChannelUpload,
+} from "@/lib/server/producer-upload-access";
 import type { Firestore } from "@/lib/server/firebase-admin";
 
 function firestore(documents: Record<string, Record<string, unknown> | null>) {
@@ -42,15 +45,20 @@ describe("authorized channel uploads", () => {
   it("allows the verified Zillionaire owner to upload to legacy platform live channels without a producer document", async () => {
     vi.stubEnv("ZILLIONAIRE_EMAIL", "owner@bqsqwad.tv");
     const getDoc = vi.fn(async (path: string) => {
-      if (path === "channels/legacy-owner-live") return { ownerUid: "owner-uid", type: "platform", deliveryMode: "live_hls" };
+      if (path === "channels/legacy-owner-live")
+        return { ownerUid: "owner-uid", type: "platform", deliveryMode: "live_hls" };
       if (path === "users/owner-uid") return { email: "owner@bqsqwad.tv" };
       return null;
     });
     const fs = { getDoc } as unknown as Firestore;
     try {
-      await expect(requireAuthorizedChannelUpload(fs, "legacy-owner-live", {
-        uid: "owner-uid", email: "owner@bqsqwad.tv", emailVerified: true,
-      })).resolves.toBeUndefined();
+      await expect(
+        requireAuthorizedChannelUpload(fs, "legacy-owner-live", {
+          uid: "owner-uid",
+          email: "owner@bqsqwad.tv",
+          emailVerified: true,
+        }),
+      ).resolves.toBeUndefined();
       expect(getDoc).not.toHaveBeenCalledWith("producers/owner-uid");
     } finally {
       vi.unstubAllEnvs();
@@ -183,9 +191,13 @@ describe("authorized channel uploads", () => {
       setDoc,
     } as unknown as Firestore;
     try {
-      await expect(ensurePlatformLibraryChannel(fs, {
-        uid: "owner-uid", email: "owner@bqsqwad.tv", emailVerified: true,
-      })).resolves.toBe("bq_sqwad_library");
+      await expect(
+        ensurePlatformLibraryChannel(fs, {
+          uid: "owner-uid",
+          email: "owner@bqsqwad.tv",
+          emailVerified: true,
+        }),
+      ).resolves.toBe("bq_sqwad_library");
       expect(setDoc).toHaveBeenCalledWith(
         "channels/bq_sqwad_library",
         expect.objectContaining({
@@ -212,9 +224,13 @@ describe("authorized channel uploads", () => {
       setDoc,
     } as unknown as Firestore;
     try {
-      await expect(ensurePlatformLibraryChannel(fs, {
-        uid: "viewer-uid", email: "viewer@example.com", emailVerified: true,
-      })).rejects.toMatchObject({ status: 403, code: "ZILLIONAIRE_SCOPE_REQUIRED" });
+      await expect(
+        ensurePlatformLibraryChannel(fs, {
+          uid: "viewer-uid",
+          email: "viewer@example.com",
+          emailVerified: true,
+        }),
+      ).rejects.toMatchObject({ status: 403, code: "ZILLIONAIRE_SCOPE_REQUIRED" });
       expect(setDoc).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllEnvs();
@@ -226,8 +242,12 @@ describe("authorized channel uploads", () => {
       "channels/platform-channel": { ownerUid: "platform" },
       "users/operator": { roleTags: [], adminModules: ["video"] },
     });
-    await expect(requireAuthorizedChannelUpload(fs, "platform-channel", {
-      uid: "operator", email: "operator@example.com", emailVerified: true,
-    })).resolves.toBeUndefined();
+    await expect(
+      requireAuthorizedChannelUpload(fs, "platform-channel", {
+        uid: "operator",
+        email: "operator@example.com",
+        emailVerified: true,
+      }),
+    ).resolves.toBeUndefined();
   });
 });

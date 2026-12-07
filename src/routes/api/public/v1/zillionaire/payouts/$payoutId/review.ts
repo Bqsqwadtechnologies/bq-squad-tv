@@ -8,7 +8,11 @@ import {
 } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { requireZillionaireModule } from "@/lib/server/roles";
-import { getPayoutRules, isDualApprovalRequired, isStepUpRequired } from "@/lib/server/payouts/rules";
+import {
+  getPayoutRules,
+  isDualApprovalRequired,
+  isStepUpRequired,
+} from "@/lib/server/payouts/rules";
 import { requireStepUp } from "@/lib/server/zillionaire-access";
 
 const schema = z.object({

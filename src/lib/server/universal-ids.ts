@@ -44,7 +44,11 @@ export function computeCheckChar(payload: string): string {
 /**
  * Generates 9 random characters from Crockford Base32 alphabet + 1 check character.
  */
-export function generateRandomCrockfordWithCheck(): { payload: string; check: string; full: string } {
+export function generateRandomCrockfordWithCheck(): {
+  payload: string;
+  check: string;
+  full: string;
+} {
   const randomBytes = new Uint8Array(9);
   crypto.getRandomValues(randomBytes);
   let payload = "";
@@ -103,7 +107,11 @@ export function validatePublicId(
   }
   const body = cleanId.slice(matchedPrefix.length);
   if (body.length !== 10) {
-    return { valid: false, type, reason: `ID body must be exactly 10 characters, got ${body.length}.` };
+    return {
+      valid: false,
+      type,
+      reason: `ID body must be exactly 10 characters, got ${body.length}.`,
+    };
   }
   const payload = body.slice(0, 9);
   const providedCheck = body.slice(9);
@@ -113,7 +121,11 @@ export function validatePublicId(
       return { valid: false, type, reason: "Invalid check character (typo detected)." };
     }
   } catch (err) {
-    return { valid: false, type, reason: err instanceof Error ? err.message : "Invalid characters in ID." };
+    return {
+      valid: false,
+      type,
+      reason: err instanceof Error ? err.message : "Invalid characters in ID.",
+    };
   }
   return { valid: true, type };
 }
@@ -174,10 +186,14 @@ export async function ensurePublicId(
 
       // Update the owner entity document
       if (type === "viewer" || type === "zillionaire") {
-        await fs.setDoc("users/" + uid, {
-          publicId: candidateId,
-          updatedAt: now,
-        }, { merge: true });
+        await fs.setDoc(
+          "users/" + uid,
+          {
+            publicId: candidateId,
+            updatedAt: now,
+          },
+          { merge: true },
+        );
       } else if (type === "producer") {
         const prod = await fs.getDoc("producers/" + uid);
         if (prod) {
@@ -186,10 +202,14 @@ export async function ensurePublicId(
             updatedAt: now,
           });
         }
-        await fs.setDoc("users/" + uid, {
-          publicId: candidateId,
-          updatedAt: now,
-        }, { merge: true });
+        await fs.setDoc(
+          "users/" + uid,
+          {
+            publicId: candidateId,
+            updatedAt: now,
+          },
+          { merge: true },
+        );
       } else if (type === "provider") {
         const prov = await fs.getDoc("providers/" + uid);
         if (prov) {
@@ -213,7 +233,11 @@ export async function ensurePublicId(
     }
   }
 
-  throw new ApiError(503, "PUBLIC_ID_UNAVAILABLE", "Could not generate a unique public ID. Please retry.");
+  throw new ApiError(
+    503,
+    "PUBLIC_ID_UNAVAILABLE",
+    "Could not generate a unique public ID. Please retry.",
+  );
 }
 
 /**

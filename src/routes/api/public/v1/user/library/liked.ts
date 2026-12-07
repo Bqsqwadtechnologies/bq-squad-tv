@@ -11,9 +11,14 @@ export const Route = createFileRoute("/api/public/v1/user/library/liked")({
           const { user } = await requireVerifiedViewer(request);
           const fs = await Firestore.create();
 
-          const raw = typeof (fs as any).listDocs === "function"
-            ? (await (fs as any).listDocs(`users/${user.uid}/liked_items`)).map((d: any) => ({ ...(d.data || {}), __id: d.id, id: d.id }))
-            : await fs.query(`users/${user.uid}/liked_items`);
+          const raw =
+            typeof (fs as any).listDocs === "function"
+              ? (await (fs as any).listDocs(`users/${user.uid}/liked_items`)).map((d: any) => ({
+                  ...(d.data || {}),
+                  __id: d.id,
+                  id: d.id,
+                }))
+              : await fs.query(`users/${user.uid}/liked_items`);
           const likedDocs = raw as Array<Record<string, unknown> & { __id?: string }>;
           const items = likedDocs
             .filter((item: Record<string, unknown>) => item["active"] !== false)

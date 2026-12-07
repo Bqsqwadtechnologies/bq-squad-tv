@@ -10,7 +10,12 @@ export const PLATFORM_PAGE_SLUG = "bq-sqwad-tv";
 export const PLATFORM_PAGE_NAME = "BQ SQWAD TV";
 export const PLATFORM_LIBRARY_CHANNEL_ID = "bq_sqwad_library";
 
-const PLATFORM_ALIASES = new Set([PLATFORM_PAGE_SLUG, PLATFORM_PAGE_UID, "bqsqwadtv", "bq_sqwad_tv"]);
+const PLATFORM_ALIASES = new Set([
+  PLATFORM_PAGE_SLUG,
+  PLATFORM_PAGE_UID,
+  "bqsqwadtv",
+  "bq_sqwad_tv",
+]);
 
 export function isPlatformPageSlug(value: string): boolean {
   return PLATFORM_ALIASES.has(value.trim().toLowerCase());
@@ -42,7 +47,11 @@ export async function ensurePlatformPage(fs: Firestore): Promise<Doc> {
       (key) => key !== "displayName" && key !== "name" && existing[key] !== PAGE_FIELDS[key],
     );
     if (needsRepair) {
-      const repair = { ...PAGE_FIELDS, displayName: existing["displayName"] || PAGE_FIELDS.displayName, name: existing["name"] || PAGE_FIELDS.name };
+      const repair = {
+        ...PAGE_FIELDS,
+        displayName: existing["displayName"] || PAGE_FIELDS.displayName,
+        name: existing["name"] || PAGE_FIELDS.name,
+      };
       await fs.patchDoc(path, { ...repair, updatedAt: new Date().toISOString() }).catch(() => {});
       return { ...existing, ...repair };
     }
@@ -62,7 +71,9 @@ export async function ensurePlatformPage(fs: Firestore): Promise<Doc> {
     const raced = await fs.getDoc(path);
     if (raced) return raced;
   }
-  await fs.setDoc("producerSlugs/" + PLATFORM_PAGE_SLUG, { uid: PLATFORM_PAGE_UID }).catch(() => {});
+  await fs
+    .setDoc("producerSlugs/" + PLATFORM_PAGE_SLUG, { uid: PLATFORM_PAGE_UID })
+    .catch(() => {});
   return doc;
 }
 
@@ -79,9 +90,15 @@ export async function listPageTitles(fs: Firestore, uid: string, limit = 200): P
     })) as Doc[];
   } else {
     const [byOwner, byProducer] = await Promise.all([
-      fs.query("contentAssets", { filters: [{ field: "ownerUid", op: "EQUAL", value: uid }], limit: 500 }),
+      fs.query("contentAssets", {
+        filters: [{ field: "ownerUid", op: "EQUAL", value: uid }],
+        limit: 500,
+      }),
       fs
-        .query("contentAssets", { filters: [{ field: "producerUid", op: "EQUAL", value: uid }], limit: 500 })
+        .query("contentAssets", {
+          filters: [{ field: "producerUid", op: "EQUAL", value: uid }],
+          limit: 500,
+        })
         .catch(() => []),
     ]);
     const seen = new Set<string>();

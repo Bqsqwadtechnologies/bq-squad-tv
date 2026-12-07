@@ -2,7 +2,11 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { MessageSquareText, Plus, Edit2, Copy, Check, Tag } from "lucide-react";
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
-import { ZillionaireEntityConsole, type EntityColumn, type EntityAction } from "@/components/ZillionaireEntityConsole";
+import {
+  ZillionaireEntityConsole,
+  type EntityColumn,
+  type EntityAction,
+} from "@/components/ZillionaireEntityConsole";
 import { ConsoleStatusBadge } from "@/components/ConsoleShell";
 
 export const Route = createFileRoute("/zillionaire/support-macros")({
@@ -22,7 +26,6 @@ interface SupportMacro {
   lastUsedAt: string;
 }
 
-
 function SupportMacrosRoute() {
   return (
     <ConsolePageGuard requiredRole="zillionaire" requiredModule="support">
@@ -35,11 +38,33 @@ function SupportMacrosContent({ account }: { account: ConsoleAccount }) {
   const [macros, setMacros] = useState<SupportMacro[]>([]);
 
   const columns: EntityColumn<SupportMacro>[] = [
-    { key: "shortcut", header: "Shortcut", render: (m) => <span className="font-mono font-bold text-cyan-400">{m.shortcut}</span> },
-    { key: "title", header: "Macro Title", render: (m) => <span className="font-semibold text-white">{m.title}</span> },
-    { key: "category", header: "Category", render: (m) => <span className="capitalize text-slate-300">{m.category}</span> },
-    { key: "usage", header: "Times Used", render: (m) => <span className="font-mono text-slate-200">{m.usageCount}</span> },
-    { key: "lastUsed", header: "Last Used", render: (m) => <span className="text-slate-400">{new Date(m.lastUsedAt).toLocaleDateString()}</span> },
+    {
+      key: "shortcut",
+      header: "Shortcut",
+      render: (m) => <span className="font-mono font-bold text-cyan-400">{m.shortcut}</span>,
+    },
+    {
+      key: "title",
+      header: "Macro Title",
+      render: (m) => <span className="font-semibold text-white">{m.title}</span>,
+    },
+    {
+      key: "category",
+      header: "Category",
+      render: (m) => <span className="capitalize text-slate-300">{m.category}</span>,
+    },
+    {
+      key: "usage",
+      header: "Times Used",
+      render: (m) => <span className="font-mono text-slate-200">{m.usageCount}</span>,
+    },
+    {
+      key: "lastUsed",
+      header: "Last Used",
+      render: (m) => (
+        <span className="text-slate-400">{new Date(m.lastUsedAt).toLocaleDateString()}</span>
+      ),
+    },
   ];
 
   const actions: EntityAction<SupportMacro>[] = [
@@ -65,9 +90,21 @@ function SupportMacrosContent({ account }: { account: ConsoleAccount }) {
       searchFields={["shortcut", "title", "template", "category"]}
       kpis={[
         { title: "Total Macros", value: macros.length, tone: "cyan" },
-        { title: "Billing Macros", value: macros.filter((m) => m.category === "billing").length, tone: "emerald" },
-        { title: "Copyright Macros", value: macros.filter((m) => m.category === "copyright").length, tone: "amber" },
-        { title: "Total Times Used", value: macros.reduce((s, m) => s + m.usageCount, 0), tone: "primary" },
+        {
+          title: "Billing Macros",
+          value: macros.filter((m) => m.category === "billing").length,
+          tone: "emerald",
+        },
+        {
+          title: "Copyright Macros",
+          value: macros.filter((m) => m.category === "copyright").length,
+          tone: "amber",
+        },
+        {
+          title: "Total Times Used",
+          value: macros.reduce((s, m) => s + m.usageCount, 0),
+          tone: "primary",
+        },
       ]}
       tabs={[
         { id: "all", label: "All Macros", filter: () => true },
@@ -80,7 +117,14 @@ function SupportMacrosContent({ account }: { account: ConsoleAccount }) {
         { label: "Shortcut", render: (m) => m.shortcut },
         { label: "Title", render: (m) => m.title },
         { label: "Category", render: (m) => m.category },
-        { label: "Full Template Text", render: (m) => <pre className="whitespace-pre-wrap font-sans text-xs bg-slate-950 p-3 rounded-xl border border-white/10">{m.template}</pre> },
+        {
+          label: "Full Template Text",
+          render: (m) => (
+            <pre className="whitespace-pre-wrap font-sans text-xs bg-slate-950 p-3 rounded-xl border border-white/10">
+              {m.template}
+            </pre>
+          ),
+        },
       ]}
     />
   );

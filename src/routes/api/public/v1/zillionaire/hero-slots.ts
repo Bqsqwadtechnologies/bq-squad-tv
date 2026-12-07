@@ -34,7 +34,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/hero-slots")({
           const fs = await Firestore.create();
           await requireZillionaireModule(fs, user, "catalog");
           const doc = await fs.getDoc("platformSettings/heroSlots");
-          const slots: HeroSlot[] = (doc && Array.isArray(doc["slots"])) ? (doc["slots"] as HeroSlot[]) : [];
+          const slots: HeroSlot[] =
+            doc && Array.isArray(doc["slots"]) ? (doc["slots"] as HeroSlot[]) : [];
           return Response.json({ slots });
         } catch (error) {
           return errorBody(error);

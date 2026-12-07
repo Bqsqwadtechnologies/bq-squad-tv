@@ -494,12 +494,36 @@ function WhereIsEverythingDashboard({ account }: { account: ConsoleAccount }) {
 
   const categories = [
     { id: "all", label: "All Sections", count: SECTIONS.length },
-    { id: "overview", label: "Overview & Queue", count: SECTIONS.filter((s) => s.category === "overview").length },
-    { id: "content", label: "Content & Broadcast", count: SECTIONS.filter((s) => s.category === "content").length },
-    { id: "users", label: "Users & Identity", count: SECTIONS.filter((s) => s.category === "users").length },
-    { id: "finance", label: "Finance & Payouts", count: SECTIONS.filter((s) => s.category === "finance").length },
-    { id: "legal", label: "Legal & Documents", count: SECTIONS.filter((s) => s.category === "legal").length },
-    { id: "system", label: "System & Ops", count: SECTIONS.filter((s) => s.category === "system").length },
+    {
+      id: "overview",
+      label: "Overview & Queue",
+      count: SECTIONS.filter((s) => s.category === "overview").length,
+    },
+    {
+      id: "content",
+      label: "Content & Broadcast",
+      count: SECTIONS.filter((s) => s.category === "content").length,
+    },
+    {
+      id: "users",
+      label: "Users & Identity",
+      count: SECTIONS.filter((s) => s.category === "users").length,
+    },
+    {
+      id: "finance",
+      label: "Finance & Payouts",
+      count: SECTIONS.filter((s) => s.category === "finance").length,
+    },
+    {
+      id: "legal",
+      label: "Legal & Documents",
+      count: SECTIONS.filter((s) => s.category === "legal").length,
+    },
+    {
+      id: "system",
+      label: "System & Ops",
+      count: SECTIONS.filter((s) => s.category === "system").length,
+    },
   ];
 
   const filteredSections = useMemo(() => {
@@ -520,7 +544,12 @@ function WhereIsEverythingDashboard({ account }: { account: ConsoleAccount }) {
   }, [selectedCategory, searchQuery]);
 
   return (
-    <ConsoleShell consoleType="zillionaire" title="Console Directory" account={account} activePath="/zillionaire/where-is-everything">
+    <ConsoleShell
+      consoleType="zillionaire"
+      title="Console Directory"
+      account={account}
+      activePath="/zillionaire/where-is-everything"
+    >
       <div className="space-y-6 p-6">
         <ConsoleWelcomeBanner
           title="Where is Everything in Zillionaire?"
@@ -542,9 +571,13 @@ function WhereIsEverythingDashboard({ account }: { account: ConsoleAccount }) {
                 }`}
               >
                 <span>{cat.label}</span>
-                <span className={`rounded-full px-2 py-0.5 text-[10px] font-mono ${
-                  selectedCategory === cat.id ? "bg-black/20 text-white" : "bg-muted text-foreground"
-                }`}>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-mono ${
+                    selectedCategory === cat.id
+                      ? "bg-black/20 text-white"
+                      : "bg-muted text-foreground"
+                  }`}
+                >
                   {cat.count}
                 </span>
               </button>
@@ -580,7 +613,9 @@ function WhereIsEverythingDashboard({ account }: { account: ConsoleAccount }) {
                       </div>
                       <div>
                         <h3 className="font-bold text-sm text-foreground">{sec.name}</h3>
-                        <span className="font-mono text-[10px] text-muted-foreground">{sec.path}</span>
+                        <span className="font-mono text-[10px] text-muted-foreground">
+                          {sec.path}
+                        </span>
                       </div>
                     </div>
                     <ConsoleStatusBadge status="draft" label={sec.module} />
@@ -594,7 +629,10 @@ function WhereIsEverythingDashboard({ account }: { account: ConsoleAccount }) {
                     <span className="text-[11px] font-bold text-foreground">What lives here:</span>
                     <ul className="space-y-1">
                       {sec.whatLivesThere.map((item, idx) => (
-                        <li key={idx} className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
+                        <li
+                          key={idx}
+                          className="flex items-start gap-1.5 text-[11px] text-muted-foreground"
+                        >
                           <span className="text-primary font-bold">·</span>
                           <span>{item}</span>
                         </li>
@@ -604,8 +642,12 @@ function WhereIsEverythingDashboard({ account }: { account: ConsoleAccount }) {
                 </div>
 
                 <div className="mt-5 border-t border-border/50 pt-3 flex items-center justify-between">
-                  <div className="text-[10px] text-muted-foreground max-w-[180px] truncate" title={sec.whoCanAccess}>
-                    <span className="font-semibold text-foreground/70">Access:</span> {sec.whoCanAccess}
+                  <div
+                    className="text-[10px] text-muted-foreground max-w-[180px] truncate"
+                    title={sec.whoCanAccess}
+                  >
+                    <span className="font-semibold text-foreground/70">Access:</span>{" "}
+                    {sec.whoCanAccess}
                   </div>
                   <a
                     href={sec.path}

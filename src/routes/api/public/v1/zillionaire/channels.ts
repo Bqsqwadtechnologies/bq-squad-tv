@@ -15,7 +15,13 @@ const schema = z
     title: z.string().trim().min(2).max(100),
     category: z.string().trim().min(2).max(60),
     description: z.string().trim().max(3000).default(""),
-    customSlug: z.string().trim().min(2).max(60).regex(/^[a-z0-9-]+$/).optional(),
+    customSlug: z
+      .string()
+      .trim()
+      .min(2)
+      .max(60)
+      .regex(/^[a-z0-9-]+$/)
+      .optional(),
     partnerEmail: z.string().trim().email().optional(),
     partnerCompanyName: z.string().trim().max(100).optional(),
     partnerRole: z.enum(["Manager", "Editor", "Viewer"]).optional(),

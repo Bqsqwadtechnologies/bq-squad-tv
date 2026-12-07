@@ -20,7 +20,10 @@ export type ErrorEventItem = {
   resolutionNotes?: string;
 };
 
-export function ErrorCenterView({ sessionToken, isOwner = true }: { sessionToken?: string; isOwner?: boolean } = {}) {
+export function ErrorCenterView({
+  sessionToken,
+  isOwner = true,
+}: { sessionToken?: string; isOwner?: boolean } = {}) {
   const [items, setItems] = useState<ErrorEventItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchRef, setSearchRef] = useState("");
@@ -46,24 +49,26 @@ export function ErrorCenterView({ sessionToken, isOwner = true }: { sessionToken
       });
       if (res.ok) {
         const data = await res.json();
-        const loadedItems: ErrorEventItem[] = (data.items || []).map((it: Partial<ErrorEventItem>) => ({
-          fingerprint: String(it.fingerprint || ""),
-          code: String(it.code || "UNKNOWN"),
-          routePattern: String(it.routePattern || "/api/unknown"),
-          status: typeof it.status === "number" ? it.status : 500,
-          causeCategory: String(it.causeCategory || "runtime"),
-          count: typeof it.count === "number" ? it.count : 1,
-          firstSeen: String(it.firstSeen || new Date().toISOString()),
-          lastSeen: String(it.lastSeen || new Date().toISOString()),
-          recentRefs: Array.isArray(it.recentRefs) ? it.recentRefs.map(String) : [],
-          platformClass: String(it.platformClass || "web"),
-          appVersion: it.appVersion ? String(it.appVersion) : undefined,
-          affectedUserCount: typeof it.affectedUserCount === "number" ? it.affectedUserCount : 1,
-          redactedTechnicalMessage: String(it.redactedTechnicalMessage || "An error occurred."),
-          topStackFrames: Array.isArray(it.topStackFrames) ? it.topStackFrames.map(String) : [],
-          statusState: (it.statusState as "new" | "investigating" | "resolved") || "new",
-          resolutionNotes: it.resolutionNotes ? String(it.resolutionNotes) : undefined,
-        }));
+        const loadedItems: ErrorEventItem[] = (data.items || []).map(
+          (it: Partial<ErrorEventItem>) => ({
+            fingerprint: String(it.fingerprint || ""),
+            code: String(it.code || "UNKNOWN"),
+            routePattern: String(it.routePattern || "/api/unknown"),
+            status: typeof it.status === "number" ? it.status : 500,
+            causeCategory: String(it.causeCategory || "runtime"),
+            count: typeof it.count === "number" ? it.count : 1,
+            firstSeen: String(it.firstSeen || new Date().toISOString()),
+            lastSeen: String(it.lastSeen || new Date().toISOString()),
+            recentRefs: Array.isArray(it.recentRefs) ? it.recentRefs.map(String) : [],
+            platformClass: String(it.platformClass || "web"),
+            appVersion: it.appVersion ? String(it.appVersion) : undefined,
+            affectedUserCount: typeof it.affectedUserCount === "number" ? it.affectedUserCount : 1,
+            redactedTechnicalMessage: String(it.redactedTechnicalMessage || "An error occurred."),
+            topStackFrames: Array.isArray(it.topStackFrames) ? it.topStackFrames.map(String) : [],
+            statusState: (it.statusState as "new" | "investigating" | "resolved") || "new",
+            resolutionNotes: it.resolutionNotes ? String(it.resolutionNotes) : undefined,
+          }),
+        );
 
         setItems(loadedItems);
         if (loadedItems.length > 0 && !selected) {
@@ -77,7 +82,10 @@ export function ErrorCenterView({ sessionToken, isOwner = true }: { sessionToken
     }
   }
 
-  async function handleUpdateStatus(fingerprint: string, newStatus: "new" | "investigating" | "resolved") {
+  async function handleUpdateStatus(
+    fingerprint: string,
+    newStatus: "new" | "investigating" | "resolved",
+  ) {
     setUpdatingStatus(true);
     try {
       const res = await fetch("/api/public/v1/zillionaire/errors", {
@@ -89,12 +97,15 @@ export function ErrorCenterView({ sessionToken, isOwner = true }: { sessionToken
         body: JSON.stringify({
           fingerprint,
           statusState: newStatus,
-          resolutionNotes: newStatus === "resolved" ? "Resolved by owner in Error Centre" : undefined,
+          resolutionNotes:
+            newStatus === "resolved" ? "Resolved by owner in Error Centre" : undefined,
         }),
       });
       if (res.ok) {
         setItems((prev) =>
-          prev.map((it) => (it.fingerprint === fingerprint ? { ...it, statusState: newStatus } : it))
+          prev.map((it) =>
+            it.fingerprint === fingerprint ? { ...it, statusState: newStatus } : it,
+          ),
         );
         if (selected && selected.fingerprint === fingerprint) {
           setSelected((prev) => (prev ? { ...prev, statusState: newStatus } : null));
@@ -164,7 +175,8 @@ ${item.topStackFrames.join("\n") || "No stack frames captured"}
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-white">Error Centre</h1>
           <p className="text-sm text-slate-400">
-            Privacy-safe error telemetry, fingerprint tracking, and resolution management for BQ SQWAD TV.
+            Privacy-safe error telemetry, fingerprint tracking, and resolution management for BQ
+            SQWAD TV.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -254,8 +266,8 @@ ${item.topStackFrames.join("\n") || "No stack frames captured"}
                         item.statusState === "resolved"
                           ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
                           : item.statusState === "investigating"
-                          ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                          : "bg-rose-500/20 text-rose-300 border border-rose-500/30"
+                            ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                            : "bg-rose-500/20 text-rose-300 border border-rose-500/30"
                       }`}
                     >
                       {item.statusState || "new"}
@@ -297,8 +309,8 @@ ${item.topStackFrames.join("\n") || "No stack frames captured"}
                         selected.statusState === "resolved"
                           ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
                           : selected.statusState === "investigating"
-                          ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                          : "bg-rose-500/20 text-rose-300 border border-rose-500/30"
+                            ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                            : "bg-rose-500/20 text-rose-300 border border-rose-500/30"
                       }`}
                     >
                       {selected.statusState || "new"}
@@ -341,7 +353,11 @@ ${item.topStackFrames.join("\n") || "No stack frames captured"}
                     onClick={() => copyDiagnostic(selected)}
                     className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 transition"
                   >
-                    {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copied ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
                     {copied ? "Copied" : "Copy Diagnostic"}
                   </button>
                 </div>

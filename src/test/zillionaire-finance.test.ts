@@ -233,8 +233,8 @@ describe("Zillionaire Finance Control API", () => {
     // Verify ledger reversal entry was created
     const ledgerKey = Object.keys(memFs.storedDocs).find((k) => k.startsWith("ledger/"));
     expect(ledgerKey).toBeDefined();
-    expect((ledgerKey ? memFs.storedDocs[ledgerKey]?.["amountMinor"] : undefined)).toBe(-350000);
-    expect((ledgerKey ? memFs.storedDocs[ledgerKey]?.["kind"] : undefined)).toBe("refund");
+    expect(ledgerKey ? memFs.storedDocs[ledgerKey]?.["amountMinor"] : undefined).toBe(-350000);
+    expect(ledgerKey ? memFs.storedDocs[ledgerKey]?.["kind"] : undefined).toBe("refund");
   });
 
   it("dismisses anomaly flags with mandatory reason", async () => {

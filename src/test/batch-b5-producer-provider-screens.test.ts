@@ -1,7 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import * as apiModule from "@/lib/server/api";
 
-const mockDb: Map<string, any> = ((globalThis as any).__sharedTestFirestore ??= new Map<string, any>());
+const mockDb: Map<string, any> = ((globalThis as any).__sharedTestFirestore ??= new Map<
+  string,
+  any
+>());
 
 vi.mock("@/lib/server/firebase-admin", () => {
   return {
@@ -144,10 +147,20 @@ describe("Batch B5 — Producer and Provider Screens & Statements", () => {
       }
       const token = auth.replace(/^Bearer\s+/i, "");
       if (token === "producer_token") {
-        return { uid: "prod_screen_user", email: "producer@domain.com", emailVerified: true, customClaims: {} } as any;
+        return {
+          uid: "prod_screen_user",
+          email: "producer@domain.com",
+          emailVerified: true,
+          customClaims: {},
+        } as any;
       }
       if (token === "provider_token") {
-        return { uid: "prov_rep_user", email: "rep@akamai-cdn.com", emailVerified: true, customClaims: {} } as any;
+        return {
+          uid: "prov_rep_user",
+          email: "rep@akamai-cdn.com",
+          emailVerified: true,
+          customClaims: {},
+        } as any;
       }
       throw new Error("Unknown token");
     });

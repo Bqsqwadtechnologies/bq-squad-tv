@@ -6,7 +6,7 @@
  * 3. Name mismatch between KYC legal entity and bank account beneficiary
  * 4. Device and IP velocity
  * 5. Document quality and expiration flags
- * 
+ *
  * Scores >= 70 trigger "high" risk and mandate four-eyes (dual reviewer) approval.
  */
 
@@ -143,7 +143,8 @@ export function calculateKycRiskScore(input: KycRiskEvaluationInput): KycRiskSco
     factors.push({
       code: "DUPLICATE_FACIAL_MATCH",
       scoreDelta: 35,
-      description: "Biometric face capture matches another registered account with high confidence.",
+      description:
+        "Biometric face capture matches another registered account with high confidence.",
     });
     score += 35;
   }

@@ -53,7 +53,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/copyright-cases
               }
 
               const targetId = String(c["targetId"] || "");
-              const asset = targetId ? await fs.getDoc(`contentAssets/${targetId}`).catch(() => null) : null;
+              const asset = targetId
+                ? await fs.getDoc(`contentAssets/${targetId}`).catch(() => null)
+                : null;
 
               return {
                 id: c.__id || c["caseId"],
@@ -158,26 +160,30 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/copyright-cases
             let newStrikeCount = 1;
             if (producerUid && producerUid !== "unknown") {
               const prod = await fs.getDoc(`producers/${producerUid}`).catch(() => null);
-              newStrikeCount = (Number(prod?.["copyrightStrikes"] || 0)) + 1;
-              await fs.patchDoc(`producers/${producerUid}`, {
-                copyrightStrikes: newStrikeCount,
-                lastStrikeAt: now,
-                ...(newStrikeCount >= 3 ? { accountFlaggedForStrikes: true } : {}),
-              }).catch(() => null);
+              newStrikeCount = Number(prod?.["copyrightStrikes"] || 0) + 1;
+              await fs
+                .patchDoc(`producers/${producerUid}`, {
+                  copyrightStrikes: newStrikeCount,
+                  lastStrikeAt: now,
+                  ...(newStrikeCount >= 3 ? { accountFlaggedForStrikes: true } : {}),
+                })
+                .catch(() => null);
 
               // Notify producer
               const notificationId = crypto.randomUUID().replace(/-/g, "");
-              await fs.setDoc(`users/${producerUid}/notifications/${notificationId}`, {
-                notificationId,
-                title: `Copyright Takedown: "${targetTitle}" Removed`,
-                body: `Your content was removed due to a copyright infringement finding. Strike ${newStrikeCount} of 3 applied. Note: ${body.decisionNotes}`,
-                deepLink: "/producer/channels",
-                read: false,
-                deliveryStatus: "queued",
-                createdAt: now,
-                targetType: "content_asset",
-                targetId,
-              }).catch(() => null);
+              await fs
+                .setDoc(`users/${producerUid}/notifications/${notificationId}`, {
+                  notificationId,
+                  title: `Copyright Takedown: "${targetTitle}" Removed`,
+                  body: `Your content was removed due to a copyright infringement finding. Strike ${newStrikeCount} of 3 applied. Note: ${body.decisionNotes}`,
+                  deepLink: "/producer/channels",
+                  read: false,
+                  deliveryStatus: "queued",
+                  createdAt: now,
+                  targetType: "content_asset",
+                  targetId,
+                })
+                .catch(() => null);
             }
 
             await writeAuditLog(fs, {
@@ -218,17 +224,19 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/copyright-cases
 
             if (producerUid && producerUid !== "unknown") {
               const notificationId = crypto.randomUUID().replace(/-/g, "");
-              await fs.setDoc(`users/${producerUid}/notifications/${notificationId}`, {
-                notificationId,
-                title: `Copyright Claim Dismissed: "${targetTitle}"`,
-                body: `The copyright claim against "${targetTitle}" was reviewed and dismissed. Your video remains active.`,
-                deepLink: "/producer/channels",
-                read: false,
-                deliveryStatus: "queued",
-                createdAt: now,
-                targetType: "content_asset",
-                targetId,
-              }).catch(() => null);
+              await fs
+                .setDoc(`users/${producerUid}/notifications/${notificationId}`, {
+                  notificationId,
+                  title: `Copyright Claim Dismissed: "${targetTitle}"`,
+                  body: `The copyright claim against "${targetTitle}" was reviewed and dismissed. Your video remains active.`,
+                  deepLink: "/producer/channels",
+                  read: false,
+                  deliveryStatus: "queued",
+                  createdAt: now,
+                  targetType: "content_asset",
+                  targetId,
+                })
+                .catch(() => null);
             }
 
             await writeAuditLog(fs, {
@@ -269,17 +277,19 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/copyright-cases
 
             if (producerUid && producerUid !== "unknown") {
               const notificationId = crypto.randomUUID().replace(/-/g, "");
-              await fs.setDoc(`users/${producerUid}/notifications/${notificationId}`, {
-                notificationId,
-                title: `Content Restored: "${targetTitle}"`,
-                body: `Your content has been restored to published status following counter-notice review.`,
-                deepLink: "/producer/channels",
-                read: false,
-                deliveryStatus: "queued",
-                createdAt: now,
-                targetType: "content_asset",
-                targetId,
-              }).catch(() => null);
+              await fs
+                .setDoc(`users/${producerUid}/notifications/${notificationId}`, {
+                  notificationId,
+                  title: `Content Restored: "${targetTitle}"`,
+                  body: `Your content has been restored to published status following counter-notice review.`,
+                  deepLink: "/producer/channels",
+                  read: false,
+                  deliveryStatus: "queued",
+                  createdAt: now,
+                  targetType: "content_asset",
+                  targetId,
+                })
+                .catch(() => null);
             }
 
             await writeAuditLog(fs, {

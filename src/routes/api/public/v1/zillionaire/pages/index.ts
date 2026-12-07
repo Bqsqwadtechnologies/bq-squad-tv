@@ -32,7 +32,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/pages/")({
           const fs = await Firestore.create();
           const access = await requireZillionaireModule(fs, user, "system");
           if (!access.isZillionaireOwner) {
-            throw new ApiError(403, "OWNER_ONLY", "Only the owner can view and manage legal pages.");
+            throw new ApiError(
+              403,
+              "OWNER_ONLY",
+              "Only the owner can view and manage legal pages.",
+            );
           }
 
           // Fetch all saved sitePages
@@ -87,7 +91,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/pages/")({
               status: p["status"] ?? "draft",
               version: p["version"] ?? 0,
               effectiveAt: p["effectiveAt"] ?? null,
-              publishedAt: p["publishedAt"] ?? (p["status"] === "published" ? p["updatedAt"] : null),
+              publishedAt:
+                p["publishedAt"] ?? (p["status"] === "published" ? p["updatedAt"] : null),
               scheduledPublishAt: p["scheduledPublishAt"] ?? null,
               requiresReacceptance: p["requiresReacceptance"] === true,
               versions: Array.isArray(p["versions"]) ? p["versions"] : [],
@@ -144,9 +149,14 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/pages/")({
             status = "draft";
           }
 
-          const effectiveAt = body.effectiveAt !== undefined ? body.effectiveAt : (existing?.["effectiveAt"] ?? null);
-          const publishedAt = body.publishedAt !== undefined ? body.publishedAt : (existing?.["publishedAt"] ?? null);
-          const scheduledPublishAt = body.scheduledPublishAt !== undefined ? body.scheduledPublishAt : (existing?.["scheduledPublishAt"] ?? null);
+          const effectiveAt =
+            body.effectiveAt !== undefined ? body.effectiveAt : (existing?.["effectiveAt"] ?? null);
+          const publishedAt =
+            body.publishedAt !== undefined ? body.publishedAt : (existing?.["publishedAt"] ?? null);
+          const scheduledPublishAt =
+            body.scheduledPublishAt !== undefined
+              ? body.scheduledPublishAt
+              : (existing?.["scheduledPublishAt"] ?? null);
 
           const versionRecord = {
             version: currentVersion,

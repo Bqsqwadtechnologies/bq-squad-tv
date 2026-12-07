@@ -173,7 +173,8 @@ function ProducerDocsPage() {
               <span>Creator Knowledge Base & Guidelines</span>
             </h1>
             <p className="text-sm text-muted-foreground">
-              Official guide for video uploads, programming schedules, rating standards, and earnings.
+              Official guide for video uploads, programming schedules, rating standards, and
+              earnings.
             </p>
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -237,9 +238,7 @@ function ProducerDocsPage() {
                       className="p-5 rounded-xl border border-border/60 bg-card/60 hover:bg-card/90 transition-all space-y-3"
                     >
                       <div className="flex items-center justify-between">
-                        <h3 className="font-semibold text-foreground text-base">
-                          {art.title}
-                        </h3>
+                        <h3 className="font-semibold text-foreground text-base">{art.title}</h3>
                         <button
                           type="button"
                           onClick={() => copyAnchor(art.id)}
@@ -256,9 +255,7 @@ function ProducerDocsPage() {
                           )}
                         </button>
                       </div>
-                      <p className="text-xs text-muted-foreground font-medium">
-                        {art.summary}
-                      </p>
+                      <p className="text-xs text-muted-foreground font-medium">{art.summary}</p>
                       <div className="text-xs text-foreground/80 leading-relaxed pt-2 border-t border-border/40">
                         {art.content}
                       </div>

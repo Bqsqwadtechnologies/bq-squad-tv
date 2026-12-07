@@ -148,7 +148,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/rights-review/"
           const isApprove = body.action === "approve";
 
           // Rule: Independent reviewer check (reviewer cannot be the submitter)
-          if (isApprove && (license["submittedBy"] === user.uid || asset["ownerUid"] === user.uid)) {
+          if (
+            isApprove &&
+            (license["submittedBy"] === user.uid || asset["ownerUid"] === user.uid)
+          ) {
             throw new ApiError(
               403,
               "INDEPENDENT_REVIEW_REQUIRED",

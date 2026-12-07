@@ -392,7 +392,8 @@ function RightsReviewContent({
                         {item.duplicateDetected ? (
                           <div className="flex items-center gap-1.5">
                             <span className="rounded-lg bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 text-[10px] font-bold text-amber-300">
-                              {item.reviewQueueFlag || `Possible duplicate of ${item.duplicateOfTitle || "Existing Video"}`}
+                              {item.reviewQueueFlag ||
+                                `Possible duplicate of ${item.duplicateOfTitle || "Existing Video"}`}
                             </span>
                             {item.matchedAsset && (
                               <button
@@ -434,8 +435,7 @@ function RightsReviewContent({
                           <span className="rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
                             Rights Verified
                           </span>
-                        ) : item.rightsReviewStatus === "rejected" ||
-                          item.rejectionReasonCode ? (
+                        ) : item.rightsReviewStatus === "rejected" || item.rejectionReasonCode ? (
                           <span className="rounded-lg bg-rose-500/15 border border-rose-500/30 px-2 py-0.5 text-[10px] font-bold text-rose-300">
                             Rejected: {item.rejectionReasonLabel || item.rejectionReasonCode}
                           </span>
@@ -647,7 +647,9 @@ function RightsReviewContent({
                   Existing Match in Catalogue
                 </span>
                 <p className="font-bold text-white text-sm">
-                  {compareItem.matchedAsset?.title || compareItem.duplicateOfTitle || "Existing Video"}
+                  {compareItem.matchedAsset?.title ||
+                    compareItem.duplicateOfTitle ||
+                    "Existing Video"}
                 </p>
                 <p className="text-slate-400 font-mono text-[11px]">
                   ID: {compareItem.duplicateOfAssetId}

@@ -73,7 +73,9 @@ export const Route = createFileRoute("/api/public/v1/change-requests/")({
             requests.push(req);
           }
 
-          requests.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+          requests.sort(
+            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+          );
 
           return Response.json({ requests });
         } catch (error) {

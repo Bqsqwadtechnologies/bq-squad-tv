@@ -72,7 +72,9 @@ function SportsPage() {
     if (!selectedCompId) return;
     async function loadCompDetails() {
       try {
-        const res = await fetch(`/api/public/v1/sports/competitions?competitionId=${encodeURIComponent(selectedCompId)}`);
+        const res = await fetch(
+          `/api/public/v1/sports/competitions?competitionId=${encodeURIComponent(selectedCompId)}`,
+        );
         if (res.ok) {
           const data = await res.json();
           setFixtures(data.fixtures || []);
@@ -133,7 +135,8 @@ function SportsPage() {
             </div>
             <h1 className="text-xl font-bold text-white">Sports Hub</h1>
             <p className="text-sm text-slate-400 leading-relaxed">
-              No live sports fixtures scheduled at this time. Check back soon for upcoming tournaments and matches.
+              No live sports fixtures scheduled at this time. Check back soon for upcoming
+              tournaments and matches.
             </p>
             <div className="pt-2">
               <Link
@@ -171,7 +174,9 @@ function SportsPage() {
                 <button
                   onClick={() => setActiveTab("home")}
                   className={`px-3 py-1.5 rounded-lg transition ${
-                    activeTab === "home" ? "bg-white/10 text-white" : "text-slate-400 hover:text-white"
+                    activeTab === "home"
+                      ? "bg-white/10 text-white"
+                      : "text-slate-400 hover:text-white"
                   }`}
                 >
                   Overview
@@ -179,17 +184,23 @@ function SportsPage() {
                 <button
                   onClick={() => setActiveTab("live")}
                   className={`px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 ${
-                    activeTab === "live" ? "bg-white/10 text-white" : "text-slate-400 hover:text-white"
+                    activeTab === "live"
+                      ? "bg-white/10 text-white"
+                      : "text-slate-400 hover:text-white"
                   }`}
                 >
-                  {liveMatches.length > 0 && <span className="h-2 w-2 rounded-full bg-rose-500 animate-pulse" />}
+                  {liveMatches.length > 0 && (
+                    <span className="h-2 w-2 rounded-full bg-rose-500 animate-pulse" />
+                  )}
                   <span>Matches ({fixtures.length})</span>
                 </button>
                 {selectedCompetition?.format === "league" || standings.length > 0 ? (
                   <button
                     onClick={() => setActiveTab("table")}
                     className={`px-3 py-1.5 rounded-lg transition ${
-                      activeTab === "table" ? "bg-white/10 text-white" : "text-slate-400 hover:text-white"
+                      activeTab === "table"
+                        ? "bg-white/10 text-white"
+                        : "text-slate-400 hover:text-white"
                     }`}
                   >
                     Standings Table
@@ -199,7 +210,9 @@ function SportsPage() {
                   <button
                     onClick={() => setActiveTab("bracket")}
                     className={`px-3 py-1.5 rounded-lg transition ${
-                      activeTab === "bracket" ? "bg-white/10 text-white" : "text-slate-400 hover:text-white"
+                      activeTab === "bracket"
+                        ? "bg-white/10 text-white"
+                        : "text-slate-400 hover:text-white"
                     }`}
                   >
                     Bracket
@@ -230,15 +243,23 @@ function SportsPage() {
 
                       <div className="flex items-center justify-between gap-4 py-2">
                         <div className="flex-1 text-right">
-                          <p className="text-base font-bold text-white truncate">{m.homeTeam.name}</p>
-                          <span className="text-xs text-slate-400 font-mono">{m.homeTeam.shortCode}</span>
+                          <p className="text-base font-bold text-white truncate">
+                            {m.homeTeam.name}
+                          </p>
+                          <span className="text-xs text-slate-400 font-mono">
+                            {m.homeTeam.shortCode}
+                          </span>
                         </div>
                         <div className="px-4 py-2 bg-black/60 rounded-xl border border-white/10 text-center font-mono font-bold text-xl text-rose-400">
                           {m.homeScore ?? 0} : {m.awayScore ?? 0}
                         </div>
                         <div className="flex-1 text-left">
-                          <p className="text-base font-bold text-white truncate">{m.awayTeam.name}</p>
-                          <span className="text-xs text-slate-400 font-mono">{m.awayTeam.shortCode}</span>
+                          <p className="text-base font-bold text-white truncate">
+                            {m.awayTeam.name}
+                          </p>
+                          <span className="text-xs text-slate-400 font-mono">
+                            {m.awayTeam.shortCode}
+                          </span>
                         </div>
                       </div>
 
@@ -283,19 +304,31 @@ function SportsPage() {
                             <span className="font-semibold text-cyan-400">{m.round}</span>
                             <span className="flex items-center gap-1">
                               <Clock size={12} />
-                              {new Date(m.kickoffIso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                              {new Date(m.kickoffIso).toLocaleTimeString([], {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
                             </span>
                           </div>
 
                           <div className="flex items-center justify-between py-1">
-                            <div className="font-bold text-sm text-white truncate max-w-[120px]">{m.homeTeam.name}</div>
+                            <div className="font-bold text-sm text-white truncate max-w-[120px]">
+                              {m.homeTeam.name}
+                            </div>
                             <span className="text-xs text-slate-500 font-mono">VS</span>
-                            <div className="font-bold text-sm text-white truncate max-w-[120px] text-right">{m.awayTeam.name}</div>
+                            <div className="font-bold text-sm text-white truncate max-w-[120px] text-right">
+                              {m.awayTeam.name}
+                            </div>
                           </div>
 
                           <div className="flex items-center justify-between text-[11px] text-slate-500 border-t border-white/5 pt-2">
                             <span className="truncate max-w-[160px]">{m.venue}</span>
-                            <span>{new Date(m.kickoffIso).toLocaleDateString([], { month: "short", day: "numeric" })}</span>
+                            <span>
+                              {new Date(m.kickoffIso).toLocaleDateString([], {
+                                month: "short",
+                                day: "numeric",
+                              })}
+                            </span>
                           </div>
                         </div>
                       ))}
@@ -345,7 +378,8 @@ function SportsPage() {
 
                 {standings.length === 0 ? (
                   <p className="text-xs text-slate-500 bg-white/[0.02] p-4 rounded-xl border border-white/5">
-                    No standings calculated yet. Standings update automatically as match results are confirmed.
+                    No standings calculated yet. Standings update automatically as match results are
+                    confirmed.
                   </p>
                 ) : (
                   <div className="overflow-x-auto rounded-2xl border border-white/10 bg-white/[0.02]">
@@ -367,7 +401,9 @@ function SportsPage() {
                       <tbody className="divide-y divide-white/5">
                         {standings.map((row, idx) => (
                           <tr key={row.teamId} className="hover:bg-white/[0.03] transition">
-                            <td className="py-3 px-3 text-center font-bold text-slate-400">{idx + 1}</td>
+                            <td className="py-3 px-3 text-center font-bold text-slate-400">
+                              {idx + 1}
+                            </td>
                             <td className="py-3 px-4 font-bold text-white flex items-center gap-2">
                               <span>{row.teamName}</span>
                               <span className="text-[10px] text-slate-500 font-mono font-normal">
@@ -379,7 +415,9 @@ function SportsPage() {
                             <td className="py-3 px-2 text-center text-slate-400">{row.drawn}</td>
                             <td className="py-3 px-2 text-center text-rose-400">{row.lost}</td>
                             <td className="py-3 px-2 text-center text-slate-400">{row.goalsFor}</td>
-                            <td className="py-3 px-2 text-center text-slate-400">{row.goalsAgainst}</td>
+                            <td className="py-3 px-2 text-center text-slate-400">
+                              {row.goalsAgainst}
+                            </td>
                             <td className="py-3 px-2 text-center font-mono font-semibold text-slate-300">
                               {row.goalDiff > 0 ? `+${row.goalDiff}` : row.goalDiff}
                             </td>
@@ -404,14 +442,19 @@ function SportsPage() {
                 <div className="grid gap-4 md:grid-cols-3">
                   {/* Quarter-Finals */}
                   <div className="space-y-3">
-                    <h3 className="text-xs font-bold text-cyan-400 uppercase tracking-wider">Quarter-Finals</h3>
+                    <h3 className="text-xs font-bold text-cyan-400 uppercase tracking-wider">
+                      Quarter-Finals
+                    </h3>
                     {(bracket["quarter_final"] || []).length === 0 ? (
                       <p className="text-xs text-slate-500 p-3 bg-white/[0.02] rounded-xl border border-white/5">
                         Matches not set
                       </p>
                     ) : (
                       (bracket["quarter_final"] ?? []).map((m) => (
-                        <div key={m.id} className="p-3 bg-white/[0.02] border border-white/10 rounded-xl space-y-1 text-xs">
+                        <div
+                          key={m.id}
+                          className="p-3 bg-white/[0.02] border border-white/10 rounded-xl space-y-1 text-xs"
+                        >
                           <div className="flex justify-between text-white font-semibold">
                             <span>{m.homeTeam.name}</span>
                             <span>{m.homeScore ?? "-"}</span>
@@ -427,14 +470,19 @@ function SportsPage() {
 
                   {/* Semi-Finals */}
                   <div className="space-y-3">
-                    <h3 className="text-xs font-bold text-cyan-400 uppercase tracking-wider">Semi-Finals</h3>
+                    <h3 className="text-xs font-bold text-cyan-400 uppercase tracking-wider">
+                      Semi-Finals
+                    </h3>
                     {(bracket["semi_final"] || []).length === 0 ? (
                       <p className="text-xs text-slate-500 p-3 bg-white/[0.02] rounded-xl border border-white/5">
                         Matches not set
                       </p>
                     ) : (
                       (bracket["semi_final"] ?? []).map((m) => (
-                        <div key={m.id} className="p-3 bg-white/[0.02] border border-white/10 rounded-xl space-y-1 text-xs">
+                        <div
+                          key={m.id}
+                          className="p-3 bg-white/[0.02] border border-white/10 rounded-xl space-y-1 text-xs"
+                        >
                           <div className="flex justify-between text-white font-semibold">
                             <span>{m.homeTeam.name}</span>
                             <span>{m.homeScore ?? "-"}</span>
@@ -459,7 +507,10 @@ function SportsPage() {
                       </p>
                     ) : (
                       (bracket["final"] ?? []).map((m) => (
-                        <div key={m.id} className="p-4 bg-gradient-to-br from-amber-950/20 to-slate-900 border border-amber-500/30 rounded-xl space-y-2 text-xs">
+                        <div
+                          key={m.id}
+                          className="p-4 bg-gradient-to-br from-amber-950/20 to-slate-900 border border-amber-500/30 rounded-xl space-y-2 text-xs"
+                        >
                           <div className="flex justify-between text-white font-bold text-sm">
                             <span>{m.homeTeam.name}</span>
                             <span>{m.homeScore ?? "-"}</span>
@@ -486,7 +537,10 @@ function SportsPage() {
                   {selectedCompetition.sponsors
                     .filter((s) => s.active)
                     .map((s) => (
-                      <div key={s.id} className="flex items-center gap-2 opacity-75 hover:opacity-100 transition">
+                      <div
+                        key={s.id}
+                        className="flex items-center gap-2 opacity-75 hover:opacity-100 transition"
+                      >
                         <img src={s.logoUrl} alt={s.name} className="h-6 object-contain" />
                         <span className="text-xs text-slate-400 font-semibold">{s.name}</span>
                       </div>

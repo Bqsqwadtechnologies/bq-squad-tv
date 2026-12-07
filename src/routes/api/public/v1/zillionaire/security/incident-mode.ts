@@ -10,9 +10,7 @@ const IncidentActionSchema = z.object({
   reason: z.string().min(5).max(1000),
 });
 
-export const Route = createFileRoute(
-  "/api/public/v1/zillionaire/security/incident-mode",
-)({
+export const Route = createFileRoute("/api/public/v1/zillionaire/security/incident-mode")({
   server: {
     handlers: {
       GET: async ({ request }) => {
@@ -22,11 +20,13 @@ export const Route = createFileRoute(
           await requireAdminModule(fs, user, "security");
 
           const stateDoc = await fs.getDoc("platformSettings/incidentMode");
-          const history = await fs.query("platformIncidents", {
-            orderByField: "timestamp",
-            descending: true,
-            limit: 20,
-          }).catch(() => []);
+          const history = await fs
+            .query("platformIncidents", {
+              orderByField: "timestamp",
+              descending: true,
+              limit: 20,
+            })
+            .catch(() => []);
 
           return Response.json({
             active: stateDoc?.["active"] === true,

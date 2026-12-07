@@ -56,16 +56,10 @@ describe("Paystack Currency & Checkout Configuration", () => {
       },
     });
 
-    const expectedSignature = crypto
-      .createHmac("sha512", secretKey)
-      .update(payload)
-      .digest("hex");
+    const expectedSignature = crypto.createHmac("sha512", secretKey).update(payload).digest("hex");
 
     // Recompute and assert match
-    const computed = crypto
-      .createHmac("sha512", secretKey)
-      .update(payload)
-      .digest("hex");
+    const computed = crypto.createHmac("sha512", secretKey).update(payload).digest("hex");
 
     expect(computed).toBe(expectedSignature);
     expect(computed).toHaveLength(128); // 512 bits = 128 hex chars

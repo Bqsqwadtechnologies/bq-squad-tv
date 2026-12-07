@@ -44,18 +44,19 @@ export const Route = createFileRoute("/zillionaire/settings")({
 });
 
 type SettingsTab =
-  | "maintenance"
-  | "limits"
-  | "geofencing"
-  | "commerce"
-  | "versioning"
-  | "communications";
+  "maintenance" | "limits" | "geofencing" | "commerce" | "versioning" | "communications";
 
 function ZillionaireSettingsRoute() {
   return (
     <ConsolePageGuard role="zillionaire" module="settings">
       {({ token, account, onLock }) => (
-        <ConsoleShell consoleType="zillionaire" title="Platform Settings" account={account} onLock={onLock} activePath="/zillionaire/settings">
+        <ConsoleShell
+          consoleType="zillionaire"
+          title="Platform Settings"
+          account={account}
+          onLock={onLock}
+          activePath="/zillionaire/settings"
+        >
           <ZillionaireSettingsContent token={token} />
         </ConsoleShell>
       )}
@@ -112,7 +113,8 @@ function ZillionaireSettingsContent({ token }: { token: string }) {
     if (reason.trim().length < 3) {
       setFeedback({
         type: "error",
-        message: "An audit reason of at least 3 characters is mandatory for saving platform settings.",
+        message:
+          "An audit reason of at least 3 characters is mandatory for saving platform settings.",
       });
       return;
     }
@@ -219,7 +221,11 @@ function ZillionaireSettingsContent({ token }: { token: string }) {
         title="Platform Settings & System Controls"
         description="Configure platform-wide operating parameters, maintenance gates, rate limits, geofencing, wallet constraints, Android force-updates, and transactional email routing."
         badge={settings.maintenanceMode ? "MAINTENANCE ACTIVE" : "PLATFORM ONLINE"}
-        actions={<Button asChild><a href="/zillionaire/features">View Feature Toggles</a></Button>}
+        actions={
+          <Button asChild>
+            <a href="/zillionaire/features">View Feature Toggles</a>
+          </Button>
+        }
       />
 
       {/* KPI Cards */}
@@ -339,7 +345,8 @@ function ZillionaireSettingsContent({ token }: { token: string }) {
                         Maintenance Lockdown Active
                       </div>
                       <div className="text-xs text-zinc-400 mt-0.5">
-                        Blocks new sessions and routes incoming viewers to the maintenance landing page.
+                        Blocks new sessions and routes incoming viewers to the maintenance landing
+                        page.
                       </div>
                     </div>
                     <input
@@ -359,7 +366,8 @@ function ZillionaireSettingsContent({ token }: { token: string }) {
                         Owner Console Bypass
                       </div>
                       <div className="text-xs text-zinc-400 mt-0.5">
-                        Allows verified Zillionaire owners and delegates to access consoles during maintenance.
+                        Allows verified Zillionaire owners and delegates to access consoles during
+                        maintenance.
                       </div>
                     </div>
                     <input
@@ -720,7 +728,8 @@ function ZillionaireSettingsContent({ token }: { token: string }) {
                   </div>
 
                   <div className="p-3.5 bg-blue-950/20 border border-blue-500/20 rounded-lg text-xs text-blue-300">
-                    Rate limits apply globally with automatic Edge burst-caching and resilient failover.
+                    Rate limits apply globally with automatic Edge burst-caching and resilient
+                    failover.
                   </div>
                 </div>
               </ConsoleCard>
@@ -744,7 +753,8 @@ function ZillionaireSettingsContent({ token }: { token: string }) {
                       onChange={(e) =>
                         setSettings((prev) => ({
                           ...prev,
-                          countryAccessMode: e.target.value as PlatformSettings["countryAccessMode"],
+                          countryAccessMode: e.target
+                            .value as PlatformSettings["countryAccessMode"],
                         }))
                       }
                       className="w-full bg-zinc-900/80 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
@@ -783,7 +793,9 @@ function ZillionaireSettingsContent({ token }: { token: string }) {
 
                       <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto p-2 bg-zinc-900/50 rounded-lg border border-white/5">
                         {settings.blockedCountries.length === 0 && (
-                          <span className="text-xs text-zinc-500 italic">No countries blocked.</span>
+                          <span className="text-xs text-zinc-500 italic">
+                            No countries blocked.
+                          </span>
                         )}
                         {settings.blockedCountries.map((code) => (
                           <span
@@ -1014,7 +1026,8 @@ function ZillionaireSettingsContent({ token }: { token: string }) {
                     <div>
                       <div className="font-medium text-white">Allow Negative Wallet Balance</div>
                       <div className="text-xs text-zinc-400 mt-0.5">
-                        Permit playback sessions to finish current minutes even if balance drops to zero.
+                        Permit playback sessions to finish current minutes even if balance drops to
+                        zero.
                       </div>
                     </div>
                     <input
@@ -1099,7 +1112,8 @@ function ZillionaireSettingsContent({ token }: { token: string }) {
                       className="w-full bg-zinc-900/80 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
                     />
                     <span className="text-xs text-zinc-400 mt-1 block">
-                      Creator gets {settings.defaultProducerShareBps / 100}% of gross watch-time proceeds.
+                      Creator gets {settings.defaultProducerShareBps / 100}% of gross watch-time
+                      proceeds.
                     </span>
                   </div>
 
@@ -1162,7 +1176,8 @@ function ZillionaireSettingsContent({ token }: { token: string }) {
                         Enforce Force-Update Dialog
                       </div>
                       <div className="text-xs text-zinc-400 mt-0.5">
-                        Blocks app launch on versions below latest code until updated from Play Store.
+                        Blocks app launch on versions below latest code until updated from Play
+                        Store.
                       </div>
                     </div>
                     <input
@@ -1274,7 +1289,8 @@ function ZillionaireSettingsContent({ token }: { token: string }) {
                         Require Legal Re-Acceptance
                       </div>
                       <div className="text-xs text-zinc-400 mt-0.5">
-                        Prompts active users to consent to updated terms before streaming or topping up.
+                        Prompts active users to consent to updated terms before streaming or topping
+                        up.
                       </div>
                     </div>
                     <input
@@ -1437,7 +1453,9 @@ function ZillionaireSettingsContent({ token }: { token: string }) {
                       }
                       className="w-full bg-zinc-900/80 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
                     >
-                      <option value="lovable_managed">Platform Managed Gateway (Zero Config)</option>
+                      <option value="lovable_managed">
+                        Platform Managed Gateway (Zero Config)
+                      </option>
                       <option value="sendgrid">Twilio SendGrid Service</option>
                       <option value="postmark">Postmark Inbound/Outbound</option>
                       <option value="custom_smtp">Custom SMTP Gateway</option>
@@ -1488,7 +1506,8 @@ function ZillionaireSettingsContent({ token }: { token: string }) {
                   )}
 
                   <div className="p-3.5 bg-zinc-900/40 rounded-lg border border-white/5 text-xs text-zinc-400">
-                    Dispatched tests create an audit log entry in the Safety Centre with timestamp and carrier route.
+                    Dispatched tests create an audit log entry in the Safety Centre with timestamp
+                    and carrier route.
                   </div>
                 </div>
               </ConsoleCard>

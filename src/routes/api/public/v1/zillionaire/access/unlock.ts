@@ -108,44 +108,50 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/access/unlock")
           if (mfaEnabled) {
             let verifiedFactor = false;
             if (typeof body.code === "string" && body.code.trim().length === 6) {
-              verifiedFactor = verifyTotp(decryptTotpSecret(mfa["secret"] as string), body.code.trim());
-            } else if (typeof body.recoveryCode === "string" && body.recoveryCode.trim().length > 0) {
-            const codeHash = hashRecoveryCode(body.recoveryCode);
-            const path = `zillionaireMfa/${user.uid}`;
-            verifiedFactor = await fs.transact([path], (docs) => {
-              const current = docs[0];
-              const hashes = Array.isArray(current?.["recoveryCodeHashes"])
-                ? (current!["recoveryCodeHashes"] as string[])
-                : [];
-              const index = hashes.indexOf(codeHash);
-              if (index < 0) return { result: false, writes: [] };
-              const next = hashes.filter((_, i) => i !== index);
-              return {
-                result: true,
-                writes: [
-                  {
-                    update: {
-                      name: fs.docName(path),
-                      fields: encodeFields({ ...current, recoveryCodeHashes: next }),
+              verifiedFactor = verifyTotp(
+                decryptTotpSecret(mfa["secret"] as string),
+                body.code.trim(),
+              );
+            } else if (
+              typeof body.recoveryCode === "string" &&
+              body.recoveryCode.trim().length > 0
+            ) {
+              const codeHash = hashRecoveryCode(body.recoveryCode);
+              const path = `zillionaireMfa/${user.uid}`;
+              verifiedFactor = await fs.transact([path], (docs) => {
+                const current = docs[0];
+                const hashes = Array.isArray(current?.["recoveryCodeHashes"])
+                  ? (current!["recoveryCodeHashes"] as string[])
+                  : [];
+                const index = hashes.indexOf(codeHash);
+                if (index < 0) return { result: false, writes: [] };
+                const next = hashes.filter((_, i) => i !== index);
+                return {
+                  result: true,
+                  writes: [
+                    {
+                      update: {
+                        name: fs.docName(path),
+                        fields: encodeFields({ ...current, recoveryCodeHashes: next }),
+                      },
                     },
-                  },
-                ],
-              };
-            });
-            if (verifiedFactor)
-              await writeAuditLog(fs, {
-                actorUid: user.uid,
-                action: "owner.mfa_recovery_code_used",
-                targetType: "owner_security",
-                targetId: user.uid,
-                reason: "One-time owner recovery code used",
-                metadata: {
-                  remainingCodes: Array.isArray(mfa["recoveryCodeHashes"])
-                    ? Math.max(0, (mfa["recoveryCodeHashes"] as string[]).length - 1)
-                    : 0,
-                },
+                  ],
+                };
               });
-          }
+              if (verifiedFactor)
+                await writeAuditLog(fs, {
+                  actorUid: user.uid,
+                  action: "owner.mfa_recovery_code_used",
+                  targetType: "owner_security",
+                  targetId: user.uid,
+                  reason: "One-time owner recovery code used",
+                  metadata: {
+                    remainingCodes: Array.isArray(mfa["recoveryCodeHashes"])
+                      ? Math.max(0, (mfa["recoveryCodeHashes"] as string[]).length - 1)
+                      : 0,
+                  },
+                });
+            }
             if (!verifiedFactor) {
               const failure = recordFailure(user.uid);
               if (failure.locked)

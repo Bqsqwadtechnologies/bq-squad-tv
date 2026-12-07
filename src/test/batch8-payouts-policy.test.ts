@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getNextPayoutWindow, PAYOUT_WINDOW_DISCLOSURE } from "../lib/payout-calendar";
-import {
-  generateReceiptHtml,
-  generateStatementHtml,
-  formatMoney,
-} from "../lib/pdf-statement";
+import { generateReceiptHtml, generateStatementHtml, formatMoney } from "../lib/pdf-statement";
 
 describe("Batch 8 — Payout Calendar, Policy & Settle Workflow", () => {
   it("calculates next payout window and enforces required disclosure wording", () => {
@@ -85,7 +81,9 @@ describe("Batch 8 — Payout Calendar, Policy & Settle Workflow", () => {
       isReversed: true,
     });
 
-    expect(reversedReceipt).toContain("NOTICE: THIS PAYMENT WAS REVERSED UNDER REVERSAL ENTRY REV-9921-BOUNCE");
+    expect(reversedReceipt).toContain(
+      "NOTICE: THIS PAYMENT WAS REVERSED UNDER REVERSAL ENTRY REV-9921-BOUNCE",
+    );
     expect(reversedReceipt).toContain("ORIGINAL ENTRY IS PERMANENTLY PRESERVED");
   });
 

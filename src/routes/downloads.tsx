@@ -2,16 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ViewerBottomNav } from "@/components/ViewerBottomNav";
 import { ProfileAccountHub } from "@/components/ProfileAccountHub";
-import {
-  Bell,
-  Clapperboard,
-  Download,
-  Film,
-  HardDrive,
-  Info,
-  Search,
-  WifiOff,
-} from "lucide-react";
+import { Bell, Clapperboard, Download, Film, HardDrive, Info, Search, WifiOff } from "lucide-react";
 
 export const Route = createFileRoute("/downloads")({
   component: DownloadsPage,
@@ -90,7 +81,8 @@ function DownloadsPage() {
             Downloads &amp; Offline Viewing
           </h1>
           <p className="max-w-xl mx-auto text-sm sm:text-base text-slate-600 leading-relaxed">
-            Download your favorite titles to watch seamlessly on supported devices when traveling or without an internet connection.
+            Download your favorite titles to watch seamlessly on supported devices when traveling or
+            without an internet connection.
           </p>
         </div>
 
@@ -101,7 +93,8 @@ function DownloadsPage() {
           </div>
           <h3 className="text-lg font-bold text-slate-900">No Downloads Yet</h3>
           <p className="max-w-md mx-auto text-xs sm:text-sm text-slate-500 leading-relaxed">
-            You haven't downloaded any movies or series yet. When you download content, it will appear here ready for instant playback.
+            You haven't downloaded any movies or series yet. When you download content, it will
+            appear here ready for instant playback.
           </p>
 
           <div className="pt-4 flex flex-wrap justify-center items-center gap-3">
@@ -132,7 +125,8 @@ function DownloadsPage() {
               Device Storage &amp; Offline DRM
             </h4>
             <p className="mt-1 text-xs text-slate-500 leading-relaxed">
-              Offline downloads are encrypted and tied to your registered device. Playback remains accessible without mobile data as long as your account remains in good standing.
+              Offline downloads are encrypted and tied to your registered device. Playback remains
+              accessible without mobile data as long as your account remains in good standing.
             </p>
           </div>
         </div>

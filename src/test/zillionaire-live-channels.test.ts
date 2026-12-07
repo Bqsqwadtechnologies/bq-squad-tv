@@ -76,7 +76,9 @@ describe("Zillionaire Live Channels Management API", () => {
     };
     memory.storedDocs["sessions/session-1"] = { channelId: "live-fixture", active: true };
     const fakeEvent = {
-      request: new Request("https://bqsqwad.tv/api/public/v1/zillionaire/live-channels/", { method: "GET" }),
+      request: new Request("https://bqsqwad.tv/api/public/v1/zillionaire/live-channels/", {
+        method: "GET",
+      }),
     };
 
     const res = await (Route as any).options.server.handlers.GET(fakeEvent);
@@ -133,7 +135,9 @@ describe("Zillionaire Live Channels Management API", () => {
     expect(body.success).toBe(true);
     expect(body.channelId).toBeDefined();
     expect(body.channel.streamUrl).toBe("https://stream.bqsqwad.tv/hls/arena/main.m3u8");
-    expect(body.channel.failoverStreamUrl).toBe("https://failover.bqsqwad.tv/hls/arena/backup.m3u8");
+    expect(body.channel.failoverStreamUrl).toBe(
+      "https://failover.bqsqwad.tv/hls/arena/backup.m3u8",
+    );
     expect(body.channel.type).toBe("platform");
     expect(body.channel.ownerUid).toBe("platform");
     expect(body.channel.createdBy).toBe("owner-live-1");

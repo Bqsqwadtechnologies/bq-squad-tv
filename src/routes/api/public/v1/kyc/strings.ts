@@ -38,21 +38,21 @@ export const Route = createFileRoute("/api/public/v1/kyc/strings")({
 
           if (!access.isZillionaireOwner && !access.zillionaireModules?.includes("compliance")) {
             return Response.json(
-              { error: "Only verified platform owner or compliance officers can edit KYC string tables." },
-              { status: 403 }
+              {
+                error:
+                  "Only verified platform owner or compliance officers can edit KYC string tables.",
+              },
+              { status: 403 },
             );
           }
 
           const now = new Date().toISOString();
-          await fs.patchDoc(
-            "systemSettings/kyc_strings",
-            {
-              strings: body.strings,
-              updatedAt: now,
-              updatedBy: user.uid,
-              lastReason: body.reason,
-            },
-          );
+          await fs.patchDoc("systemSettings/kyc_strings", {
+            strings: body.strings,
+            updatedAt: now,
+            updatedBy: user.uid,
+            lastReason: body.reason,
+          });
 
           await writeAuditLog(fs, {
             action: "kyc.string_table_updated",

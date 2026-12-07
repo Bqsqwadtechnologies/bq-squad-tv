@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Calculator, ShieldCheck, CheckCircle2, DollarSign, Download, ArrowDownRight } from "lucide-react";
+import {
+  Calculator,
+  ShieldCheck,
+  CheckCircle2,
+  DollarSign,
+  Download,
+  ArrowDownRight,
+} from "lucide-react";
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
 import { ZillionaireEntityConsole, type EntityColumn } from "@/components/ZillionaireEntityConsole";
 import { ConsoleStatusBadge } from "@/components/ConsoleShell";
@@ -25,7 +32,6 @@ interface SplitAuditEntry {
   timestamp: string;
 }
 
-
 function SplitsAuditRoute() {
   return (
     <ConsolePageGuard requiredRole="zillionaire" requiredModule="finance">
@@ -38,32 +44,59 @@ function SplitsAuditContent({ account }: { account: ConsoleAccount }) {
   const [entries] = useState<SplitAuditEntry[]>([]);
 
   const columns: EntityColumn<SplitAuditEntry>[] = [
-    { key: "id", header: "Audit ID", render: (e) => <span className="font-mono text-cyan-400">{e.id}</span> },
-    { key: "asset", header: "Asset", render: (e) => <span className="font-semibold text-white">{e.assetId}</span> },
+    {
+      key: "id",
+      header: "Audit ID",
+      render: (e) => <span className="font-mono text-cyan-400">{e.id}</span>,
+    },
+    {
+      key: "asset",
+      header: "Asset",
+      render: (e) => <span className="font-semibold text-white">{e.assetId}</span>,
+    },
     {
       key: "gross",
       header: "Gross Stream",
-      render: (e) => <span className="font-mono text-white">₦{(e.grossAmountMinor / 100).toLocaleString()}</span>,
+      render: (e) => (
+        <span className="font-mono text-white">₦{(e.grossAmountMinor / 100).toLocaleString()}</span>
+      ),
     },
     {
       key: "platform",
       header: "Platform (50%)",
-      render: (e) => <span className="font-mono text-cyan-300">₦{(e.platformShareMinor / 100).toLocaleString()}</span>,
+      render: (e) => (
+        <span className="font-mono text-cyan-300">
+          ₦{(e.platformShareMinor / 100).toLocaleString()}
+        </span>
+      ),
     },
     {
       key: "producer",
       header: "Producer",
-      render: (e) => <span className="font-mono text-emerald-300">₦{(e.producerShareMinor / 100).toLocaleString()}</span>,
+      render: (e) => (
+        <span className="font-mono text-emerald-300">
+          ₦{(e.producerShareMinor / 100).toLocaleString()}
+        </span>
+      ),
     },
     {
       key: "collab",
       header: "Collaborator",
-      render: (e) => <span className="font-mono text-amber-300">₦{(e.collaboratorShareMinor / 100).toLocaleString()}</span>,
+      render: (e) => (
+        <span className="font-mono text-amber-300">
+          ₦{(e.collaboratorShareMinor / 100).toLocaleString()}
+        </span>
+      ),
     },
     {
       key: "reconciled",
       header: "Reconciled",
-      render: (e) => <ConsoleStatusBadge status={e.reconciled ? "active" : "pending"} label={e.reconciled ? "Matched" : "Unverified"} />,
+      render: (e) => (
+        <ConsoleStatusBadge
+          status={e.reconciled ? "active" : "pending"}
+          label={e.reconciled ? "Matched" : "Unverified"}
+        />
+      ),
     },
   ];
 
@@ -105,9 +138,18 @@ function SplitsAuditContent({ account }: { account: ConsoleAccount }) {
         { label: "Asset ID", render: (e) => e.assetId },
         { label: "Accounting Period", render: (e) => e.period },
         { label: "Gross Watch Spend", render: (e) => `₦${(e.grossAmountMinor / 100).toFixed(2)}` },
-        { label: "Platform Retained (50%)", render: (e) => `₦${(e.platformShareMinor / 100).toFixed(2)}` },
-        { label: "Producer Net Disbursed", render: (e) => `₦${(e.producerShareMinor / 100).toFixed(2)}` },
-        { label: "Collaborator Disbursed", render: (e) => `₦${(e.collaboratorShareMinor / 100).toFixed(2)}` },
+        {
+          label: "Platform Retained (50%)",
+          render: (e) => `₦${(e.platformShareMinor / 100).toFixed(2)}`,
+        },
+        {
+          label: "Producer Net Disbursed",
+          render: (e) => `₦${(e.producerShareMinor / 100).toFixed(2)}`,
+        },
+        {
+          label: "Collaborator Disbursed",
+          render: (e) => `₦${(e.collaboratorShareMinor / 100).toFixed(2)}`,
+        },
         {
           label: "Mathematical Proof",
           render: (e) =>

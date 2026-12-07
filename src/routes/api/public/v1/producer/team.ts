@@ -83,7 +83,11 @@ export const Route = createFileRoute("/api/public/v1/producer/team")({
           });
 
           if (existing.length > 0) {
-            throw new ApiError(409, "ALREADY_MEMBER", "A team member with this email already exists for your studio.");
+            throw new ApiError(
+              409,
+              "ALREADY_MEMBER",
+              "A team member with this email already exists for your studio.",
+            );
           }
 
           const memberId = `pmem_${Date.now()}_${crypto.randomUUID().slice(0, 6)}`;

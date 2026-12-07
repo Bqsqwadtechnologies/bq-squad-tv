@@ -123,7 +123,11 @@ function ZillionaireModerationRoute() {
   return (
     <ConsolePageGuard role="zillionaire" module="moderation">
       {({ token, account, onLock }) => (
-        <ZillionaireModerationContent token={token} account={account} {...(onLock ? { onLock } : {})} />
+        <ZillionaireModerationContent
+          token={token}
+          account={account}
+          {...(onLock ? { onLock } : {})}
+        />
       )}
     </ConsolePageGuard>
   );
@@ -152,9 +156,18 @@ function ZillionaireModerationContent({
   const [ratingAlerts, setRatingAlerts] = useState<RatingAbuseEvent[]>([]);
   const [assets, setAssets] = useState<AssetItem[]>([]);
   const [copyrightCases, setCopyrightCases] = useState<CopyrightCaseItem[]>([]);
-  const [copyrightStats, setCopyrightStats] = useState({ total: 0, underReview: 0, takedowns: 0, restored: 0, counterNoticeActive: 0 });
+  const [copyrightStats, setCopyrightStats] = useState({
+    total: 0,
+    underReview: 0,
+    takedowns: 0,
+    restored: 0,
+    counterNoticeActive: 0,
+  });
   const [selectedCase, setSelectedCase] = useState<CopyrightCaseItem | null>(null);
-  const [decisionModal, setDecisionModal] = useState<{ case: CopyrightCaseItem; action: "remove" | "keep" | "restore" } | null>(null);
+  const [decisionModal, setDecisionModal] = useState<{
+    case: CopyrightCaseItem;
+    action: "remove" | "keep" | "restore";
+  } | null>(null);
   const [decisionNotes, setDecisionNotes] = useState("");
   const [decisionBusy, setDecisionBusy] = useState(false);
 
@@ -279,7 +292,9 @@ function ZillionaireModerationContent({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Shadow ban action failed");
 
-      setSuccessMessage(`Commenter ${authorUid} ${shadowBan ? "shadow-banned" : "unshadow-banned"}.`);
+      setSuccessMessage(
+        `Commenter ${authorUid} ${shadowBan ? "shadow-banned" : "unshadow-banned"}.`,
+      );
       void loadData();
       setTimeout(() => setSuccessMessage(""), 4000);
     } catch (err: unknown) {
@@ -340,7 +355,9 @@ function ZillionaireModerationContent({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to update report");
 
-      setSuccessMessage(`Report ${reportModal.id} ${action === "resolve_report" ? "resolved" : "dismissed"}.`);
+      setSuccessMessage(
+        `Report ${reportModal.id} ${action === "resolve_report" ? "resolved" : "dismissed"}.`,
+      );
       setReportModal(null);
       setReportResolution("");
       void loadData();
@@ -418,7 +435,9 @@ function ZillionaireModerationContent({
         body: JSON.stringify({ action: "dismiss_rating_abuse", alertId }),
       });
       if (!res.ok) throw new Error("Failed to dismiss alert");
-      setRatingAlerts((prev) => prev.map((a) => (a.id === alertId ? { ...a, status: "DISMISSED" } : a)));
+      setRatingAlerts((prev) =>
+        prev.map((a) => (a.id === alertId ? { ...a, status: "DISMISSED" } : a)),
+      );
       setSuccessMessage("Rating abuse alert dismissed.");
       setTimeout(() => setSuccessMessage(""), 4000);
     } catch (err: unknown) {
@@ -449,7 +468,9 @@ function ZillionaireModerationContent({
   }, [assets, titleSearch]);
 
   const kpis = useMemo(() => {
-    const pendingComments = comments.filter((c) => c.status === "PENDING" || c.status === "FLAGGED_AUTO").length;
+    const pendingComments = comments.filter(
+      (c) => c.status === "PENDING" || c.status === "FLAGGED_AUTO",
+    ).length;
     const openReports = reports.filter((r) => r.status === "OPEN").length;
     const activeKeywords = keywords.length;
     const openAbuseAlerts = ratingAlerts.filter((a) => a.status === "OPEN").length;
@@ -622,7 +643,9 @@ function ZillionaireModerationContent({
                           )}
                         </div>
                       </td>
-                      <td className="py-2.5 px-3 font-mono text-[11px] text-slate-300">{c.assetId}</td>
+                      <td className="py-2.5 px-3 font-mono text-[11px] text-slate-300">
+                        {c.assetId}
+                      </td>
                       <td className="py-2.5 px-3">
                         <ConsoleStatusBadge
                           status={
@@ -729,12 +752,28 @@ function ZillionaireModerationContent({
                       </td>
                       <td className="py-2.5 px-3 max-w-xs">
                         <p className="font-semibold text-white">{r.reason}</p>
-                        {r.details && <p className="text-slate-400 text-[11px] truncate">{r.details}</p>}
-                        {r.rightsBasis && <p className="text-amber-200 text-[11px]">Rights claim: {r.rightsBasis}</p>}
-                        {r.rightsHolderName && <p className="text-slate-400 text-[11px]">Rights holder: {r.rightsHolderName} · {r.rightsHolderEmail}</p>}
-                        {r.reporterName && <p className="text-slate-400 text-[11px]">Reporter: {r.reporterName} · {r.reporterEmail}</p>}
+                        {r.details && (
+                          <p className="text-slate-400 text-[11px] truncate">{r.details}</p>
+                        )}
+                        {r.rightsBasis && (
+                          <p className="text-amber-200 text-[11px]">
+                            Rights claim: {r.rightsBasis}
+                          </p>
+                        )}
+                        {r.rightsHolderName && (
+                          <p className="text-slate-400 text-[11px]">
+                            Rights holder: {r.rightsHolderName} · {r.rightsHolderEmail}
+                          </p>
+                        )}
+                        {r.reporterName && (
+                          <p className="text-slate-400 text-[11px]">
+                            Reporter: {r.reporterName} · {r.reporterEmail}
+                          </p>
+                        )}
                       </td>
-                      <td className="py-2.5 px-3 font-mono text-[11px] text-slate-400">{r.reporterUid}</td>
+                      <td className="py-2.5 px-3 font-mono text-[11px] text-slate-400">
+                        {r.reporterUid}
+                      </td>
                       <td className="py-2.5 px-3">
                         <span
                           className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
@@ -957,7 +996,9 @@ function ZillionaireModerationContent({
                     <tr key={ast.id} className="hover:bg-slate-900/40 transition">
                       <td className="py-2.5 px-3 font-bold text-white">{ast.title}</td>
                       <td className="py-2.5 px-3 font-mono text-slate-400 text-[11px]">{ast.id}</td>
-                      <td className="py-2.5 px-3 font-mono text-slate-400 text-[11px]">{ast.channelId}</td>
+                      <td className="py-2.5 px-3 font-mono text-slate-400 text-[11px]">
+                        {ast.channelId}
+                      </td>
                       <td className="py-2.5 px-3">
                         {ast.commentsOpen ? (
                           <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-500/20 text-emerald-300">
@@ -1079,7 +1120,9 @@ function ZillionaireModerationContent({
                           <p className="text-slate-200 line-clamp-2">{c.workClaimed}</p>
                           {c.proofLinkOrPath ? (
                             <a
-                              href={c.proofLinkOrPath.startsWith("http") ? c.proofLinkOrPath : undefined}
+                              href={
+                                c.proofLinkOrPath.startsWith("http") ? c.proofLinkOrPath : undefined
+                              }
                               target="_blank"
                               rel="noreferrer"
                               className="text-[10px] text-cyan-400 hover:underline mt-0.5 inline-block"
@@ -1140,7 +1183,9 @@ function ZillionaireModerationContent({
                                   type="button"
                                   onClick={() => {
                                     setDecisionModal({ case: c, action: "remove" });
-                                    setDecisionNotes("Infringing content confirmed; DMCA takedown issued.");
+                                    setDecisionNotes(
+                                      "Infringing content confirmed; DMCA takedown issued.",
+                                    );
                                   }}
                                   className="px-2 py-1 rounded bg-rose-600/20 text-rose-300 border border-rose-500/30 hover:bg-rose-600/30 text-[11px] font-bold"
                                 >
@@ -1203,26 +1248,57 @@ function ZillionaireModerationContent({
 
             <div className="space-y-4 text-xs">
               <div className="rounded-xl border border-white/10 bg-black/40 p-3 space-y-2">
-                <p><strong className="text-slate-300">Target Video:</strong> {selectedCase.targetTitle} ({selectedCase.targetId})</p>
-                <p><strong className="text-slate-300">Reporter:</strong> {selectedCase.reporterName} ({selectedCase.reporterEmail})</p>
+                <p>
+                  <strong className="text-slate-300">Target Video:</strong>{" "}
+                  {selectedCase.targetTitle} ({selectedCase.targetId})
+                </p>
+                <p>
+                  <strong className="text-slate-300">Reporter:</strong> {selectedCase.reporterName}{" "}
+                  ({selectedCase.reporterEmail})
+                </p>
                 {selectedCase.reporterOrganization && (
-                  <p><strong className="text-slate-300">Organization:</strong> {selectedCase.reporterOrganization}</p>
+                  <p>
+                    <strong className="text-slate-300">Organization:</strong>{" "}
+                    {selectedCase.reporterOrganization}
+                  </p>
                 )}
-                <p><strong className="text-slate-300">Electronic Signature:</strong> <span className="font-mono text-cyan-300">{selectedCase.signature}</span></p>
-                <p><strong className="text-slate-300">Work Claimed:</strong> {selectedCase.workClaimed}</p>
+                <p>
+                  <strong className="text-slate-300">Electronic Signature:</strong>{" "}
+                  <span className="font-mono text-cyan-300">{selectedCase.signature}</span>
+                </p>
+                <p>
+                  <strong className="text-slate-300">Work Claimed:</strong>{" "}
+                  {selectedCase.workClaimed}
+                </p>
                 {selectedCase.proofLinkOrPath && (
-                  <p><strong className="text-slate-300">Proof Link:</strong> <a href={selectedCase.proofLinkOrPath} target="_blank" rel="noreferrer" className="text-cyan-400 underline">{selectedCase.proofLinkOrPath}</a></p>
+                  <p>
+                    <strong className="text-slate-300">Proof Link:</strong>{" "}
+                    <a
+                      href={selectedCase.proofLinkOrPath}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-cyan-400 underline"
+                    >
+                      {selectedCase.proofLinkOrPath}
+                    </a>
+                  </p>
                 )}
               </div>
 
               <div>
-                <h4 className="font-bold text-white uppercase tracking-wider mb-2">Audit & Event Timeline</h4>
+                <h4 className="font-bold text-white uppercase tracking-wider mb-2">
+                  Audit & Event Timeline
+                </h4>
                 <div className="space-y-2 border-l-2 border-slate-700 pl-4">
                   {selectedCase.timeline.map((item, idx) => (
                     <div key={idx} className="relative">
                       <div className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full bg-cyan-400" />
-                      <p className="font-bold text-white capitalize">{item.event.replace(/_/g, " ")}</p>
-                      <p className="text-[10px] text-slate-400">{item.timestamp} · Actor: {item.actor}</p>
+                      <p className="font-bold text-white capitalize">
+                        {item.event.replace(/_/g, " ")}
+                      </p>
+                      <p className="text-[10px] text-slate-400">
+                        {item.timestamp} · Actor: {item.actor}
+                      </p>
                       <p className="text-slate-300 mt-0.5">{item.note}</p>
                     </div>
                   ))}
@@ -1261,12 +1337,14 @@ function ZillionaireModerationContent({
 
             <div className="space-y-3 text-xs">
               <p className="text-slate-300">
-                Action: <strong className="uppercase text-amber-300">{decisionModal.action}</strong> on video{" "}
-                <strong className="text-white">{decisionModal.case.targetTitle}</strong>.
+                Action: <strong className="uppercase text-amber-300">{decisionModal.action}</strong>{" "}
+                on video <strong className="text-white">{decisionModal.case.targetTitle}</strong>.
               </p>
               {decisionModal.action === "remove" && (
                 <p className="rounded-lg bg-rose-500/10 border border-rose-500/20 p-2 text-rose-200 text-[11px]">
-                  Enforcing takedown will remove the video from public view and increment the producer's repeat-infringer strikes ({decisionModal.case.copyrightStrikes} → {decisionModal.case.copyrightStrikes + 1}).
+                  Enforcing takedown will remove the video from public view and increment the
+                  producer's repeat-infringer strikes ({decisionModal.case.copyrightStrikes} →{" "}
+                  {decisionModal.case.copyrightStrikes + 1}).
                 </p>
               )}
 
@@ -1334,7 +1412,9 @@ function ZillionaireModerationContent({
               </p>
 
               <div>
-                <label className="block text-slate-400 mb-1 font-semibold">Audit Justification *</label>
+                <label className="block text-slate-400 mb-1 font-semibold">
+                  Audit Justification *
+                </label>
                 <textarea
                   rows={3}
                   placeholder="Record reasons for ban and policy violations..."

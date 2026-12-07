@@ -35,13 +35,31 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId")({
           const movieOverride = await fs.getDoc("movie_curation_overrides/" + assetId);
           const assetRegion = asset["regionAvailability"] ?? movieOverride?.["regionAvailability"];
           if (!isAvailableInRegion(assetRegion, viewerCountry)) {
-            throw new ApiError(404, "CONTENT_NOT_AVAILABLE_IN_REGION", "This title is not available in your country.");
+            throw new ApiError(
+              404,
+              "CONTENT_NOT_AVAILABLE_IN_REGION",
+              "This title is not available in your country.",
+            );
           }
           const assetLicense = asset["license"] as Record<string, unknown> | undefined;
-          if (Array.isArray(assetLicense?.["territoryCodes"]) && assetLicense["territoryCodes"].length > 0 && viewerCountry) {
-            const allowedTerritories = (assetLicense["territoryCodes"] as string[]).map((t) => String(t).toUpperCase());
-            if (!allowedTerritories.includes(viewerCountry) && !allowedTerritories.includes("GLOBAL") && !allowedTerritories.includes("*")) {
-              throw new ApiError(404, "CONTENT_NOT_AVAILABLE_IN_REGION", "This title is not available in your country.");
+          if (
+            Array.isArray(assetLicense?.["territoryCodes"]) &&
+            assetLicense["territoryCodes"].length > 0 &&
+            viewerCountry
+          ) {
+            const allowedTerritories = (assetLicense["territoryCodes"] as string[]).map((t) =>
+              String(t).toUpperCase(),
+            );
+            if (
+              !allowedTerritories.includes(viewerCountry) &&
+              !allowedTerritories.includes("GLOBAL") &&
+              !allowedTerritories.includes("*")
+            ) {
+              throw new ApiError(
+                404,
+                "CONTENT_NOT_AVAILABLE_IN_REGION",
+                "This title is not available in your country.",
+              );
             }
           }
           const channelId = typeof asset["channelId"] === "string" ? asset["channelId"] : "";
@@ -60,7 +78,11 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId")({
               isPrivatePreview = false;
             }
             if (!isPrivatePreview) {
-              throw new ApiError(403, "PREVIEW_NOT_AUTHORIZED", "This private preview link is not valid for this account.");
+              throw new ApiError(
+                403,
+                "PREVIEW_NOT_AUTHORIZED",
+                "This private preview link is not valid for this account.",
+              );
             }
           }
           if (
@@ -192,12 +214,17 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId")({
               }
               producerSummary = {
                 slug: (prodDoc["slug"] as string) || (prodDoc["publicId"] as string) || producerUid,
-                name: (prodDoc["displayName"] as string) || (prodDoc["name"] as string) || "Producer",
+                name:
+                  (prodDoc["displayName"] as string) || (prodDoc["name"] as string) || "Producer",
                 verified: prodDoc["verificationStatus"] === "APPROVED",
-                blueVerified: prodDoc["publicVerificationStatus"] === "ACTIVE" &&
+                blueVerified:
+                  prodDoc["publicVerificationStatus"] === "ACTIVE" &&
                   typeof prodDoc["publicVerificationUntil"] === "string" &&
                   Date.parse(prodDoc["publicVerificationUntil"] as string) > Date.now(),
-                brandOverlayText: typeof prodDoc["brandOverlayText"] === "string" ? prodDoc["brandOverlayText"] as string : "",
+                brandOverlayText:
+                  typeof prodDoc["brandOverlayText"] === "string"
+                    ? (prodDoc["brandOverlayText"] as string)
+                    : "",
                 brandOverlayLogoUrl,
               };
             }
@@ -235,11 +262,11 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId")({
               producer: producerSummary,
               // The platform originality mark applies to BQ-hosted producer assets.
               // Licensed external-provider playback is not modified or overlaid.
-              bqOriginalMark: Boolean(producerUid) && (
+              bqOriginalMark:
+                Boolean(producerUid) &&
                 ["bq_hosted", "native"].includes(
                   String(asset["deliveryMode"] || channel["deliveryMode"] || "").toLowerCase(),
-                )
-              ),
+                ),
             },
             channel: {
               id: channelId,

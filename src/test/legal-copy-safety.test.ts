@@ -10,7 +10,9 @@ describe("default legal copy safety", () => {
 
   it("does not name vendors in legal copy", () => {
     for (const page of defaultPages) {
-      expect(page.body).not.toMatch(/\b(?:Paystack|Google Play|Backblaze|Supabase|Lovable|Cloudflare|AWS|Stripe)\b/i);
+      expect(page.body).not.toMatch(
+        /\b(?:Paystack|Google Play|Backblaze|Supabase|Lovable|Cloudflare|AWS|Stripe)\b/i,
+      );
     }
   });
 

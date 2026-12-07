@@ -180,7 +180,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/analytics/overv
             }
           }
 
-          const series: Record<string, { date: string; views: number; watchMinutes: number; revenueMinor: number }> = {};
+          const series: Record<
+            string,
+            { date: string; views: number; watchMinutes: number; revenueMinor: number }
+          > = {};
           for (let i = Math.min(rangeDays, 30) - 1; i >= 0; i--) {
             const d = new Date(now - i * 86400000).toISOString().slice(0, 10);
             series[d] = { date: d, views: 0, watchMinutes: 0, revenueMinor: 0 };
@@ -193,16 +196,28 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/analytics/overv
             const sec = typeof s["acceptedSeconds"] === "number" ? s["acceptedSeconds"] : 0;
             const rev = typeof s["chargedAmountMinor"] === "number" ? s["chargedAmountMinor"] : 0;
             if (at >= rangeStart) {
-              cur.views++; cur.sec += sec; cur.rev += rev;
-              const c = typeof s["country"] === "string" && s["country"] ? s["country"].toUpperCase() : "NG";
+              cur.views++;
+              cur.sec += sec;
+              cur.rev += rev;
+              const c =
+                typeof s["country"] === "string" && s["country"]
+                  ? s["country"].toUpperCase()
+                  : "NG";
               countries[c] = (countries[c] || 0) + 1;
               const row = series[at.slice(0, 10)];
-              if (row) { row.views++; row.watchMinutes += Math.round(sec / 60); row.revenueMinor += rev; }
+              if (row) {
+                row.views++;
+                row.watchMinutes += Math.round(sec / 60);
+                row.revenueMinor += rev;
+              }
             } else if (at >= prevStart) {
-              prev.views++; prev.sec += sec; prev.rev += rev;
+              prev.views++;
+              prev.sec += sec;
+              prev.rev += rev;
             }
           }
-          const pct = (a: number, b: number) => (b === 0 ? (a > 0 ? 100 : 0) : Math.round(((a - b) / b) * 100));
+          const pct = (a: number, b: number) =>
+            b === 0 ? (a > 0 ? 100 : 0) : Math.round(((a - b) / b) * 100);
           const totalWatchMinutes = Math.round(totalWatchSeconds / 60);
           const totalWatchHours = Math.round((totalWatchMinutes / 60) * 10) / 10;
 

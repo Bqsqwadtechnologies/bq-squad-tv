@@ -28,7 +28,7 @@ describe("Batch A6: Camera Capture, Liveness & ID Framing", () => {
         mode="id_card_front"
         onCapture={handleCapture}
         onUploadFileInstead={handleUploadInstead}
-      />
+      />,
     );
 
     expect(screen.getByText(/Capture Front of ID/i)).toBeDefined();
@@ -54,15 +54,12 @@ describe("Batch A6: Camera Capture, Liveness & ID Framing", () => {
   it("renders face liveness mode with circular guide and challenge prompts", async () => {
     const handleCapture = vi.fn();
 
-    render(
-      <KycCameraCapture
-        mode="face_liveness"
-        onCapture={handleCapture}
-      />
-    );
+    render(<KycCameraCapture mode="face_liveness" onCapture={handleCapture} />);
 
     expect(screen.getByText(/Liveness Face Verification/i)).toBeDefined();
-    expect(screen.getByText(/Follow on-screen instructions for liveness confirmation/i)).toBeDefined();
+    expect(
+      screen.getByText(/Follow on-screen instructions for liveness confirmation/i),
+    ).toBeDefined();
   });
 
   it("displays clear permission-denied guidance when camera access is blocked", async () => {
@@ -75,11 +72,7 @@ describe("Batch A6: Camera Capture, Liveness & ID Framing", () => {
     });
 
     render(
-      <KycCameraCapture
-        mode="id_card_front"
-        onCapture={vi.fn()}
-        onUploadFileInstead={vi.fn()}
-      />
+      <KycCameraCapture mode="id_card_front" onCapture={vi.fn()} onUploadFileInstead={vi.fn()} />,
     );
 
     // Permission requests must originate from a user gesture.

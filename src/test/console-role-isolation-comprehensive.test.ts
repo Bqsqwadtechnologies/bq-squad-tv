@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Firestore } from "@/lib/server/firebase-admin";
-import { resolvePlatformAccess, requirePlatformRole, requireProviderAccess, getConfiguredOwnerEmail } from "@/lib/server/roles";
+import {
+  resolvePlatformAccess,
+  requirePlatformRole,
+  requireProviderAccess,
+  getConfiguredOwnerEmail,
+} from "@/lib/server/roles";
 import { requireChannelPermission } from "@/lib/server/channel-access";
 
 function mockFirestore(docs: Record<string, unknown> = {}) {
@@ -113,7 +118,12 @@ describe("Console Role Isolation & Comprehensive Security (V5-04 Batch 10)", () 
   describe("1. Producer Role & Data Isolation", () => {
     it("producer cannot see or manage another producer's channel", async () => {
       // Producer 1 can manage channel 1
-      const p1Access = await requireChannelPermission(fs, "ch-prod-1", "prod-1", "channel.settings");
+      const p1Access = await requireChannelPermission(
+        fs,
+        "ch-prod-1",
+        "prod-1",
+        "channel.settings",
+      );
       expect(p1Access.role).toBe("owner");
 
       // Producer 1 CANNOT manage or view channel 2

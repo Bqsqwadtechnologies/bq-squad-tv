@@ -15,23 +15,34 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/moderation/work
           // Query real team members with moderation capability
           const [teamDocs, auditDocs, pendingComments, pendingReports] = await Promise.all([
             fs.query("teamMembers", { limit: 50 }).catch(() => []),
-            fs.query("auditLogs", {
-              filters: [{ field: "action", op: "GREATER_THAN_OR_EQUAL", value: "moderation." }],
-              limit: 200,
-            }).catch(() => []),
-            fs.query("contentComments", {
-              filters: [{ field: "status", op: "EQUAL", value: "PENDING" }],
-              limit: 200,
-            }).catch(() => []),
-            fs.query("userReports", {
-              filters: [{ field: "status", op: "EQUAL", value: "OPEN" }],
-              limit: 200,
-            }).catch(() => []),
+            fs
+              .query("auditLogs", {
+                filters: [{ field: "action", op: "GREATER_THAN_OR_EQUAL", value: "moderation." }],
+                limit: 200,
+              })
+              .catch(() => []),
+            fs
+              .query("contentComments", {
+                filters: [{ field: "status", op: "EQUAL", value: "PENDING" }],
+                limit: 200,
+              })
+              .catch(() => []),
+            fs
+              .query("userReports", {
+                filters: [{ field: "status", op: "EQUAL", value: "OPEN" }],
+                limit: 200,
+              })
+              .catch(() => []),
           ]);
 
           const moderators = teamDocs.filter((m) => {
             const roles = Array.isArray(m["roles"]) ? m["roles"] : [m["role"]];
-            return roles.includes("moderator") || roles.includes("admin") || roles.includes("compliance") || roles.includes("owner");
+            return (
+              roles.includes("moderator") ||
+              roles.includes("admin") ||
+              roles.includes("compliance") ||
+              roles.includes("owner")
+            );
           });
 
           // Build realistic workload per active team member
@@ -39,18 +50,23 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/moderation/work
             const uid = mod["uid"] || mod.__id;
             const email = typeof mod["email"] === "string" ? mod["email"] : "";
             const name = String(
-              mod["name"] || mod["displayName"] || (email ? email.split("@")[0] : "Unassigned moderator"),
+              mod["name"] ||
+                mod["displayName"] ||
+                (email ? email.split("@")[0] : "Unassigned moderator"),
             );
 
             // Count actions today by this user
             const todayStr = new Date().toISOString().slice(0, 10);
-            const userAudits = auditDocs.filter((a) => a["actorUid"] === uid && String(a["createdAt"] || "").startsWith(todayStr));
+            const userAudits = auditDocs.filter(
+              (a) => a["actorUid"] === uid && String(a["createdAt"] || "").startsWith(todayStr),
+            );
 
             return {
               id: `mod_${String(uid).slice(0, 10)}`,
               moderatorName: name,
               email,
-              assignedQueue: (mod["assignedQueue"] || "comment_flags") as "video_reviews" | "comment_flags" | "copyright_claims",
+              assignedQueue: (mod["assignedQueue"] || "comment_flags") as
+                "video_reviews" | "comment_flags" | "copyright_claims",
               pendingItems: Math.min(25, pendingComments.length + pendingReports.length),
               completedToday: userAudits.length,
               avgResolutionMinutes: Number(mod["avgResolutionMinutes"] || 3.5),

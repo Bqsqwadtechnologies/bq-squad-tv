@@ -5,7 +5,9 @@ import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { getBadgeCounts, clearBadgeCount } from "@/lib/server/badges";
 
 const clearSchema = z.object({
-  key: z.enum(["unreadMessages", "pendingReviews", "changeRequests", "supportTickets", "all"]).default("all"),
+  key: z
+    .enum(["unreadMessages", "pendingReviews", "changeRequests", "supportTickets", "all"])
+    .default("all"),
 });
 
 export const Route = createFileRoute("/api/public/v1/notifications/badges")({

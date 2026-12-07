@@ -48,7 +48,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/channels/")({
 
           return Response.json({
             channels: results.map((c) => {
-              const shareBps = typeof c["producerShareBps"] === "number" ? c["producerShareBps"] : 7000;
+              const shareBps =
+                typeof c["producerShareBps"] === "number" ? c["producerShareBps"] : 7000;
               return {
                 id: c.__id || c["id"],
                 title: c["title"] || "Untitled Channel",

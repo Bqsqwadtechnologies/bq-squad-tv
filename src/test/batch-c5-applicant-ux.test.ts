@@ -70,9 +70,7 @@ describe("Batch C5 - Applicant UX & Support Polish", () => {
 
   describe("QR Cross-Device Handoff Token Security", () => {
     it("rejects invalid or tampered tokens during handoff resolution", async () => {
-      const { Route: resolveRoute } = await import(
-        "@/routes/api/public/v1/kyc/handoff/resolve"
-      );
+      const { Route: resolveRoute } = await import("@/routes/api/public/v1/kyc/handoff/resolve");
 
       const fakeRequest = new Request("http://localhost/api/public/v1/kyc/handoff/resolve", {
         method: "POST",
@@ -90,11 +88,11 @@ describe("Batch C5 - Applicant UX & Support Polish", () => {
     });
 
     it("rejects signature mismatch with 401", async () => {
-      const { Route: resolveRoute } = await import(
-        "@/routes/api/public/v1/kyc/handoff/resolve"
-      );
+      const { Route: resolveRoute } = await import("@/routes/api/public/v1/kyc/handoff/resolve");
 
-      const payload = Buffer.from(JSON.stringify({ uid: "user-123", exp: Math.floor(Date.now() / 1000) + 900 })).toString("base64url");
+      const payload = Buffer.from(
+        JSON.stringify({ uid: "user-123", exp: Math.floor(Date.now() / 1000) + 900 }),
+      ).toString("base64url");
       const badSig = "bad-sig-length-matching-32bytes-paddinggggggggg";
       const fakeRequest = new Request("http://localhost/api/public/v1/kyc/handoff/resolve", {
         method: "POST",
@@ -146,7 +144,7 @@ describe("Batch C5 - Applicant UX & Support Polish", () => {
         updateSchema.parse({
           updates: { "kyc.title": "New Title" },
           reason: "too",
-        })
+        }),
       ).toThrow();
 
       const valid = updateSchema.parse({

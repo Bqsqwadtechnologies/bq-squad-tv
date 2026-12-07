@@ -26,7 +26,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/payments/")({
 
           if (status && status !== "ALL") {
             if (status === "REVERSED") {
-              filtered = filtered.filter((p) => p["reversed"] === true || p["status"] === "REVERSED");
+              filtered = filtered.filter(
+                (p) => p["reversed"] === true || p["status"] === "REVERSED",
+              );
             } else if (status === "COMPLETED") {
               filtered = filtered.filter((p) => p["status"] === "COMPLETED" && !p["reversed"]);
             } else if (status === "FAILED") {
@@ -37,7 +39,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/payments/")({
           if (q) {
             filtered = filtered.filter(
               (p) =>
-                String(p.__id || p["id"] || "").toLowerCase().includes(q) ||
+                String(p.__id || p["id"] || "")
+                  .toLowerCase()
+                  .includes(q) ||
                 ((p["uid"] as string) || "").toLowerCase().includes(q) ||
                 ((p["reference"] as string) || "").toLowerCase().includes(q) ||
                 ((p["gateway"] as string) || "").toLowerCase().includes(q),
@@ -53,7 +57,13 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/payments/")({
             provider: "paystack",
             configured: isConfigured,
             mode: isLive ? "live" : isTest ? "test" : isConfigured ? "custom" : "not_configured",
-            keyPrefix: isLive ? "sk_live_***" : isTest ? "sk_test_***" : isConfigured ? "configured_***" : "none",
+            keyPrefix: isLive
+              ? "sk_live_***"
+              : isTest
+                ? "sk_test_***"
+                : isConfigured
+                  ? "configured_***"
+                  : "none",
             webhookUrl: "/api/public/v1/payments/paystack/webhook",
             supportedCurrencies: ["NGN", "GHS", "ZAR", "KES", "USD", "XOF"],
             status: isConfigured ? "HEALTHY" : "NEEDS_CONFIGURATION",
@@ -72,9 +82,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/payments/")({
                 uid: p["uid"] || "",
                 amountMinor: Number(p["amountMinor"] || 0),
                 currency: p["currency"] || "USD",
-                gateway: p["gateway"] || (paymentId.startsWith("paystack_") ? "paystack" : "googleplay"),
+                gateway:
+                  p["gateway"] || (paymentId.startsWith("paystack_") ? "paystack" : "googleplay"),
                 reference: p["reference"] || paymentId,
-                status: isReversed ? "REVERSED" : (p["status"] || "COMPLETED"),
+                status: isReversed ? "REVERSED" : p["status"] || "COMPLETED",
                 reversed: isReversed,
                 reversedAt: p["reversedAt"] || null,
                 reversalReason: p["reversalReason"] || null,

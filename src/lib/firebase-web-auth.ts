@@ -51,7 +51,9 @@ async function firebaseAuthRequest(
   if (!response.ok || !result.idToken || !result.refreshToken) {
     const message = result.error?.message;
     if (message === "OPERATION_NOT_ALLOWED") {
-      throw new Error("Email and password sign-in is temporarily unavailable. Please try again shortly.");
+      throw new Error(
+        "Email and password sign-in is temporarily unavailable. Please try again shortly.",
+      );
     }
     if (message === "EMAIL_EXISTS") throw new Error("An account already exists for this email.");
     if (
@@ -229,14 +231,21 @@ export async function signInWithGoogleCredential(
   if (!response.ok || !result.idToken || !result.refreshToken) {
     const code = result.error?.message ?? "";
     const messages: Record<string, string> = {
-      OPERATION_NOT_ALLOWED: "Google sign-in is temporarily unavailable. Please try signing in with your email or check back shortly.",
-      INVALID_IDP_RESPONSE: "Google did not return a valid identity response. Check the OAuth web client configuration.",
-      FEDERATED_USER_ID_ALREADY_LINKED: "This Google account is already linked to another BQ SQWAD TV account. Sign in with the linked account.",
+      OPERATION_NOT_ALLOWED:
+        "Google sign-in is temporarily unavailable. Please try signing in with your email or check back shortly.",
+      INVALID_IDP_RESPONSE:
+        "Google did not return a valid identity response. Check the OAuth web client configuration.",
+      FEDERATED_USER_ID_ALREADY_LINKED:
+        "This Google account is already linked to another BQ SQWAD TV account. Sign in with the linked account.",
       CREDENTIAL_TOO_OLD_LOGIN_AGAIN: "Your Google sign-in expired. Please try again.",
-      INVALID_LOGIN_CREDENTIALS: "Google could not verify this sign-in. Check the OAuth client and authorized domain settings.",
+      INVALID_LOGIN_CREDENTIALS:
+        "Google could not verify this sign-in. Check the OAuth client and authorized domain settings.",
       ADMIN_ONLY_OPERATION: "Account creation is currently restricted. Please contact support.",
     };
-    throw new Error(messages[code] ?? "Unable to complete Google sign-in at this time. Please try signing in with your email.");
+    throw new Error(
+      messages[code] ??
+        "Unable to complete Google sign-in at this time. Please try signing in with your email.",
+    );
   }
   const idToken = await establishWebSession(result.idToken, result.refreshToken);
   return { idToken, email: result.email ?? "" };

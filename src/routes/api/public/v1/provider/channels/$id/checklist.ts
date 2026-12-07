@@ -21,7 +21,8 @@ export const Route = createFileRoute("/api/public/v1/provider/channels/$id/check
             ? (channel["allowedEmails"] as string[])
             : [];
 
-          let hasAccess = partnerId === user.uid || (user.email && allowedEmails.includes(user.email));
+          let hasAccess =
+            partnerId === user.uid || (user.email && allowedEmails.includes(user.email));
 
           if (!hasAccess) {
             const operator = await fs.getDoc(`consoleAccounts/${user.uid}`);
@@ -29,7 +30,11 @@ export const Route = createFileRoute("/api/public/v1/provider/channels/$id/check
           }
 
           if (!hasAccess) {
-            throw new ApiError(403, "ACCESS_DENIED", "You do not have permission to view this channel checklist.");
+            throw new ApiError(
+              403,
+              "ACCESS_DENIED",
+              "You do not have permission to view this channel checklist.",
+            );
           }
 
           const checklist = computeChannelChecklist(channel);

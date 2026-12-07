@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const mockDb: Map<string, any> = ((globalThis as any).__sharedTestFirestore ??= new Map<string, any>());
+const mockDb: Map<string, any> = ((globalThis as any).__sharedTestFirestore ??= new Map<
+  string,
+  any
+>());
 
 vi.mock("@/lib/server/firebase-admin", () => {
   return {
@@ -94,7 +97,9 @@ describe("Batch B7 — Email Status & Notification Outbox", () => {
     const rendered = renderEmailTemplate(event);
     expect(rendered.subject).toContain("750.00");
     expect(rendered.textContent).toContain("Current Status: Paid");
-    expect(rendered.textContent).toContain("Next Step: Check your bank account in 1-2 business days");
+    expect(rendered.textContent).toContain(
+      "Next Step: Check your bank account in 1-2 business days",
+    );
     expect(rendered.textContent).toContain("PAY-2026-03-9999");
     expect(rendered.textContent).toContain("receipts/rec_b7_9999.pdf");
     expect(rendered.inAppTitle).toBe("Payout Paid");
@@ -111,7 +116,9 @@ describe("Batch B7 — Email Status & Notification Outbox", () => {
         recipientEmail: "creator@example.com",
         currentStatus: `STATUS_FOR_${eventType}`,
         nextStep: `NEXT_STEP_FOR_${eventType}`,
-        ...(eventType.includes("rejected") || eventType.includes("needs_changes") ? { reason: "Test Compliance Reason" } : {}),
+        ...(eventType.includes("rejected") || eventType.includes("needs_changes")
+          ? { reason: "Test Compliance Reason" }
+          : {}),
       };
 
       const rendered = renderEmailTemplate(payload);
@@ -188,7 +195,7 @@ describe("Batch B7 — Email Status & Notification Outbox", () => {
         hookName: "email_personalizer_v1",
         hookVersion: "1.0",
         readyForAiPersonalization: true,
-      })
+      }),
     );
 
     // Verify in-app notification was written to user notifications

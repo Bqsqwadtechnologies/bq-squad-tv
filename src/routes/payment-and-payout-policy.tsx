@@ -25,7 +25,10 @@ function PaymentAndPayoutPolicyPage() {
       {/* Top Banner */}
       <header className="border-b border-white/10 bg-[#040d2d]/80 backdrop-blur-md sticky top-0 z-20">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
-          <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold text-cyan-300 hover:text-cyan-200">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-cyan-300 hover:text-cyan-200"
+          >
             <ArrowLeft className="h-4 w-4" />
             <span>Back to BQ SQWAD TV</span>
           </Link>
@@ -38,7 +41,9 @@ function PaymentAndPayoutPolicyPage() {
       <main className="mx-auto max-w-4xl px-5 py-12 sm:py-16">
         <div className="flex items-center gap-3 text-cyan-300">
           <ShieldCheck className="h-6 w-6" />
-          <span className="text-xs font-black uppercase tracking-widest">Financial Transparency</span>
+          <span className="text-xs font-black uppercase tracking-widest">
+            Financial Transparency
+          </span>
         </div>
         <h1 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl text-white">
           Payment & Payout Policy
@@ -83,7 +88,8 @@ function PaymentAndPayoutPolicyPage() {
                 <strong className="text-white">NGN Accounts:</strong> Minimum balance of ₦5,000.
               </li>
               <li>
-                <strong className="text-white">USD / Global Accounts:</strong> Minimum balance of $25.00 USD (or local currency equivalent).
+                <strong className="text-white">USD / Global Accounts:</strong> Minimum balance of
+                $25.00 USD (or local currency equivalent).
               </li>
             </ul>
             <p className="mt-3 text-xs text-slate-400">
@@ -103,13 +109,19 @@ function PaymentAndPayoutPolicyPage() {
               Customer (KYC) clearance prior to their first disbursement:
             </p>
             <ul className="mt-3 list-disc pl-5 space-y-1.5 text-slate-300">
-              <li>Valid government-issued national identity documentation (passport, national ID, or driver's license).</li>
-              <li>Proof of bank account ownership matching the registered legal or corporate entity name.</li>
+              <li>
+                Valid government-issued national identity documentation (passport, national ID, or
+                driver's license).
+              </li>
+              <li>
+                Proof of bank account ownership matching the registered legal or corporate entity
+                name.
+              </li>
               <li>Tax identification number where mandated by local jurisdiction.</li>
             </ul>
             <p className="mt-3 text-xs text-amber-300/90 font-medium">
-              Disbursements requested by accounts with unverified or suspended KYC status are placed on
-              hold until credentials are fully confirmed.
+              Disbursements requested by accounts with unverified or suspended KYC status are placed
+              on hold until credentials are fully confirmed.
             </p>
           </section>
 
@@ -123,9 +135,21 @@ function PaymentAndPayoutPolicyPage() {
               strict compliance guidelines:
             </p>
             <ul className="mt-3 list-disc pl-5 space-y-1.5 text-slate-300">
-              <li><strong className="text-white">No Record Deletion:</strong> Payment records and statements are permanently retained and cannot be deleted or purged from the database.</li>
-              <li><strong className="text-white">Reversal Entries:</strong> Corrections, banking rejections, or dispute clawbacks are recorded strictly through linked reversal documents preserving complete timestamps and reference IDs.</li>
-              <li><strong className="text-white">PDF Statements:</strong> Verified monthly settlement statements are cryptographically hashed and downloadable as signed PDF documents from partner consoles.</li>
+              <li>
+                <strong className="text-white">No Record Deletion:</strong> Payment records and
+                statements are permanently retained and cannot be deleted or purged from the
+                database.
+              </li>
+              <li>
+                <strong className="text-white">Reversal Entries:</strong> Corrections, banking
+                rejections, or dispute clawbacks are recorded strictly through linked reversal
+                documents preserving complete timestamps and reference IDs.
+              </li>
+              <li>
+                <strong className="text-white">PDF Statements:</strong> Verified monthly settlement
+                statements are cryptographically hashed and downloadable as signed PDF documents
+                from partner consoles.
+              </li>
             </ul>
           </section>
 
@@ -140,8 +164,8 @@ function PaymentAndPayoutPolicyPage() {
               operating hours, public holidays, and correspondent bank procedures.
             </p>
             <p className="mt-3 text-xs text-slate-400">
-              If your payment reference indicates "Paid" but funds have not cleared after five business
-              days from the execution date, contact financial support at{" "}
+              If your payment reference indicates "Paid" but funds have not cleared after five
+              business days from the execution date, contact financial support at{" "}
               <a href="mailto:tv@bqsqwad.com" className="text-cyan-300 underline font-semibold">
                 tv@bqsqwad.com
               </a>{" "}

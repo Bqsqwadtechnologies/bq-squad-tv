@@ -21,9 +21,12 @@ describe("Modal video worker wake guard", () => {
 
     await wakeModalVideoWorker(fs);
 
-    expect(fs.query).toHaveBeenCalledWith("videoTranscodeJobs", expect.objectContaining({
-      filters: [{ field: "status", op: "EQUAL", value: "queued" }],
-    }));
+    expect(fs.query).toHaveBeenCalledWith(
+      "videoTranscodeJobs",
+      expect.objectContaining({
+        filters: [{ field: "status", op: "EQUAL", value: "queued" }],
+      }),
+    );
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -48,7 +51,11 @@ describe("Modal video worker wake guard", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const fs = {
-      query: vi.fn().mockResolvedValue([{ __id: "asset_1", nextAttemptAt: new Date(Date.now() + 60_000).toISOString() }]),
+      query: vi
+        .fn()
+        .mockResolvedValue([
+          { __id: "asset_1", nextAttemptAt: new Date(Date.now() + 60_000).toISOString() },
+        ]),
     } as unknown as Firestore;
 
     await wakeModalVideoWorker(fs);

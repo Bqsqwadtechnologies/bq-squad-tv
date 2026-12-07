@@ -468,7 +468,9 @@ function ZillionaireViewersPage({
                   </div>
                 ),
                 username: (
-                  <span className="font-mono text-xs text-cyan-300">{u.username ? "@" + u.username : "—"}</span>
+                  <span className="font-mono text-xs text-cyan-300">
+                    {u.username ? "@" + u.username : "—"}
+                  </span>
                 ),
                 email: (
                   <div>
@@ -1319,8 +1321,8 @@ function ZillionaireViewersPage({
               </div>
 
               <p className="text-xs text-slate-300">
-                Every operator write requires a clear reason and is permanently recorded in
-                the immutable audit log.
+                Every operator write requires a clear reason and is permanently recorded in the
+                immutable audit log.
               </p>
 
               <div>

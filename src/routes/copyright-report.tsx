@@ -133,7 +133,9 @@ function CopyrightReportPage() {
               <h2 className="text-lg font-bold text-white">Copyright Notice Registered</h2>
               <p className="text-sm text-slate-300">{caseSuccess.message}</p>
               {caseSuccess.caseId && (
-                <p className="font-mono text-xs text-cyan-300">Case Reference: {caseSuccess.caseId}</p>
+                <p className="font-mono text-xs text-cyan-300">
+                  Case Reference: {caseSuccess.caseId}
+                </p>
               )}
               <div className="pt-2 text-xs text-slate-400">
                 <p>
@@ -231,9 +233,7 @@ function CopyrightReportPage() {
                     </label>
                     <select
                       value={targetType}
-                      onChange={(e) =>
-                        setTargetType(e.target.value as "content_asset" | "channel")
-                      }
+                      onChange={(e) => setTargetType(e.target.value as "content_asset" | "channel")}
                       className="w-full rounded-xl border border-white/10 bg-[#030a24] px-3.5 py-2.5 text-xs text-white focus:border-cyan-400 focus:outline-none"
                     >
                       <option value="content_asset">Video / Asset</option>
@@ -314,8 +314,8 @@ function CopyrightReportPage() {
                       className="mt-1 h-4 w-4 rounded accent-cyan-400"
                     />
                     <span>
-                      I affirm under penalty of perjury that the information in this notification
-                      is accurate and that I am the copyright owner or authorized to act on behalf of
+                      I affirm under penalty of perjury that the information in this notification is
+                      accurate and that I am the copyright owner or authorized to act on behalf of
                       the owner of the exclusive right that is allegedly infringed.
                     </span>
                   </label>

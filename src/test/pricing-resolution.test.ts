@@ -11,7 +11,7 @@ describe("Pricing Precedence & resolveRate() (Prompt 3 B2)", () => {
     },
     channelRatesPerHourMinor: {
       "channel-sport": 12_000, // ₦120.00 / hr -> 200 minor/min
-      "channel-news": 6_000,   // ₦60.00 / hr -> 100 minor/min
+      "channel-news": 6_000, // ₦60.00 / hr -> 100 minor/min
     },
     seriesRatesPerMinuteMinor: {
       "series-apex": 400,

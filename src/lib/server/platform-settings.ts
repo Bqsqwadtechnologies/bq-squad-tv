@@ -97,7 +97,11 @@ export function normalizePlatformSettings(
     parsed.maintenanceMessage = raw["maintenanceMessage"].trim();
   if (typeof raw["maintenanceEndsAt"] === "string" || raw["maintenanceEndsAt"] === null)
     parsed.maintenanceEndsAt = raw["maintenanceEndsAt"];
-  if (typeof raw["countryAccessMode"] === "string" && (raw["countryAccessMode"] === "all_except_blocked" || raw["countryAccessMode"] === "only_allowed"))
+  if (
+    typeof raw["countryAccessMode"] === "string" &&
+    (raw["countryAccessMode"] === "all_except_blocked" ||
+      raw["countryAccessMode"] === "only_allowed")
+  )
     parsed.countryAccessMode = raw["countryAccessMode"];
   if (typeof raw["defaultCurrency"] === "string" && /^[A-Z]{3}$/.test(raw["defaultCurrency"]))
     parsed.defaultCurrency = raw["defaultCurrency"];
@@ -109,7 +113,10 @@ export function normalizePlatformSettings(
     parsed.supportEmail = raw["supportEmail"].trim();
   if (typeof raw["notificationsEmail"] === "string" && raw["notificationsEmail"].trim())
     parsed.notificationsEmail = raw["notificationsEmail"].trim();
-  if (typeof raw["emailProvider"] === "string" && ["lovable_managed", "custom_smtp", "sendgrid", "postmark"].includes(raw["emailProvider"]))
+  if (
+    typeof raw["emailProvider"] === "string" &&
+    ["lovable_managed", "custom_smtp", "sendgrid", "postmark"].includes(raw["emailProvider"])
+  )
     parsed.emailProvider = raw["emailProvider"] as PlatformSettings["emailProvider"];
   if (typeof raw["androidVersionName"] === "string" && raw["androidVersionName"].trim())
     parsed.androidVersionName = raw["androidVersionName"].trim();
@@ -119,7 +126,10 @@ export function normalizePlatformSettings(
     parsed.androidReleaseNotes = raw["androidReleaseNotes"];
   if (typeof raw["announcementText"] === "string")
     parsed.announcementText = raw["announcementText"];
-  if (typeof raw["announcementType"] === "string" && ["info", "warning", "success", "emergency"].includes(raw["announcementType"]))
+  if (
+    typeof raw["announcementType"] === "string" &&
+    ["info", "warning", "success", "emergency"].includes(raw["announcementType"])
+  )
     parsed.announcementType = raw["announcementType"] as PlatformSettings["announcementType"];
   if (typeof raw["announcementLink"] === "string")
     parsed.announcementLink = raw["announcementLink"];
@@ -148,11 +158,23 @@ export function normalizePlatformSettings(
   parsed.maxTopupMinor = num(raw["maxTopupMinor"], parsed.maxTopupMinor);
   parsed.maxWalletBalanceMinor = num(raw["maxWalletBalanceMinor"], parsed.maxWalletBalanceMinor);
   parsed.dailySpendLimitMinor = num(raw["dailySpendLimitMinor"], parsed.dailySpendLimitMinor);
-  parsed.defaultRatePerMinuteMinor = num(raw["defaultRatePerMinuteMinor"], parsed.defaultRatePerMinuteMinor);
-  parsed.minimumSessionBalanceMinor = num(raw["minimumSessionBalanceMinor"], parsed.minimumSessionBalanceMinor);
-  parsed.defaultProducerShareBps = num(raw["defaultProducerShareBps"], parsed.defaultProducerShareBps);
+  parsed.defaultRatePerMinuteMinor = num(
+    raw["defaultRatePerMinuteMinor"],
+    parsed.defaultRatePerMinuteMinor,
+  );
+  parsed.minimumSessionBalanceMinor = num(
+    raw["minimumSessionBalanceMinor"],
+    parsed.minimumSessionBalanceMinor,
+  );
+  parsed.defaultProducerShareBps = num(
+    raw["defaultProducerShareBps"],
+    parsed.defaultProducerShareBps,
+  );
   parsed.minAndroidVersionCode = num(raw["minAndroidVersionCode"], parsed.minAndroidVersionCode);
-  parsed.latestAndroidVersionCode = num(raw["latestAndroidVersionCode"], parsed.latestAndroidVersionCode);
+  parsed.latestAndroidVersionCode = num(
+    raw["latestAndroidVersionCode"],
+    parsed.latestAndroidVersionCode,
+  );
 
   // Arrays
   if (Array.isArray(raw["blockedIps"])) {

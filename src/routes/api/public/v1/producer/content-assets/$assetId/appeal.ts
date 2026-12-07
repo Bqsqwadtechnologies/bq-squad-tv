@@ -9,9 +9,7 @@ const schema = z.object({
   evidencePath: z.string().trim().max(1024).optional(),
 });
 
-export const Route = createFileRoute(
-  "/api/public/v1/producer/content-assets/$assetId/appeal",
-)({
+export const Route = createFileRoute("/api/public/v1/producer/content-assets/$assetId/appeal")({
   server: {
     handlers: {
       POST: async ({ request, params }) => {

@@ -125,7 +125,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
               .query("contentAssets", { limit: 150, orderByField: "createdAt", descending: true })
               .catch(() => fs.query("contentAssets", { limit: 150 }).catch(() => [])),
             fs.query("channels", { limit: 100 }).catch(() => []),
-            fs.query("producers", { limit: 100 }).then((rows) => rows.filter(isRealProducer)).catch(() => []),
+            fs
+              .query("producers", { limit: 100 })
+              .then((rows) => rows.filter(isRealProducer))
+              .catch(() => []),
             fs.query("providerAllowlist", { limit: 100 }).catch(() => []),
             fs.query("payouts", { limit: 100 }).catch(() => []),
             fs.query("contentReports", { limit: 100 }).catch(() => []),

@@ -340,7 +340,12 @@ function ChannelTeamPage() {
           <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-5 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-border pb-2.5">
               <h3 className="font-bold text-destructive text-sm">Remove Channel Team Member</h3>
-              <button onClick={() => setRemovingMemberUid(null)} className="text-muted-foreground hover:text-foreground">✕</button>
+              <button
+                onClick={() => setRemovingMemberUid(null)}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                ✕
+              </button>
             </div>
             <div className="space-y-3">
               <p className="text-xs text-muted-foreground">

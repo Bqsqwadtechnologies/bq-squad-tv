@@ -15,7 +15,7 @@ interface CopyrightCaseStateMachine {
 
 function transitionCopyrightCase(
   current: CopyrightCaseStateMachine,
-  next: CopyrightCaseStatus
+  next: CopyrightCaseStatus,
 ): CopyrightCaseStateMachine {
   const allowedTransitions: Record<CopyrightCaseStatus, CopyrightCaseStatus[]> = {
     pending_review: ["notice_issued", "settled"],
@@ -32,10 +32,7 @@ function transitionCopyrightCase(
 
   return {
     status: next,
-    history: [
-      ...current.history,
-      { from: current.status, to: next, at: new Date().toISOString() },
-    ],
+    history: [...current.history, { from: current.status, to: next, at: new Date().toISOString() }],
   };
 }
 
@@ -64,7 +61,7 @@ describe("Batch 12 Copyright Case State Machine", () => {
     };
 
     expect(() => transitionCopyrightCase(item, "reinstated")).toThrow(
-      "Illegal copyright state transition from pending_review to reinstated"
+      "Illegal copyright state transition from pending_review to reinstated",
     );
   });
 

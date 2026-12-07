@@ -29,17 +29,23 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/lifecycle/a
           }
 
           if (profile.accountStatus === "CLOSED") {
-            throw new ApiError(400, "ACCOUNT_ALREADY_CLOSED", "This account has already been closed.");
+            throw new ApiError(
+              400,
+              "ACCOUNT_ALREADY_CLOSED",
+              "This account has already been closed.",
+            );
           }
 
           // Check if there are any pending payouts that must be cleared
-          const pendingPayouts = await fs.query("payoutRequests", {
-            filters: [
-              { field: "producerUid", op: "EQUAL", value: body.uid },
-              { field: "status", op: "EQUAL", value: "pending" },
-            ],
-            limit: 10,
-          }).catch(() => []);
+          const pendingPayouts = await fs
+            .query("payoutRequests", {
+              filters: [
+                { field: "producerUid", op: "EQUAL", value: body.uid },
+                { field: "status", op: "EQUAL", value: "pending" },
+              ],
+              limit: 10,
+            })
+            .catch(() => []);
 
           if (pendingPayouts.length > 0) {
             throw new ApiError(
@@ -62,17 +68,21 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/lifecycle/a
 
           // Disable producer / provider account
           if (profile.role === "producer") {
-            await fs.patchDoc(`producers/${body.uid}`, {
-              status: "CLOSED",
-              isSuspended: true,
-              updatedAt: now,
-            }).catch(() => {});
+            await fs
+              .patchDoc(`producers/${body.uid}`, {
+                status: "CLOSED",
+                isSuspended: true,
+                updatedAt: now,
+              })
+              .catch(() => {});
           } else if (profile.role === "provider") {
-            await fs.patchDoc(`providers/${body.uid}`, {
-              status: "CLOSED",
-              isSuspended: true,
-              updatedAt: now,
-            }).catch(() => {});
+            await fs
+              .patchDoc(`providers/${body.uid}`, {
+                status: "CLOSED",
+                isSuspended: true,
+                updatedAt: now,
+              })
+              .catch(() => {});
           }
 
           await writeAuditLog(fs, {
@@ -94,7 +104,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/lifecycle/a
             uid: body.uid,
             accountStatus: "CLOSED",
             closedAt: now,
-            message: "Account closed. Identity and transaction records are preserved under statutory retention standards.",
+            message:
+              "Account closed. Identity and transaction records are preserved under statutory retention standards.",
           });
         } catch (error) {
           return errorBody(error);

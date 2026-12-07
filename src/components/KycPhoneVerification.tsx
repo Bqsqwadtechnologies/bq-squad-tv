@@ -1,5 +1,13 @@
 import React, { useState, useEffect } from "react";
-import { CheckCircle2, Phone, Mail, Clock, ShieldCheck, AlertCircle, RefreshCw } from "lucide-react";
+import {
+  CheckCircle2,
+  Phone,
+  Mail,
+  Clock,
+  ShieldCheck,
+  AlertCircle,
+  RefreshCw,
+} from "lucide-react";
 
 export interface KycPhoneVerificationProps {
   initialPhone?: string;
@@ -17,16 +25,18 @@ export function KycPhoneVerification({
   authToken,
 }: KycPhoneVerificationProps) {
   const [phoneNumber, setPhoneNumber] = useState(
-    initialPhone.startsWith("+") ? initialPhone.replace(/^\+\d+/, "") : initialPhone
+    initialPhone.startsWith("+") ? initialPhone.replace(/^\+\d+/, "") : initialPhone,
   );
   const [dialCode, setDialCode] = useState(
-    initialPhone.startsWith("+") ? initialPhone.match(/^\+\d+/)?.[0] || defaultDialCode : defaultDialCode
+    initialPhone.startsWith("+")
+      ? initialPhone.match(/^\+\d+/)?.[0] || defaultDialCode
+      : defaultDialCode,
   );
   const [isVerified, setIsVerified] = useState(isAlreadyVerified);
   const [verifiedPhone, setVerifiedPhone] = useState(initialPhone);
 
   const [step, setStep] = useState<"input" | "code_sent" | "verified">(
-    isAlreadyVerified ? "verified" : "input"
+    isAlreadyVerified ? "verified" : "input",
   );
   const [otpCode, setOtpCode] = useState("");
   const [loading, setLoading] = useState(false);
@@ -112,7 +122,9 @@ export function KycPhoneVerification({
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error?.message || data.message || "Verification code is incorrect or expired.");
+        throw new Error(
+          data.error?.message || data.message || "Verification code is incorrect or expired.",
+        );
       }
 
       setIsVerified(true);
@@ -221,11 +233,13 @@ export function KycPhoneVerification({
           <div className="rounded-lg bg-slate-800/80 p-3 text-xs text-slate-300">
             {deliveryMethod === "sms" ? (
               <p>
-                We sent a 6-digit code to <strong className="text-white">{fullE164Phone}</strong>. It expires in 10 minutes.
+                We sent a 6-digit code to <strong className="text-white">{fullE164Phone}</strong>.
+                It expires in 10 minutes.
               </p>
             ) : (
               <p>
-                SMS could not reach this destination. We sent the 6-digit verification code to your registered <strong className="text-white">email address</strong>.
+                SMS could not reach this destination. We sent the 6-digit verification code to your
+                registered <strong className="text-white">email address</strong>.
               </p>
             )}
           </div>

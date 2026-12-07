@@ -92,10 +92,7 @@ export const Route = createFileRoute("/api/public/v1/provider/disputes")({
             await fs.patchDoc(`providerDisputes/${body.disputeId}`, {
               messages: existingMessages,
               updatedAt: new Date().toISOString(),
-              status:
-                disputeDoc["status"] === "resolved"
-                  ? "open"
-                  : disputeDoc["status"] || "open",
+              status: disputeDoc["status"] === "resolved" ? "open" : disputeDoc["status"] || "open",
             });
 
             await writeAuditLog(fs, {

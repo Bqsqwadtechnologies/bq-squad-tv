@@ -10,8 +10,14 @@ const schema = z.discriminatedUnion("action", [
     action: z.literal("CREATE"),
     title: z.string().trim().min(2).max(120),
     type: z.enum(["image", "video"]),
-    mediaUrl: z.string().url().refine((u) => u.startsWith("https://"), "HTTPS required"),
-    clickThroughUrl: z.string().url().refine((u) => u.startsWith("https://"), "HTTPS required"),
+    mediaUrl: z
+      .string()
+      .url()
+      .refine((u) => u.startsWith("https://"), "HTTPS required"),
+    clickThroughUrl: z
+      .string()
+      .url()
+      .refine((u) => u.startsWith("https://"), "HTTPS required"),
     impressionTrackingUrl: z.string().url().optional(),
     clickTrackingUrl: z.string().url().optional(),
     channelId: z.string().optional(),
@@ -47,12 +53,14 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/ads/creatives")
             filters.push({ field: "status", op: "EQUAL", value: status });
           }
 
-          const docs = await fs.query("adCreatives", {
-            ...(filters.length > 0 ? { filters } : {}),
-            orderByField: "createdAt",
-            descending: true,
-            limit: 150,
-          }).catch(() => []);
+          const docs = await fs
+            .query("adCreatives", {
+              ...(filters.length > 0 ? { filters } : {}),
+              orderByField: "createdAt",
+              descending: true,
+              limit: 150,
+            })
+            .catch(() => []);
 
           const creatives = docs.map((d) => ({
             id: d.__id,
@@ -111,10 +119,14 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/ads/creatives")
             return Response.json({ success: true, creative: record });
           } else if (body.action === "MODERATE") {
             const existing = await fs.getDoc(`adCreatives/${body.creativeId}`);
-            if (!existing) throw new ApiError(404, "CREATIVE_NOT_FOUND", "Creative does not exist.");
+            if (!existing)
+              throw new ApiError(404, "CREATIVE_NOT_FOUND", "Creative does not exist.");
             const updates = {
               status: body.decision === "APPROVE" ? "APPROVED" : "REJECTED",
-              rejectionReason: body.decision === "REJECT" ? (body.rejectionReason || "Declined by administrator") : null,
+              rejectionReason:
+                body.decision === "REJECT"
+                  ? body.rejectionReason || "Declined by administrator"
+                  : null,
               moderatedAt: now,
               moderatedBy: user.uid,
             };
@@ -128,10 +140,15 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/ads/creatives")
               before: existing,
               after: updates,
             });
-            return Response.json({ success: true, creativeId: body.creativeId, status: updates.status });
+            return Response.json({
+              success: true,
+              creativeId: body.creativeId,
+              status: updates.status,
+            });
           } else {
             const existing = await fs.getDoc(`adCreatives/${body.creativeId}`);
-            if (!existing) throw new ApiError(404, "CREATIVE_NOT_FOUND", "Creative does not exist.");
+            if (!existing)
+              throw new ApiError(404, "CREATIVE_NOT_FOUND", "Creative does not exist.");
             await fs.deleteDoc(`adCreatives/${body.creativeId}`);
             await writeAuditLog(fs, {
               actorUid: user.uid,

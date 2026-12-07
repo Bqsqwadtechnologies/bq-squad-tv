@@ -23,17 +23,21 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/view-doc")(
             user.uid,
             user.email,
             user.customClaims,
-            user.emailVerified === true
+            user.emailVerified === true,
           );
 
           const hasKycAccess =
             access.isZillionaireOwner ||
             access.zillionaireModules.some((m) =>
-              ["security", "compliance", "producers", "providers"].includes(m)
+              ["security", "compliance", "producers", "providers"].includes(m),
             );
 
           if (!hasKycAccess) {
-            throw new ApiError(403, "FORBIDDEN", "You do not have permission to view KYC documents.");
+            throw new ApiError(
+              403,
+              "FORBIDDEN",
+              "You do not have permission to view KYC documents.",
+            );
           }
 
           // Rate limit document views per reviewer (max 30 views / min)
@@ -54,7 +58,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/view-doc")(
 
           // Enforce reviewer binding: link must be bound to authenticated caller
           if (reviewer !== user.uid) {
-            throw new ApiError(403, "FORBIDDEN", "Viewer link is bound to another reviewer identifier.");
+            throw new ApiError(
+              403,
+              "FORBIDDEN",
+              "Viewer link is bound to another reviewer identifier.",
+            );
           }
 
           const isAllowedKycPath =
@@ -69,12 +77,20 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/view-doc")(
           const exp = Number(expStr);
           const nowMs = Date.now();
           if (!Number.isFinite(exp) || nowMs > exp) {
-            throw new ApiError(410, "LINK_EXPIRED", "This document viewing link has expired. Request a new view.");
+            throw new ApiError(
+              410,
+              "LINK_EXPIRED",
+              "This document viewing link has expired. Request a new view.",
+            );
           }
 
           // Upper bound TTL check: reject links created too far into the future
           if (exp > nowMs + MAX_VIEWER_TTL_MS) {
-            throw new ApiError(400, "INVALID_EXPIRATION", "Link expiration exceeds maximum permitted window.");
+            throw new ApiError(
+              400,
+              "INVALID_EXPIRATION",
+              "Link expiration exceeds maximum permitted window.",
+            );
           }
 
           // Validate HMAC signature (Fail closed if secret missing or too short)
@@ -91,11 +107,16 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/view-doc")(
           const sigBuf = Buffer.from(sig, "hex");
           const expBuf = Buffer.from(expectedSig, "hex");
           if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
-            throw new ApiError(401, "INVALID_SIGNATURE", "The document viewer signature is invalid.");
+            throw new ApiError(
+              401,
+              "INVALID_SIGNATURE",
+              "The document viewer signature is invalid.",
+            );
           }
 
           // Mandatory audit log entry for every view
-          const clientIp = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+          const clientIp =
+            request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
           await writeAuditLog(fs, {
             actorUid: user.uid,
             action: "kyc.document_viewed",
@@ -146,7 +167,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/view-doc")(
                   "cache-control": "private, no-store, max-age=0",
                   "x-watermark": watermarkText,
                 },
-              }
+              },
             );
           }
 
@@ -157,8 +178,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/view-doc")(
               "content-disposition": "inline; filename=kyc_watermarked_preview",
               "x-content-type-options": "nosniff",
               "cache-control": "private, no-cache, no-store, must-revalidate, max-age=0",
-              "pragma": "no-cache",
-              "expires": "0",
+              pragma: "no-cache",
+              expires: "0",
               "x-watermark": watermarkText,
             },
           });

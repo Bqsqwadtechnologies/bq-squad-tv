@@ -136,7 +136,12 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/$uid/perm
             reason: body.reason,
             metadata: { modules },
           });
-          return Response.json({ updated: true, uid, modules, complianceExpiresAt: body.complianceExpiresAt || null });
+          return Response.json({
+            updated: true,
+            uid,
+            modules,
+            complianceExpiresAt: body.complianceExpiresAt || null,
+          });
         } catch (error) {
           return errorBody(error);
         }

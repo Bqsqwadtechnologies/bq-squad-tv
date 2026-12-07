@@ -87,7 +87,11 @@ function ZillionaireCleanupSampleRoute() {
   return (
     <ConsolePageGuard role="zillionaire" module="system">
       {({ token, account, onLock }) => (
-        <CleanupSampleContentInner token={token} account={account} {...(onLock ? { onLock } : {})} />
+        <CleanupSampleContentInner
+          token={token}
+          account={account}
+          {...(onLock ? { onLock } : {})}
+        />
       )}
     </ConsolePageGuard>
   );
@@ -187,7 +191,9 @@ function CleanupSampleContentInner({
       const stepUpData = await stepUpRes.json();
       if (!stepUpRes.ok || !stepUpData.token) {
         throw new Error(
-          stepUpData.message || stepUpData.error || "Owner verification failed. Check the password and authenticator code.",
+          stepUpData.message ||
+            stepUpData.error ||
+            "Owner verification failed. Check the password and authenticator code.",
         );
       }
 
@@ -269,9 +275,10 @@ function CleanupSampleContentInner({
             <div className="space-y-1">
               <h4 className="text-sm font-bold text-white">Permanent Deletion Warning</h4>
               <p className="text-xs text-rose-200/90 leading-relaxed">
-                This operation permanently deletes sample content records from the database and cleans up associated
-                storage metadata. To prevent accidental data loss, a dry-run scan must be reviewed first,
-                followed by owner step-up password verification and exact typed confirmation.
+                This operation permanently deletes sample content records from the database and
+                cleans up associated storage metadata. To prevent accidental data loss, a dry-run
+                scan must be reviewed first, followed by owner step-up password verification and
+                exact typed confirmation.
               </p>
             </div>
           </div>
@@ -290,12 +297,18 @@ function CleanupSampleContentInner({
               <h4 className="text-sm font-bold">Sample Content Purged Successfully</h4>
             </div>
             <p className="text-xs text-slate-300">
-              Purged {cleanupResult.totalRecordsDeleted} records, including {(cleanupResult.epgProgrammesDeleted ?? 0) + (cleanupResult.channelProgrammesDeleted ?? 0)} scheduled test programmes, and freed approximately{" "}
-              {formatBytes(cleanupResult.estimatedBytesFreed)} of storage space. An immutable audit record has been
-              committed.
+              Purged {cleanupResult.totalRecordsDeleted} records, including{" "}
+              {(cleanupResult.epgProgrammesDeleted ?? 0) +
+                (cleanupResult.channelProgrammesDeleted ?? 0)}{" "}
+              scheduled test programmes, and freed approximately{" "}
+              {formatBytes(cleanupResult.estimatedBytesFreed)} of storage space. An immutable audit
+              record has been committed.
             </p>
             <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400 pt-2 border-t border-emerald-500/20">
-              <span>Report ID: <code className="text-emerald-300 font-mono">{cleanupResult.reportId}</code></span>
+              <span>
+                Report ID:{" "}
+                <code className="text-emerald-300 font-mono">{cleanupResult.reportId}</code>
+              </span>
               <span>Executed at: {new Date(cleanupResult.executedAt).toLocaleString()}</span>
               <Link
                 to="/zillionaire/audit"
@@ -310,7 +323,10 @@ function CleanupSampleContentInner({
         {/* Action Controls Card */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
-            <ConsoleCard title="Cleanup Workflow & Authorization" description="Two-step verified cleanup">
+            <ConsoleCard
+              title="Cleanup Workflow & Authorization"
+              description="Two-step verified cleanup"
+            >
               <div className="space-y-5">
                 <div className="rounded-2xl border border-cyan-400/20 bg-cyan-400/5 p-4">
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-cyan-200 mb-2">
@@ -327,8 +343,12 @@ function CleanupSampleContentInner({
                     className="w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2.5 text-sm text-white"
                   >
                     <option value="fake_live_streams">Only fake / test live streams</option>
-                    <option value="all_sample_content">All demo content and sample storage records (default)</option>
-                    <option value="all_titles">Every movie, video, series and episode (database + storage)</option>
+                    <option value="all_sample_content">
+                      All demo content and sample storage records (default)
+                    </option>
+                    <option value="all_titles">
+                      Every movie, video, series and episode (database + storage)
+                    </option>
                   </select>
                   <p className="mt-2 text-xs text-slate-400">
                     {cleanupScope === "all_titles"
@@ -354,7 +374,9 @@ function CleanupSampleContentInner({
                     )}
                   </div>
                   <p className="text-xs text-slate-400 leading-relaxed">
-                    Scans the selected cleanup scope without modifying or deleting anything. Fake-stream mode only flags known placeholder/test stream URLs and clearly seeded live-channel records.
+                    Scans the selected cleanup scope without modifying or deleting anything.
+                    Fake-stream mode only flags known placeholder/test stream URLs and clearly
+                    seeded live-channel records.
                   </p>
                   <button
                     type="button"
@@ -419,7 +441,9 @@ function CleanupSampleContentInner({
                         maxLength={6}
                         pattern="[0-9]{6}"
                         value={authenticatorCode}
-                        onChange={(e) => setAuthenticatorCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                        onChange={(e) =>
+                          setAuthenticatorCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+                        }
                         placeholder="6-digit code from your authenticator app"
                         className="w-full rounded-xl border border-white/10 bg-[#030b2a] px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-400 font-mono tracking-[0.3em]"
                       />
@@ -427,7 +451,8 @@ function CleanupSampleContentInner({
 
                     <div>
                       <label className="text-[11px] font-bold uppercase text-slate-400 block mb-1">
-                        Type <code className="text-rose-400 font-mono">{requiredConfirmation}</code> to confirm
+                        Type <code className="text-rose-400 font-mono">{requiredConfirmation}</code>{" "}
+                        to confirm
                       </label>
                       <input
                         type="text"
@@ -445,7 +470,11 @@ function CleanupSampleContentInner({
                       className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-rose-500 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-rose-500/20 hover:brightness-110 disabled:opacity-50 transition"
                     >
                       <Flame className="h-4 w-4" />
-                      <span>{isExecuting ? "Executing Permanent Cleanup..." : "Execute Permanent Cleanup"}</span>
+                      <span>
+                        {isExecuting
+                          ? "Executing Permanent Cleanup..."
+                          : "Execute Permanent Cleanup"}
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -471,7 +500,12 @@ function CleanupSampleContentInner({
               title="Series & Episodes"
               value={
                 scanResult
-                  ? String(scanResult.seriesFound + scanResult.episodesFound + (scanResult.epgProgrammesFound ?? 0) + (scanResult.channelProgrammesFound ?? 0))
+                  ? String(
+                      scanResult.seriesFound +
+                        scanResult.episodesFound +
+                        (scanResult.epgProgrammesFound ?? 0) +
+                        (scanResult.channelProgrammesFound ?? 0),
+                    )
                   : "—"
               }
               caption="Sample seasons, episodes & test programmes"
@@ -524,8 +558,12 @@ function CleanupSampleContentInner({
                           ) : null}
                         </td>
                       )}
-                      <td className="py-2.5 px-3 font-semibold text-cyan-300 capitalize">{item.collection}</td>
-                      <td className="py-2.5 px-3 font-mono text-[11px] text-slate-300">{item.id}</td>
+                      <td className="py-2.5 px-3 font-semibold text-cyan-300 capitalize">
+                        {item.collection}
+                      </td>
+                      <td className="py-2.5 px-3 font-mono text-[11px] text-slate-300">
+                        {item.id}
+                      </td>
                       <td className="py-2.5 px-3 text-white font-medium">{item.title}</td>
                       <td className="py-2.5 px-3 text-slate-400">{item.reason}</td>
                       <td className="py-2.5 px-3 text-right text-slate-300 font-mono">

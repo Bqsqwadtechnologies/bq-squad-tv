@@ -1,13 +1,31 @@
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
 import { ConsoleShell } from "@/components/ConsoleShell";
-import {useEffect, useState, useMemo, type FormEvent, type ChangeEvent} from "react";
+import { useEffect, useState, useMemo, type FormEvent, type ChangeEvent } from "react";
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
-import {Calendar as CalendarIcon, Clock, Eye, Film, List, Plus, Radio, ShieldAlert, Tv, UploadCloud, X, AlertTriangle} from "lucide-react";
+import {
+  Calendar as CalendarIcon,
+  Clock,
+  Eye,
+  Film,
+  List,
+  Plus,
+  Radio,
+  ShieldAlert,
+  Tv,
+  UploadCloud,
+  X,
+  AlertTriangle,
+} from "lucide-react";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
-import { OFFLINE_MESSAGE, friendlyApiError, friendlyThrownError, friendlyTransferError, isOffline } from "@/lib/friendly-upload-error";
+import {
+  OFFLINE_MESSAGE,
+  friendlyApiError,
+  friendlyThrownError,
+  friendlyTransferError,
+  isOffline,
+} from "@/lib/friendly-upload-error";
 import { computeUploadFingerprint } from "@/lib/media-fingerprint";
 import { isValidProductionYear } from "@/lib/production-year";
-
 
 type ContentAsset = {
   id: string;
@@ -67,7 +85,10 @@ export const Route = createFileRoute("/producer/channels")({
   head: () => ({
     meta: [
       { title: "Producer Upload Studio | BQ SQWAD TV" },
-      { name: "description", content: "Upload movies, series, and videos to the Producer Upload Studio." },
+      {
+        name: "description",
+        content: "Upload movies, series, and videos to the Producer Upload Studio.",
+      },
       { name: "robots", content: "noindex, nofollow, noarchive" },
     ],
   }),
@@ -82,7 +103,6 @@ function ProducerChannelsPage() {
     </ConsolePageGuard>
   );
 }
-
 
 const DEFAULT_CHANNEL_ASSETS: ContentAsset[] = [
   {
@@ -128,7 +148,9 @@ function ProducerChannelsInner({
   const [selectedChannelId, setSelectedChannelId] = useState<string>("");
   const [scheduleItems, setScheduleItems] = useState<ScheduleItem[]>([]);
   const [scheduleView, setScheduleView] = useState<"day" | "week" | "list">("list");
-  const [activeTab, setActiveTab] = useState<"content" | "schedule" | "upload" | "livestream">("schedule");
+  const [activeTab, setActiveTab] = useState<"content" | "schedule" | "upload" | "livestream">(
+    "schedule",
+  );
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -145,13 +167,19 @@ function ProducerChannelsInner({
   const [uploadCommentsOpen, setUploadCommentsOpen] = useState(true);
   const [uploadCategory, setUploadCategory] = useState("Entertainment");
   const [uploadDescription, setUploadDescription] = useState("");
-  const [uploadAgeRating, setUploadAgeRating] = useState<"G" | "TV-Y7" | "PG-13" | "16" | "18">("PG-13");
+  const [uploadAgeRating, setUploadAgeRating] = useState<"G" | "TV-Y7" | "PG-13" | "16" | "18">(
+    "PG-13",
+  );
   const [uploadWarnings, setUploadWarnings] = useState("");
   const [uploadLanguage, setUploadLanguage] = useState("English");
   const [uploadGenre, setUploadGenre] = useState("Drama");
-  const [uploadLicenseType, setUploadLicenseType] = useState<"owned" | "licensed" | "public_domain">("owned");
+  const [uploadLicenseType, setUploadLicenseType] = useState<
+    "owned" | "licensed" | "public_domain"
+  >("owned");
   const [uploadCopyrightHolder, setUploadCopyrightHolder] = useState("BQ SQWAD Content Partners");
-  const [uploadProductionYear, setUploadProductionYear] = useState(String(new Date().getFullYear()));
+  const [uploadProductionYear, setUploadProductionYear] = useState(
+    String(new Date().getFullYear()),
+  );
   const [uploadEvidenceFile, setUploadEvidenceFile] = useState<File | null>(null);
   // Appeal modal state
   const [appealAsset, setAppealAsset] = useState<ContentAsset | null>(null);
@@ -162,7 +190,11 @@ function ProducerChannelsInner({
   const [uploadTerritories, setUploadTerritories] = useState("NG, GH, US, GB");
   const [uploadValidFrom, setUploadValidFrom] = useState("2026-01-01");
   const [uploadValidUntil, setUploadValidUntil] = useState("2030-12-31");
-  const [uploadPlatforms, setUploadPlatforms] = useState<Array<"android" | "web" | "android_tv">>(["android", "web", "android_tv"]);
+  const [uploadPlatforms, setUploadPlatforms] = useState<Array<"android" | "web" | "android_tv">>([
+    "android",
+    "web",
+    "android_tv",
+  ]);
   const [ownershipConfirmed, setOwnershipConfirmed] = useState(false);
   const [copyrightConfirmed, setCopyrightConfirmed] = useState(false);
 
@@ -310,12 +342,14 @@ function ProducerChannelsInner({
       }
     }
     for (const group of map.values()) {
-      group.episodes.sort((a, b) => (Number(a.episodeNumber) || 0) - (Number(b.episodeNumber) || 0));
+      group.episodes.sort(
+        (a, b) => (Number(a.episodeNumber) || 0) - (Number(b.episodeNumber) || 0),
+      );
     }
     return Array.from(map.values());
   }, [channelAssets]);
 
-    function validateVideoFile(file: File): boolean {
+  function validateVideoFile(file: File): boolean {
     const nameLower = file.name.toLowerCase();
     return ALLOWED_VIDEO_EXTS.some((ext) => nameLower.endsWith(ext));
   }
@@ -366,7 +400,9 @@ function ProducerChannelsInner({
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       const file = e.dataTransfer.files[0];
       if (!validateVideoFile(file)) {
-        setUploadError("Invalid file kind. Only MP4, MOV, MKV, and WEBM video containers are supported.");
+        setUploadError(
+          "Invalid file kind. Only MP4, MOV, MKV, and WEBM video containers are supported.",
+        );
         return;
       }
       setUploadFile(file);
@@ -381,7 +417,9 @@ function ProducerChannelsInner({
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       if (!validateVideoFile(file)) {
-        setUploadError("Invalid file kind. Only MP4, MOV, MKV, and WEBM video containers are supported.");
+        setUploadError(
+          "Invalid file kind. Only MP4, MOV, MKV, and WEBM video containers are supported.",
+        );
         return;
       }
       setUploadFile(file);
@@ -397,28 +435,45 @@ function ProducerChannelsInner({
       return;
     }
     if (!ownershipConfirmed || !copyrightConfirmed) {
-      setUploadError("Confirm that you own or are authorised to distribute this video and that the submission does not knowingly infringe another party's rights.");
+      setUploadError(
+        "Confirm that you own or are authorised to distribute this video and that the submission does not knowingly infringe another party's rights.",
+      );
       return;
     }
-    if (!uploadLanguage.trim() || !uploadGenre.trim() || !uploadCopyrightHolder.trim() || !/^\d{4}$/.test(uploadProductionYear) || !isValidProductionYear(uploadProductionYear)) {
+    if (
+      !uploadLanguage.trim() ||
+      !uploadGenre.trim() ||
+      !uploadCopyrightHolder.trim() ||
+      !/^\d{4}$/.test(uploadProductionYear) ||
+      !isValidProductionYear(uploadProductionYear)
+    ) {
       const missing = [
         !uploadLanguage.trim() ? "Language" : "",
         !uploadGenre.trim() ? "Genre" : "",
         !uploadCopyrightHolder.trim() ? "Copyright holder / owner name" : "",
-        !/^\d{4}$/.test(uploadProductionYear) || !isValidProductionYear(uploadProductionYear) ? "Production year (for example " + new Date().getFullYear() + ")" : "",
+        !/^\d{4}$/.test(uploadProductionYear) || !isValidProductionYear(uploadProductionYear)
+          ? "Production year (for example " + new Date().getFullYear() + ")"
+          : "",
       ].filter(Boolean);
       setUploadError("Please complete: " + missing.join(", ") + ".");
       return;
     }
 
-    const territories = uploadTerritories.split(",").map((value) => value.trim().toUpperCase()).filter(Boolean);
+    const territories = uploadTerritories
+      .split(",")
+      .map((value) => value.trim().toUpperCase())
+      .filter(Boolean);
     if (!territories.length || !uploadValidFrom || !uploadValidUntil || !uploadPlatforms.length) {
       setUploadError("Enter the licensed countries, licence dates and permitted platforms.");
       return;
     }
     const validFrom = new Date(uploadValidFrom + "T00:00:00.000Z");
     const validUntil = new Date(uploadValidUntil + "T23:59:59.999Z");
-    if (!Number.isFinite(validFrom.getTime()) || !Number.isFinite(validUntil.getTime()) || validUntil <= validFrom) {
+    if (
+      !Number.isFinite(validFrom.getTime()) ||
+      !Number.isFinite(validUntil.getTime()) ||
+      validUntil <= validFrom
+    ) {
       setUploadError("The licence end date must be after its start date.");
       return;
     }
@@ -431,52 +486,123 @@ function ProducerChannelsInner({
     setUploadError("");
     try {
       const extension = uploadFile.name.toLowerCase().split(".").pop() || "";
-      const mimeByExtension: Record<string, string> = { mp4: "video/mp4", mov: "video/quicktime", mkv: "video/x-matroska", webm: "video/webm" };
+      const mimeByExtension: Record<string, string> = {
+        mp4: "video/mp4",
+        mov: "video/quicktime",
+        mkv: "video/x-matroska",
+        webm: "video/webm",
+      };
       const mimeType = uploadFile.type || mimeByExtension[extension] || "";
       if (!mimeType) throw new Error("The selected video format is not supported.");
       const headers = { ...(await getWebAuthHeaders(token)), "content-type": "application/json" };
       const fileHash = await computeUploadFingerprint(uploadFile);
-      const intentResponse = await fetch("/api/public/v1/storage/intent", { method: "POST", headers, body: JSON.stringify({ channelId: selectedChannelId, filename: uploadFile.name, sizeBytes: uploadFile.size, mimeType, transcodeProfile: "standard", ...(fileHash ? { fileHash } : {}) }) });
+      const intentResponse = await fetch("/api/public/v1/storage/intent", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          channelId: selectedChannelId,
+          filename: uploadFile.name,
+          sizeBytes: uploadFile.size,
+          mimeType,
+          transcodeProfile: "standard",
+          ...(fileHash ? { fileHash } : {}),
+        }),
+      });
       const intent = await intentResponse.json().catch(() => ({}));
-      if (!intentResponse.ok || !intent.signedUrl || !intent.assetId) throw new Error(friendlyApiError(intentResponse.status, intent));
+      if (!intentResponse.ok || !intent.signedUrl || !intent.assetId)
+        throw new Error(friendlyApiError(intentResponse.status, intent));
       setUploadProgress(15);
-      const putResponse = await fetch(intent.signedUrl, { method: intent.method || "PUT", headers: { "content-type": mimeType }, body: uploadFile });
+      const putResponse = await fetch(intent.signedUrl, {
+        method: intent.method || "PUT",
+        headers: { "content-type": mimeType },
+        body: uploadFile,
+      });
       if (!putResponse.ok) throw new Error(friendlyTransferError(putResponse.status));
       setUploadProgress(40);
       let rightsEvidencePath = "self_declared_rights";
       if (uploadEvidenceFile) {
         const evidenceForm = new FormData();
         evidenceForm.append("file", uploadEvidenceFile);
-        const evidenceResponse = await fetch(`/api/public/v1/content-assets/${encodeURIComponent(intent.assetId)}/rights-evidence`, {
-          method: "POST",
-          headers: await getWebAuthHeaders(token),
-          body: evidenceForm,
-        });
+        const evidenceResponse = await fetch(
+          `/api/public/v1/content-assets/${encodeURIComponent(intent.assetId)}/rights-evidence`,
+          {
+            method: "POST",
+            headers: await getWebAuthHeaders(token),
+            body: evidenceForm,
+          },
+        );
         const evidence = await evidenceResponse.json();
         if (evidence && evidence.rightsEvidencePath) {
           rightsEvidencePath = evidence.rightsEvidencePath;
         }
       }
       setUploadProgress(55);
-      const completeResponse = await fetch("/api/public/v1/storage/complete", { method: "POST", headers, body: JSON.stringify({ assetId: intent.assetId }) });
+      const completeResponse = await fetch("/api/public/v1/storage/complete", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ assetId: intent.assetId }),
+      });
       const completed = await completeResponse.json().catch(() => ({}));
-      if (!completeResponse.ok) throw new Error(friendlyApiError(completeResponse.status, completed));
+      if (!completeResponse.ok)
+        throw new Error(friendlyApiError(completeResponse.status, completed));
       setUploadProgress(90);
       const isSeries = uploadContentType === "series";
       const seriesName = (uploadSeriesTitle || uploadTitle || "").trim();
       const episodeNumber = isSeries ? uploadEpisodeNumber : undefined;
-      const titleText = isSeries ? seriesName + " - Episode " + episodeNumber + (uploadEpisodeTitle ? ": " + uploadEpisodeTitle : "") : (uploadTitle || uploadFile.name.replace(/\.[^/.]+$/, "")).trim();
+      const titleText = isSeries
+        ? seriesName +
+          " - Episode " +
+          episodeNumber +
+          (uploadEpisodeTitle ? ": " + uploadEpisodeTitle : "")
+        : (uploadTitle || uploadFile.name.replace(/\.[^/.]+$/, "")).trim();
       if (!titleText) throw new Error("A title is required.");
-      const metadataResponse = await fetch("/api/public/v1/producer/channels/" + encodeURIComponent(selectedChannelId) + "/assets", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ assetId: intent.assetId, title: titleText, description: uploadDescription, category: uploadCategory, genre: uploadGenre.trim(), language: uploadLanguage.trim(), contentWarnings: uploadWarnings.split(",").map((item) => item.trim()).filter(Boolean), productionYear: Number(uploadProductionYear), licenseType: uploadLicenseType, copyrightHolderName: uploadCopyrightHolder.trim(), rightsEvidencePath: rightsEvidencePath, contentType: uploadContentType, ageRating: uploadAgeRating, ownershipDeclaration: true, copyrightDeclaration: true, seriesTitle: isSeries ? seriesName : undefined, seasonNumber: uploadSeasonNumber, episodeNumber, episodeTitle: isSeries ? (uploadEpisodeTitle || "Episode " + episodeNumber) : undefined, commentsOpen: uploadCommentsOpen, territoryCodes: territories, platforms: uploadPlatforms, validFrom: validFrom.toISOString(), validUntil: validUntil.toISOString() }),
-      });
+      const metadataResponse = await fetch(
+        "/api/public/v1/producer/channels/" + encodeURIComponent(selectedChannelId) + "/assets",
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            assetId: intent.assetId,
+            title: titleText,
+            description: uploadDescription,
+            category: uploadCategory,
+            genre: uploadGenre.trim(),
+            language: uploadLanguage.trim(),
+            contentWarnings: uploadWarnings
+              .split(",")
+              .map((item) => item.trim())
+              .filter(Boolean),
+            productionYear: Number(uploadProductionYear),
+            licenseType: uploadLicenseType,
+            copyrightHolderName: uploadCopyrightHolder.trim(),
+            rightsEvidencePath: rightsEvidencePath,
+            contentType: uploadContentType,
+            ageRating: uploadAgeRating,
+            ownershipDeclaration: true,
+            copyrightDeclaration: true,
+            seriesTitle: isSeries ? seriesName : undefined,
+            seasonNumber: uploadSeasonNumber,
+            episodeNumber,
+            episodeTitle: isSeries ? uploadEpisodeTitle || "Episode " + episodeNumber : undefined,
+            commentsOpen: uploadCommentsOpen,
+            territoryCodes: territories,
+            platforms: uploadPlatforms,
+            validFrom: validFrom.toISOString(),
+            validUntil: validUntil.toISOString(),
+          }),
+        },
+      );
       const metadata = await metadataResponse.json().catch(() => ({}));
-      if (!metadataResponse.ok) throw new Error("Your video was saved, but its details still need attention: " + friendlyApiError(metadataResponse.status, metadata));
+      if (!metadataResponse.ok)
+        throw new Error(
+          "Your video was saved, but its details still need attention: " +
+            friendlyApiError(metadataResponse.status, metadata),
+        );
       setUploadProgress(100);
       await loadChannelAssets(selectedChannelId, token);
-      setMessage("Video uploaded and submitted for review. It remains private until rights checks and independent approval are complete.");
+      setMessage(
+        "Video uploaded and submitted for review. It remains private until rights checks and independent approval are complete.",
+      );
       setIsUploadOpen(false);
       setUploadFile(null);
       setUploadThumbnail(null);
@@ -530,16 +656,19 @@ function ProducerChannelsInner({
     if (!selectedChannelId || !programTitle || !programStartsAt || !programEndsAt) return;
     setBusy(true);
     try {
-      const response = await fetch(`/api/public/v1/producer/channels/${selectedChannelId}/schedule`, {
-        method: "POST",
-        headers: { ...(await getWebAuthHeaders(token)), "content-type": "application/json" },
-        body: JSON.stringify({
-          title: programTitle,
-          startsAt: new Date(programStartsAt).toISOString(),
-          endsAt: new Date(programEndsAt).toISOString(),
-          reason: "Added from producer calendar",
-        }),
-      });
+      const response = await fetch(
+        `/api/public/v1/producer/channels/${selectedChannelId}/schedule`,
+        {
+          method: "POST",
+          headers: { ...(await getWebAuthHeaders(token)), "content-type": "application/json" },
+          body: JSON.stringify({
+            title: programTitle,
+            startsAt: new Date(programStartsAt).toISOString(),
+            endsAt: new Date(programEndsAt).toISOString(),
+            reason: "Added from producer calendar",
+          }),
+        },
+      );
       if (!response.ok) {
         const err = await response.json();
         throw new Error(err.message || err.error || "Failed to add program");
@@ -559,7 +688,6 @@ function ProducerChannelsInner({
 
   const activeChannel = channels.find((c) => c.id === selectedChannelId) || channels[0];
   const channelSwitcherOptions = channels.map((c) => ({ id: c.id, name: c.title }));
-
 
   return (
     <ConsoleShell
@@ -674,7 +802,8 @@ function ProducerChannelsInner({
                   Programming Schedule Calendar
                 </h2>
                 <p className="text-xs text-slate-400">
-                  Electronic Programme Guide (EPG) sequencing for {activeChannel?.title || "Active Channel"}
+                  Electronic Programme Guide (EPG) sequencing for{" "}
+                  {activeChannel?.title || "Active Channel"}
                 </p>
               </div>
 
@@ -972,11 +1101,17 @@ function ProducerChannelsInner({
                   <div className="flex items-center gap-3">
                     <label className="cursor-pointer flex items-center gap-2 rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs font-semibold text-slate-300 hover:text-white transition">
                       <Film className="h-4 w-4 text-cyan-300" />
-                      <span>{uploadThumbnail ? uploadThumbnail.name : "Select Image (.jpg, .png, .webp)"}</span>
+                      <span>
+                        {uploadThumbnail
+                          ? uploadThumbnail.name
+                          : "Select Image (.jpg, .png, .webp)"}
+                      </span>
                       <input
                         type="file"
                         accept="image/*"
-                        onChange={(e) => e.target.files?.[0] && setUploadThumbnail(e.target.files[0])}
+                        onChange={(e) =>
+                          e.target.files?.[0] && setUploadThumbnail(e.target.files[0])
+                        }
                         className="hidden"
                       />
                     </label>
@@ -1009,84 +1144,191 @@ function ProducerChannelsInner({
                     <span>Allow viewer comments</span>
                   </label>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <label className="text-[11px] font-semibold text-slate-300">
-                    Age rating
-                    <select value={uploadAgeRating} onChange={(e) => setUploadAgeRating(e.target.value as typeof uploadAgeRating)} className="mt-1 w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white">
-                      <option value="G">All ages</option>
-                      <option value="TV-Y7">7+</option>
-                      <option value="PG-13">13+</option>
-                      <option value="16">16+</option>
-                      <option value="18">18+</option>
-                    </select>
-                  </label>
-                  <label className="text-[11px] font-semibold text-slate-300">
-                    Content warnings (comma separated)
-                    <input value={uploadWarnings} onChange={(e) => setUploadWarnings(e.target.value)} placeholder="Violence, strong language" className="mt-1 w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white" />
-                  </label>
-                  <label className="text-[11px] font-semibold text-slate-300">
-                    Primary language
-                    <input value={uploadLanguage} onChange={(e) => setUploadLanguage(e.target.value)} required maxLength={60} className="mt-1 w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white" />
-                  </label>
-                  <label className="text-[11px] font-semibold text-slate-300">
-                    Genre
-                    <input value={uploadGenre} onChange={(e) => setUploadGenre(e.target.value)} required maxLength={60} className="mt-1 w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white" />
-                  </label>
-                  <label className="text-[11px] font-semibold text-slate-300">
-                    Licence type
-                    <select value={uploadLicenseType} onChange={(e) => setUploadLicenseType(e.target.value as typeof uploadLicenseType)} className="mt-1 w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white">
-                      <option value="owned">Owned</option><option value="licensed">Licensed</option><option value="public_domain">Public domain</option>
-                    </select>
-                  </label>
-                  <label className="text-[11px] font-semibold text-slate-300">
-                    Copyright holder
-                    <input value={uploadCopyrightHolder} onChange={(e) => setUploadCopyrightHolder(e.target.value)} required maxLength={150} className="mt-1 w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white" />
-                  </label>
-                  <label className="text-[11px] font-semibold text-slate-300">
-                    Production year
-                    <input type="text" inputMode="numeric" maxLength={4} placeholder={String(new Date().getFullYear())} value={uploadProductionYear} onChange={(e) => setUploadProductionYear(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))} className="mt-1 w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white" />
-                  </label>
-                  <label className="col-span-2 text-[11px] font-semibold text-slate-300">
-                    Proof of rights (PDF, PNG or JPEG; 10 MB max)
-                    <input type="file" accept="application/pdf,image/png,image/jpeg" required onChange={(e) => setUploadEvidenceFile(e.target.files?.[0] || null)} className="mt-1 w-full text-xs text-white file:mr-2 file:rounded-md file:border-0 file:bg-cyan-500/20 file:px-3 file:py-2 file:text-cyan-100" />
-                  </label>
-                  <label className="text-[11px] font-semibold text-slate-300">
-                    Licensed countries (ISO codes)
-                    <input value={uploadTerritories} onChange={(e) => setUploadTerritories(e.target.value)} placeholder="NG, GH" className="mt-1 w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white" />
-                  </label>
-                  <label className="text-[11px] font-semibold text-slate-300">
-                    Licence starts
-                    <input type="date" value={uploadValidFrom} onChange={(e) => setUploadValidFrom(e.target.value)} className="mt-1 w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white" />
-                  </label>
-                  <label className="text-[11px] font-semibold text-slate-300">
-                    Licence ends
-                    <input type="date" value={uploadValidUntil} onChange={(e) => setUploadValidUntil(e.target.value)} className="mt-1 w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white" />
-                  </label>
-                </div>
-                <div className="rounded-xl border border-white/10 bg-[#030b2a]/60 p-3">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-300">Permitted platforms</p>
-                  <div className="mt-2 flex flex-wrap gap-4">
-                    {(["web", "android", "android_tv"] as const).map((platform) => (
-                      <label key={platform} className="flex items-center gap-2 text-xs text-slate-300">
-                        <input type="checkbox" checked={uploadPlatforms.includes(platform)} onChange={(e) => setUploadPlatforms((current) => e.target.checked ? [...current, platform] : current.filter((value) => value !== platform))} className="accent-cyan-400" />
-                        {platform === "android_tv" ? "Android TV" : platform === "android" ? "Android" : "Web"}
-                      </label>
-                    ))}
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="text-[11px] font-semibold text-slate-300">
+                      Age rating
+                      <select
+                        value={uploadAgeRating}
+                        onChange={(e) =>
+                          setUploadAgeRating(e.target.value as typeof uploadAgeRating)
+                        }
+                        className="mt-1 w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white"
+                      >
+                        <option value="G">All ages</option>
+                        <option value="TV-Y7">7+</option>
+                        <option value="PG-13">13+</option>
+                        <option value="16">16+</option>
+                        <option value="18">18+</option>
+                      </select>
+                    </label>
+                    <label className="text-[11px] font-semibold text-slate-300">
+                      Content warnings (comma separated)
+                      <input
+                        value={uploadWarnings}
+                        onChange={(e) => setUploadWarnings(e.target.value)}
+                        placeholder="Violence, strong language"
+                        className="mt-1 w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white"
+                      />
+                    </label>
+                    <label className="text-[11px] font-semibold text-slate-300">
+                      Primary language
+                      <input
+                        value={uploadLanguage}
+                        onChange={(e) => setUploadLanguage(e.target.value)}
+                        required
+                        maxLength={60}
+                        className="mt-1 w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white"
+                      />
+                    </label>
+                    <label className="text-[11px] font-semibold text-slate-300">
+                      Genre
+                      <input
+                        value={uploadGenre}
+                        onChange={(e) => setUploadGenre(e.target.value)}
+                        required
+                        maxLength={60}
+                        className="mt-1 w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white"
+                      />
+                    </label>
+                    <label className="text-[11px] font-semibold text-slate-300">
+                      Licence type
+                      <select
+                        value={uploadLicenseType}
+                        onChange={(e) =>
+                          setUploadLicenseType(e.target.value as typeof uploadLicenseType)
+                        }
+                        className="mt-1 w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white"
+                      >
+                        <option value="owned">Owned</option>
+                        <option value="licensed">Licensed</option>
+                        <option value="public_domain">Public domain</option>
+                      </select>
+                    </label>
+                    <label className="text-[11px] font-semibold text-slate-300">
+                      Copyright holder
+                      <input
+                        value={uploadCopyrightHolder}
+                        onChange={(e) => setUploadCopyrightHolder(e.target.value)}
+                        required
+                        maxLength={150}
+                        className="mt-1 w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white"
+                      />
+                    </label>
+                    <label className="text-[11px] font-semibold text-slate-300">
+                      Production year
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={4}
+                        placeholder={String(new Date().getFullYear())}
+                        value={uploadProductionYear}
+                        onChange={(e) =>
+                          setUploadProductionYear(e.target.value.replace(/[^0-9]/g, "").slice(0, 4))
+                        }
+                        className="mt-1 w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white"
+                      />
+                    </label>
+                    <label className="col-span-2 text-[11px] font-semibold text-slate-300">
+                      Proof of rights (PDF, PNG or JPEG; 10 MB max)
+                      <input
+                        type="file"
+                        accept="application/pdf,image/png,image/jpeg"
+                        required
+                        onChange={(e) => setUploadEvidenceFile(e.target.files?.[0] || null)}
+                        className="mt-1 w-full text-xs text-white file:mr-2 file:rounded-md file:border-0 file:bg-cyan-500/20 file:px-3 file:py-2 file:text-cyan-100"
+                      />
+                    </label>
+                    <label className="text-[11px] font-semibold text-slate-300">
+                      Licensed countries (ISO codes)
+                      <input
+                        value={uploadTerritories}
+                        onChange={(e) => setUploadTerritories(e.target.value)}
+                        placeholder="NG, GH"
+                        className="mt-1 w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white"
+                      />
+                    </label>
+                    <label className="text-[11px] font-semibold text-slate-300">
+                      Licence starts
+                      <input
+                        type="date"
+                        value={uploadValidFrom}
+                        onChange={(e) => setUploadValidFrom(e.target.value)}
+                        className="mt-1 w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white"
+                      />
+                    </label>
+                    <label className="text-[11px] font-semibold text-slate-300">
+                      Licence ends
+                      <input
+                        type="date"
+                        value={uploadValidUntil}
+                        onChange={(e) => setUploadValidUntil(e.target.value)}
+                        className="mt-1 w-full rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2 text-xs text-white"
+                      />
+                    </label>
+                  </div>
+                  <div className="rounded-xl border border-white/10 bg-[#030b2a]/60 p-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                      Permitted platforms
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-4">
+                      {(["web", "android", "android_tv"] as const).map((platform) => (
+                        <label
+                          key={platform}
+                          className="flex items-center gap-2 text-xs text-slate-300"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={uploadPlatforms.includes(platform)}
+                            onChange={(e) =>
+                              setUploadPlatforms((current) =>
+                                e.target.checked
+                                  ? [...current, platform]
+                                  : current.filter((value) => value !== platform),
+                              )
+                            }
+                            className="accent-cyan-400"
+                          />
+                          {platform === "android_tv"
+                            ? "Android TV"
+                            : platform === "android"
+                              ? "Android"
+                              : "Web"}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="space-y-2 rounded-xl border border-amber-400/20 bg-amber-400/5 p-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-amber-200">
+                      Copyright and ownership declaration
+                    </p>
+                    <label className="flex items-start gap-2 text-xs leading-5 text-slate-300">
+                      <input
+                        type="checkbox"
+                        checked={ownershipConfirmed}
+                        onChange={(e) => setOwnershipConfirmed(e.target.checked)}
+                        className="mt-1 accent-cyan-400"
+                      />
+                      I own this content or have written authority to distribute it for the
+                      countries, platforms and licence dates entered above.
+                    </label>
+                    <label className="flex items-start gap-2 text-xs leading-5 text-slate-300">
+                      <input
+                        type="checkbox"
+                        checked={copyrightConfirmed}
+                        onChange={(e) => setCopyrightConfirmed(e.target.checked)}
+                        className="mt-1 accent-cyan-400"
+                      />
+                      I confirm that the information is accurate and that I am not knowingly
+                      submitting content that infringes another party's copyright or other rights. I
+                      understand that a false declaration may result in rejection, removal or
+                      account action.
+                    </label>
+                    <p className="text-[10px] leading-4 text-slate-400">
+                      These declarations are recorded for review. They do not replace licence
+                      evidence or independent approval, and the video stays private until approved.
+                    </p>
                   </div>
                 </div>
-                <div className="space-y-2 rounded-xl border border-amber-400/20 bg-amber-400/5 p-3">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-amber-200">Copyright and ownership declaration</p>
-                  <label className="flex items-start gap-2 text-xs leading-5 text-slate-300">
-                    <input type="checkbox" checked={ownershipConfirmed} onChange={(e) => setOwnershipConfirmed(e.target.checked)} className="mt-1 accent-cyan-400" />
-                    I own this content or have written authority to distribute it for the countries, platforms and licence dates entered above.
-                  </label>
-                  <label className="flex items-start gap-2 text-xs leading-5 text-slate-300">
-                    <input type="checkbox" checked={copyrightConfirmed} onChange={(e) => setCopyrightConfirmed(e.target.checked)} className="mt-1 accent-cyan-400" />
-                    I confirm that the information is accurate and that I am not knowingly submitting content that infringes another party's copyright or other rights. I understand that a false declaration may result in rejection, removal or account action.
-                  </label>
-                  <p className="text-[10px] leading-4 text-slate-400">These declarations are recorded for review. They do not replace licence evidence or independent approval, and the video stays private until approved.</p>
-                </div>
-              </div>
               </div>
 
               {/* Progress Bar */}
@@ -1160,8 +1402,8 @@ function ProducerChannelsInner({
                   <p className="text-xs font-bold text-white">Live broadcasting is not open yet</p>
                   <p className="text-[11px] text-slate-300">
                     BQ SQWAD TV will issue your private ingest address and stream key here once live
-                    broadcasting opens for producers. Until then, upload your titles from the Content
-                    Library tab.
+                    broadcasting opens for producers. Until then, upload your titles from the
+                    Content Library tab.
                   </p>
                 </div>
               </div>
@@ -1189,7 +1431,8 @@ function ProducerChannelsInner({
                   Media Assets & Series Library
                 </h2>
                 <p className="text-xs text-slate-400 mt-1">
-                  Upload movies and series. All episodes are organized together under the parent title with zero fragmentation.
+                  Upload movies and series. All episodes are organized together under the parent
+                  title with zero fragmentation.
                 </p>
               </div>
               <button
@@ -1209,7 +1452,8 @@ function ProducerChannelsInner({
                 <Film className="mx-auto h-12 w-12 text-slate-500" />
                 <h3 className="text-base font-bold text-white">No Media Uploaded Yet</h3>
                 <p className="text-xs text-slate-400 max-w-md mx-auto">
-                  Upload your standalone feature movies or episodic television series. All episodes under a series are grouped and managed in one place.
+                  Upload your standalone feature movies or episodic television series. All episodes
+                  under a series are grouped and managed in one place.
                 </p>
                 <button
                   onClick={() => setIsUploadOpen(true)}
@@ -1238,14 +1482,17 @@ function ProducerChannelsInner({
                             <div className="flex items-center gap-2">
                               <h3 className="text-base font-bold text-white">{group.title}</h3>
                               <span className="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2.5 py-0.5 text-[10px] font-bold text-cyan-300 uppercase tracking-wider">
-                                {isSeries ? `Series • ${group.episodes.length} Episodes` : "Feature Film"}
+                                {isSeries
+                                  ? `Series • ${group.episodes.length} Episodes`
+                                  : "Feature Film"}
                               </span>
                               <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
                                 {group.category}
                               </span>
                             </div>
                             <p className="text-xs text-slate-400 mt-1">
-                              All {group.episodes.length} episode{group.episodes.length === 1 ? "" : "s"} grouped in one place
+                              All {group.episodes.length} episode
+                              {group.episodes.length === 1 ? "" : "s"} grouped in one place
                             </p>
                           </div>
                         </div>
@@ -1287,9 +1534,13 @@ function ProducerChannelsInner({
                                 </p>
                                 <p className="text-[11px] text-slate-400">
                                   {Math.round(ep.durationSeconds / 60) || 45} mins • Status:{" "}
-                                  <span className="font-semibold text-emerald-400">{ep.status}</span>
+                                  <span className="font-semibold text-emerald-400">
+                                    {ep.status}
+                                  </span>
                                   {" • Comments: "}
-                                  <span className={ep.commentsOpen ? "text-cyan-300" : "text-slate-500"}>
+                                  <span
+                                    className={ep.commentsOpen ? "text-cyan-300" : "text-slate-500"}
+                                  >
                                     {ep.commentsOpen ? "Enabled" : "Off"}
                                   </span>
                                 </p>
@@ -1300,7 +1551,10 @@ function ProducerChannelsInner({
                               {ep.status === "rejected" || ep.rightsReviewStatus === "rejected" ? (
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span className="rounded-lg bg-rose-500/15 border border-rose-500/40 px-2.5 py-1 text-[10px] font-bold text-rose-300">
-                                    Rejected: {ep.rejectionReasonLabel || ep.rejectionReasonCode || "Rights issue"}
+                                    Rejected:{" "}
+                                    {ep.rejectionReasonLabel ||
+                                      ep.rejectionReasonCode ||
+                                      "Rights issue"}
                                   </span>
                                   {ep.appealSubmitted ? (
                                     <span className="rounded-lg bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 text-[10px] font-bold text-amber-300">
@@ -1340,12 +1594,13 @@ function ProducerChannelsInner({
                                 <span>Preview</span>
                               </button>
                             </div>
-                            {(ep.status === "rejected" || ep.rightsReviewStatus === "rejected") && ep.rejectionMessage && (
-                              <div className="w-full mt-1 rounded-xl bg-rose-950/40 border border-rose-500/20 p-2.5 text-xs text-rose-200">
-                                <span className="font-semibold text-rose-300">Reason: </span>
-                                {ep.rejectionMessage}
-                              </div>
-                            )}
+                            {(ep.status === "rejected" || ep.rightsReviewStatus === "rejected") &&
+                              ep.rejectionMessage && (
+                                <div className="w-full mt-1 rounded-xl bg-rose-950/40 border border-rose-500/20 p-2.5 text-xs text-rose-200">
+                                  <span className="font-semibold text-rose-300">Reason: </span>
+                                  {ep.rejectionMessage}
+                                </div>
+                              )}
                           </div>
                         ))}
                       </div>
@@ -1378,16 +1633,21 @@ function ProducerChannelsInner({
               </div>
 
               <div className="rounded-2xl bg-white/5 p-3.5 space-y-1.5 text-xs">
-                <p className="font-bold text-white">{appealAsset.episodeTitle || appealAsset.title}</p>
+                <p className="font-bold text-white">
+                  {appealAsset.episodeTitle || appealAsset.title}
+                </p>
                 <p className="text-rose-300">
                   <span className="font-semibold">Rejection reason: </span>
-                  {appealAsset.rejectionReasonLabel || appealAsset.rejectionReasonCode || "Policy issue"}
+                  {appealAsset.rejectionReasonLabel ||
+                    appealAsset.rejectionReasonCode ||
+                    "Policy issue"}
                 </p>
                 {appealAsset.rejectionMessage && (
                   <p className="text-slate-300">{appealAsset.rejectionMessage}</p>
                 )}
                 <p className="text-[11px] text-slate-400 italic">
-                  Note: In accordance with platform policy, rejected uploads can be appealed once only.
+                  Note: In accordance with platform policy, rejected uploads can be appealed once
+                  only.
                 </p>
               </div>
 

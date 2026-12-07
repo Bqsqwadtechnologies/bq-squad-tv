@@ -16,7 +16,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/ads/reports")({
           const units = await fs.query("adUnits", { limit: 100 }).catch(() => []);
           const events = await fs.query("adEvents", { limit: 500 }).catch(() => []);
 
-          const byPlatform: Record<"web" | "android", { impressions: number; clicks: number; revenueEstMinor: number }> = {
+          const byPlatform: Record<
+            "web" | "android",
+            { impressions: number; clicks: number; revenueEstMinor: number }
+          > = {
             web: { impressions: 0, clicks: 0, revenueEstMinor: 0 },
             android: { impressions: 0, clicks: 0, revenueEstMinor: 0 },
           };
@@ -34,7 +37,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/ads/reports")({
 
           const unitRows = units.map((u) => {
             const unitEvents = events.filter((e) => e["slot"] === u["placement"]);
-            const imp = unitEvents.filter((e) => e["event"] === "impression" || e["event"] === "complete").length;
+            const imp = unitEvents.filter(
+              (e) => e["event"] === "impression" || e["event"] === "complete",
+            ).length;
             const clk = unitEvents.filter((e) => e["event"] === "click").length;
             const ctr = imp > 0 ? ((clk / imp) * 100).toFixed(2) : "0.00";
             const revMinor = imp * 25 + clk * 150;

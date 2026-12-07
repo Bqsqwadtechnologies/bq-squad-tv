@@ -4,7 +4,11 @@ import { requireViewer } from "@/lib/server/access";
 
 const restricted = () =>
   Response.json(
-    { code: "CHANNEL_CREATION_RESTRICTED", error: "CHANNEL_CREATION_RESTRICTED", message: "Only we can create channels. Contact tv@bqsqwad.com." },
+    {
+      code: "CHANNEL_CREATION_RESTRICTED",
+      error: "CHANNEL_CREATION_RESTRICTED",
+      message: "Only we can create channels. Contact tv@bqsqwad.com.",
+    },
     { status: 403, headers: { "cache-control": "no-store" } },
   );
 

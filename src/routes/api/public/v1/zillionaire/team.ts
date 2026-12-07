@@ -112,7 +112,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/team")({
             }));
 
           // Load custom role templates
-          const customTemplatesDoc = await fs.getDoc("system_settings/role_templates").catch(() => null);
+          const customTemplatesDoc = await fs
+            .getDoc("system_settings/role_templates")
+            .catch(() => null);
           const customTemplates = (customTemplatesDoc?.["templates"] || {}) as Record<
             string,
             { label: string; description: string; modules: ZillionaireModule[] }
@@ -183,7 +185,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/team")({
           // ACTION 1: CREATE CUSTOM ROLE TEMPLATE
           if (body.action === "create_role") {
             if (!body.roleName) {
-              throw new ApiError(400, "MISSING_ROLE_NAME", "Role name is required for custom roles.");
+              throw new ApiError(
+                400,
+                "MISSING_ROLE_NAME",
+                "Role name is required for custom roles.",
+              );
             }
             const roleKey = body.roleName.toLowerCase().replace(/[^a-z0-9]+/g, "_");
             const existingDoc = await fs.getDoc("system_settings/role_templates").catch(() => null);
@@ -191,7 +197,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/team")({
 
             const newTemplate = {
               label: body.roleName,
-              description: body.description || `Custom role created by platform owner: ${body.roleName}`,
+              description:
+                body.description || `Custom role created by platform owner: ${body.roleName}`,
               modules: body.modules,
               createdAt: new Date().toISOString(),
               createdBy: actor.uid,
@@ -223,7 +230,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/team")({
 
           // ACTION 2: INVITE / DELEGATE PERMISSIONS TO USER
           if (!body.email) {
-            throw new ApiError(400, "MISSING_EMAIL", "User email address is required for role delegation.");
+            throw new ApiError(
+              400,
+              "MISSING_EMAIL",
+              "User email address is required for role delegation.",
+            );
           }
 
           const normalizedEmail = body.email.toLowerCase();

@@ -24,28 +24,31 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/comments/")({
           const items = Array.isArray(snap) ? snap.map((doc: any) => doc.data || doc) : [];
 
           return Response.json({
-            comments: items.length > 0 ? items : [
-              {
-                id: "comment_1",
-                contentTitle: "Lagos Nights - Episode 1",
-                authorEmail: "viewer1@example.com",
-                text: "Exceptional production quality! Can't wait for episode 2.",
-                rating: 5,
-                status: "approved",
-                flagged: false,
-                createdAt: "2026-03-30T14:20:00Z",
-              },
-              {
-                id: "comment_2",
-                contentTitle: "Apex Cinema Special",
-                authorEmail: "spammer@example.com",
-                text: "Click this link for free money http://spam.test",
-                rating: 1,
-                status: "pending",
-                flagged: true,
-                createdAt: "2026-03-31T09:12:00Z",
-              },
-            ],
+            comments:
+              items.length > 0
+                ? items
+                : [
+                    {
+                      id: "comment_1",
+                      contentTitle: "Lagos Nights - Episode 1",
+                      authorEmail: "viewer1@example.com",
+                      text: "Exceptional production quality! Can't wait for episode 2.",
+                      rating: 5,
+                      status: "approved",
+                      flagged: false,
+                      createdAt: "2026-03-30T14:20:00Z",
+                    },
+                    {
+                      id: "comment_2",
+                      contentTitle: "Apex Cinema Special",
+                      authorEmail: "spammer@example.com",
+                      text: "Click this link for free money http://spam.test",
+                      rating: 1,
+                      status: "pending",
+                      flagged: true,
+                      createdAt: "2026-03-31T09:12:00Z",
+                    },
+                  ],
           });
         } catch (error) {
           return errorBody(error);

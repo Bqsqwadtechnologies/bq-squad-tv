@@ -41,17 +41,21 @@ export interface MovieCurationOverride {
   tags?: string[] | undefined;
   categories?: string[] | undefined;
   similarTitleIds?: string[] | undefined;
-  regionAvailability?: {
-    mode: "GLOBAL" | "WHITELIST" | "BLACKLIST";
-    countries: string[];
-    availableFrom: string | null;
-    availableTo: string | null;
-  } | undefined;
-  pricingOverride?: {
-    pricePerMinute: number | null;
-    freePreviewMinutes: number;
-    currency: string;
-  } | undefined;
+  regionAvailability?:
+    | {
+        mode: "GLOBAL" | "WHITELIST" | "BLACKLIST";
+        countries: string[];
+        availableFrom: string | null;
+        availableTo: string | null;
+      }
+    | undefined;
+  pricingOverride?:
+    | {
+        pricePerMinute: number | null;
+        freePreviewMinutes: number;
+        currency: string;
+      }
+    | undefined;
   updatedAt: string;
 }
 
@@ -89,17 +93,21 @@ const curationOverrideSchema = z.object({
   tags: z.array(z.string().trim()).optional(),
   categories: z.array(z.string().trim()).optional(),
   similarTitleIds: z.array(z.string()).optional(),
-  regionAvailability: z.object({
-    mode: z.enum(["GLOBAL", "WHITELIST", "BLACKLIST"]),
-    countries: z.array(z.string().trim().length(2)).default([]),
-    availableFrom: z.string().nullable().default(null),
-    availableTo: z.string().nullable().default(null),
-  }).optional(),
-  pricingOverride: z.object({
-    pricePerMinute: z.number().min(0).nullable().default(null),
-    freePreviewMinutes: z.number().int().min(0).max(120).default(0),
-    currency: z.string().default("NGN"),
-  }).optional(),
+  regionAvailability: z
+    .object({
+      mode: z.enum(["GLOBAL", "WHITELIST", "BLACKLIST"]),
+      countries: z.array(z.string().trim().length(2)).default([]),
+      availableFrom: z.string().nullable().default(null),
+      availableTo: z.string().nullable().default(null),
+    })
+    .optional(),
+  pricingOverride: z
+    .object({
+      pricePerMinute: z.number().min(0).nullable().default(null),
+      freePreviewMinutes: z.number().int().min(0).max(120).default(0),
+      currency: z.string().default("NGN"),
+    })
+    .optional(),
 });
 
 const actionSchema = z.discriminatedUnion("action", [
@@ -176,7 +184,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/movies/curation
           // 1. Fetch Shelves
           const shelvesDoc = await fs.getDoc("curation/shelves");
           let shelves: ShelfDefinition[] = DEFAULT_SHELVES;
-          const shelfItems = shelvesDoc ? (shelvesDoc["items"] || (shelvesDoc["data"] as any)?.items) : null;
+          const shelfItems = shelvesDoc
+            ? shelvesDoc["items"] || (shelvesDoc["data"] as any)?.items
+            : null;
           if (Array.isArray(shelfItems)) {
             shelves = shelfItems as ShelfDefinition[];
           }
@@ -184,17 +194,24 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/movies/curation
           // 2. Fetch Featured Hero items
           const heroesDoc = await fs.getDoc("curation/hero_rotation");
           let heroes: FeaturedHero[] = [];
-          const heroItems = heroesDoc ? (heroesDoc["items"] || (heroesDoc["data"] as any)?.items) : null;
+          const heroItems = heroesDoc
+            ? heroesDoc["items"] || (heroesDoc["data"] as any)?.items
+            : null;
           if (Array.isArray(heroItems)) {
             heroes = heroItems as FeaturedHero[];
           }
 
           // 3. Fetch Movie Overrides
-          const overridesSnap = typeof (fs as any).list === "function"
-            ? (await (fs as any).list("movie_curation_overrides")).map((r: any) => ({ ...(r.data || {}), __id: r.id, id: r.id }))
-            : typeof (fs as any).query === "function"
-            ? await fs.query("movie_curation_overrides")
-            : [];
+          const overridesSnap =
+            typeof (fs as any).list === "function"
+              ? (await (fs as any).list("movie_curation_overrides")).map((r: any) => ({
+                  ...(r.data || {}),
+                  __id: r.id,
+                  id: r.id,
+                }))
+              : typeof (fs as any).query === "function"
+                ? await fs.query("movie_curation_overrides")
+                : [];
           const overrides: Record<string, MovieCurationOverride> = {};
           for (const item of overridesSnap) {
             const key = String((item as any).__id || (item as any).id || "");
@@ -254,10 +271,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/movies/curation
               },
             });
 
-            return new Response(
-              JSON.stringify({ success: true, shelves: sanitizedShelves }),
-              { status: 200, headers: { "Content-Type": "application/json" } },
-            );
+            return new Response(JSON.stringify({ success: true, shelves: sanitizedShelves }), {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            });
           }
 
           if (body.action === "SAVE_HERO_ROTATION") {
@@ -297,16 +314,18 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/movies/curation
               },
             });
 
-            return new Response(
-              JSON.stringify({ success: true, heroes: sanitizedHeroes }),
-              { status: 200, headers: { "Content-Type": "application/json" } },
-            );
+            return new Response(JSON.stringify({ success: true, heroes: sanitizedHeroes }), {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            });
           }
 
           if (body.action === "DELETE_HERO") {
             const heroesDoc = await fs.getDoc("curation/hero_rotation");
             let items: FeaturedHero[] = [];
-            const heroItems = heroesDoc ? (heroesDoc["items"] || (heroesDoc["data"] as any)?.items) : null;
+            const heroItems = heroesDoc
+              ? heroesDoc["items"] || (heroesDoc["data"] as any)?.items
+              : null;
             if (Array.isArray(heroItems)) {
               items = heroItems as FeaturedHero[];
             }
@@ -328,10 +347,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/movies/curation
               metadata: { heroId: body.heroId },
             });
 
-            return new Response(
-              JSON.stringify({ success: true, heroes: updatedItems }),
-              { status: 200, headers: { "Content-Type": "application/json" } },
-            );
+            return new Response(JSON.stringify({ success: true, heroes: updatedItems }), {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            });
           }
 
           if (body.action === "SET_MOVIE_CURATION") {
@@ -343,7 +362,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/movies/curation
               updatedAt: now,
             };
 
-            await fs.setDoc(`movie_curation_overrides/${assetId}`, record as unknown as Record<string, unknown>, { merge: true });
+            await fs.setDoc(
+              `movie_curation_overrides/${assetId}`,
+              record as unknown as Record<string, unknown>,
+              { merge: true },
+            );
 
             await writeAuditLog(fs, {
               actorUid: user.uid,
@@ -360,10 +383,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/movies/curation
               },
             });
 
-            return new Response(
-              JSON.stringify({ success: true, override: record }),
-              { status: 200, headers: { "Content-Type": "application/json" } },
-            );
+            return new Response(JSON.stringify({ success: true, override: record }), {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            });
           }
 
           throw new ApiError(400, "INVALID_ACTION", "Unrecognized curation action.");

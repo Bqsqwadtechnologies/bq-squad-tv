@@ -78,18 +78,30 @@ function ZillionaireReceiptsPage({
   onLock,
 }: {
   token: string;
-  account: { uid: string; email?: string | null; roles?: string[]; modules?: string[]; isOwner?: boolean } | null;
+  account: {
+    uid: string;
+    email?: string | null;
+    roles?: string[];
+    modules?: string[];
+    isOwner?: boolean;
+  } | null;
   onLock?: () => void;
 }) {
   const [receipts, setReceipts] = useState<ReceiptItem[]>([]);
-  const [metrics, setMetrics] = useState<{ totalReceipts: number; totalVolumeMinor: number; targetUserSpendMinor: number }>({
+  const [metrics, setMetrics] = useState<{
+    totalReceipts: number;
+    totalVolumeMinor: number;
+    targetUserSpendMinor: number;
+  }>({
     totalReceipts: 0,
     totalVolumeMinor: 0,
     targetUserSpendMinor: 0,
   });
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [typeFilter, setTypeFilter] = useState<"ALL" | "topup" | "charge" | "refund" | "payout">("ALL");
+  const [typeFilter, setTypeFilter] = useState<"ALL" | "topup" | "charge" | "refund" | "payout">(
+    "ALL",
+  );
 
   // Selected receipt detail view
   const [selectedReceipt, setSelectedReceipt] = useState<ReceiptItem | null>(null);
@@ -139,7 +151,9 @@ function ZillionaireReceiptsPage({
       });
       const data = await res.json();
       if (res.ok) {
-        setActionNotice(`Receipt #${data.receiptNumber} successfully resent to ${data.sentTo} (Dispatch count: ${data.sentCount}).`);
+        setActionNotice(
+          `Receipt #${data.receiptNumber} successfully resent to ${data.sentTo} (Dispatch count: ${data.sentCount}).`,
+        );
         await fetchReceipts();
       } else {
         setActionNotice(`Failed to resend receipt: ${data.message || data.error}`);
@@ -152,7 +166,13 @@ function ZillionaireReceiptsPage({
   };
 
   const handleCreateReceipt = async () => {
-    if (!issueUid.trim() || !issueAmountMajor || Number(issueAmountMajor) <= 0 || !issueDescription.trim()) return;
+    if (
+      !issueUid.trim() ||
+      !issueAmountMajor ||
+      Number(issueAmountMajor) <= 0 ||
+      !issueDescription.trim()
+    )
+      return;
     setIssuing(true);
     setActionNotice(null);
     try {
@@ -213,7 +233,10 @@ function ZillionaireReceiptsPage({
         {actionNotice && (
           <div className="p-3 bg-cyan-950/60 border border-cyan-800 rounded-lg text-cyan-200 text-xs flex items-center justify-between">
             <span>{actionNotice}</span>
-            <button onClick={() => setActionNotice(null)} className="text-cyan-400 hover:text-white">
+            <button
+              onClick={() => setActionNotice(null)}
+              className="text-cyan-400 hover:text-white"
+            >
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -340,9 +363,7 @@ function ZillionaireReceiptsPage({
                   </span>
                 ),
                 reference: (
-                  <span className="font-mono text-slate-400 text-[11px]">
-                    {r.paymentReference}
-                  </span>
+                  <span className="font-mono text-slate-400 text-[11px]">{r.paymentReference}</span>
                 ),
                 date: (
                   <span className="text-xs text-slate-400">
@@ -412,14 +433,18 @@ function ZillionaireReceiptsPage({
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-400">Customer UID:</span>
-                    <span className="font-mono text-slate-300 text-[11px]">{selectedReceipt.uid}</span>
+                    <span className="font-mono text-slate-300 text-[11px]">
+                      {selectedReceipt.uid}
+                    </span>
                   </div>
                 </div>
 
                 <div className="p-3 bg-slate-950 border border-slate-800 rounded-lg space-y-2">
                   <div className="flex justify-between">
                     <span className="text-slate-400">Document Type:</span>
-                    <span className="text-cyan-400 uppercase font-mono font-bold">{selectedReceipt.type}</span>
+                    <span className="text-cyan-400 uppercase font-mono font-bold">
+                      {selectedReceipt.type}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-400">Total Amount:</span>
@@ -429,7 +454,9 @@ function ZillionaireReceiptsPage({
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-400">Payment Reference:</span>
-                    <span className="font-mono text-slate-300">{selectedReceipt.paymentReference}</span>
+                    <span className="font-mono text-slate-300">
+                      {selectedReceipt.paymentReference}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-400">Provider:</span>
@@ -438,12 +465,16 @@ function ZillionaireReceiptsPage({
                   <div className="flex justify-between">
                     <span className="text-slate-400">Issued At:</span>
                     <span className="text-slate-300">
-                      {selectedReceipt.createdAt ? new Date(selectedReceipt.createdAt).toLocaleString() : "—"}
+                      {selectedReceipt.createdAt
+                        ? new Date(selectedReceipt.createdAt).toLocaleString()
+                        : "—"}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-400">Email Dispatches:</span>
-                    <span className="text-emerald-400 font-semibold">{selectedReceipt.sentCount} sent</span>
+                    <span className="text-emerald-400 font-semibold">
+                      {selectedReceipt.sentCount} sent
+                    </span>
                   </div>
                 </div>
               </div>
@@ -488,14 +519,19 @@ function ZillionaireReceiptsPage({
                   <PlusCircle className="w-5 h-5 text-emerald-400" />
                   Issue Financial Receipt
                 </h3>
-                <button onClick={() => setShowIssueModal(false)} className="text-slate-400 hover:text-white">
+                <button
+                  onClick={() => setShowIssueModal(false)}
+                  className="text-slate-400 hover:text-white"
+                >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               <div className="space-y-3 text-xs">
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">Customer User ID</label>
+                  <label className="block font-semibold text-slate-300 mb-1">
+                    Customer User ID
+                  </label>
                   <input
                     type="text"
                     value={issueUid}

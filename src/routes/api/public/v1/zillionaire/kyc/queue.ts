@@ -30,11 +30,17 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/queue")({
           const hasAccess =
             access.isZillionaireOwner ||
             access.zillionaireModules.some((m) =>
-              ["security", "compliance", "finance", "producers", "providers", "overview"].includes(m),
+              ["security", "compliance", "finance", "producers", "providers", "overview"].includes(
+                m,
+              ),
             );
 
           if (!hasAccess) {
-            throw new ApiError(403, "FORBIDDEN", "Access to KYC review queue is restricted to authorized operators.");
+            throw new ApiError(
+              403,
+              "FORBIDDEN",
+              "Access to KYC review queue is restricted to authorized operators.",
+            );
           }
 
           const url = new URL(request.url);
@@ -120,7 +126,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/queue")({
                 autoAgeValid = true;
               }
               if (p.companyRegNumber) {
-                autoRegValid = validateCompanyRegistrationFormat(p.kycCountry || "US", p.companyRegNumber).valid;
+                autoRegValid = validateCompanyRegistrationFormat(
+                  p.kycCountry || "US",
+                  p.companyRegNumber,
+                ).valid;
               }
             } catch (e) {
               // fallback

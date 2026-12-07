@@ -2,7 +2,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import * as apiModule from "@/lib/server/api";
 
 // In-memory mock database
-const mockDb: Map<string, any> = ((globalThis as any).__sharedTestFirestore ??= new Map<string, any>());
+const mockDb: Map<string, any> = ((globalThis as any).__sharedTestFirestore ??= new Map<
+  string,
+  any
+>());
 
 vi.mock("@/lib/server/firebase-admin", () => {
   return {
@@ -77,7 +80,8 @@ vi.mock("@/lib/server/audit", () => ({
 describe("Batch B2 — Payout Account Verification and Review Flow", () => {
   beforeEach(() => {
     mockDb.clear();
-    process.env["KYC_VAULT_SIGNING_SECRET"] = "super-secret-vault-signing-key-32-bytes-minimum-length!";
+    process.env["KYC_VAULT_SIGNING_SECRET"] =
+      "super-secret-vault-signing-key-32-bytes-minimum-length!";
     process.env["KYC_FIELD_ENCRYPTION_KEY"] = Buffer.alloc(32, 7).toString("base64");
     process.env["ZILLIONAIRE_EMAIL"] = "owner@bqsqwad.tv";
 
@@ -190,7 +194,9 @@ describe("Batch B2 — Payout Account Verification and Review Flow", () => {
       expect(res.status).toBe(200);
       const json = await res.json();
       expect(json.success).toBe(true);
-      expect(json.proofDocumentPath).toMatch(/^kyc-vault\/payout-proof\/user_producer_b2\/[a-f0-9]+_bank_statement_nov2026\.pdf$/);
+      expect(json.proofDocumentPath).toMatch(
+        /^kyc-vault\/payout-proof\/user_producer_b2\/[a-f0-9]+_bank_statement_nov2026\.pdf$/,
+      );
       expect(json.proofDocumentFileName).toBe("bank_statement_nov2026.pdf");
     });
   });
@@ -248,7 +254,9 @@ describe("Batch B2 — Payout Account Verification and Review Flow", () => {
       const stored = mockDb.get("payoutProfiles/user_producer_b2");
       expect(stored).toBeDefined();
       expect(stored.verificationStatus).toBe("pending");
-      expect(stored.proofDocumentPath).toBe("kyc-vault/payout-proof/user_producer_b2/abc_statement.pdf");
+      expect(stored.proofDocumentPath).toBe(
+        "kyc-vault/payout-proof/user_producer_b2/abc_statement.pdf",
+      );
     });
   });
 
@@ -301,12 +309,15 @@ describe("Batch B2 — Payout Account Verification and Review Flow", () => {
       const { Route } = await import("@/routes/api/public/v1/zillionaire/kyc/payout-accounts");
       const getHandler = (Route as any).options.server.handlers.GET;
 
-      const req = new Request("http://localhost/api/public/v1/zillionaire/kyc/payout-accounts?tab=pending", {
-        method: "GET",
-        headers: {
-          authorization: "Bearer compliance_officer_1",
+      const req = new Request(
+        "http://localhost/api/public/v1/zillionaire/kyc/payout-accounts?tab=pending",
+        {
+          method: "GET",
+          headers: {
+            authorization: "Bearer compliance_officer_1",
+          },
         },
-      });
+      );
 
       const res = await getHandler({ request: req });
       expect(res.status).toBe(200);
@@ -314,7 +325,9 @@ describe("Batch B2 — Payout Account Verification and Review Flow", () => {
       expect(json.counters.pending).toBe(1);
       expect(json.items).toHaveLength(1);
       expect(json.items[0].beneficiaryName).toBe("Jane Doe Film Productions");
-      expect(json.items[0].proofViewerUrl).toMatch(/^\/api\/public\/v1\/zillionaire\/kyc\/view-doc\?path=/);
+      expect(json.items[0].proofViewerUrl).toMatch(
+        /^\/api\/public\/v1\/zillionaire\/kyc\/view-doc\?path=/,
+      );
     });
 
     it("approves payout account and locks it", async () => {
@@ -355,7 +368,9 @@ describe("Batch B2 — Payout Account Verification and Review Flow", () => {
       expect(updated.payoutsPaused).toBe(false);
 
       // Verify notification sent
-      const notifs = [...mockDb.entries()].filter(([k]) => k.startsWith("notifications/notif_payout_account_user_producer_b2"));
+      const notifs = [...mockDb.entries()].filter(([k]) =>
+        k.startsWith("notifications/notif_payout_account_user_producer_b2"),
+      );
       expect(notifs.length).toBeGreaterThan(0);
       const notif = notifs[0]?.[1];
       expect(notif.title).toMatch(/Payout Bank Account Verified/i);
@@ -375,17 +390,20 @@ describe("Batch B2 — Payout Account Verification and Review Flow", () => {
       const postHandler = (Route as any).options.server.handlers.POST;
 
       // Missing reason should fail
-      const reqFail = new Request("http://localhost/api/public/v1/zillionaire/kyc/payout-accounts", {
-        method: "POST",
-        headers: {
-          authorization: "Bearer compliance_officer_1",
-          "Content-Type": "application/json",
+      const reqFail = new Request(
+        "http://localhost/api/public/v1/zillionaire/kyc/payout-accounts",
+        {
+          method: "POST",
+          headers: {
+            authorization: "Bearer compliance_officer_1",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            uid: "user_producer_b2",
+            action: "reject",
+          }),
         },
-        body: JSON.stringify({
-          uid: "user_producer_b2",
-          action: "reject",
-        }),
-      });
+      );
 
       const resFail = await postHandler({ request: reqFail });
       expect(resFail.status).toBe(400);
@@ -410,7 +428,9 @@ describe("Batch B2 — Payout Account Verification and Review Flow", () => {
       const rejected = mockDb.get("payoutProfiles/user_producer_b2");
       expect(rejected.verificationStatus).toBe("rejected");
       expect(rejected.payoutsPaused).toBe(true);
-      expect(rejected.rejectionReason).toBe("Bank statement address does not match verified legal entity address.");
+      expect(rejected.rejectionReason).toBe(
+        "Bank statement address does not match verified legal entity address.",
+      );
     });
   });
 });

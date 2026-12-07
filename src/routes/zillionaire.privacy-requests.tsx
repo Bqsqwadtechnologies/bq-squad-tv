@@ -2,7 +2,11 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { FileArchive, Trash2, Download, CheckCircle2, ShieldCheck } from "lucide-react";
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
-import { ZillionaireEntityConsole, type EntityColumn, type EntityAction } from "@/components/ZillionaireEntityConsole";
+import {
+  ZillionaireEntityConsole,
+  type EntityColumn,
+  type EntityAction,
+} from "@/components/ZillionaireEntityConsole";
 import { ConsoleStatusBadge } from "@/components/ConsoleShell";
 
 export const Route = createFileRoute("/zillionaire/privacy-requests")({
@@ -22,7 +26,6 @@ interface PrivacyRequest {
   legalRegulation: "GDPR" | "NDPR" | "CCPA";
 }
 
-
 function PrivacyRequestsRoute() {
   return (
     <ConsolePageGuard requiredRole="zillionaire" requiredModule="security">
@@ -35,19 +38,48 @@ function PrivacyRequestsContent({ account }: { account: ConsoleAccount }) {
   const [requests, setRequests] = useState<PrivacyRequest[]>([]);
 
   const columns: EntityColumn<PrivacyRequest>[] = [
-    { key: "email", header: "User Email", render: (r) => <span className="font-semibold text-white">{r.userEmail}</span> },
-    { key: "role", header: "Account Role", render: (r) => <span className="capitalize text-slate-300">{r.userRole}</span> },
+    {
+      key: "email",
+      header: "User Email",
+      render: (r) => <span className="font-semibold text-white">{r.userEmail}</span>,
+    },
+    {
+      key: "role",
+      header: "Account Role",
+      render: (r) => <span className="capitalize text-slate-300">{r.userRole}</span>,
+    },
     {
       key: "type",
       header: "Action Requested",
       render: (r) => (
-        <span className={`font-mono text-xs font-bold ${r.requestType === "account_deletion" ? "text-rose-400" : "text-cyan-400"}`}>
-          {r.requestType === "account_deletion" ? "Delete Account & Purge Data" : "Export Data Archive"}
+        <span
+          className={`font-mono text-xs font-bold ${r.requestType === "account_deletion" ? "text-rose-400" : "text-cyan-400"}`}
+        >
+          {r.requestType === "account_deletion"
+            ? "Delete Account & Purge Data"
+            : "Export Data Archive"}
         </span>
       ),
     },
-    { key: "law", header: "Framework", render: (r) => <span className="font-mono text-slate-300 font-bold">{r.legalRegulation}</span> },
-    { key: "status", header: "Status", render: (r) => <ConsoleStatusBadge status={r.status === "completed" ? "active" : r.status === "pending" ? "pending" : "inactive"} label={r.status} /> },
+    {
+      key: "law",
+      header: "Framework",
+      render: (r) => (
+        <span className="font-mono text-slate-300 font-bold">{r.legalRegulation}</span>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      render: (r) => (
+        <ConsoleStatusBadge
+          status={
+            r.status === "completed" ? "active" : r.status === "pending" ? "pending" : "inactive"
+          }
+          label={r.status}
+        />
+      ),
+    },
   ];
 
   const actions: EntityAction<PrivacyRequest>[] = [
@@ -56,7 +88,9 @@ function PrivacyRequestsContent({ account }: { account: ConsoleAccount }) {
       variant: "success",
       icon: CheckCircle2,
       onClick: (item) => {
-        setRequests((prev) => prev.map((r) => r.id === item.id ? { ...r, status: "completed" } : r));
+        setRequests((prev) =>
+          prev.map((r) => (r.id === item.id ? { ...r, status: "completed" } : r)),
+        );
       },
     },
   ];
@@ -73,12 +107,20 @@ function PrivacyRequestsContent({ account }: { account: ConsoleAccount }) {
       searchFields={["userEmail", "legalRegulation", "requestType"]}
       kpis={[
         { title: "Total Requests", value: requests.length, tone: "cyan" },
-        { title: "Pending Actions", value: requests.filter((r) => r.status === "pending").length, tone: "amber" },
+        {
+          title: "Pending Actions",
+          value: requests.filter((r) => r.status === "pending").length,
+          tone: "amber",
+        },
       ]}
       tabs={[
         { id: "all", label: "All Requests", filter: () => true },
         { id: "exports", label: "Data Exports", filter: (r) => r.requestType === "export_archive" },
-        { id: "deletions", label: "Account Deletions", filter: (r) => r.requestType === "account_deletion" },
+        {
+          id: "deletions",
+          label: "Account Deletions",
+          filter: (r) => r.requestType === "account_deletion",
+        },
       ]}
       actions={actions}
       detailFields={[

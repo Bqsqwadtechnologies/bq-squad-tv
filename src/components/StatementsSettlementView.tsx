@@ -159,7 +159,10 @@ export function StatementsSettlementView({
         <div>
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
             <FileText className="h-5 w-5 text-cyan-400" />
-            {title || (mode === "producer" ? "Producer Settlement Statements" : "Provider Settlement Statements")}
+            {title ||
+              (mode === "producer"
+                ? "Producer Settlement Statements"
+                : "Provider Settlement Statements")}
           </h2>
           <p className="text-xs text-slate-400">
             Monthly net distribution statements, payment references, and downloadable records.
@@ -213,7 +216,8 @@ export function StatementsSettlementView({
               {statements.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-5 py-8 text-center text-slate-400">
-                    No settlement statements recorded yet. Monthly statements are generated after each disbursement cycle.
+                    No settlement statements recorded yet. Monthly statements are generated after
+                    each disbursement cycle.
                   </td>
                 </tr>
               ) : (
@@ -226,11 +230,11 @@ export function StatementsSettlementView({
                       </div>
                     </td>
                     <td className="px-5 py-4 text-slate-300 font-mono font-medium">
-                      {stmt.grossWatchTimeMinutes ? `${Math.round(stmt.grossWatchTimeMinutes / 60)}h` : "—"}
+                      {stmt.grossWatchTimeMinutes
+                        ? `${Math.round(stmt.grossWatchTimeMinutes / 60)}h`
+                        : "—"}
                     </td>
-                    <td className="px-5 py-4 text-slate-300">
-                      Bank wire transfer
-                    </td>
+                    <td className="px-5 py-4 text-slate-300">Bank wire transfer</td>
                     <td className="px-5 py-4 font-mono font-bold text-emerald-400 text-sm">
                       {formatCurrency(stmt.netPayoutMinor, stmt.currency)}
                     </td>
@@ -305,13 +309,20 @@ export function StatementsSettlementView({
               <div className="flex justify-between py-1 border-b border-white/5">
                 <span className="text-slate-300">Gross Watch Time Revenue</span>
                 <span className="font-mono text-white">
-                  {formatCurrency(selectedStatement.grossRevenueMinor || selectedStatement.netPayoutMinor * 1.25, selectedStatement.currency)}
+                  {formatCurrency(
+                    selectedStatement.grossRevenueMinor || selectedStatement.netPayoutMinor * 1.25,
+                    selectedStatement.currency,
+                  )}
                 </span>
               </div>
               <div className="flex justify-between py-1 border-b border-white/5">
                 <span className="text-slate-400">Less: CDN Egress & Edge Distribution</span>
                 <span className="font-mono text-rose-300">
-                  -{formatCurrency(selectedStatement.deductibleCosts?.cdnDeliveryMinor || 0, selectedStatement.currency)}
+                  -
+                  {formatCurrency(
+                    selectedStatement.deductibleCosts?.cdnDeliveryMinor || 0,
+                    selectedStatement.currency,
+                  )}
                 </span>
               </div>
               <div className="flex justify-between py-1 font-bold">

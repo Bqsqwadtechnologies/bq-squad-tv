@@ -89,20 +89,50 @@ type NotificationsPayload = {
 };
 
 const AUDIENCE_SEGMENTS = [
-  { id: "all_ng", label: "🇳🇬 Nigeria Viewers", description: "All active viewers located in Nigeria" },
+  {
+    id: "all_ng",
+    label: "🇳🇬 Nigeria Viewers",
+    description: "All active viewers located in Nigeria",
+  },
   { id: "all_gh", label: "🇬🇭 Ghana Viewers", description: "All active viewers located in Ghana" },
-  { id: "diaspora", label: "🌍 Diaspora (UK / US / Canada)", description: "Viewers in international diaspora regions" },
-  { id: "channel_followers", label: "⭐ Channel Followers", description: "Viewers who follow one or more channels" },
-  { id: "wallet_low", label: "⚠️ Low Wallet Balance (< ₦500)", description: "Active viewers with under ₦500 wallet balance" },
-  { id: "wallet_high", label: "💎 High Value Wallets (> ₦5,000)", description: "Subscribers and frequent spenders" },
-  { id: "inactive_30d", label: "💤 Inactive 30+ Days", description: "Viewers who haven't opened the app in 30 days" },
-  { id: "new_this_week", label: "🎉 New Viewers This Week", description: "Recently registered viewers in past 7 days" },
+  {
+    id: "diaspora",
+    label: "🌍 Diaspora (UK / US / Canada)",
+    description: "Viewers in international diaspora regions",
+  },
+  {
+    id: "channel_followers",
+    label: "⭐ Channel Followers",
+    description: "Viewers who follow one or more channels",
+  },
+  {
+    id: "wallet_low",
+    label: "⚠️ Low Wallet Balance (< ₦500)",
+    description: "Active viewers with under ₦500 wallet balance",
+  },
+  {
+    id: "wallet_high",
+    label: "💎 High Value Wallets (> ₦5,000)",
+    description: "Subscribers and frequent spenders",
+  },
+  {
+    id: "inactive_30d",
+    label: "💤 Inactive 30+ Days",
+    description: "Viewers who haven't opened the app in 30 days",
+  },
+  {
+    id: "new_this_week",
+    label: "🎉 New Viewers This Week",
+    description: "Recently registered viewers in past 7 days",
+  },
 ];
 
 function ZillionaireNotificationsRoute() {
   return (
     <ConsolePageGuard role="zillionaire" module="notifications">
-      {({ token, onLock }) => <NotificationsDashboard token={token} {...(onLock ? { onLock } : {})} />}
+      {({ token, onLock }) => (
+        <NotificationsDashboard token={token} {...(onLock ? { onLock } : {})} />
+      )}
     </ConsolePageGuard>
   );
 }
@@ -111,11 +141,19 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
   const [data, setData] = useState<NotificationsPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"compose" | "history" | "templates" | "rules" | "outbox">("compose");
+  const [activeTab, setActiveTab] = useState<
+    "compose" | "history" | "templates" | "rules" | "outbox"
+  >("compose");
 
   // Outbox State
   const [outboxItems, setOutboxItems] = useState<any[]>([]);
-  const [outboxSummary, setOutboxSummary] = useState<any>({ total: 0, queued: 0, sent: 0, failed: 0, retried: 0 });
+  const [outboxSummary, setOutboxSummary] = useState<any>({
+    total: 0,
+    queued: 0,
+    sent: 0,
+    failed: 0,
+    retried: 0,
+  });
   const [outboxLoading, setOutboxLoading] = useState(false);
   const [outboxStatusFilter, setOutboxStatusFilter] = useState<string>("all");
   const [outboxSearch, setOutboxSearch] = useState("");
@@ -128,7 +166,10 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
   const [targetType, setTargetType] = useState<"all" | "segment" | "single">("all");
   const [selectedSegment, setSelectedSegment] = useState(AUDIENCE_SEGMENTS[0]?.label ?? "");
   const [singleRecipient, setSingleRecipient] = useState("");
-  const [selectedChannels, setSelectedChannels] = useState<("push" | "in_app" | "email")[]>(["push", "in_app"]);
+  const [selectedChannels, setSelectedChannels] = useState<("push" | "in_app" | "email")[]>([
+    "push",
+    "in_app",
+  ]);
   const [selectedTemplate, setSelectedTemplate] = useState<string>("");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -140,7 +181,10 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
   const [auditReason, setAuditReason] = useState("");
   const [previewChannel, setPreviewChannel] = useState<"push" | "in_app" | "email">("push");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [feedbackMessage, setFeedbackMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
+  const [feedbackMessage, setFeedbackMessage] = useState<{
+    text: string;
+    type: "success" | "error";
+  } | null>(null);
 
   // History Filter
   const [historyFilter, setHistoryFilter] = useState<string>("all");
@@ -199,17 +243,23 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
     if (!resendModalItem || !resendReason.trim()) return;
     setResending(true);
     try {
-      const res = await fetch(`/api/public/v1/zillionaire/email/outbox/${resendModalItem.id}/resend`, {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${token}`,
-          "content-type": "application/json",
+      const res = await fetch(
+        `/api/public/v1/zillionaire/email/outbox/${resendModalItem.id}/resend`,
+        {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${token}`,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ reason: resendReason.trim() }),
         },
-        body: JSON.stringify({ reason: resendReason.trim() }),
-      });
+      );
       const data = await res.json();
       if (res.ok) {
-        setFeedbackMessage({ text: `Email resend processed (status: ${data.status}).`, type: "success" });
+        setFeedbackMessage({
+          text: `Email resend processed (status: ${data.status}).`,
+          type: "success",
+        });
         setResendModalItem(null);
         setResendReason("");
         void fetchOutbox();
@@ -240,14 +290,21 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
 
   const handleChannelToggle = (channel: "push" | "in_app" | "email") => {
     setSelectedChannels((prev) =>
-      prev.includes(channel) ? (prev.length > 1 ? prev.filter((c) => c !== channel) : prev) : [...prev, channel]
+      prev.includes(channel)
+        ? prev.length > 1
+          ? prev.filter((c) => c !== channel)
+          : prev
+        : [...prev, channel],
     );
   };
 
   const handleSendBroadcast = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !body.trim() || !auditReason.trim()) {
-      setFeedbackMessage({ text: "Please provide a Title, Message, and Audit Reason.", type: "error" });
+      setFeedbackMessage({
+        text: "Please provide a Title, Message, and Audit Reason.",
+        type: "error",
+      });
       return;
     }
 
@@ -263,7 +320,12 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
         action: "broadcast",
         idempotencyKey,
         targetType,
-        segment: targetType === "segment" ? selectedSegment : targetType === "all" ? "All Viewers" : undefined,
+        segment:
+          targetType === "segment"
+            ? selectedSegment
+            : targetType === "all"
+              ? "All Viewers"
+              : undefined,
         recipientUid: targetType === "single" ? singleRecipient.trim() : undefined,
         title: title.trim(),
         body: body.trim(),
@@ -291,7 +353,10 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
       }
 
       setFeedbackMessage({
-        text: sendTiming === "schedule" ? "Broadcast successfully scheduled!" : "Broadcast sent successfully!",
+        text:
+          sendTiming === "schedule"
+            ? "Broadcast successfully scheduled!"
+            : "Broadcast sent successfully!",
         type: "success",
       });
 
@@ -349,7 +414,18 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
 
   const exportCsv = () => {
     if (!filteredCampaigns.length) return;
-    const headers = ["Title", "Target", "Channels", "Status", "Date", "Sent", "Delivered", "Opened", "Failed", "OpenRate%"];
+    const headers = [
+      "Title",
+      "Target",
+      "Channels",
+      "Status",
+      "Date",
+      "Sent",
+      "Delivered",
+      "Opened",
+      "Failed",
+      "OpenRate%",
+    ];
     const rows = filteredCampaigns.map((c) => [
       `"${c.title.replace(/"/g, '""')}"`,
       `"${c.segment}"`,
@@ -362,7 +438,9 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
       c.failedCount,
       c.openRatePct,
     ]);
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const csvContent =
+      "data:text/csv;charset=utf-8," +
+      [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
@@ -398,7 +476,13 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
   }, [title, body]);
 
   return (
-    <ConsoleShell consoleType="zillionaire" title="Notifications & Communication" tagline="Multi-channel broadcasts, scheduling, and automated messaging" activePath="/zillionaire/notifications" {...(onLock ? { onLock } : {})}>
+    <ConsoleShell
+      consoleType="zillionaire"
+      title="Notifications & Communication"
+      tagline="Multi-channel broadcasts, scheduling, and automated messaging"
+      activePath="/zillionaire/notifications"
+      {...(onLock ? { onLock } : {})}
+    >
       <ConsoleWelcomeBanner
         title="Notifications & Communication"
         description="Broadcast announcements, engage segmented viewer cohorts, schedule alerts and monitor multi-channel delivery"
@@ -417,7 +501,13 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
         />
         <ConsoleKpiCard
           title="Total Notifications Sent"
-          value={data?.stats.totalSent ? (data.stats.totalSent > 10000 ? `${(data.stats.totalSent / 1000).toFixed(1)}K` : data.stats.totalSent) : "—"}
+          value={
+            data?.stats.totalSent
+              ? data.stats.totalSent > 10000
+                ? `${(data.stats.totalSent / 1000).toFixed(1)}K`
+                : data.stats.totalSent
+              : "—"
+          }
           caption="Total message dispatches"
           icon={Send}
           variant="purple"
@@ -536,7 +626,10 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Main Compose Form */}
           <div className="lg:col-span-7 space-y-6">
-            <ConsoleCard title="New Message or Broadcast" subtitle="Target all viewers, selected cohorts, or individual users">
+            <ConsoleCard
+              title="New Message or Broadcast"
+              subtitle="Target all viewers, selected cohorts, or individual users"
+            >
               <form onSubmit={handleSendBroadcast} className="space-y-5">
                 {/* Audience Selection */}
                 <div>
@@ -715,7 +808,9 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
 
                   {/* Variable insertion buttons */}
                   <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                    <span className="text-[11px] text-slate-400 font-medium mr-1">Insert variable:</span>
+                    <span className="text-[11px] text-slate-400 font-medium mr-1">
+                      Insert variable:
+                    </span>
                     {["name", "walletBalance", "channelName", "seriesTitle", "amount"].map((v) => (
                       <button
                         key={v}
@@ -838,8 +933,8 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
                   {isSubmitting
                     ? "Dispatching..."
                     : sendTiming === "schedule"
-                    ? "Schedule Broadcast"
-                    : "Send Broadcast Immediately"}
+                      ? "Schedule Broadcast"
+                      : "Send Broadcast Immediately"}
                 </button>
               </form>
             </ConsoleCard>
@@ -847,7 +942,10 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
 
           {/* User Preview Panel */}
           <div className="lg:col-span-5 space-y-6">
-            <ConsoleCard title="Preview as User" subtitle="Real-time rendering with variable substitution">
+            <ConsoleCard
+              title="Preview as User"
+              subtitle="Real-time rendering with variable substitution"
+            >
               <div className="flex items-center justify-center gap-2 border-b border-white/10 pb-3 mb-4">
                 <button
                   type="button"
@@ -961,7 +1059,11 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
               {previewChannel === "email" && (
                 <div className="rounded-2xl border border-white/15 bg-white text-slate-900 p-5 shadow-2xl">
                   <div className="border-b border-slate-200 pb-3 mb-3">
-                    <img src="/brand/bq-sqwad-tv-logo.png" alt="BQ SQWAD TV" className="h-6 w-auto" />
+                    <img
+                      src="/brand/bq-sqwad-tv-logo.png"
+                      alt="BQ SQWAD TV"
+                      className="h-6 w-auto"
+                    />
                     <div className="mt-2 text-xs text-slate-500">
                       From: BQ SQWAD TV &lt;tv@bqsqwad.com&gt;
                     </div>
@@ -988,7 +1090,9 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
               )}
 
               <div className="mt-4 rounded-xl border border-white/5 bg-slate-900/50 p-3 text-[11px] text-slate-400">
-                Variables like <code className="text-cyan-300 font-mono">{"{{name}}"}</code> and <code className="text-cyan-300 font-mono">{"{{walletBalance}}"}</code> are automatically populated per recipient upon delivery.
+                Variables like <code className="text-cyan-300 font-mono">{"{{name}}"}</code> and{" "}
+                <code className="text-cyan-300 font-mono">{"{{walletBalance}}"}</code> are
+                automatically populated per recipient upon delivery.
               </div>
             </ConsoleCard>
           </div>
@@ -1079,7 +1183,8 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <p className="text-sm text-slate-300">
-              Pre-configured automated system event triggers. These notifications trigger automatically when actions occur in the platform.
+              Pre-configured automated system event triggers. These notifications trigger
+              automatically when actions occur in the platform.
             </p>
           </div>
 
@@ -1112,7 +1217,10 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
                   <div className="flex items-center gap-1.5 text-slate-400">
                     <span>Variables:</span>
                     {tpl.variables.map((v) => (
-                      <span key={v} className="rounded bg-white/5 px-1 font-mono text-cyan-300 text-[10px]">
+                      <span
+                        key={v}
+                        className="rounded bg-white/5 px-1 font-mono text-cyan-300 text-[10px]"
+                      >
                         {v}
                       </span>
                     ))}
@@ -1127,7 +1235,10 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
       {/* TAB 4: DELIVERY RULES & QUIET HOURS */}
       {activeTab === "rules" && (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <ConsoleCard title="Platform Quiet Hours" subtitle="Protect viewers from late night disturbances">
+          <ConsoleCard
+            title="Platform Quiet Hours"
+            subtitle="Protect viewers from late night disturbances"
+          >
             <div className="space-y-4">
               <div className="rounded-xl border border-white/10 bg-slate-900/60 p-4">
                 <div className="flex items-center justify-between mb-2">
@@ -1135,7 +1246,8 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
                   <ConsoleStatusBadge status="active" label="ACTIVE" />
                 </div>
                 <p className="text-xs text-slate-300 mb-3">
-                  Broadcasts and marketing notifications dispatched during this window are queued and delivered at 07:00 local time.
+                  Broadcasts and marketing notifications dispatched during this window are queued
+                  and delivered at 07:00 local time.
                 </p>
                 <div className="grid grid-cols-2 gap-3 text-xs font-mono">
                   <div className="rounded-lg border border-white/10 bg-slate-950 p-2.5">
@@ -1153,9 +1265,12 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
               </div>
 
               <div className="rounded-xl border border-white/10 bg-slate-900/60 p-4">
-                <span className="text-xs font-bold text-white block mb-2">User Frequency Capping</span>
+                <span className="text-xs font-bold text-white block mb-2">
+                  User Frequency Capping
+                </span>
                 <p className="text-xs text-slate-300 mb-2">
-                  Prevents notification fatigue by enforcing a strict maximum number of non-transactional push notifications per user.
+                  Prevents notification fatigue by enforcing a strict maximum number of
+                  non-transactional push notifications per user.
                 </p>
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-slate-400">Global Limit:</span>
@@ -1167,12 +1282,17 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
             </div>
           </ConsoleCard>
 
-          <ConsoleCard title="Delivery Infrastructure Health" subtitle="Real-time status of push and email gateways">
+          <ConsoleCard
+            title="Delivery Infrastructure Health"
+            subtitle="Real-time status of push and email gateways"
+          >
             <div className="space-y-3">
               <div className="flex items-center justify-between rounded-xl border border-white/10 bg-slate-900/60 p-3.5">
                 <div>
                   <div className="text-xs font-bold text-white">Mobile Push Delivery (FCM)</div>
-                  <div className="text-[11px] text-slate-400">Android native push & PWA Web Push</div>
+                  <div className="text-[11px] text-slate-400">
+                    Android native push & PWA Web Push
+                  </div>
                 </div>
                 <ConsoleStatusBadge status="active" label="OPERATIONAL" />
               </div>
@@ -1180,7 +1300,9 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
               <div className="flex items-center justify-between rounded-xl border border-white/10 bg-slate-900/60 p-3.5">
                 <div>
                   <div className="text-xs font-bold text-white">Email Delivery Gateway</div>
-                  <div className="text-[11px] text-slate-400">Transational & broadcast email service</div>
+                  <div className="text-[11px] text-slate-400">
+                    Transational & broadcast email service
+                  </div>
                 </div>
                 <ConsoleStatusBadge status="active" label="OPERATIONAL" />
               </div>
@@ -1229,7 +1351,9 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
                 disabled={outboxLoading}
                 className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-white/10"
               >
-                <RefreshCw className={`h-3.5 w-3.5 text-cyan-400 ${outboxLoading ? "animate-spin" : ""}`} />
+                <RefreshCw
+                  className={`h-3.5 w-3.5 text-cyan-400 ${outboxLoading ? "animate-spin" : ""}`}
+                />
                 Refresh Outbox
               </button>
             }
@@ -1264,7 +1388,9 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
             {/* Table */}
             {outboxItems.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-white/10 p-8 text-center text-xs text-slate-400">
-                {outboxLoading ? "Loading email outbox..." : "No email outbox items match the current filter."}
+                {outboxLoading
+                  ? "Loading email outbox..."
+                  : "No email outbox items match the current filter."}
               </div>
             ) : (
               <div className="overflow-x-auto rounded-2xl border border-white/10 bg-slate-900/40">
@@ -1286,9 +1412,7 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
                         <td className="px-4 py-3 font-mono font-medium text-cyan-300 text-[11px]">
                           {item.eventType}
                         </td>
-                        <td className="px-4 py-3 text-slate-200">
-                          {item.recipientEmail}
-                        </td>
+                        <td className="px-4 py-3 text-slate-200">{item.recipientEmail}</td>
                         <td className="px-4 py-3 text-slate-300 max-w-xs truncate">
                           {item.subject}
                         </td>
@@ -1298,10 +1422,10 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
                               item.status === "sent"
                                 ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
                                 : item.status === "queued"
-                                ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                                : item.status === "retried"
-                                ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/30"
-                                : "bg-rose-500/20 text-rose-300 border border-rose-500/30"
+                                  ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                                  : item.status === "retried"
+                                    ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/30"
+                                    : "bg-rose-500/20 text-rose-300 border border-rose-500/30"
                             }`}
                           >
                             {item.status}
@@ -1314,10 +1438,10 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
                           {item.sentAt
                             ? `Sent: ${new Date(item.sentAt).toLocaleTimeString()}`
                             : item.nextAttemptAt
-                            ? `Next: ${new Date(item.nextAttemptAt).toLocaleTimeString()}`
-                            : item.lastAttemptAt
-                            ? `Tried: ${new Date(item.lastAttemptAt).toLocaleTimeString()}`
-                            : "Queued"}
+                              ? `Next: ${new Date(item.nextAttemptAt).toLocaleTimeString()}`
+                              : item.lastAttemptAt
+                                ? `Tried: ${new Date(item.lastAttemptAt).toLocaleTimeString()}`
+                                : "Queued"}
                         </td>
                         <td className="px-4 py-3 text-right space-x-2">
                           <button
@@ -1354,10 +1478,14 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
           <div className="w-full max-w-md rounded-2xl border border-white/15 bg-slate-950 p-6 shadow-2xl space-y-4">
             <h3 className="text-base font-bold text-white">Resend Outbox Email</h3>
             <p className="text-xs text-slate-300">
-              Trigger an immediate redelivery attempt for <span className="font-mono text-cyan-300">{resendModalItem.recipientEmail}</span> ({resendModalItem.eventType}).
+              Trigger an immediate redelivery attempt for{" "}
+              <span className="font-mono text-cyan-300">{resendModalItem.recipientEmail}</span> (
+              {resendModalItem.eventType}).
             </p>
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300">Mandatory Reason (Audited)</label>
+              <label className="text-xs font-semibold text-slate-300">
+                Mandatory Reason (Audited)
+              </label>
               <textarea
                 value={resendReason}
                 onChange={(e) => setResendReason(e.target.value)}
@@ -1394,7 +1522,9 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
             <div className="p-5 border-b border-white/10 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-white">{viewDetailItem.subject}</h3>
-                <p className="text-xs text-slate-400">To: {viewDetailItem.recipientEmail} &bull; Event: {viewDetailItem.eventType}</p>
+                <p className="text-xs text-slate-400">
+                  To: {viewDetailItem.recipientEmail} &bull; Event: {viewDetailItem.eventType}
+                </p>
               </div>
               <button
                 type="button"
@@ -1411,13 +1541,17 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
                 </div>
               )}
               <div>
-                <span className="font-bold text-slate-400 uppercase text-[10px] block mb-1">Plain Text Preview</span>
+                <span className="font-bold text-slate-400 uppercase text-[10px] block mb-1">
+                  Plain Text Preview
+                </span>
                 <pre className="rounded-xl border border-white/10 bg-slate-900 p-3 whitespace-pre-wrap font-mono text-[11px] text-slate-300">
                   {viewDetailItem.textContent}
                 </pre>
               </div>
               <div>
-                <span className="font-bold text-slate-400 uppercase text-[10px] block mb-1">AI Assistant Hook Payload</span>
+                <span className="font-bold text-slate-400 uppercase text-[10px] block mb-1">
+                  AI Assistant Hook Payload
+                </span>
                 <pre className="rounded-xl border border-white/10 bg-slate-900 p-3 whitespace-pre-wrap font-mono text-[11px] text-cyan-300">
                   {JSON.stringify(viewDetailItem.aiHookMetadata || {}, null, 2)}
                 </pre>

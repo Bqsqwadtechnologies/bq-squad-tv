@@ -6,7 +6,6 @@ import {
   type SettlementStatement,
 } from "@/components/StatementsSettlementView";
 
-
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (config: any) => ({ options: config, ...config }),
   useNavigate: () => vi.fn(),
@@ -16,7 +15,10 @@ vi.mock("@tanstack/react-router", () => ({
     </a>
   ),
   useRouterState: () => ({ location: { pathname: "/provider/statements" } }),
-  useRouter: () => ({ navigate: vi.fn(), state: { location: { pathname: "/provider/statements" } } }),
+  useRouter: () => ({
+    navigate: vi.fn(),
+    state: { location: { pathname: "/provider/statements" } },
+  }),
 }));
 
 // Mock ConsolePageGuard for route test
@@ -136,12 +138,7 @@ describe("Statements & Settlements (V5-04 Batch 7)", () => {
   });
 
   it("opens statement detail modal with line-item breakdown and signed PDF download", async () => {
-    render(
-      <StatementsSettlementView
-        mode="provider"
-        statements={sampleStatements}
-      />,
-    );
+    render(<StatementsSettlementView mode="provider" statements={sampleStatements} />);
 
     const viewDetailsButtons = screen.getAllByText("View Details");
     const firstButton = viewDetailsButtons[0];
@@ -161,14 +158,18 @@ describe("Statements & Settlements (V5-04 Batch 7)", () => {
     const downloadBtn = screen.getByText("Download Signed PDF");
     fireEvent.click(downloadBtn);
 
-    expect(await screen.findByText(/Signed statement document for March 2026 downloaded/i)).toBeDefined();
+    expect(
+      await screen.findByText(/Signed statement document for March 2026 downloaded/i),
+    ).toBeDefined();
   });
 
   it("renders ProviderStatementsPage route with loaded provider statements", async () => {
     const Component = ProviderStatementsRoute.options.component!;
     render(<Component />);
 
-    expect(await screen.findByText("Provider Distribution & Infrastructure Statements")).toBeDefined();
+    expect(
+      await screen.findByText("Provider Distribution & Infrastructure Statements"),
+    ).toBeDefined();
     expect(screen.getByText("Provider Mode")).toBeDefined();
     expect(screen.getByText("March 2026")).toBeDefined();
   });

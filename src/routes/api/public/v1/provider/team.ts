@@ -4,7 +4,12 @@ import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { requirePlatformRole } from "@/lib/server/roles";
 import { writeAuditLog } from "@/lib/server/audit";
-import { PROVIDER_SCOPES, PARTNER_ROLES, type ProviderScope, type PartnerRole } from "@/lib/team-types";
+import {
+  PROVIDER_SCOPES,
+  PARTNER_ROLES,
+  type ProviderScope,
+  type PartnerRole,
+} from "@/lib/team-types";
 
 const inviteSchema = z.object({
   email: z.string().trim().email(),
@@ -86,7 +91,11 @@ export const Route = createFileRoute("/api/public/v1/provider/team")({
           });
 
           if (existing.length > 0) {
-            throw new ApiError(409, "ALREADY_MEMBER", "A team member with this email already exists for your organization.");
+            throw new ApiError(
+              409,
+              "ALREADY_MEMBER",
+              "A team member with this email already exists for your organization.",
+            );
           }
 
           const memberId = `provmem_${Date.now()}_${crypto.randomUUID().slice(0, 6)}`;
@@ -145,7 +154,11 @@ export const Route = createFileRoute("/api/public/v1/provider/team")({
           }
 
           if (doc["providerUid"] !== actor.uid) {
-            throw new ApiError(403, "FORBIDDEN", "You can only manage members of your own organization.");
+            throw new ApiError(
+              403,
+              "FORBIDDEN",
+              "You can only manage members of your own organization.",
+            );
           }
 
           const now = new Date().toISOString();
@@ -189,7 +202,11 @@ export const Route = createFileRoute("/api/public/v1/provider/team")({
           }
 
           if (doc["providerUid"] !== actor.uid) {
-            throw new ApiError(403, "FORBIDDEN", "You can only manage members of your own organization.");
+            throw new ApiError(
+              403,
+              "FORBIDDEN",
+              "You can only manage members of your own organization.",
+            );
           }
 
           await fs.patchDoc(`provider_team_members/${body.memberId}`, {

@@ -30,7 +30,7 @@ export function getStatutoryRetentionYears(countryCode?: string): number {
 export function computeRetentionExpiryDate(
   createdAtIso: string,
   countryCode?: string,
-  customYears?: number
+  customYears?: number,
 ): string {
   const years = customYears ?? getStatutoryRetentionYears(countryCode);
   const created = new Date(createdAtIso);
@@ -41,7 +41,7 @@ export function computeRetentionExpiryDate(
 export function isRetentionPeriodActive(
   createdAtIso: string,
   countryCode?: string,
-  customYears?: number
+  customYears?: number,
 ): boolean {
   const expiryIso = computeRetentionExpiryDate(createdAtIso, countryCode, customYears);
   return Date.now() < new Date(expiryIso).getTime();

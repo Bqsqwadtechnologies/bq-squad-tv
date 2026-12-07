@@ -22,7 +22,10 @@ export const Route = createFileRoute("/api/public/v1/legal/consent")({
 
           const nowIso = new Date().toISOString();
           const uid = user?.uid ?? "anonymous";
-          const clientIp = request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+          const clientIp =
+            request.headers.get("cf-connecting-ip") ||
+            request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+            "unknown";
           const userAgent = request.headers.get("user-agent") || "unknown";
 
           const consentId = `consent_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;

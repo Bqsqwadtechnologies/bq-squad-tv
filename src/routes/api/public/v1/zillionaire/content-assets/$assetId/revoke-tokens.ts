@@ -32,24 +32,28 @@ export const Route = createFileRoute(
           });
 
           // 2. Query and terminate any active sessions for this asset
-          const activeSessions = await fs.query("sessions", {
-            filters: [
-              { field: "assetId", op: "EQUAL", value: assetId },
-              { field: "active", op: "EQUAL", value: true },
-            ],
-            limit: 200,
-          }).catch(() => []);
+          const activeSessions = await fs
+            .query("sessions", {
+              filters: [
+                { field: "assetId", op: "EQUAL", value: assetId },
+                { field: "active", op: "EQUAL", value: true },
+              ],
+              limit: 200,
+            })
+            .catch(() => []);
 
           let revokedCount = 0;
           for (const s of activeSessions) {
             const sid = s.__id || s["sessionId"] || s["id"];
             if (sid) {
-              await fs.patchDoc(`sessions/${sid}`, {
-                active: false,
-                status: "revoked",
-                endedAt: nowIso,
-                endReason: "TITLE_TOKENS_REVOKED_BY_OWNER",
-              }).catch(() => null);
+              await fs
+                .patchDoc(`sessions/${sid}`, {
+                  active: false,
+                  status: "revoked",
+                  endedAt: nowIso,
+                  endReason: "TITLE_TOKENS_REVOKED_BY_OWNER",
+                })
+                .catch(() => null);
               revokedCount++;
             }
           }

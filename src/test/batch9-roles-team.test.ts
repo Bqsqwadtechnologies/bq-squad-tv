@@ -262,7 +262,9 @@ describe("Batch 9: Granular Roles, Team Scopes & Escalation Prevention", () => {
     const res1 = await zillionaireTeam.handlers.POST({ request: inviteReq, params: {} });
     expect(res1.status).toBe(403);
     const data1 = await res1.json();
-    expect(data1.error).toContain("People with a delegated role cannot change their own role or anyone else's");
+    expect(data1.error).toContain(
+      "People with a delegated role cannot change their own role or anyone else's",
+    );
 
     // 2. Delegated operator cannot modify another member
     const putReq = new Request("https://test/api/public/v1/zillionaire/team/target_user", {
@@ -273,10 +275,15 @@ describe("Batch 9: Granular Roles, Team Scopes & Escalation Prevention", () => {
         reason: "Escalation attempt",
       }),
     });
-    const res2 = await zillionaireMember.handlers.PUT({ request: putReq, params: { uid: "target_user" } });
+    const res2 = await zillionaireMember.handlers.PUT({
+      request: putReq,
+      params: { uid: "target_user" },
+    });
     expect(res2.status).toBe(403);
     const data2 = await res2.json();
-    expect(data2.error).toContain("People with a delegated role cannot change their own role or anyone else's");
+    expect(data2.error).toContain(
+      "People with a delegated role cannot change their own role or anyone else's",
+    );
   });
 
   it("supports producer adding team members with scoped permissions (upload, analytics, comments, collaboration)", async () => {

@@ -1,10 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import {
-  SharedDisputeSystem,
-  type DisputeItem,
-} from "@/components/SharedDisputeSystem";
+import { SharedDisputeSystem, type DisputeItem } from "@/components/SharedDisputeSystem";
 
 // Mock ConsolePageGuard
 vi.mock("@/components/ConsolePageGuard", () => ({

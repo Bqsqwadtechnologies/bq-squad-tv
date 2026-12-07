@@ -1,10 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { FileBarChart, LoaderCircle, RefreshCw, ShieldCheck } from "lucide-react";
-import {
-  getWebAuthHeaders,
-  signInWithEmailPassword,
-} from "@/lib/firebase-web-auth";
+import { getWebAuthHeaders, signInWithEmailPassword } from "@/lib/firebase-web-auth";
 import { ConsolePageGuard } from "@/components/ConsolePageGuard";
 
 type Report = {
@@ -86,7 +83,12 @@ export const Route = createFileRoute("/zillionaire/reports")({
 
 function MonthlyReportsPage() {
   return (
-    <ConsolePageGuard role="zillionaire" module="overview" title="Monthly reports" description="Review monthly platform transactions, payouts, advertising and producer verification activity.">
+    <ConsolePageGuard
+      role="zillionaire"
+      module="overview"
+      title="Monthly reports"
+      description="Review monthly platform transactions, payouts, advertising and producer verification activity."
+    >
       {({ token }) => <MonthlyReportsContent initialToken={token} />}
     </ConsolePageGuard>
   );

@@ -30,13 +30,15 @@ export const Route = createFileRoute("/api/public/v1/monitoring/client-errors")(
           const payload = await parseBody(request, errorBeaconSchema);
           const errorId = `err_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
-          await fs.setDoc(`errorEvents/${errorId}`, {
-            id: errorId,
-            ...payload,
-            ip,
-            userAgent: request.headers.get("user-agent") || null,
-            receivedAt: new Date().toISOString(),
-          }).catch(() => undefined);
+          await fs
+            .setDoc(`errorEvents/${errorId}`, {
+              id: errorId,
+              ...payload,
+              ip,
+              userAgent: request.headers.get("user-agent") || null,
+              receivedAt: new Date().toISOString(),
+            })
+            .catch(() => undefined);
 
           return Response.json({ success: true, errorId });
         } catch (error) {

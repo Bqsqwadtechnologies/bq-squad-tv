@@ -37,7 +37,7 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
 describe("Viewer Navigation & Account Hub (V5-05 Batch 1)", () => {
   it("renders 5 bottom navigation tabs in standard order: Home, Live TV, Library, Downloads, Settings", () => {
     render(<ViewerBottomNav activeTab="home" />);
-    
+
     const nav = screen.getByRole("navigation", { name: "Viewer Bottom Navigation" });
     expect(nav).toBeDefined();
 
@@ -69,7 +69,9 @@ describe("Viewer Navigation & Account Hub (V5-05 Batch 1)", () => {
     vi.mocked(getWebAccount).mockResolvedValue(null);
     render(<ProfileAccountHub />);
     screen.getByRole("button", { name: /Open Account Hub/i }).click();
-    expect(await screen.findByRole("button", { name: /Sign In \/ Create Account/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: /Sign In \/ Create Account/i }),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/viewer@bqsqwad\.tv/i)).not.toBeInTheDocument();
     expect(screen.queryByText("Sign Out")).not.toBeInTheDocument();
     expect(screen.queryByText("Producer Console")).not.toBeInTheDocument();
@@ -95,7 +97,9 @@ describe("Viewer Navigation & Account Hub (V5-05 Batch 1)", () => {
     vi.mocked(getWebAccount).mockRejectedValue(new Error("network unavailable"));
     render(<ProfileAccountHub />);
     screen.getByRole("button", { name: /Open Account Hub/i }).click();
-    expect(await screen.findByRole("button", { name: /Sign In \/ Create Account/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: /Sign In \/ Create Account/i }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(/could not verify your session/i);
     expect(screen.queryByText("Sign Out")).not.toBeInTheDocument();
   });

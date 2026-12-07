@@ -2,7 +2,11 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { LayoutGrid, ArrowUp, ArrowDown, Pin, Eye, Sparkles } from "lucide-react";
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
-import { ZillionaireEntityConsole, type EntityColumn, type EntityAction } from "@/components/ZillionaireEntityConsole";
+import {
+  ZillionaireEntityConsole,
+  type EntityColumn,
+  type EntityAction,
+} from "@/components/ZillionaireEntityConsole";
 import { ConsoleStatusBadge } from "@/components/ConsoleShell";
 
 export const Route = createFileRoute("/zillionaire/trending-rails")({
@@ -22,7 +26,6 @@ interface HomepageRail {
   targetAudience: "all" | "kids_safe" | "subscribers";
 }
 
-
 function TrendingRailsRoute() {
   return (
     <ConsolePageGuard requiredRole="zillionaire" requiredModule="content">
@@ -35,12 +38,47 @@ function TrendingRailsContent({ account }: { account: ConsoleAccount }) {
   const [rails, setRails] = useState<HomepageRail[]>([]);
 
   const columns: EntityColumn<HomepageRail>[] = [
-    { key: "order", header: "Order", render: (r) => <span className="font-mono font-bold text-cyan-400">#{r.displayOrder}</span> },
-    { key: "title", header: "Rail Headline", render: (r) => <span className="font-bold text-white">{r.title}</span> },
-    { key: "type", header: "Rail Type", render: (r) => <span className="capitalize text-slate-300">{r.railType.replace(/_/g, " ")}</span> },
-    { key: "items", header: "Cards Count", render: (r) => <span className="font-mono text-slate-300">{r.itemCount} titles</span> },
-    { key: "audience", header: "Audience Filter", render: (r) => <span className="capitalize text-xs text-cyan-300">{r.targetAudience.replace(/_/g, " ")}</span> },
-    { key: "status", header: "Status", render: (r) => <ConsoleStatusBadge status={r.active ? "active" : "inactive"} label={r.active ? "Live" : "Hidden"} /> },
+    {
+      key: "order",
+      header: "Order",
+      render: (r) => <span className="font-mono font-bold text-cyan-400">#{r.displayOrder}</span>,
+    },
+    {
+      key: "title",
+      header: "Rail Headline",
+      render: (r) => <span className="font-bold text-white">{r.title}</span>,
+    },
+    {
+      key: "type",
+      header: "Rail Type",
+      render: (r) => (
+        <span className="capitalize text-slate-300">{r.railType.replace(/_/g, " ")}</span>
+      ),
+    },
+    {
+      key: "items",
+      header: "Cards Count",
+      render: (r) => <span className="font-mono text-slate-300">{r.itemCount} titles</span>,
+    },
+    {
+      key: "audience",
+      header: "Audience Filter",
+      render: (r) => (
+        <span className="capitalize text-xs text-cyan-300">
+          {r.targetAudience.replace(/_/g, " ")}
+        </span>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      render: (r) => (
+        <ConsoleStatusBadge
+          status={r.active ? "active" : "inactive"}
+          label={r.active ? "Live" : "Hidden"}
+        />
+      ),
+    },
   ];
 
   const actions: EntityAction<HomepageRail>[] = [
@@ -48,7 +86,7 @@ function TrendingRailsContent({ account }: { account: ConsoleAccount }) {
       label: "Toggle Visibility",
       variant: "primary",
       onClick: (item) => {
-        setRails((prev) => prev.map((r) => r.id === item.id ? { ...r, active: !r.active } : r));
+        setRails((prev) => prev.map((r) => (r.id === item.id ? { ...r, active: !r.active } : r)));
       },
     },
   ];
@@ -75,7 +113,10 @@ function TrendingRailsContent({ account }: { account: ConsoleAccount }) {
       detailFields={[
         { label: "Rail Display Order", render: (r) => `Position #${r.displayOrder}` },
         { label: "Public Rail Headline", render: (r) => r.title },
-        { label: "Content Sourcing Engine", render: (r) => r.railType.replace(/_/g, " ").toUpperCase() },
+        {
+          label: "Content Sourcing Engine",
+          render: (r) => r.railType.replace(/_/g, " ").toUpperCase(),
+        },
         { label: "Target Audience Restrictions", render: (r) => r.targetAudience },
       ]}
     />

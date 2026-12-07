@@ -101,13 +101,15 @@ export function formatPublicProducer(
     )
     .slice(0, 5);
 
-  const blueVerifiedUntil = typeof producer["publicVerificationUntil"] === "string"
-    ? producer["publicVerificationUntil"] as string
-    : null;
-  const blueVerified = isPlatformPage || (
-    producer["publicVerificationStatus"] === "ACTIVE" &&
-    Boolean(blueVerifiedUntil) &&
-    Date.parse(blueVerifiedUntil!) > Date.now());
+  const blueVerifiedUntil =
+    typeof producer["publicVerificationUntil"] === "string"
+      ? (producer["publicVerificationUntil"] as string)
+      : null;
+  const blueVerified =
+    isPlatformPage ||
+    (producer["publicVerificationStatus"] === "ACTIVE" &&
+      Boolean(blueVerifiedUntil) &&
+      Date.parse(blueVerifiedUntil!) > Date.now());
 
   return {
     uid,
@@ -121,7 +123,10 @@ export function formatPublicProducer(
     verified: isKycApproved, // Identity approval is separate from the optional paid public blue tick
     blueVerified,
     blueVerifiedUntil,
-    brandOverlayText: typeof producer["brandOverlayText"] === "string" ? producer["brandOverlayText"] as string : "",
+    brandOverlayText:
+      typeof producer["brandOverlayText"] === "string"
+        ? (producer["brandOverlayText"] as string)
+        : "",
     brandOverlayLogoUrl: null,
     followerCount: Math.max(0, Number(producer["followerCount"]) || 0),
     totalTitles,

@@ -33,7 +33,10 @@ const yearNumber = () =>
   z
     .number({ invalid_type_error: "Production year must be a four-digit year." })
     .int("Production year must be a four-digit year.")
-    .min(EARLIEST_PRODUCTION_YEAR, `Production year can't be earlier than ${EARLIEST_PRODUCTION_YEAR}.`)
+    .min(
+      EARLIEST_PRODUCTION_YEAR,
+      `Production year can't be earlier than ${EARLIEST_PRODUCTION_YEAR}.`,
+    )
     .refine((year) => year <= latestProductionYear(), {
       message: `Production year can be at most ${PRODUCTION_YEAR_LOOKAHEAD} years from now.`,
     });

@@ -236,11 +236,7 @@ export function isAdPlacementAllowed(params: {
 
   // 5. Campaign suitability (if campaign is supplied)
   if (campaign) {
-    const suitable = isAdSuitableForViewer(
-      campaign,
-      Boolean(adultEligible),
-      viewerCountry || "",
-    );
+    const suitable = isAdSuitableForViewer(campaign, Boolean(adultEligible), viewerCountry || "");
     if (!suitable) {
       return {
         allowed: false,

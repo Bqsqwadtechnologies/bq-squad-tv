@@ -229,10 +229,7 @@ export function computeCountryRatePerMinute(
     rate = rule.fixedRatePerMinuteMinor ?? 0;
   } else {
     const rateToUsd =
-      rule.exchangeRateToUsd ??
-      exchangeRates[currency] ??
-      DEFAULT_EXCHANGE_RATES[currency] ??
-      1.0;
+      rule.exchangeRateToUsd ?? exchangeRates[currency] ?? DEFAULT_EXCHANGE_RATES[currency] ?? 1.0;
 
     let computed = basePriceUsdMinor * rateToUsd;
 
@@ -309,7 +306,11 @@ export function resolveViewerCountryRate(
   // 2. Title base price (USD) * country rule
   if (typeof context.titleBasePriceUsdMinor === "number" && context.titleBasePriceUsdMinor >= 0) {
     if (countryRule && countryRule.enabled !== false) {
-      const computed = computeCountryRatePerMinute(context.titleBasePriceUsdMinor, countryRule, rates);
+      const computed = computeCountryRatePerMinute(
+        context.titleBasePriceUsdMinor,
+        countryRule,
+        rates,
+      );
       return {
         ratePerMinuteMinor: computed.ratePerMinuteMinor,
         microPerSecond: Math.round((computed.ratePerMinuteMinor * 1_000_000) / 60),
@@ -378,7 +379,10 @@ export function resolveViewerCountryRate(
 
   // If currency rate is completely missing and country is NOT NG, charge in USD (NEVER fall back to NGN!)
   const safeCurrency = countryCode === "NG" ? "NGN" : "USD";
-  const defaultRate = safeCurrency === "NGN" ? config.defaultRatePerMinuteMinor ?? 200 : config.basePricePerMinuteUsdMinor ?? DEFAULT_BASE_PRICE_USD_MINOR;
+  const defaultRate =
+    safeCurrency === "NGN"
+      ? (config.defaultRatePerMinuteMinor ?? 200)
+      : (config.basePricePerMinuteUsdMinor ?? DEFAULT_BASE_PRICE_USD_MINOR);
 
   return {
     ratePerMinuteMinor: defaultRate,
@@ -413,7 +417,8 @@ export function resolveRate(
   const now = context.now ?? Date.now();
   const version = config.version || 1;
   const baseEffectiveFrom = config.effectiveDate || new Date(0).toISOString();
-  const cur = context.currency ?? (context.countryCode ? currencyForCountry(context.countryCode) : "USD");
+  const cur =
+    context.currency ?? (context.countryCode ? currencyForCountry(context.countryCode) : "USD");
 
   // Helper to extract currency rate or direct rate
   function getRate(
@@ -497,7 +502,11 @@ export function resolveRate(
   }
 
   // 4. Episode Override
-  const epRate = getRate(config.episodeRatesById, config.episodeRatesPerMinuteMinor, context.episodeId);
+  const epRate = getRate(
+    config.episodeRatesById,
+    config.episodeRatesPerMinuteMinor,
+    context.episodeId,
+  );
   if (epRate !== undefined) {
     const rate = Math.max(0, epRate);
     return {
@@ -513,7 +522,11 @@ export function resolveRate(
   }
 
   // 5. Title / Movie rate
-  const titleRate = getRate(config.assetRatesById, config.titleRatesPerMinuteMinor, context.assetId);
+  const titleRate = getRate(
+    config.assetRatesById,
+    config.titleRatesPerMinuteMinor,
+    context.assetId,
+  );
   if (titleRate !== undefined) {
     const rate = Math.max(0, titleRate);
     return {
@@ -529,7 +542,11 @@ export function resolveRate(
   }
 
   // 6. Series rate
-  const serRate = getRate(config.seriesRatesById, config.seriesRatesPerMinuteMinor, context.seriesId);
+  const serRate = getRate(
+    config.seriesRatesById,
+    config.seriesRatesPerMinuteMinor,
+    context.seriesId,
+  );
   if (serRate !== undefined) {
     const rate = Math.max(0, serRate);
     return {
@@ -545,7 +562,11 @@ export function resolveRate(
   }
 
   // 7. Live Stream rate
-  const liveRate = getRate(config.liveStreamRatesById, config.liveStreamRatesPerMinuteMinor, context.liveStreamId);
+  const liveRate = getRate(
+    config.liveStreamRatesById,
+    config.liveStreamRatesPerMinuteMinor,
+    context.liveStreamId,
+  );
   if (liveRate !== undefined) {
     const rate = Math.max(0, liveRate);
     return {
@@ -561,7 +582,11 @@ export function resolveRate(
   }
 
   // 8. Channel rate (hourly / 60)
-  const chanRate = getRate(config.channelRatesById, config.channelRatesPerHourMinor, context.channelId);
+  const chanRate = getRate(
+    config.channelRatesById,
+    config.channelRatesPerHourMinor,
+    context.channelId,
+  );
   if (chanRate !== undefined) {
     const ratePerMinuteMinor = Math.max(0, Math.round(chanRate / 60));
     const microPerSecond = Math.round((chanRate * 1_000_000) / 3600);
@@ -731,7 +756,9 @@ export function parseCountryPricingRulesCsv(csvText: string): Partial<CountryPri
       currency: (row["currency"] || currencyForCountry(countryCode)).toUpperCase(),
       mode,
       enabled: row["enabled"] !== "false",
-      roundingRule: (["none", "nearest_10", "nearest_50", "price_point_99"].includes(row["roundingRule"] || "")
+      roundingRule: (["none", "nearest_10", "nearest_50", "price_point_99"].includes(
+        row["roundingRule"] || "",
+      )
         ? row["roundingRule"]
         : "none") as CountryRoundingRule,
     };

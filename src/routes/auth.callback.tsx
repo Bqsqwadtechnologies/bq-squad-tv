@@ -54,10 +54,15 @@ function AuthCallbackPage() {
         }
         window.location.replace("/");
       } catch {
-        if (active) setMessage("We could not complete sign-in. Please return to the account page and try again.");
+        if (active)
+          setMessage(
+            "We could not complete sign-in. Please return to the account page and try again.",
+          );
       }
     })();
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
@@ -66,8 +71,18 @@ function AuthCallbackPage() {
         <p role="status">{message}</p>
         {(slow || message !== "Completing your sign-in…") && (
           <div className="mt-5 flex gap-3">
-            <a href="/" className="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground">Go to Home</a>
-            <a href="/account" className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold">Back to account</a>
+            <a
+              href="/"
+              className="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground"
+            >
+              Go to Home
+            </a>
+            <a
+              href="/account"
+              className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold"
+            >
+              Back to account
+            </a>
           </div>
         )}
       </div>

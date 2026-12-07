@@ -55,7 +55,7 @@ export const Route = createFileRoute("/api/public/v1/profiles/")({
             } catch {}
           }
           const enforcedKids = isAccountUnder18 ? true : body.isKids;
-          const enforcedRating = isAccountUnder18 ? "G" : (body.isKids ? "G" : body.maturityRating);
+          const enforcedRating = isAccountUnder18 ? "G" : body.isKids ? "G" : body.maturityRating;
 
           const existing = await fs.query("profiles", {
             filters: [{ field: "uid", op: "EQUAL", value: user.uid }],

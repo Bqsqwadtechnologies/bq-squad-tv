@@ -21,7 +21,9 @@ import { getWebAccount, signOutWeb, type ConsoleAccount } from "@/lib/firebase-w
 export function ProfileAccountHub() {
   const [isOpen, setIsOpen] = useState(false);
   const [account, setAccount] = useState<ConsoleAccount | null>(null);
-  const [authState, setAuthState] = useState<"loading" | "authenticated" | "anonymous" | "error">("loading");
+  const [authState, setAuthState] = useState<"loading" | "authenticated" | "anonymous" | "error">(
+    "loading",
+  );
   const [authMessage, setAuthMessage] = useState("");
   const menuRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
@@ -74,7 +76,7 @@ export function ProfileAccountHub() {
     }
   }
 
-  const userInitial = account?.email ? (account.email.charAt(0).toUpperCase() || "U") : "U";
+  const userInitial = account?.email ? account.email.charAt(0).toUpperCase() || "U" : "U";
   const userDisplayName = account?.email ? account.email.split("@")[0] : "Account";
 
   return (
@@ -101,7 +103,11 @@ export function ProfileAccountHub() {
               </div>
               <div className="truncate">
                 <p className="text-sm font-bold text-white truncate">{userDisplayName}</p>
-                <p className="text-xs text-slate-400 truncate">{authState === "loading" ? "Checking session…" : account?.email ?? "Not signed in"}</p>
+                <p className="text-xs text-slate-400 truncate">
+                  {authState === "loading"
+                    ? "Checking session…"
+                    : (account?.email ?? "Not signed in")}
+                </p>
                 {account?.publicId && (
                   <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[11px] text-cyan-300">
                     <span>{account.publicId}</span>
@@ -128,162 +134,173 @@ export function ProfileAccountHub() {
             </button>
           </div>
 
-          {authMessage ? <p role="alert" className="mt-3 rounded-lg bg-rose-500/10 p-2 text-xs text-rose-200">{authMessage}</p> : null}
+          {authMessage ? (
+            <p role="alert" className="mt-3 rounded-lg bg-rose-500/10 p-2 text-xs text-rose-200">
+              {authMessage}
+            </p>
+          ) : null}
           {authState === "loading" ? (
-            <p role="status" className="mt-3 px-3 py-4 text-sm text-slate-300">Checking your account…</p>
+            <p role="status" className="mt-3 px-3 py-4 text-sm text-slate-300">
+              Checking your account…
+            </p>
           ) : authState === "authenticated" && account ? (
-          /* Navigation Links for a confirmed Firebase account */
-          <div className="mt-3 space-y-1 text-xs">
-            <Link
-              to="/wallet"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center justify-between rounded-xl px-3 py-2.5 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
-            >
-              <span className="flex items-center gap-2.5 font-medium">
-                <Wallet size={16} className="text-cyan-400" />
-                <span>Wallet & Balance</span>
-              </span>
-              <ChevronRight size={14} className="text-slate-500" />
-            </Link>
-
-            <Link
-              to="/library"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center justify-between rounded-xl px-3 py-2.5 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
-            >
-              <span className="flex items-center gap-2.5 font-medium">
-                <ShoppingBag size={16} className="text-purple-400" />
-                <span>Purchases & Watchlist</span>
-              </span>
-              <ChevronRight size={14} className="text-slate-500" />
-            </Link>
-
-            <Link
-              to="/history"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center justify-between rounded-xl px-3 py-2.5 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
-            >
-              <span className="flex items-center gap-2.5 font-medium">
-                <History size={16} className="text-blue-400" />
-                <span>Watch History</span>
-              </span>
-              <ChevronRight size={14} className="text-slate-500" />
-            </Link>
-
-            <Link
-              to="/account"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center justify-between rounded-xl px-3 py-2.5 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
-            >
-              <span className="flex items-center gap-2.5 font-medium">
-                <Gift size={16} className="text-amber-400" />
-                <span>Referral Program</span>
-              </span>
-              <ChevronRight size={14} className="text-slate-500" />
-            </Link>
-
-            <Link
-              to="/notifications"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center justify-between rounded-xl px-3 py-2.5 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
-            >
-              <span className="flex items-center gap-2.5 font-medium">
-                <Bell size={16} className="text-rose-400" />
-                <span>Notifications</span>
-              </span>
-              <ChevronRight size={14} className="text-slate-500" />
-            </Link>
-
-            <Link
-              to="/settings"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center justify-between rounded-xl px-3 py-2.5 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
-            >
-              <span className="flex items-center gap-2.5 font-medium">
-                <Settings size={16} className="text-slate-300" />
-                <span>Account Settings</span>
-              </span>
-              <ChevronRight size={14} className="text-slate-500" />
-            </Link>
-            {account.emailVerified === true && account.isOwner === true ? (
-              <a
-                href="/zillionaire"
+            /* Navigation Links for a confirmed Firebase account */
+            <div className="mt-3 space-y-1 text-xs">
+              <Link
+                to="/wallet"
                 onClick={() => setIsOpen(false)}
-                className="flex items-center justify-between rounded-xl border border-amber-400/20 bg-amber-400/10 px-3 py-2.5 text-amber-100 transition hover:bg-amber-400/15"
+                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
               >
-                <span className="flex items-center gap-2.5 font-semibold">
-                  <ShieldCheck size={16} className="text-amber-300" />
-                  <span>Zillionaire Dashboard</span>
+                <span className="flex items-center gap-2.5 font-medium">
+                  <Wallet size={16} className="text-cyan-400" />
+                  <span>Wallet & Balance</span>
                 </span>
-                <ChevronRight size={14} className="text-amber-200/60" />
-              </a>
-            ) : null}
+                <ChevronRight size={14} className="text-slate-500" />
+              </Link>
 
-            <Link
-              to="/help"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center justify-between rounded-xl px-3 py-2.5 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
-            >
-              <span className="flex items-center gap-2.5 font-medium">
-                <HelpCircle size={16} className="text-slate-300" />
-                <span>Help & Support</span>
-              </span>
-              <ChevronRight size={14} className="text-slate-500" />
-            </Link>
-
-            {/* Console shortcuts appear only when the verified account has the matching role. */}
-            {account.emailVerified === true && account.isOwner !== true &&
-            ((account.roles?.includes("producer") && account.producerPlanActive) ||
-              account.roles?.includes("provider")) ? (
-              <div className="pt-2 pb-1 border-t border-white/10 mt-2">
-                <span className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                  Consoles
+              <Link
+                to="/library"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
+              >
+                <span className="flex items-center gap-2.5 font-medium">
+                  <ShoppingBag size={16} className="text-purple-400" />
+                  <span>Purchases & Watchlist</span>
                 </span>
-                {account.emailVerified === true && account.roles?.includes("producer") && account.producerPlanActive ? (
-                  <a
-                    href="/producer"
-                    onClick={() => setIsOpen(false)}
-                    className="flex items-center justify-between rounded-xl px-3 py-2 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
-                  >
-                    <span className="flex items-center gap-2.5 font-medium">
-                      <Clapperboard size={15} className="text-cyan-400" />
-                      <span>Producer Console</span>
-                    </span>
-                    <ChevronRight size={13} className="text-slate-500" />
-                  </a>
-                ) : null}
-                {account.emailVerified === true && account.roles?.includes("provider") ? (
-                  <a
-                    href="/provider"
-                    onClick={() => setIsOpen(false)}
-                    className="flex items-center justify-between rounded-xl px-3 py-2 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
-                  >
-                    <span className="flex items-center gap-2.5 font-medium">
-                      <Radio size={15} className="text-indigo-400" />
-                      <span>Provider Console</span>
-                    </span>
-                    <ChevronRight size={13} className="text-slate-500" />
-                  </a>
-                ) : null}
+                <ChevronRight size={14} className="text-slate-500" />
+              </Link>
+
+              <Link
+                to="/history"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
+              >
+                <span className="flex items-center gap-2.5 font-medium">
+                  <History size={16} className="text-blue-400" />
+                  <span>Watch History</span>
+                </span>
+                <ChevronRight size={14} className="text-slate-500" />
+              </Link>
+
+              <Link
+                to="/account"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
+              >
+                <span className="flex items-center gap-2.5 font-medium">
+                  <Gift size={16} className="text-amber-400" />
+                  <span>Referral Program</span>
+                </span>
+                <ChevronRight size={14} className="text-slate-500" />
+              </Link>
+
+              <Link
+                to="/notifications"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
+              >
+                <span className="flex items-center gap-2.5 font-medium">
+                  <Bell size={16} className="text-rose-400" />
+                  <span>Notifications</span>
+                </span>
+                <ChevronRight size={14} className="text-slate-500" />
+              </Link>
+
+              <Link
+                to="/settings"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
+              >
+                <span className="flex items-center gap-2.5 font-medium">
+                  <Settings size={16} className="text-slate-300" />
+                  <span>Account Settings</span>
+                </span>
+                <ChevronRight size={14} className="text-slate-500" />
+              </Link>
+              {account.emailVerified === true && account.isOwner === true ? (
+                <a
+                  href="/zillionaire"
+                  onClick={() => setIsOpen(false)}
+                  className="flex items-center justify-between rounded-xl border border-amber-400/20 bg-amber-400/10 px-3 py-2.5 text-amber-100 transition hover:bg-amber-400/15"
+                >
+                  <span className="flex items-center gap-2.5 font-semibold">
+                    <ShieldCheck size={16} className="text-amber-300" />
+                    <span>Zillionaire Dashboard</span>
+                  </span>
+                  <ChevronRight size={14} className="text-amber-200/60" />
+                </a>
+              ) : null}
+
+              <Link
+                to="/help"
+                onClick={() => setIsOpen(false)}
+                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
+              >
+                <span className="flex items-center gap-2.5 font-medium">
+                  <HelpCircle size={16} className="text-slate-300" />
+                  <span>Help & Support</span>
+                </span>
+                <ChevronRight size={14} className="text-slate-500" />
+              </Link>
+
+              {/* Console shortcuts appear only when the verified account has the matching role. */}
+              {account.emailVerified === true &&
+              account.isOwner !== true &&
+              ((account.roles?.includes("producer") && account.producerPlanActive) ||
+                account.roles?.includes("provider")) ? (
+                <div className="pt-2 pb-1 border-t border-white/10 mt-2">
+                  <span className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                    Consoles
+                  </span>
+                  {account.emailVerified === true &&
+                  account.roles?.includes("producer") &&
+                  account.producerPlanActive ? (
+                    <a
+                      href="/producer"
+                      onClick={() => setIsOpen(false)}
+                      className="flex items-center justify-between rounded-xl px-3 py-2 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
+                    >
+                      <span className="flex items-center gap-2.5 font-medium">
+                        <Clapperboard size={15} className="text-cyan-400" />
+                        <span>Producer Console</span>
+                      </span>
+                      <ChevronRight size={13} className="text-slate-500" />
+                    </a>
+                  ) : null}
+                  {account.emailVerified === true && account.roles?.includes("provider") ? (
+                    <a
+                      href="/provider"
+                      onClick={() => setIsOpen(false)}
+                      className="flex items-center justify-between rounded-xl px-3 py-2 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
+                    >
+                      <span className="flex items-center gap-2.5 font-medium">
+                        <Radio size={15} className="text-indigo-400" />
+                        <span>Provider Console</span>
+                      </span>
+                      <ChevronRight size={13} className="text-slate-500" />
+                    </a>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {/* Sign Out */}
+              <div className="pt-2 border-t border-white/10 mt-2">
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-rose-400 transition hover:bg-rose-500/10 font-medium"
+                >
+                  <LogOut size={16} />
+                  <span>Sign Out</span>
+                </button>
               </div>
-            ) : null}
-
-            {/* Sign Out */}
-            <div className="pt-2 border-t border-white/10 mt-2">
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-rose-400 transition hover:bg-rose-500/10 font-medium"
-              >
-                <LogOut size={16} />
-                <span>Sign Out</span>
-              </button>
             </div>
-          </div>
           ) : (
             <div className="mt-3 space-y-2">
               <p className="px-3 py-2 text-xs text-slate-300">
-                {authState === "error" ? "Your sign-in status could not be confirmed." : "You are browsing as a guest."}
+                {authState === "error"
+                  ? "Your sign-in status could not be confirmed."
+                  : "You are browsing as a guest."}
               </p>
               <button
                 type="button"

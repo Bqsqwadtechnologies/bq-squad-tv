@@ -36,7 +36,7 @@ describe("Batch B6 — Data Protection & Trust Page and Trust Notices", () => {
   it("root layout footer includes data protection and trust link", () => {
     const rootPath = path.join(root, "src/routes/__root.tsx");
     const content = fs.readFileSync(rootPath, "utf8");
-    expect(content).toContain('/help/data-protection');
+    expect(content).toContain("/help/data-protection");
     expect(content).toContain("Data protection & trust");
   });
 
@@ -44,21 +44,21 @@ describe("Batch B6 — Data Protection & Trust Page and Trust Notices", () => {
     const cameraPath = path.join(root, "src/components/kyc/KycCameraCapture.tsx");
     const cameraContent = fs.readFileSync(cameraPath, "utf8");
     expect(cameraContent).toContain(
-      "Your information is encrypted and protected. We use it only to verify your identity and to pay you."
+      "Your information is encrypted and protected. We use it only to verify your identity and to pay you.",
     );
     expect(cameraContent).toContain("/help/data-protection");
 
     const payoutPath = path.join(root, "src/components/payouts/PayoutAccountForm.tsx");
     const payoutContent = fs.readFileSync(payoutPath, "utf8");
     expect(payoutContent).toContain(
-      "Your information is encrypted and protected. We use it only to verify your identity and to pay you."
+      "Your information is encrypted and protected. We use it only to verify your identity and to pay you.",
     );
     expect(payoutContent).toContain("/help/data-protection");
 
     const producerPath = path.join(root, "src/components/ProducerKycFlow.tsx");
     const producerContent = fs.readFileSync(producerPath, "utf8");
     expect(producerContent).toContain(
-      "Your information is encrypted and protected. We use it only to verify your identity and to pay you."
+      "Your information is encrypted and protected. We use it only to verify your identity and to pay you.",
     );
     expect(producerContent).toContain("/help/data-protection");
   });

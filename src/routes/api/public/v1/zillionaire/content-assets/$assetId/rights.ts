@@ -71,7 +71,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
               );
           }
           const now = new Date().toISOString();
-          const reasonCode = !body.approved ? (body.reasonCode || "other") : null;
+          const reasonCode = !body.approved ? body.reasonCode || "other" : null;
           const updatedLicense = {
             ...license,
             status: body.approved ? "verified" : "rejected",

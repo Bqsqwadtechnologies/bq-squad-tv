@@ -74,10 +74,12 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/ads/units")({
             filters.push({ field: "platform", op: "EQUAL", value: platform });
           }
 
-          const docs = await fs.query("adUnits", {
-            ...(filters.length > 0 ? { filters } : {}),
-            limit: 200,
-          }).catch(() => []);
+          const docs = await fs
+            .query("adUnits", {
+              ...(filters.length > 0 ? { filters } : {}),
+              limit: 200,
+            })
+            .catch(() => []);
 
           const units = docs.map((d) => ({
             id: d.__id,
@@ -153,9 +155,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/ads/units")({
             if (body.priority !== undefined) updates["priority"] = body.priority;
             if (body.startsAt !== undefined) updates["startsAt"] = body.startsAt;
             if (body.endsAt !== undefined) updates["endsAt"] = body.endsAt;
-            if (body.targetCountries !== undefined) updates["targetCountries"] = body.targetCountries;
+            if (body.targetCountries !== undefined)
+              updates["targetCountries"] = body.targetCountries;
             if (body.targetChannels !== undefined) updates["targetChannels"] = body.targetChannels;
-            if (body.targetAgeRating !== undefined) updates["targetAgeRating"] = body.targetAgeRating;
+            if (body.targetAgeRating !== undefined)
+              updates["targetAgeRating"] = body.targetAgeRating;
             if (body.targetAudience !== undefined) updates["targetAudience"] = body.targetAudience;
             if (body.enabled !== undefined) updates["enabled"] = body.enabled;
 

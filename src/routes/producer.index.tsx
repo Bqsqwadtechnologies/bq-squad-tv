@@ -17,17 +17,18 @@ import {
   Clock,
   Copy,
   ExternalLink,
-  ShieldCheck, Shield, Lock, AlertTriangle, CheckCircle2,
+  ShieldCheck,
+  Shield,
+  Lock,
+  AlertTriangle,
+  CheckCircle2,
   TrendingUp,
   UploadCloud,
   Download,
   Play,
   Calendar,
 } from "lucide-react";
-import {
-  getWebAuthHeaders,
-  restoreWebSession,
-} from "@/lib/firebase-web-auth";
+import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
 
 type Summary = {
   producerStatus: string;
@@ -85,8 +86,7 @@ type Earnings = {
 };
 
 function money(value: number, currency: string) {
-  const digits =
-    new Intl.NumberFormat("en", { style: "currency", currency }).format(value / 100);
+  const digits = new Intl.NumberFormat("en", { style: "currency", currency }).format(value / 100);
   return digits;
 }
 
@@ -193,7 +193,9 @@ function ProducerDashboardInner({
 
       const summaryResult = (await summaryResponse.json()) as Summary & { error?: string };
       const earningsResult = (await earningsResponse.json()) as Earnings & { error?: string };
-      const analyticsResult = (await analyticsResponse.json()) as AnalyticsData & { error?: string };
+      const analyticsResult = (await analyticsResponse.json()) as AnalyticsData & {
+        error?: string;
+      };
 
       if (!summaryResponse.ok)
         throw new Error(summaryResult.error ?? "Producer access could not be verified.");
@@ -286,18 +288,21 @@ function ProducerDashboardInner({
     ? {
         amount: money(summary.earningsBalanceMinor, summary.currency),
         label: "Available",
-        delta: computeDelta(summary.earningsBalanceMinor, summary.previousEarningsBalanceMinor, "last period"),
+        delta: computeDelta(
+          summary.earningsBalanceMinor,
+          summary.previousEarningsBalanceMinor,
+          "last period",
+        ),
       }
     : undefined;
 
-  const channelSwitcherConfig =
-    channelOptions[0]
-      ? {
-          activeChannelId: selectedChannelId || channelOptions[0].id,
-          channels: channelOptions,
-          onSelect: (id: string) => setSelectedChannelId(id),
-        }
-      : undefined;
+  const channelSwitcherConfig = channelOptions[0]
+    ? {
+        activeChannelId: selectedChannelId || channelOptions[0].id,
+        channels: channelOptions,
+        onSelect: (id: string) => setSelectedChannelId(id),
+      }
+    : undefined;
 
   return (
     <ConsoleShell
@@ -314,16 +319,21 @@ function ProducerDashboardInner({
     >
       <div className="space-y-8 p-4 sm:p-6 lg:p-8">
         {/* KYC Verification Status Banner */}
-        <section id="verification" className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-lg">
+        <section
+          id="verification"
+          className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-lg"
+        >
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${
-                summary?.producerStatus === "APPROVED"
-                  ? "bg-emerald-500/20 text-emerald-400"
-                  : summary?.producerStatus === "PENDING"
-                  ? "bg-amber-500/20 text-amber-400"
-                  : "bg-cyan-500/20 text-cyan-400"
-              }`}>
+              <div
+                className={`flex h-11 w-11 items-center justify-center rounded-xl ${
+                  summary?.producerStatus === "APPROVED"
+                    ? "bg-emerald-500/20 text-emerald-400"
+                    : summary?.producerStatus === "PENDING"
+                      ? "bg-amber-500/20 text-amber-400"
+                      : "bg-cyan-500/20 text-cyan-400"
+                }`}
+              >
                 {summary?.producerStatus === "APPROVED" ? (
                   <BadgeCheck className="h-6 w-6" />
                 ) : summary?.producerStatus === "PENDING" ? (
@@ -335,26 +345,28 @@ function ProducerDashboardInner({
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-bold text-white">Identity & Payout Verification</h3>
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                    summary?.producerStatus === "APPROVED"
-                      ? "bg-emerald-500/20 text-emerald-400"
-                      : summary?.producerStatus === "PENDING"
-                      ? "bg-amber-500/20 text-amber-400"
-                      : "bg-slate-800 text-slate-300"
-                  }`}>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                      summary?.producerStatus === "APPROVED"
+                        ? "bg-emerald-500/20 text-emerald-400"
+                        : summary?.producerStatus === "PENDING"
+                          ? "bg-amber-500/20 text-amber-400"
+                          : "bg-slate-800 text-slate-300"
+                    }`}
+                  >
                     {summary?.producerStatus === "APPROVED"
                       ? "Verified"
                       : summary?.producerStatus === "PENDING"
-                      ? "Under Compliance Review"
-                      : "Verification Required"}
+                        ? "Under Compliance Review"
+                        : "Verification Required"}
                   </span>
                 </div>
                 <p className="text-xs text-slate-400 mt-0.5">
                   {summary?.producerStatus === "APPROVED"
                     ? "Your identity is verified. Royalty payouts are active for your registered settlement account."
                     : summary?.producerStatus === "PENDING"
-                    ? "Your verification documents are being reviewed by compliance. Payouts unlock upon approval."
-                    : "Complete country-first identity verification and phone OTP to unlock earnings and payout distributions."}
+                      ? "Your verification documents are being reviewed by compliance. Payouts unlock upon approval."
+                      : "Complete country-first identity verification and phone OTP to unlock earnings and payout distributions."}
                 </p>
               </div>
             </div>
@@ -365,7 +377,9 @@ function ProducerDashboardInner({
                 onClick={() => setShowKycModal(true)}
                 className="rounded-xl bg-cyan-500 px-4 py-2 text-xs font-bold text-[#031039] transition hover:bg-cyan-400 shadow-md"
               >
-                {summary?.producerStatus === "PENDING" ? "Update Verification" : "Start Country-First Verification →"}
+                {summary?.producerStatus === "PENDING"
+                  ? "Update Verification"
+                  : "Start Country-First Verification →"}
               </button>
             )}
           </div>
@@ -396,7 +410,10 @@ function ProducerDashboardInner({
             </p>
             <div className="mt-4 space-y-3">
               {legalPages.map((page) => (
-                <details key={page.slug} className="rounded-xl border border-white/10 bg-[#030b2a] p-4">
+                <details
+                  key={page.slug}
+                  className="rounded-xl border border-white/10 bg-[#030b2a] p-4"
+                >
                   <summary className="cursor-pointer text-sm font-bold text-white">
                     {page.title} (v{page.version})
                   </summary>
@@ -434,7 +451,9 @@ function ProducerDashboardInner({
         {/* Quick Actions Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#091438]/80 p-4 backdrop-blur-md">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Quick Actions:</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              Quick Actions:
+            </span>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <a
@@ -486,7 +505,9 @@ function ProducerDashboardInner({
           <ConsoleKpiCard
             title="Total Channels"
             value={summary ? summary.channelCount.toString() : "—"}
-            subtitle={summary ? `${summary.publishedChannelCount} active & streaming` : "Loading..."}
+            subtitle={
+              summary ? `${summary.publishedChannelCount} active & streaming` : "Loading..."
+            }
             caption={summary ? `${summary.publishedChannelCount} active` : undefined}
             icon={Tv}
             variant="blue"
@@ -495,15 +516,25 @@ function ProducerDashboardInner({
             title="Live Viewers"
             value={analytics ? analytics.liveViewers.toLocaleString() : "—"}
             subtitle="Viewers currently watching your movies and videos"
-            delta={computeDelta(analytics?.liveViewers, analytics?.previousLiveViewers, "last period")}
+            delta={computeDelta(
+              analytics?.liveViewers,
+              analytics?.previousLiveViewers,
+              "last period",
+            )}
             icon={Radio}
             variant="purple"
           />
           <ConsoleKpiCard
             title="Watch Time"
             value={analytics ? `${analytics.totalWatchHours} hrs` : "—"}
-            subtitle={analytics ? `${analytics.totalMinutesWatched} total minutes` : "Across all content"}
-            delta={computeDelta(analytics?.totalWatchHours, analytics?.previousWatchHours, "last period")}
+            subtitle={
+              analytics ? `${analytics.totalMinutesWatched} total minutes` : "Across all content"
+            }
+            delta={computeDelta(
+              analytics?.totalWatchHours,
+              analytics?.previousWatchHours,
+              "last period",
+            )}
             icon={Clock}
             variant="gold"
           />
@@ -513,10 +544,17 @@ function ProducerDashboardInner({
             subtitle={
               <div className="flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span>Live balance · Lifetime: {summary ? money(summary.earningsLifetimeMinor, summary.currency) : "—"}</span>
+                <span>
+                  Live balance · Lifetime:{" "}
+                  {summary ? money(summary.earningsLifetimeMinor, summary.currency) : "—"}
+                </span>
               </div>
             }
-            delta={computeDelta(summary?.earningsBalanceMinor, summary?.previousEarningsBalanceMinor, "last period")}
+            delta={computeDelta(
+              summary?.earningsBalanceMinor,
+              summary?.previousEarningsBalanceMinor,
+              "last period",
+            )}
             icon={Wallet}
             variant="green"
             className="select-none"
@@ -557,7 +595,11 @@ function ProducerDashboardInner({
           <div className="mt-6">
             <div className="h-64 w-full">
               {analytics && analytics.series.length > 0 ? (
-                <svg className="h-full w-full overflow-visible" viewBox="0 0 800 200" preserveAspectRatio="none">
+                <svg
+                  className="h-full w-full overflow-visible"
+                  viewBox="0 0 800 200"
+                  preserveAspectRatio="none"
+                >
                   <defs>
                     <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.4" />
@@ -604,7 +646,8 @@ function ProducerDashboardInner({
                 </svg>
               ) : (
                 <div className="flex h-full items-center justify-center text-xs text-slate-500">
-                  No viewing activity yet. Audience and revenue data will appear when viewers watch your movies, series and videos.
+                  No viewing activity yet. Audience and revenue data will appear when viewers watch
+                  your movies, series and videos.
                 </div>
               )}
             </div>
@@ -625,9 +668,14 @@ function ProducerDashboardInner({
           <div className="flex items-center justify-between pb-4 border-b border-white/10">
             <div>
               <h2 className="text-lg font-bold text-white">Top-Performing Content</h2>
-              <p className="text-xs text-slate-400">Content ranking by watch volume and attributed revenue</p>
+              <p className="text-xs text-slate-400">
+                Content ranking by watch volume and attributed revenue
+              </p>
             </div>
-            <a href="/producer/channels" className="text-xs font-bold text-cyan-300 hover:text-cyan-200">
+            <a
+              href="/producer/channels"
+              className="text-xs font-bold text-cyan-300 hover:text-cyan-200"
+            >
               Manage Catalog →
             </a>
           </div>
@@ -704,7 +752,10 @@ function ProducerDashboardInner({
           <section className="rounded-3xl border border-white/10 bg-[#07143d] p-6">
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <h2 className="text-base font-bold text-white">Your Channels</h2>
-              <a href="/producer/channels" className="text-xs font-bold text-cyan-300 hover:text-cyan-200">
+              <a
+                href="/producer/channels"
+                className="text-xs font-bold text-cyan-300 hover:text-cyan-200"
+              >
                 Manage all channels →
               </a>
             </div>
@@ -754,7 +805,9 @@ function ProducerDashboardInner({
                 <Calendar className="h-5 w-5 text-cyan-300" />
                 <div>
                   <p className="text-xs font-bold text-white">Programming Schedule & EPG</p>
-                  <p className="text-[10px] text-slate-400">Grid programming and automated broadcast</p>
+                  <p className="text-[10px] text-slate-400">
+                    Grid programming and automated broadcast
+                  </p>
                 </div>
               </a>
               <a
@@ -764,7 +817,9 @@ function ProducerDashboardInner({
                 <Users className="h-5 w-5 text-cyan-300" />
                 <div>
                   <p className="text-xs font-bold text-white">Channel Team Access</p>
-                  <p className="text-[10px] text-slate-400">Delegate channel management to team members</p>
+                  <p className="text-[10px] text-slate-400">
+                    Delegate channel management to team members
+                  </p>
                 </div>
               </a>
             </div>
@@ -820,7 +875,9 @@ function ProducerDashboardInner({
           {/* Earnings KPI Cards & Actions */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="rounded-2xl border border-white/10 bg-[#07143d] p-5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Available Balance</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Available Balance
+              </span>
               <p className="mt-2 font-mono text-2xl font-black text-white">
                 {summary ? money(summary.earningsBalanceMinor, summary.currency) : "—"}
               </p>
@@ -829,24 +886,27 @@ function ProducerDashboardInner({
               </p>
             </div>
             <div className="rounded-2xl border border-white/10 bg-[#07143d] p-5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Reserved / In Payout</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Reserved / In Payout
+              </span>
               <p className="mt-2 font-mono text-2xl font-black text-amber-300">
                 {summary && earnings?.reservedPayoutsByCurrency
-                  ? money(earnings.reservedPayoutsByCurrency[summary.currency] || 0, summary.currency)
+                  ? money(
+                      earnings.reservedPayoutsByCurrency[summary.currency] || 0,
+                      summary.currency,
+                    )
                   : money(0, summary?.currency || "USD")}
               </p>
-              <p className="mt-1 text-[11px] text-slate-400">
-                Held during settlement processing
-              </p>
+              <p className="mt-1 text-[11px] text-slate-400">Held during settlement processing</p>
             </div>
             <div className="rounded-2xl border border-white/10 bg-[#07143d] p-5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Lifetime Net Earnings</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Lifetime Net Earnings
+              </span>
               <p className="mt-2 font-mono text-2xl font-black text-emerald-400">
                 {summary ? money(summary.earningsLifetimeMinor, summary.currency) : "—"}
               </p>
-              <p className="mt-1 text-[11px] text-slate-400">
-                Total net distributions accumulated
-              </p>
+              <p className="mt-1 text-[11px] text-slate-400">Total net distributions accumulated</p>
             </div>
           </div>
 
@@ -908,7 +968,8 @@ function ProducerDashboardInner({
                   {!earnings?.payouts || earnings.payouts.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="py-6 text-center text-slate-400">
-                        No payout requests recorded. Minimum payout is $500. Payments are made by bank wire transfer.
+                        No payout requests recorded. Minimum payout is $500. Payments are made by
+                        bank wire transfer.
                       </td>
                     </tr>
                   ) : (
@@ -922,16 +983,22 @@ function ProducerDashboardInner({
                         </td>
                         <td className="py-3.5 px-3 text-slate-400">Bank wire transfer</td>
                         <td className="py-3.5 px-3">
-                          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                            po.status === "PAID"
-                              ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                              : po.status === "REJECTED"
-                              ? "bg-rose-500/20 text-rose-300 border border-rose-500/30"
-                              : po.status === "HELD"
-                              ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                              : "bg-blue-500/20 text-blue-300 border border-blue-500/30"
-                          }`}>
-                            {po.status === "PAID" ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                              po.status === "PAID"
+                                ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                                : po.status === "REJECTED"
+                                  ? "bg-rose-500/20 text-rose-300 border border-rose-500/30"
+                                  : po.status === "HELD"
+                                    ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                                    : "bg-blue-500/20 text-blue-300 border border-blue-500/30"
+                            }`}
+                          >
+                            {po.status === "PAID" ? (
+                              <CheckCircle2 className="h-3 w-3" />
+                            ) : (
+                              <Clock className="h-3 w-3" />
+                            )}
                             {po.status}
                           </span>
                         </td>
@@ -963,7 +1030,8 @@ function ProducerDashboardInner({
                 netPayoutMinor: summary?.earningsBalanceMinor || 141500,
                 paymentReference: "PAY-PROD-202603-7721",
                 paidAt: null,
-                statementHash: "sha256-e82b7c4a123f990a4d1e2b5c7f8a9e0d1c2b3a4f5e6d7c8b9a0f1e2d3c4b5a6",
+                statementHash:
+                  "sha256-e82b7c4a123f990a4d1e2b5c7f8a9e0d1c2b3a4f5e6d7c8b9a0f1e2d3c4b5a6",
               },
               {
                 id: "stmt_prod_2026_02",
@@ -973,7 +1041,8 @@ function ProducerDashboardInner({
                 netPayoutMinor: 120000,
                 paymentReference: "WIRE-PROD-20260228",
                 paidAt: "2026-03-05T11:00:00Z",
-                statementHash: "sha256-990a4d1e2b5c7f8a9e0d1c2b3a4f5e6d7c8b9a0f1e2d3c4b5a6e82b7c4a123f",
+                statementHash:
+                  "sha256-990a4d1e2b5c7f8a9e0d1c2b3a4f5e6d7c8b9a0f1e2d3c4b5a6e82b7c4a123f",
               },
             ]}
           />

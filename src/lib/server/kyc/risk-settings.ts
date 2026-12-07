@@ -4,7 +4,7 @@ import { writeAuditLog } from "@/lib/server/audit";
 export interface KycRiskSettings {
   tier1CumulativeLimitUsdMinor: number; // e.g. 1000000 ($10,000 in cents)
   tier1CumulativeLimitNgnMinor: number; // e.g. 1500000000 (₦15,000,000 in kobo)
-  highRiskThresholdScore: number;       // default 70
+  highRiskThresholdScore: number; // default 70
   fourEyesRequiredForHighRisk: boolean; // default true
   updatedAt: string;
   updatedByUid?: string;
@@ -13,8 +13,8 @@ export interface KycRiskSettings {
 }
 
 export const DEFAULT_KYC_RISK_SETTINGS: KycRiskSettings = {
-  tier1CumulativeLimitUsdMinor: 10_000 * 100,        // $10,000
-  tier1CumulativeLimitNgnMinor: 15_000_000 * 100,   // ₦15,000,000
+  tier1CumulativeLimitUsdMinor: 10_000 * 100, // $10,000
+  tier1CumulativeLimitNgnMinor: 15_000_000 * 100, // ₦15,000,000
   highRiskThresholdScore: 70,
   fourEyesRequiredForHighRisk: true,
   updatedAt: "2026-01-01T00:00:00.000Z",
@@ -52,7 +52,8 @@ export async function getKycRiskSettings(fs: Firestore): Promise<KycRiskSettings
       typeof doc["fourEyesRequiredForHighRisk"] === "boolean"
         ? doc["fourEyesRequiredForHighRisk"]
         : DEFAULT_KYC_RISK_SETTINGS.fourEyesRequiredForHighRisk,
-    updatedAt: typeof doc["updatedAt"] === "string" ? doc["updatedAt"] : DEFAULT_KYC_RISK_SETTINGS.updatedAt,
+    updatedAt:
+      typeof doc["updatedAt"] === "string" ? doc["updatedAt"] : DEFAULT_KYC_RISK_SETTINGS.updatedAt,
     ...(typeof doc["updatedByUid"] === "string" ? { updatedByUid: doc["updatedByUid"] } : {}),
     ...(typeof doc["updatedByEmail"] === "string" ? { updatedByEmail: doc["updatedByEmail"] } : {}),
     ...(typeof doc["reason"] === "string" ? { reason: doc["reason"] } : {}),
@@ -81,10 +82,12 @@ export async function updateKycRiskSettings(
 
   const next: KycRiskSettings = {
     ...current,
-    ...(typeof updates.tier1CumulativeLimitUsdMinor === "number" && updates.tier1CumulativeLimitUsdMinor > 0
+    ...(typeof updates.tier1CumulativeLimitUsdMinor === "number" &&
+    updates.tier1CumulativeLimitUsdMinor > 0
       ? { tier1CumulativeLimitUsdMinor: Math.floor(updates.tier1CumulativeLimitUsdMinor) }
       : {}),
-    ...(typeof updates.tier1CumulativeLimitNgnMinor === "number" && updates.tier1CumulativeLimitNgnMinor > 0
+    ...(typeof updates.tier1CumulativeLimitNgnMinor === "number" &&
+    updates.tier1CumulativeLimitNgnMinor > 0
       ? { tier1CumulativeLimitNgnMinor: Math.floor(updates.tier1CumulativeLimitNgnMinor) }
       : {}),
     ...(typeof updates.highRiskThresholdScore === "number" &&

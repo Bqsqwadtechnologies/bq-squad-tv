@@ -262,7 +262,9 @@ export function requireSameOrigin(request: Request): void {
   }
 }
 
-export async function getWebSessionUser(request: Request): Promise<{ uid: string; email?: string } | null> {
+export async function getWebSessionUser(
+  request: Request,
+): Promise<{ uid: string; email?: string } | null> {
   try {
     const authorization = request.headers.get("authorization");
     if (authorization?.startsWith("Bearer ")) {

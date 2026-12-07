@@ -35,38 +35,71 @@ describe("Live TV Screen (V5-05 Batch 3)", () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     const now = Date.now();
-    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
-      const url = String(input);
-      if (url.includes("/api/public/v1/catalog/home")) {
-        return new Response(JSON.stringify({
-          channels: [{
-            id: "prime-live",
-            name: "BQ SQWAD Prime Live",
-            category: "Sports",
-            isLive: true,
-            currentShow: "Super League Football",
-            nextShow: "Late Night African Beats",
-            currentViewers: 2480,
-            thumbnailUrl: "/brand/og-image.png",
-          }],
-        }), { status: 200, headers: { "content-type": "application/json" } });
-      }
-      if (url.includes("/api/public/v1/epg/")) {
-        return new Response(JSON.stringify({
-          channels: [{
-            channelId: "prime-live",
-            channelName: "BQ SQWAD Prime Live",
-            now: { id: "program-now", title: "Prime Global Showcase — Live Concert", startTime: new Date(now - 60_000).toISOString() },
-            next: { id: "program-next", title: "Late Night African Beats", startTime: new Date(now + 60 * 60_000).toISOString() },
-            upcoming: [{ id: "program-upcoming", title: "Pan-African Evening News Bulletin", startTime: new Date(now + 2 * 60 * 60_000).toISOString() }],
-          }],
-        }), { status: 200, headers: { "content-type": "application/json" } });
-      }
-      if (url.includes("/api/public/v1/wallet")) {
-        return new Response(JSON.stringify({ balanceMinor: 100_000 }), { status: 200, headers: { "content-type": "application/json" } });
-      }
-      return new Response(JSON.stringify({}), { status: 404, headers: { "content-type": "application/json" } });
-    }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/api/public/v1/catalog/home")) {
+          return new Response(
+            JSON.stringify({
+              channels: [
+                {
+                  id: "prime-live",
+                  name: "BQ SQWAD Prime Live",
+                  category: "Sports",
+                  isLive: true,
+                  currentShow: "Super League Football",
+                  nextShow: "Late Night African Beats",
+                  currentViewers: 2480,
+                  thumbnailUrl: "/brand/og-image.png",
+                },
+              ],
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        if (url.includes("/api/public/v1/epg/")) {
+          return new Response(
+            JSON.stringify({
+              channels: [
+                {
+                  channelId: "prime-live",
+                  channelName: "BQ SQWAD Prime Live",
+                  now: {
+                    id: "program-now",
+                    title: "Prime Global Showcase — Live Concert",
+                    startTime: new Date(now - 60_000).toISOString(),
+                  },
+                  next: {
+                    id: "program-next",
+                    title: "Late Night African Beats",
+                    startTime: new Date(now + 60 * 60_000).toISOString(),
+                  },
+                  upcoming: [
+                    {
+                      id: "program-upcoming",
+                      title: "Pan-African Evening News Bulletin",
+                      startTime: new Date(now + 2 * 60 * 60_000).toISOString(),
+                    },
+                  ],
+                },
+              ],
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        if (url.includes("/api/public/v1/wallet")) {
+          return new Response(JSON.stringify({ balanceMinor: 100_000 }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        return new Response(JSON.stringify({}), {
+          status: 404,
+          headers: { "content-type": "application/json" },
+        });
+      }),
+    );
   });
 
   afterEach(() => {
@@ -109,7 +142,9 @@ describe("Live TV Screen (V5-05 Batch 3)", () => {
     fireEvent.click(guideToggle);
 
     expect(screen.getByText("Full Electronic Programme Guide")).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByText("Pan-African Evening News Bulletin")).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText("Pan-African Evening News Bulletin")).toBeInTheDocument(),
+    );
 
     const gridToggle = screen.getByRole("button", { name: /Channels Grid/i });
     fireEvent.click(gridToggle);
@@ -121,7 +156,9 @@ describe("Live TV Screen (V5-05 Batch 3)", () => {
     const LiveTv = Route as any;
     render(<LiveTv />);
 
-    await waitFor(() => expect(screen.getAllByRole("button", { name: /Remind Me/i }).length).toBeGreaterThan(0));
+    await waitFor(() =>
+      expect(screen.getAllByRole("button", { name: /Remind Me/i }).length).toBeGreaterThan(0),
+    );
     const remindButtons = screen.getAllByRole("button", { name: /Remind Me/i });
     expect(remindButtons.length).toBeGreaterThan(0);
 

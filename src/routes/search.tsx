@@ -1,6 +1,17 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Search, ArrowLeft, LoaderCircle, Mic, Tv2, Film, Clapperboard, Smile, Users, BadgeCheck } from "lucide-react";
+import {
+  Search,
+  ArrowLeft,
+  LoaderCircle,
+  Mic,
+  Tv2,
+  Film,
+  Clapperboard,
+  Smile,
+  Users,
+  BadgeCheck,
+} from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
 
@@ -37,13 +48,15 @@ function SearchPage() {
   const [busy, setBusy] = useState(false);
   const [searched, setSearched] = useState(false);
   const [currencySymbol, setCurrencySymbol] = useState("₦");
-  const [producers, setProducers] = useState<Array<{
-    slug: string;
-    name: string;
-    avatarUrl: string | null;
-    verified: boolean;
-    followerCount: number;
-  }>>([]);
+  const [producers, setProducers] = useState<
+    Array<{
+      slug: string;
+      name: string;
+      avatarUrl: string | null;
+      verified: boolean;
+      followerCount: number;
+    }>
+  >([]);
 
   useEffect(() => {
     fetch("/api/public/v1/config/client", { cache: "no-store" })
@@ -198,7 +211,11 @@ function SearchPage() {
                   >
                     <div className="w-10 h-10 rounded-full overflow-hidden bg-primary/20 shrink-0 flex items-center justify-center font-bold text-sm text-[#00D8F5]">
                       {p.avatarUrl ? (
-                        <img src={p.avatarUrl} alt={p.name} className="w-full h-full object-cover" />
+                        <img
+                          src={p.avatarUrl}
+                          alt={p.name}
+                          className="w-full h-full object-cover"
+                        />
                       ) : (
                         p.name.charAt(0)
                       )}
@@ -253,7 +270,13 @@ function SearchPage() {
                 const body = (
                   <div
                     className="aspect-[2/3] w-full bg-gradient-to-t from-[#030B2A] to-[#142456] bg-cover bg-center flex items-end p-3"
-                    style={item.posterUrl ? { backgroundImage: `linear-gradient(to top, rgba(3,11,42,.95), rgba(3,11,42,.1)), url(${JSON.stringify(item.posterUrl)})` } : undefined}
+                    style={
+                      item.posterUrl
+                        ? {
+                            backgroundImage: `linear-gradient(to top, rgba(3,11,42,.95), rgba(3,11,42,.1)), url(${JSON.stringify(item.posterUrl)})`,
+                          }
+                        : undefined
+                    }
                   >
                     <div className="w-full">
                       <span className="rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-[#00D8F5]">

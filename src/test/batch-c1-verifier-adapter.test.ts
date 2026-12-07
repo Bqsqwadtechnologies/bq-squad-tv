@@ -11,7 +11,9 @@ import { Firestore } from "@/lib/server/firebase-admin";
 function createMockFs() {
   const store = new Map<string, any>();
   return {
-    getDoc: vi.fn(async (path: string) => (store.has(path) ? structuredClone(store.get(path)) : null)),
+    getDoc: vi.fn(async (path: string) =>
+      store.has(path) ? structuredClone(store.get(path)) : null,
+    ),
     setDoc: vi.fn(async (path: string, data: any) => {
       store.set(path, structuredClone(data));
     }),
@@ -105,7 +107,9 @@ describe("Batch C1 — KYC Verification Provider Adapter", () => {
     });
 
     // Mock fetch throwing network connection drop
-    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("ECONNREFUSED - Provider host unreachable"));
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(
+      new Error("ECONNREFUSED - Provider host unreachable"),
+    );
 
     const result = await adapter.evaluateCase({
       uid: "user_test_ext_failing",
@@ -136,7 +140,12 @@ describe("Batch C1 — KYC Verification Provider Adapter", () => {
         overallScore: 94,
         reasons: ["Document security features verified", "Liveness confirmed"],
         checks: {
-          documentCheck: { passed: true, score: 95, documentAuthentic: true, classificationMatch: true },
+          documentCheck: {
+            passed: true,
+            score: 95,
+            documentAuthentic: true,
+            classificationMatch: true,
+          },
           faceMatch: { passed: true, score: 92, similarityPercentage: 96 },
           liveness: { passed: true, score: 95, livenessConfidence: 0.98, spoofRisk: "low" },
           sanctionsPep: { passed: true, isPep: false, isSanctioned: false, matches: [] },

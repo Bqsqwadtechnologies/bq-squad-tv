@@ -1,9 +1,30 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Archive, Film, Video, Tv, UploadCloud, Play, Search, CheckCircle2, Clock3, Trash2, Globe, Check, X, SlidersHorizontal, ShieldCheck } from "lucide-react";
+import {
+  Archive,
+  Film,
+  Video,
+  Tv,
+  UploadCloud,
+  Play,
+  Search,
+  CheckCircle2,
+  Clock3,
+  Trash2,
+  Globe,
+  Check,
+  X,
+  SlidersHorizontal,
+  ShieldCheck,
+} from "lucide-react";
 import { ALL_COUNTRIES } from "@/lib/kyc-country-rules";
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
-import { ConsoleShell, ConsoleWelcomeBanner, ConsoleCard, ConsoleStatusBadge } from "@/components/ConsoleShell";
+import {
+  ConsoleShell,
+  ConsoleWelcomeBanner,
+  ConsoleCard,
+  ConsoleStatusBadge,
+} from "@/components/ConsoleShell";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
 import {
   OFFLINE_MESSAGE,
@@ -44,7 +65,11 @@ export const Route = createFileRoute("/zillionaire/upload-studio")({
   head: () => ({
     meta: [
       { title: "Upload Studio | BQ SQWAD TV Zillionaire" },
-      { name: "description", content: "Upload movies, series episodes and videos to the private BQ SQWAD TV media library." },
+      {
+        name: "description",
+        content:
+          "Upload movies, series episodes and videos to the private BQ SQWAD TV media library.",
+      },
       { name: "robots", content: "noindex, nofollow, noarchive" },
     ],
   }),
@@ -83,7 +108,9 @@ function UploadStudioContent({
   const [licenseType, setLicenseType] = useState<"owned" | "licensed" | "public_domain">("owned");
   const [copyrightHolderName, setCopyrightHolderName] = useState("");
   const [productionYear, setProductionYear] = useState(String(new Date().getFullYear()));
-  const [visibilityMode, setVisibilityMode] = useState<"GLOBAL" | "WHITELIST" | "BLACKLIST">("GLOBAL");
+  const [visibilityMode, setVisibilityMode] = useState<"GLOBAL" | "WHITELIST" | "BLACKLIST">(
+    "GLOBAL",
+  );
   const [visibilityCountries, setVisibilityCountries] = useState<string[]>([]);
   const [ownershipConfirmed, setOwnershipConfirmed] = useState(false);
   const [copyrightConfirmed, setCopyrightConfirmed] = useState(false);
@@ -136,7 +163,10 @@ function UploadStudioContent({
         fetch("/api/public/v1/zillionaire/upload/", { headers, cache: "no-store" }),
         fetch("/api/public/v1/zillionaire/series/", { headers, cache: "no-store" }),
       ]);
-      const uploadData = (await uploadResponse.json()) as { uploads?: UploadRecord[]; error?: string };
+      const uploadData = (await uploadResponse.json()) as {
+        uploads?: UploadRecord[];
+        error?: string;
+      };
       if (!uploadResponse.ok) throw new Error(uploadData.error ?? "Could not load uploaded media.");
       setUploads(uploadData.uploads ?? []);
       if (seriesResponse.ok) {
@@ -163,8 +193,12 @@ function UploadStudioContent({
     const query = searchQuery.trim().toLowerCase();
     if (!query) return uploads;
     return uploads.filter((item) =>
-      [item.title, item.description, item.mediaType, item.displayState, item.sourceFilename]
-        .some((value) => String(value ?? "").toLowerCase().includes(query)),
+      [item.title, item.description, item.mediaType, item.displayState, item.sourceFilename].some(
+        (value) =>
+          String(value ?? "")
+            .toLowerCase()
+            .includes(query),
+      ),
     );
   }, [uploads, searchQuery]);
 
@@ -189,14 +223,21 @@ function UploadStudioContent({
       setError("Confirm that you own or are authorised to distribute this content.");
       return;
     }
-    if (mediaType === "Episode" && (!selectedSeries || !selectedSeason || !/^\d+$/.test(episodeNumber))) {
+    if (
+      mediaType === "Episode" &&
+      (!selectedSeries || !selectedSeason || !/^\d+$/.test(episodeNumber))
+    ) {
       setError("Choose a series, season and valid episode number before uploading.");
       return;
     }
     const yearText = productionYear.trim();
     const year = yearText ? Number(yearText) : undefined;
     if (year !== undefined && (!/^\d{4}$/.test(yearText) || !isValidProductionYear(year))) {
-      setError("Production year should be a four-digit year such as " + new Date().getFullYear() + ", or leave it blank.");
+      setError(
+        "Production year should be a four-digit year such as " +
+          new Date().getFullYear() +
+          ", or leave it blank.",
+      );
       return;
     }
     if (isOffline()) {
@@ -254,15 +295,20 @@ function UploadStudioContent({
             mode: visibilityMode,
             countries: visibilityCountries,
           },
-          territoryCodes: visibilityMode === "WHITELIST" && visibilityCountries.length > 0 ? visibilityCountries : ["*"],
+          territoryCodes:
+            visibilityMode === "WHITELIST" && visibilityCountries.length > 0
+              ? visibilityCountries
+              : ["*"],
           ...(year !== undefined ? { productionYear: year } : {}),
           ownershipDeclaration: ownershipConfirmed,
           copyrightDeclaration: copyrightConfirmed,
-          ...(mediaType === "Episode" ? {
-            seriesId,
-            seasonId,
-            episodeNumber: Number(episodeNumber),
-          } : {}),
+          ...(mediaType === "Episode"
+            ? {
+                seriesId,
+                seasonId,
+                episodeNumber: Number(episodeNumber),
+              }
+            : {}),
         }),
       });
       const intent = (await intentResponse.json().catch(() => ({}))) as {
@@ -300,7 +346,12 @@ function UploadStudioContent({
         headers: { ...headers, "content-type": "application/json" },
         body: JSON.stringify({ assetId: intent.assetId }),
       });
-      const completed = (await completeResponse.json().catch(() => ({}))) as { code?: string; message?: string; error?: string; status?: string };
+      const completed = (await completeResponse.json().catch(() => ({}))) as {
+        code?: string;
+        message?: string;
+        error?: string;
+        status?: string;
+      };
       if (!completeResponse.ok) {
         const duplicate = fileBoxDuplicateFrom(completed);
         if (duplicate && duplicate.canReuse) {
@@ -312,7 +363,10 @@ function UploadStudioContent({
 
       await linkEpisode(headers, intent.assetId);
 
-      setNotice((current) => current || "Upload received. The video will be previewable when processing is complete.");
+      setNotice(
+        (current) =>
+          current || "Upload received. The video will be previewable when processing is complete.",
+      );
       setFile(null);
       setTitle("");
       setDescription("");
@@ -333,7 +387,9 @@ function UploadStudioContent({
     setFile(null);
     setError("");
     setProgressLabel("");
-    setNotice(`This video is already in your File Box as "${existingTitle}", so there's no need to upload it again. Tap "Use File Box copy" to add it with the details above.`);
+    setNotice(
+      `This video is already in your File Box as "${existingTitle}", so there's no need to upload it again. Tap "Use File Box copy" to add it with the details above.`,
+    );
   }
 
   async function applyFileBoxCopy(asset: { id: string; title: string }, year: number | undefined) {
@@ -345,21 +401,30 @@ function UploadStudioContent({
     try {
       const headers = await getWebAuthHeaders(token);
       setProgressLabel("Moving the video from your File Box…");
-      const response = await fetch("/api/public/v1/file-box/" + encodeURIComponent(asset.id) + "/use", {
-        method: "POST",
-        headers: { ...headers, "content-type": "application/json" },
-        body: JSON.stringify({
-          title: title.trim(),
-          description: description.trim(),
-          mediaType,
-          genre,
-          language,
-          ageRating,
-          ...(year !== undefined ? { productionYear: year } : {}),
-          ...(mediaType === "Episode" ? { seriesId, seasonId, episodeNumber: Number(episodeNumber) } : {}),
-        }),
-      });
-      const data = (await response.json().catch(() => ({}))) as { code?: string; message?: string; error?: string };
+      const response = await fetch(
+        "/api/public/v1/file-box/" + encodeURIComponent(asset.id) + "/use",
+        {
+          method: "POST",
+          headers: { ...headers, "content-type": "application/json" },
+          body: JSON.stringify({
+            title: title.trim(),
+            description: description.trim(),
+            mediaType,
+            genre,
+            language,
+            ageRating,
+            ...(year !== undefined ? { productionYear: year } : {}),
+            ...(mediaType === "Episode"
+              ? { seriesId, seasonId, episodeNumber: Number(episodeNumber) }
+              : {}),
+          }),
+        },
+      );
+      const data = (await response.json().catch(() => ({}))) as {
+        code?: string;
+        message?: string;
+        error?: string;
+      };
       if (!response.ok) throw new Error(friendlyApiError(response.status, data));
       await linkEpisode(headers, asset.id);
       setNotice((current) =>
@@ -386,45 +451,51 @@ function UploadStudioContent({
   }
 
   async function linkEpisode(headers: Record<string, string>, assetId: string) {
-      if (mediaType === "Episode" && selectedSeries && selectedSeason) {
-        const existingEpisode = selectedSeason.episodes?.find(
-          (item) => item.episodeNumber === Number(episodeNumber),
+    if (mediaType === "Episode" && selectedSeries && selectedSeason) {
+      const existingEpisode = selectedSeason.episodes?.find(
+        (item) => item.episodeNumber === Number(episodeNumber),
+      );
+      const actionBody = existingEpisode
+        ? {
+            action: "UPDATE_EPISODE",
+            seriesId,
+            seasonId,
+            episodeId: existingEpisode.id,
+            changes: { title: title.trim(), videoAssetId: assetId, status: "DRAFT" },
+            reason: "Attached a newly uploaded episode video",
+          }
+        : {
+            action: "CREATE_EPISODE",
+            seriesId,
+            seasonId,
+            episodeNumber: Number(episodeNumber),
+            title: title.trim(),
+            videoAssetId: assetId,
+            durationMinutes: 0,
+            status: "DRAFT",
+            reason: "Created an episode from the Upload Studio",
+          };
+      const episodeResponse = await fetch("/api/public/v1/zillionaire/series/", {
+        method: "POST",
+        headers: { ...headers, "content-type": "application/json" },
+        body: JSON.stringify(actionBody),
+      });
+      if (!episodeResponse.ok) {
+        const episodeError = (await episodeResponse.json().catch(() => ({}))) as { error?: string };
+        setNotice(
+          "Video saved, but the episode link needs attention: " +
+            (episodeError.error ?? "series update failed") +
+            ".",
         );
-        const actionBody = existingEpisode
-          ? {
-              action: "UPDATE_EPISODE",
-              seriesId,
-              seasonId,
-              episodeId: existingEpisode.id,
-              changes: { title: title.trim(), videoAssetId: assetId, status: "DRAFT" },
-              reason: "Attached a newly uploaded episode video",
-            }
-          : {
-              action: "CREATE_EPISODE",
-              seriesId,
-              seasonId,
-              episodeNumber: Number(episodeNumber),
-              title: title.trim(),
-              videoAssetId: assetId,
-              durationMinutes: 0,
-              status: "DRAFT",
-              reason: "Created an episode from the Upload Studio",
-            };
-        const episodeResponse = await fetch("/api/public/v1/zillionaire/series/", {
-          method: "POST",
-          headers: { ...headers, "content-type": "application/json" },
-          body: JSON.stringify(actionBody),
-        });
-        if (!episodeResponse.ok) {
-          const episodeError = (await episodeResponse.json().catch(() => ({}))) as { error?: string };
-          setNotice("Video saved, but the episode link needs attention: " + (episodeError.error ?? "series update failed") + ".");
-        }
       }
+    }
   }
 
   async function deleteUploadedAsset(asset: UploadRecord) {
     if (!window.confirm(`Move "${asset.title}" to the deleted-content recovery window?`)) return;
-    const reason = window.prompt("Enter why this content is being deleted (at least 3 characters):");
+    const reason = window.prompt(
+      "Enter why this content is being deleted (at least 3 characters):",
+    );
     if (!reason || reason.trim().length < 3) {
       setError("A deletion reason of at least 3 characters is required.");
       return;
@@ -441,8 +512,11 @@ function UploadStudioContent({
         },
       );
       const data = (await response.json()) as { message?: string; error?: string };
-      if (!response.ok) throw new Error(data.message || data.error || "Could not delete this content.");
-      setNotice(`"${asset.title}" was moved to deleted content and can be restored during the recovery window.`);
+      if (!response.ok)
+        throw new Error(data.message || data.error || "Could not delete this content.");
+      setNotice(
+        `"${asset.title}" was moved to deleted content and can be restored during the recovery window.`,
+      );
       await loadData();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not delete this content.");
@@ -450,17 +524,26 @@ function UploadStudioContent({
   }
 
   async function editAssetVisibility(asset: UploadRecord) {
-    const mode = window.prompt(
-      "Enter GLOBAL (worldwide), WHITELIST (only selected countries), or BLACKLIST (exclude selected countries):",
-      asset.regionAvailability?.mode || "GLOBAL",
-    )?.trim().toUpperCase();
+    const mode = window
+      .prompt(
+        "Enter GLOBAL (worldwide), WHITELIST (only selected countries), or BLACKLIST (exclude selected countries):",
+        asset.regionAvailability?.mode || "GLOBAL",
+      )
+      ?.trim()
+      .toUpperCase();
     if (!mode || !["GLOBAL", "WHITELIST", "BLACKLIST"].includes(mode)) return;
     let countryCodes: string[] = [];
     if (mode !== "GLOBAL") {
       const current = asset.regionAvailability?.countries?.join(",") || "";
-      const raw = window.prompt("Enter ISO two-letter country codes separated by commas (example: US,NG,GB):", current);
+      const raw = window.prompt(
+        "Enter ISO two-letter country codes separated by commas (example: US,NG,GB):",
+        current,
+      );
       if (raw === null) return;
-      countryCodes = raw.split(",").map((value) => value.trim().toUpperCase()).filter(Boolean);
+      countryCodes = raw
+        .split(",")
+        .map((value) => value.trim().toUpperCase())
+        .filter(Boolean);
       if (countryCodes.some((country) => !/^[A-Z]{2}$/.test(country))) {
         setError("Enter country codes as two letters separated by commas.");
         return;
@@ -482,7 +565,8 @@ function UploadStudioContent({
         }),
       });
       const data = (await response.json()) as { error?: string; message?: string };
-      if (!response.ok) throw new Error(data.message || data.error || "Could not update country visibility.");
+      if (!response.ok)
+        throw new Error(data.message || data.error || "Could not update country visibility.");
       setNotice(`Country visibility updated for "${asset.title}".`);
       await loadData();
     } catch (caught) {
@@ -538,11 +622,18 @@ function UploadStudioContent({
         <ConsoleCard title="New media upload">
           <form onSubmit={handleUpload} className="space-y-5">
             <div className="grid gap-3 sm:grid-cols-3">
-              {([
-                { value: "Movie", label: "Movie", detail: "A standalone film", icon: Film },
-                { value: "Episode", label: "Series episode", detail: "Attach to a season", icon: Tv },
-                { value: "Video", label: "Video", detail: "Other video content", icon: Video },
-              ] as const).map((option) => {
+              {(
+                [
+                  { value: "Movie", label: "Movie", detail: "A standalone film", icon: Film },
+                  {
+                    value: "Episode",
+                    label: "Series episode",
+                    detail: "Attach to a season",
+                    icon: Tv,
+                  },
+                  { value: "Video", label: "Video", detail: "Other video content", icon: Video },
+                ] as const
+              ).map((option) => {
                 const Icon = option.icon;
                 return (
                   <button
@@ -563,40 +654,92 @@ function UploadStudioContent({
               <div className="grid gap-3 rounded-xl border border-slate-700 bg-slate-900/40 p-4 sm:grid-cols-3">
                 <label className="text-xs font-semibold text-slate-300">
                   Series
-                  <select value={seriesId} onChange={(event) => {
-                    const nextId = event.target.value;
-                    setSeriesId(nextId);
-                    const nextSeries = seriesList.find((item) => item.id === nextId);
-                    setSeasonId(nextSeries?.seasons?.[0]?.id ?? "");
-                  }} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white">
+                  <select
+                    value={seriesId}
+                    onChange={(event) => {
+                      const nextId = event.target.value;
+                      setSeriesId(nextId);
+                      const nextSeries = seriesList.find((item) => item.id === nextId);
+                      setSeasonId(nextSeries?.seasons?.[0]?.id ?? "");
+                    }}
+                    className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white"
+                  >
                     <option value="">Select series</option>
-                    {seriesList.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+                    {seriesList.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.title}
+                      </option>
+                    ))}
                   </select>
                 </label>
                 <label className="text-xs font-semibold text-slate-300">
                   Season
-                  <select value={seasonId} onChange={(event) => setSeasonId(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white">
+                  <select
+                    value={seasonId}
+                    onChange={(event) => setSeasonId(event.target.value)}
+                    className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white"
+                  >
                     <option value="">Select season</option>
-                    {selectedSeries?.seasons?.map((item) => <option key={item.id} value={item.id}>{item.title || `Season ${item.seasonNumber}`}</option>)}
+                    {selectedSeries?.seasons?.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.title || `Season ${item.seasonNumber}`}
+                      </option>
+                    ))}
                   </select>
                 </label>
                 <label className="text-xs font-semibold text-slate-300">
                   Episode number
-                  <input type="number" min="1" value={episodeNumber} onChange={(event) => setEpisodeNumber(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white" />
+                  <input
+                    type="number"
+                    min="1"
+                    value={episodeNumber}
+                    onChange={(event) => setEpisodeNumber(event.target.value)}
+                    className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white"
+                  />
                 </label>
-                {seriesList.length === 0 && <p className="text-xs text-amber-300 sm:col-span-3">Create a series and season first in <a className="underline" href="/zillionaire/series">Series & seasons</a>.</p>}
-                {seriesList.length > 0 && !selectedSeries?.seasons?.length && <p className="text-xs text-amber-300 sm:col-span-3">This series has no seasons yet. Add one in <a className="underline" href="/zillionaire/series">Series & seasons</a>.</p>}
+                {seriesList.length === 0 && (
+                  <p className="text-xs text-amber-300 sm:col-span-3">
+                    Create a series and season first in{" "}
+                    <a className="underline" href="/zillionaire/series">
+                      Series & seasons
+                    </a>
+                    .
+                  </p>
+                )}
+                {seriesList.length > 0 && !selectedSeries?.seasons?.length && (
+                  <p className="text-xs text-amber-300 sm:col-span-3">
+                    This series has no seasons yet. Add one in{" "}
+                    <a className="underline" href="/zillionaire/series">
+                      Series & seasons
+                    </a>
+                    .
+                  </p>
+                )}
               </div>
             )}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-xs font-semibold text-slate-300 sm:col-span-2">
                 Content title
-                <input required maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Enter movie, episode or video title" className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white placeholder:text-slate-500" />
+                <input
+                  required
+                  maxLength={200}
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  placeholder="Enter movie, episode or video title"
+                  className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white placeholder:text-slate-500"
+                />
               </label>
               <label className="text-xs font-semibold text-slate-300 sm:col-span-2">
                 Description (optional)
-                <textarea rows={2} maxLength={5000} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Briefly describe this content" className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white" />
+                <textarea
+                  rows={2}
+                  maxLength={5000}
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  placeholder="Briefly describe this content"
+                  className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white"
+                />
               </label>
             </div>
 
@@ -605,14 +748,18 @@ function UploadStudioContent({
                 <Globe className="h-4 w-4 text-cyan-300" />
                 <div>
                   <p className="text-sm font-bold text-white">Country visibility</p>
-                  <p className="text-xs text-slate-400">Choose where viewers can or cannot watch this video. You can change this later.</p>
+                  <p className="text-xs text-slate-400">
+                    Choose where viewers can or cannot watch this video. You can change this later.
+                  </p>
                 </div>
               </div>
               <label className="block text-xs font-semibold text-slate-300">
                 Availability rule
                 <select
                   value={visibilityMode}
-                  onChange={(event) => setVisibilityMode(event.target.value as typeof visibilityMode)}
+                  onChange={(event) =>
+                    setVisibilityMode(event.target.value as typeof visibilityMode)
+                  }
                   className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white"
                 >
                   <option value="GLOBAL">Available worldwide</option>
@@ -622,100 +769,244 @@ function UploadStudioContent({
               </label>
               {visibilityMode !== "GLOBAL" && (
                 <div className="mt-3">
-                  <label className="mb-2 block text-xs font-semibold text-slate-300">Select countries</label>
+                  <label className="mb-2 block text-xs font-semibold text-slate-300">
+                    Select countries
+                  </label>
                   <select
                     multiple
                     value={visibilityCountries}
-                    onChange={(event) => setVisibilityCountries(Array.from(event.target.selectedOptions, (option) => option.value))}
+                    onChange={(event) =>
+                      setVisibilityCountries(
+                        Array.from(event.target.selectedOptions, (option) => option.value),
+                      )
+                    }
                     className="min-h-40 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
                     aria-label="Select countries for video visibility"
                   >
                     {ALL_COUNTRIES.map((country) => (
-                      <option key={country.code} value={country.code}>{country.name} ({country.code})</option>
+                      <option key={country.code} value={country.code}>
+                        {country.name} ({country.code})
+                      </option>
                     ))}
                   </select>
-                  <p className="mt-2 text-[11px] text-slate-500">{visibilityCountries.length ? `${visibilityCountries.length} country${visibilityCountries.length === 1 ? "" : "ies"} selected` : "No countries selected"}. Use Ctrl or Cmd to select multiple countries.</p>
+                  <p className="mt-2 text-[11px] text-slate-500">
+                    {visibilityCountries.length
+                      ? `${visibilityCountries.length} country${visibilityCountries.length === 1 ? "" : "ies"} selected`
+                      : "No countries selected"}
+                    . Use Ctrl or Cmd to select multiple countries.
+                  </p>
                   {visibilityMode === "WHITELIST" && visibilityCountries.length === 0 && (
-                    <p className="mt-2 text-xs text-amber-300">Select at least one country for limited availability.</p>
+                    <p className="mt-2 text-xs text-amber-300">
+                      Select at least one country for limited availability.
+                    </p>
                   )}
                 </div>
               )}
               <p className="mt-3 flex items-start gap-2 text-[11px] text-slate-400">
                 <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300" />
-                Owner uploads are processed and rights-checked before direct publication. Producer videos remain in review until approved.
+                Owner uploads are processed and rights-checked before direct publication. Producer
+                videos remain in review until approved.
               </p>
             </div>
 
             <details className="rounded-xl border border-slate-700 bg-slate-900/30 p-4">
-              <summary className="cursor-pointer text-xs font-bold text-cyan-200">Optional details · genre, language, rating and rights information</summary>
+              <summary className="cursor-pointer text-xs font-bold text-cyan-200">
+                Optional details · genre, language, rating and rights information
+              </summary>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <label className="text-xs font-semibold text-slate-300">
                   Genre
-                  <input maxLength={100} value={genre} onChange={(event) => setGenre(event.target.value)} placeholder="Drama, comedy, sports…" className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white" />
+                  <input
+                    maxLength={100}
+                    value={genre}
+                    onChange={(event) => setGenre(event.target.value)}
+                    placeholder="Drama, comedy, sports…"
+                    className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white"
+                  />
                 </label>
                 <label className="text-xs font-semibold text-slate-300">
                   Language
-                  <input maxLength={50} value={language} onChange={(event) => setLanguage(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white" />
+                  <input
+                    maxLength={50}
+                    value={language}
+                    onChange={(event) => setLanguage(event.target.value)}
+                    className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white"
+                  />
                 </label>
                 <label className="text-xs font-semibold text-slate-300">
                   Age rating
-                  <select value={ageRating} onChange={(event) => setAgeRating(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white">
-                    <option value="G">All ages</option><option value="TV-Y7">7+</option><option value="PG-13">13+</option><option value="16">16+</option><option value="18">18+</option>
+                  <select
+                    value={ageRating}
+                    onChange={(event) => setAgeRating(event.target.value)}
+                    className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white"
+                  >
+                    <option value="G">All ages</option>
+                    <option value="TV-Y7">7+</option>
+                    <option value="PG-13">13+</option>
+                    <option value="16">16+</option>
+                    <option value="18">18+</option>
                   </select>
                 </label>
                 <label className="text-xs font-semibold text-slate-300">
                   Rights type
-                  <select value={licenseType} onChange={(event) => setLicenseType(event.target.value as typeof licenseType)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white">
-                    <option value="owned">Owned by us</option><option value="licensed">Licensed</option><option value="public_domain">Public domain</option>
+                  <select
+                    value={licenseType}
+                    onChange={(event) => setLicenseType(event.target.value as typeof licenseType)}
+                    className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white"
+                  >
+                    <option value="owned">Owned by us</option>
+                    <option value="licensed">Licensed</option>
+                    <option value="public_domain">Public domain</option>
                   </select>
                 </label>
                 <label className="text-xs font-semibold text-slate-300">
                   Copyright holder
-                  <input maxLength={150} value={copyrightHolderName} onChange={(event) => setCopyrightHolderName(event.target.value)} placeholder="Optional · defaults to BQ SQWAD TV" className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white" />
+                  <input
+                    maxLength={150}
+                    value={copyrightHolderName}
+                    onChange={(event) => setCopyrightHolderName(event.target.value)}
+                    placeholder="Optional · defaults to BQ SQWAD TV"
+                    className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white"
+                  />
                 </label>
                 <label className="text-xs font-semibold text-slate-300">
                   Production year
-                  <input type="text" inputMode="numeric" maxLength={4} placeholder={String(new Date().getFullYear())} value={productionYear} onChange={(event) => setProductionYear(event.target.value.replace(/[^0-9]/g, "").slice(0, 4))} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white" />
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={4}
+                    placeholder={String(new Date().getFullYear())}
+                    value={productionYear}
+                    onChange={(event) =>
+                      setProductionYear(event.target.value.replace(/[^0-9]/g, "").slice(0, 4))
+                    }
+                    className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-sm text-white"
+                  />
                 </label>
               </div>
             </details>
 
             <label className="flex items-start gap-3 rounded-xl border border-slate-700 bg-slate-900/40 p-3 text-xs text-slate-300">
-              <input type="checkbox" checked={ownershipConfirmed} onChange={(event) => setOwnershipConfirmed(event.target.checked)} className="mt-0.5" />
-              <span>I confirm that BQ SQWAD TV or the submitting account owns this content or has permission to distribute it.</span>
+              <input
+                type="checkbox"
+                checked={ownershipConfirmed}
+                onChange={(event) => setOwnershipConfirmed(event.target.checked)}
+                className="mt-0.5"
+              />
+              <span>
+                I confirm that BQ SQWAD TV or the submitting account owns this content or has
+                permission to distribute it.
+              </span>
             </label>
             <label className="flex items-start gap-3 rounded-xl border border-slate-700 bg-slate-900/40 p-3 text-xs text-slate-300">
-              <input type="checkbox" checked={copyrightConfirmed} onChange={(event) => setCopyrightConfirmed(event.target.checked)} className="mt-0.5" />
-              <span>I confirm that the upload does not knowingly infringe another party's copyright. Publication remains subject to rights review.</span>
+              <input
+                type="checkbox"
+                checked={copyrightConfirmed}
+                onChange={(event) => setCopyrightConfirmed(event.target.checked)}
+                className="mt-0.5"
+              />
+              <span>
+                I confirm that the upload does not knowingly infringe another party's copyright.
+                Publication remains subject to rights review.
+              </span>
             </label>
 
             {reuseAsset ? (
-            <div className="rounded-xl border-2 border-cyan-300/40 bg-cyan-300/10 p-5">
-              <p className="flex items-center gap-2 text-sm font-bold text-cyan-100"><Archive className="h-4 w-4" />Using "{reuseAsset.title}" from your File Box</p>
-              <p className="mt-2 text-xs text-slate-300">This video is already stored, so it won't be uploaded or copied again. Fill in the details above and tap "Use File Box copy".</p>
-              <button type="button" onClick={() => { setReuseAsset(null); setNotice(""); }} className="mt-3 text-xs font-semibold text-cyan-300 underline">Choose a different video file instead</button>
-            </div>
+              <div className="rounded-xl border-2 border-cyan-300/40 bg-cyan-300/10 p-5">
+                <p className="flex items-center gap-2 text-sm font-bold text-cyan-100">
+                  <Archive className="h-4 w-4" />
+                  Using "{reuseAsset.title}" from your File Box
+                </p>
+                <p className="mt-2 text-xs text-slate-300">
+                  This video is already stored, so it won't be uploaded or copied again. Fill in the
+                  details above and tap "Use File Box copy".
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReuseAsset(null);
+                    setNotice("");
+                  }}
+                  className="mt-3 text-xs font-semibold text-cyan-300 underline"
+                >
+                  Choose a different video file instead
+                </button>
+              </div>
             ) : (
-            <div className="rounded-xl border-2 border-dashed border-slate-700 bg-slate-900/30 p-5">
-              <label className="block text-xs font-bold text-slate-200">
-                Video file (MP4, MOV, MKV or WebM · up to 5 GB)
-                <input key={file ? file.name : "empty"} type="file" accept="video/mp4,video/quicktime,video/x-matroska,video/webm,.mp4,.mov,.mkv,.webm" onChange={(event) => setFile(event.target.files?.[0] ?? null)} className="mt-3 block w-full text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-cyan-300 file:px-4 file:py-2 file:font-bold file:text-slate-950" />
-              </label>
-              {file && <p className="mt-3 text-xs text-slate-400">{file.name} · {(file.size / (1024 * 1024)).toFixed(1)} MB</p>}
-              {previewUrl && <div className="mt-4 overflow-hidden rounded-xl border border-slate-700 bg-black"><video src={previewUrl} controls playsInline className="aspect-video w-full" /></div>}
-            </div>
+              <div className="rounded-xl border-2 border-dashed border-slate-700 bg-slate-900/30 p-5">
+                <label className="block text-xs font-bold text-slate-200">
+                  Video file (MP4, MOV, MKV or WebM · up to 5 GB)
+                  <input
+                    key={file ? file.name : "empty"}
+                    type="file"
+                    accept="video/mp4,video/quicktime,video/x-matroska,video/webm,.mp4,.mov,.mkv,.webm"
+                    onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+                    className="mt-3 block w-full text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-cyan-300 file:px-4 file:py-2 file:font-bold file:text-slate-950"
+                  />
+                </label>
+                {file && (
+                  <p className="mt-3 text-xs text-slate-400">
+                    {file.name} · {(file.size / (1024 * 1024)).toFixed(1)} MB
+                  </p>
+                )}
+                {previewUrl && (
+                  <div className="mt-4 overflow-hidden rounded-xl border border-slate-700 bg-black">
+                    <video src={previewUrl} controls playsInline className="aspect-video w-full" />
+                  </div>
+                )}
+              </div>
             )}
 
-            {error && <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200">{error}</p>}
-            {notice && <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">{notice}</p>}
-            {progressLabel && <p className="flex items-center gap-2 text-xs text-cyan-200"><Clock3 className="h-4 w-4" />{progressLabel}</p>}
+            {error && (
+              <p
+                role="alert"
+                className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-200"
+              >
+                {error}
+              </p>
+            )}
+            {notice && (
+              <p
+                role="status"
+                className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200"
+              >
+                {notice}
+              </p>
+            )}
+            {progressLabel && (
+              <p className="flex items-center gap-2 text-xs text-cyan-200">
+                <Clock3 className="h-4 w-4" />
+                {progressLabel}
+              </p>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="flex flex-wrap gap-4">
-                <a href="/zillionaire/series" className="text-xs font-semibold text-cyan-300 underline">Manage series and seasons</a>
-                <a href="/zillionaire/file-box" className="text-xs font-semibold text-cyan-300 underline">Open File Box</a>
+                <a
+                  href="/zillionaire/series"
+                  className="text-xs font-semibold text-cyan-300 underline"
+                >
+                  Manage series and seasons
+                </a>
+                <a
+                  href="/zillionaire/file-box"
+                  className="text-xs font-semibold text-cyan-300 underline"
+                >
+                  Open File Box
+                </a>
               </span>
-              <button type="submit" disabled={busy || (!file && !reuseAsset)} className="inline-flex items-center gap-2 rounded-xl bg-cyan-300 px-5 py-3 text-sm font-extrabold text-slate-950 disabled:cursor-not-allowed disabled:opacity-50">
-                {reuseAsset ? <Archive className="h-4 w-4" /> : <UploadCloud className="h-4 w-4" />}{busy ? (reuseAsset ? "Saving…" : "Uploading…") : reuseAsset ? "Use File Box copy" : "Upload media"}
+              <button
+                type="submit"
+                disabled={busy || (!file && !reuseAsset)}
+                className="inline-flex items-center gap-2 rounded-xl bg-cyan-300 px-5 py-3 text-sm font-extrabold text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {reuseAsset ? <Archive className="h-4 w-4" /> : <UploadCloud className="h-4 w-4" />}
+                {busy
+                  ? reuseAsset
+                    ? "Saving…"
+                    : "Uploading…"
+                  : reuseAsset
+                    ? "Use File Box copy"
+                    : "Upload media"}
               </button>
             </div>
           </form>
@@ -724,24 +1015,59 @@ function UploadStudioContent({
         <ConsoleCard title="Uploaded media">
           <div className="mb-4 flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2">
             <Search className="h-4 w-4 text-slate-400" />
-            <input value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search your uploads…" className="w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-500" />
+            <input
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search your uploads…"
+              className="w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
+            />
           </div>
           {loading ? (
             <p className="py-8 text-center text-sm text-slate-400">Loading media library…</p>
           ) : filteredUploads.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-400">No uploads found. Your uploaded movies, series episodes and videos will appear here.</p>
+            <p className="py-8 text-center text-sm text-slate-400">
+              No uploads found. Your uploaded movies, series episodes and videos will appear here.
+            </p>
           ) : (
             <div className="divide-y divide-slate-800">
               {filteredUploads.map((item) => (
-                <div key={item.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div
+                  key={item.id}
+                  className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
+                >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold text-white">{item.title}</p>
-                    <p className="mt-1 text-xs text-slate-400">{item.mediaType} · {item.sourceFilename || "Video file"} · {item.createdAt ? new Date(item.createdAt).toLocaleString() : "Date unavailable"}</p>
-                    {item.regionAvailability && <p className="mt-1 text-[11px] text-cyan-300">Visibility: {item.regionAvailability.mode === "GLOBAL" ? "Worldwide" : item.regionAvailability.mode === "WHITELIST" ? `Only ${item.regionAvailability.countries.length} selected countries` : `Worldwide except ${item.regionAvailability.countries.length} selected countries`}</p>}
-                    {item.failureReason && <p className="mt-1 text-xs text-rose-300">{item.failureReason}</p>}
+                    <p className="mt-1 text-xs text-slate-400">
+                      {item.mediaType} · {item.sourceFilename || "Video file"} ·{" "}
+                      {item.createdAt
+                        ? new Date(item.createdAt).toLocaleString()
+                        : "Date unavailable"}
+                    </p>
+                    {item.regionAvailability && (
+                      <p className="mt-1 text-[11px] text-cyan-300">
+                        Visibility:{" "}
+                        {item.regionAvailability.mode === "GLOBAL"
+                          ? "Worldwide"
+                          : item.regionAvailability.mode === "WHITELIST"
+                            ? `Only ${item.regionAvailability.countries.length} selected countries`
+                            : `Worldwide except ${item.regionAvailability.countries.length} selected countries`}
+                      </p>
+                    )}
+                    {item.failureReason && (
+                      <p className="mt-1 text-xs text-rose-300">{item.failureReason}</p>
+                    )}
                   </div>
                   <div className="flex items-center gap-3">
-                    <ConsoleStatusBadge status={item.rawStatus === "failed" ? "failed" : item.rawStatus === "ready" ? "active" : "pending"} label={item.displayState} />
+                    <ConsoleStatusBadge
+                      status={
+                        item.rawStatus === "failed"
+                          ? "failed"
+                          : item.rawStatus === "ready"
+                            ? "active"
+                            : "pending"
+                      }
+                      label={item.displayState}
+                    />
                     <button
                       type="button"
                       onClick={() => void editAssetVisibility(item)}
@@ -751,13 +1077,25 @@ function UploadStudioContent({
                       <SlidersHorizontal className="h-3.5 w-3.5" /> Countries
                     </button>
                     {item.rawStatus === "ready" && item.masterPlaylistUrl ? (
-                      <button type="button" onClick={() => void previewUploadedAsset(item.id)} className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/30 px-3 py-2 text-xs font-bold text-cyan-200 hover:bg-cyan-400/10">
+                      <button
+                        type="button"
+                        onClick={() => void previewUploadedAsset(item.id)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/30 px-3 py-2 text-xs font-bold text-cyan-200 hover:bg-cyan-400/10"
+                      >
                         <Play className="h-3.5 w-3.5" /> Preview
                       </button>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[11px] text-slate-500"><Clock3 className="h-3.5 w-3.5" />Preview available when a playable manifest is ready</span>
+                      <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                        <Clock3 className="h-3.5 w-3.5" />
+                        Preview available when a playable manifest is ready
+                      </span>
                     )}
-                    <button type="button" onClick={() => void deleteUploadedAsset(item)} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-400/30 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-400/10" aria-label={`Delete ${item.title}`}>
+                    <button
+                      type="button"
+                      onClick={() => void deleteUploadedAsset(item)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-rose-400/30 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-400/10"
+                      aria-label={`Delete ${item.title}`}
+                    >
                       <Trash2 className="h-3.5 w-3.5" /> Delete
                     </button>
                   </div>

@@ -89,7 +89,6 @@ export async function paystackEventDocumentId(eventId: string | number): Promise
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-
 /** Load a daily USD reference-rate table only when the wallet currency is not
  * present in the configured/default table. Owner-configured rates take priority. */
 let liveUsdRates: Record<string, number> | null = null;
@@ -101,12 +100,16 @@ export async function withPaystackExchangeRates(
 ): Promise<Record<string, unknown>> {
   const walletCurrency = requireCurrency(walletCurrencyRaw);
   const configured = config["exchangeRates"];
-  const configuredRates = configured && typeof configured === "object" && !Array.isArray(configured)
-    ? configured as Record<string, number>
-    : {};
+  const configuredRates =
+    configured && typeof configured === "object" && !Array.isArray(configured)
+      ? (configured as Record<string, number>)
+      : {};
   const knownRates = { ...DEFAULT_EXCHANGE_RATES, ...configuredRates };
-  if (typeof knownRates[walletCurrency] === "number" &&
-      Number.isFinite(knownRates[walletCurrency]) && knownRates[walletCurrency] > 0) {
+  if (
+    typeof knownRates[walletCurrency] === "number" &&
+    Number.isFinite(knownRates[walletCurrency]) &&
+    knownRates[walletCurrency] > 0
+  ) {
     return config;
   }
 
@@ -119,14 +122,18 @@ export async function withPaystackExchangeRates(
         cache: "no-store",
       });
       if (!response.ok) throw new Error("Exchange-rate service unavailable");
-      const payload = await response.json() as {
+      const payload = (await response.json()) as {
         result?: string;
         base_code?: string;
         time_next_update_unix?: number;
         rates?: Record<string, unknown>;
       };
-      if (payload.result !== "success" || payload.base_code !== "USD" ||
-          !payload.rates || typeof payload.rates !== "object") {
+      if (
+        payload.result !== "success" ||
+        payload.base_code !== "USD" ||
+        !payload.rates ||
+        typeof payload.rates !== "object"
+      ) {
         throw new Error("Exchange-rate response invalid");
       }
       const rates: Record<string, number> = {};
@@ -137,17 +144,27 @@ export async function withPaystackExchangeRates(
       }
       if (!rates["USD"] || !rates[walletCurrency]) throw new Error("Currency rate unavailable");
       liveUsdRates = rates;
-      const nextUpdate = typeof payload.time_next_update_unix === "number"
-        ? payload.time_next_update_unix * 1000
-        : now + 6 * 60 * 60 * 1000;
-      liveUsdRatesExpiresAt = Math.max(now + 60 * 60 * 1000, Math.min(nextUpdate, now + 26 * 60 * 60 * 1000));
+      const nextUpdate =
+        typeof payload.time_next_update_unix === "number"
+          ? payload.time_next_update_unix * 1000
+          : now + 6 * 60 * 60 * 1000;
+      liveUsdRatesExpiresAt = Math.max(
+        now + 60 * 60 * 1000,
+        Math.min(nextUpdate, now + 26 * 60 * 60 * 1000),
+      );
     } catch {
-      if (typeof configuredRates[walletCurrency] === "number" &&
-          Number.isFinite(configuredRates[walletCurrency]) && configuredRates[walletCurrency] > 0) {
+      if (
+        typeof configuredRates[walletCurrency] === "number" &&
+        Number.isFinite(configuredRates[walletCurrency]) &&
+        configuredRates[walletCurrency] > 0
+      ) {
         return config;
       }
-      throw new ApiError(400, "TOPUP_CURRENCY_NOT_CONFIGURED",
-        "A reliable exchange rate is not available for this wallet currency right now. Please try again later or fund your wallet in the BQ SQWAD TV app.");
+      throw new ApiError(
+        400,
+        "TOPUP_CURRENCY_NOT_CONFIGURED",
+        "A reliable exchange rate is not available for this wallet currency right now. Please try again later or fund your wallet in the BQ SQWAD TV app.",
+      );
     }
   }
 
@@ -242,7 +259,11 @@ export async function creditPaystackPayment(
       const actualWalletCurrency =
         typeof wallet["currency"] === "string" ? (wallet["currency"] as string) : walletCurrency;
       if (actualWalletCurrency !== walletCurrency)
-        throw new ApiError(409, "WALLET_CURRENCY_MISMATCH", "Your wallet currency changed after this payment was started.");
+        throw new ApiError(
+          409,
+          "WALLET_CURRENCY_MISMATCH",
+          "Your wallet currency changed after this payment was started.",
+        );
       const nextBalance = currentBalance + input.creditMinor;
       if (!Number.isSafeInteger(nextBalance))
         throw new ApiError(
@@ -257,7 +278,11 @@ export async function creditPaystackPayment(
           {
             update: {
               name: fs.docName(walletPath),
-              fields: encodeFields({ balanceMinor: nextBalance, currency: walletCurrency, updatedAt: now }),
+              fields: encodeFields({
+                balanceMinor: nextBalance,
+                currency: walletCurrency,
+                updatedAt: now,
+              }),
             },
             updateMask: { fieldPaths: ["balanceMinor", "currency", "updatedAt"] },
           },
@@ -344,22 +369,27 @@ function convertedDefaultTopup(
   const rates = {
     ...DEFAULT_EXCHANGE_RATES,
     ...(configuredRates && typeof configuredRates === "object" && !Array.isArray(configuredRates)
-      ? configuredRates as Record<string, number>
+      ? (configuredRates as Record<string, number>)
       : {}),
   };
   const ngnRate = rates["NGN"];
   const targetRate = rates[currency];
   if (
-    typeof ngnRate !== "number" || !Number.isFinite(ngnRate) || ngnRate <= 0 ||
-    typeof targetRate !== "number" || !Number.isFinite(targetRate) || targetRate <= 0
-  ) return null;
+    typeof ngnRate !== "number" ||
+    !Number.isFinite(ngnRate) ||
+    ngnRate <= 0 ||
+    typeof targetRate !== "number" ||
+    !Number.isFinite(targetRate) ||
+    targetRate <= 0
+  )
+    return null;
 
   // Convert the NGN package's major-unit value through the configured
   // USD-based exchange table, then round to the target currency's ISO minor unit.
   const ngnMajor = base.amountMinor / 100;
   const targetMajor = (ngnMajor / ngnRate) * targetRate;
   const digits = minorUnitDigits(currency);
-  const creditMinor = Math.max(1, Math.round(targetMajor * (10 ** digits)));
+  const creditMinor = Math.max(1, Math.round(targetMajor * 10 ** digits));
   return {
     // Paystack's XOF API amount is expressed in hundredths although the
     // wallet's XOF ledger uses whole units.
@@ -403,7 +433,7 @@ export function getPaystackTopup(
       Number.isSafeInteger(configuredMinimum) &&
       configuredMinimum > 0
         ? configuredMinimum
-        : PAYSTACK_CUSTOM_MINIMUM_MINOR[currency] ?? null;
+        : (PAYSTACK_CUSTOM_MINIMUM_MINOR[currency] ?? null);
     if (minimumMinor === null) {
       throw new ApiError(
         400,
@@ -446,12 +476,17 @@ export function getPaystackTopup(
   let offer =
     offers && typeof offers === "object" ? (offers as Record<string, unknown>)[packageId] : null;
   if (!offer || typeof offer !== "object") {
-    offer = currency === "NGN"
-      ? DEFAULT_NGN_TOPUPS[packageId]
-      : convertedDefaultTopup(config, packageId, currency);
+    offer =
+      currency === "NGN"
+        ? DEFAULT_NGN_TOPUPS[packageId]
+        : convertedDefaultTopup(config, packageId, currency);
   }
   if (!offer || typeof offer !== "object")
-    throw new ApiError(400, "TOPUP_UNAVAILABLE", "Paystack cannot process this wallet currency for this account. Please use the BQ SQWAD TV app to top up your wallet.");
+    throw new ApiError(
+      400,
+      "TOPUP_UNAVAILABLE",
+      "Paystack cannot process this wallet currency for this account. Please use the BQ SQWAD TV app to top up your wallet.",
+    );
   const row = offer as Record<string, unknown>;
   const amountMinor = row["amountMinor"];
   const creditMinor = row["creditMinor"] ?? amountMinor;
@@ -478,7 +513,6 @@ export function getPaystackTopup(
     creditMinor,
   };
 }
-
 
 /**
  * Resolve a Paystack checkout in a supported provider currency while keeping
@@ -514,45 +548,70 @@ export function getPaystackCheckoutTopup(
   const rates: Record<string, number> = {
     ...DEFAULT_EXCHANGE_RATES,
     ...(configuredRates && typeof configuredRates === "object" && !Array.isArray(configuredRates)
-      ? configuredRates as Record<string, number>
+      ? (configuredRates as Record<string, number>)
       : {}),
   };
   const localRate = rates[walletCurrency];
   const ngnRate = rates["NGN"];
-  if (typeof localRate !== "number" || !Number.isFinite(localRate) || localRate <= 0 ||
-      typeof ngnRate !== "number" || !Number.isFinite(ngnRate) || ngnRate <= 0) {
-    throw new ApiError(400, "TOPUP_CURRENCY_NOT_CONFIGURED",
-      "Paystack cannot process this wallet currency on the website. Please download the BQ SQWAD TV app and top up there.");
+  if (
+    typeof localRate !== "number" ||
+    !Number.isFinite(localRate) ||
+    localRate <= 0 ||
+    typeof ngnRate !== "number" ||
+    !Number.isFinite(ngnRate) ||
+    ngnRate <= 0
+  ) {
+    throw new ApiError(
+      400,
+      "TOPUP_CURRENCY_NOT_CONFIGURED",
+      "Paystack cannot process this wallet currency on the website. Please download the BQ SQWAD TV app and top up there.",
+    );
   }
 
   let localCreditMinor: number;
   if (packageId === "custom") {
-    if (typeof customAmountMinor !== "number" || !Number.isSafeInteger(customAmountMinor) || customAmountMinor <= 0) {
+    if (
+      typeof customAmountMinor !== "number" ||
+      !Number.isSafeInteger(customAmountMinor) ||
+      customAmountMinor <= 0
+    ) {
       throw new ApiError(400, "TOPUP_AMOUNT_INVALID", "Enter a valid top-up amount.");
     }
     localCreditMinor = customAmountMinor;
   } else {
     const byCurrency = config["walletTopupsByCurrency"];
-    const currencyOffers = byCurrency && typeof byCurrency === "object" && !Array.isArray(byCurrency)
-      ? (byCurrency as Record<string, unknown>)[walletCurrency] : null;
-    const configured = currencyOffers && typeof currencyOffers === "object" && !Array.isArray(currencyOffers)
-      ? (currencyOffers as Record<string, unknown>)[packageId] : null;
+    const currencyOffers =
+      byCurrency && typeof byCurrency === "object" && !Array.isArray(byCurrency)
+        ? (byCurrency as Record<string, unknown>)[walletCurrency]
+        : null;
+    const configured =
+      currencyOffers && typeof currencyOffers === "object" && !Array.isArray(currencyOffers)
+        ? (currencyOffers as Record<string, unknown>)[packageId]
+        : null;
     if (configured && typeof configured === "object") {
       const row = configured as Record<string, unknown>;
       const amount = row["creditMinor"] ?? row["amountMinor"];
       if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount < 1) {
-        throw new ApiError(503, "TOPUP_CONFIG_INVALID", "The wallet top-up configuration is invalid.");
+        throw new ApiError(
+          503,
+          "TOPUP_CONFIG_INVALID",
+          "The wallet top-up configuration is invalid.",
+        );
       }
       localCreditMinor = amount;
     } else {
       const base = DEFAULT_NGN_TOPUPS[packageId];
-      if (!base) throw new ApiError(400, "TOPUP_UNAVAILABLE", "This top-up package is unavailable.");
+      if (!base)
+        throw new ApiError(400, "TOPUP_UNAVAILABLE", "This top-up package is unavailable.");
       const localMajor = (base.creditMinor / 100 / ngnRate) * localRate;
-      localCreditMinor = Math.max(1, Math.round(localMajor * (10 ** minorUnitDigits(walletCurrency))));
+      localCreditMinor = Math.max(
+        1,
+        Math.round(localMajor * 10 ** minorUnitDigits(walletCurrency)),
+      );
     }
   }
 
-  const localMajor = localCreditMinor / (10 ** minorUnitDigits(walletCurrency));
+  const localMajor = localCreditMinor / 10 ** minorUnitDigits(walletCurrency);
   const usdMajor = localMajor / localRate;
   const amountMinor = Math.max(1, Math.round(usdMajor * 100));
   return {

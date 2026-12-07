@@ -1,9 +1,20 @@
-import {useEffect, useState} from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ViewerBottomNav } from "@/components/ViewerBottomNav";
 import { ProfileAccountHub } from "@/components/ProfileAccountHub";
-import {Bell, Clapperboard, Clock, Film, Play, Search, Smile, Sparkles, Tv2, Wallet} from "lucide-react";
+import {
+  Bell,
+  Clapperboard,
+  Clock,
+  Film,
+  Play,
+  Search,
+  Smile,
+  Sparkles,
+  Tv2,
+  Wallet,
+} from "lucide-react";
 import { restoreWebSession, getWebAuthHeaders } from "@/lib/firebase-web-auth";
 
 export const Route = createFileRoute("/")({
@@ -61,7 +72,6 @@ function HomePage() {
     Array<{ id: string; title: string; timestamp: string; points: string }>
   >([]);
 
-
   useEffect(() => {
     let active = true;
     async function loadCatalog() {
@@ -85,7 +95,7 @@ function HomePage() {
                     channelId: p.channelId,
                     progressPercent: p.progressPercent,
                     duration: p.duration,
-                  }))
+                  })),
               );
             }
           }
@@ -122,20 +132,21 @@ function HomePage() {
               if (Array.isArray(hData.items) && hData.items.length > 0) {
                 const totalSeconds = hData.items.reduce(
                   (acc: number, item: any) => acc + (item.durationSeconds || 0),
-                  0
+                  0,
                 );
                 setWatchTimeHours((totalSeconds / 3600).toFixed(1));
                 setRecentActivities(
                   hData.items.slice(0, 5).map((item: any) => ({
                     id: item.id,
                     title: item.description || "Viewing session",
-                    timestamp: item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "Recent",
+                    timestamp: item.createdAt
+                      ? new Date(item.createdAt).toLocaleDateString()
+                      : "Recent",
                     points: item.formattedAmount || `-${item.amountMinor / 100}`,
-                  }))
+                  })),
                 );
               }
             }
-
           }
         } catch {}
 
@@ -303,7 +314,6 @@ function HomePage() {
               </div>
             </div>
           </Link>
-
         </section>
 
         {/* Quick Access Tiles */}
@@ -541,12 +551,13 @@ function HomePage() {
               ) : (
                 <div className="py-6 text-center text-xs text-slate-500">
                   <p>No recent activity recorded yet.</p>
-                  <p className="mt-1 text-[11px] text-slate-400">Your viewing sessions and wallet transactions will appear here.</p>
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    Your viewing sessions and wallet transactions will appear here.
+                  </p>
                 </div>
               )}
             </div>
           </div>
-
         </section>
       </main>
 

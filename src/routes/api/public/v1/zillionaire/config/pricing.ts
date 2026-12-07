@@ -40,7 +40,15 @@ const playProductSchema = z
 
 const promoWindowSchema = z.object({
   id: z.string().min(1).max(100),
-  targetType: z.enum(["movie", "series", "episode", "channel", "live_stream", "category", "global"]),
+  targetType: z.enum([
+    "movie",
+    "series",
+    "episode",
+    "channel",
+    "live_stream",
+    "category",
+    "global",
+  ]),
   targetId: z.string().max(120).optional(),
   overrideRateMinor: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
   discountPercent: z.number().int().min(1).max(100).optional(),
@@ -109,40 +117,22 @@ const schema = z.object({
     .default({}),
   // Owner-controlled price overrides (all amounts in integer minor currency units, 0 = Free)
   channelRatesById: z
-    .record(
-      z.string().regex(/^[A-Za-z0-9_-]{1,80}$/),
-      rateRecordSchema,
-    )
+    .record(z.string().regex(/^[A-Za-z0-9_-]{1,80}$/), rateRecordSchema)
     .default({}),
   assetRatesById: z
-    .record(
-      z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),
-      rateRecordSchema,
-    )
+    .record(z.string().regex(/^[A-Za-z0-9_-]{1,100}$/), rateRecordSchema)
     .default({}),
   seriesRatesById: z
-    .record(
-      z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),
-      rateRecordSchema,
-    )
+    .record(z.string().regex(/^[A-Za-z0-9_-]{1,100}$/), rateRecordSchema)
     .default({}),
   episodeRatesById: z
-    .record(
-      z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),
-      rateRecordSchema,
-    )
+    .record(z.string().regex(/^[A-Za-z0-9_-]{1,100}$/), rateRecordSchema)
     .default({}),
   categoryRatesById: z
-    .record(
-      z.string().regex(/^[A-Za-z0-9_-]{1,80}$/),
-      rateRecordSchema,
-    )
+    .record(z.string().regex(/^[A-Za-z0-9_-]{1,80}$/), rateRecordSchema)
     .default({}),
   liveStreamRatesById: z
-    .record(
-      z.string().regex(/^[A-Za-z0-9_-]{1,80}$/),
-      rateRecordSchema,
-    )
+    .record(z.string().regex(/^[A-Za-z0-9_-]{1,80}$/), rateRecordSchema)
     .default({}),
   promoPricingWindows: z.array(promoWindowSchema).max(50).default([]),
   bundles: z.array(bundleSchema).max(50).default([]),
@@ -168,7 +158,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/config/pricing"
           const user = await requireUser(request);
           const fs = await Firestore.create();
           await requireZillionaireModule(fs, user, "pricing");
-          
+
           const url = new URL(request.url);
           if (url.searchParams.get("history") === "true") {
             const historyDocs = await fs.query("pricing_history", { limit: 50 });

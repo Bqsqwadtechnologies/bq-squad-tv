@@ -79,7 +79,10 @@ export function assertContentPlaybackRights(input: ContentRightsRequest): void {
   }
 
   const platforms = license["platforms"];
-  if (!Array.isArray(platforms) || !(platforms.includes(input.platform) || platforms.includes("*"))) {
+  if (
+    !Array.isArray(platforms) ||
+    !(platforms.includes(input.platform) || platforms.includes("*"))
+  ) {
     throw new ApiError(
       403,
       "PLATFORM_NOT_AUTHORIZED",

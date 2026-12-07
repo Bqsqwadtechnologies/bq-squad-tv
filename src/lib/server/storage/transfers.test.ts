@@ -48,17 +48,13 @@ describe("readBoundedStorageObjectResponse", () => {
 
   it("rejects responses that do not identify the total object size", async () => {
     await expect(
-      readBoundedStorageObjectResponse(
-        new Response(new Uint8Array([1, 2, 3]), { status: 200 }),
-      ),
+      readBoundedStorageObjectResponse(new Response(new Uint8Array([1, 2, 3]), { status: 200 })),
     ).rejects.toMatchObject({ code: "STORAGE_SIZE_UNAVAILABLE" });
   });
 
   it("rejects missing objects rather than accepting an error body as media", async () => {
     await expect(
-      readBoundedStorageObjectResponse(
-        new Response("not found", { status: 404 }),
-      ),
+      readBoundedStorageObjectResponse(new Response("not found", { status: 404 })),
     ).rejects.toMatchObject({ code: "UPLOAD_OBJECT_MISSING" });
   });
 });

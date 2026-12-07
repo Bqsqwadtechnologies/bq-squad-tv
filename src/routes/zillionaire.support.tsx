@@ -858,7 +858,8 @@ function SupportBody({ token, account }: { token: string; account: ConsoleAccoun
               <span>
                 <strong>Zero-Password Security Standard:</strong> BQ SQWAD TV platform operators
                 never view, generate, or set plaintext user passwords. All recovery workflows
-                trigger cryptographically signed verification links directly to customer email endpoints.
+                trigger cryptographically signed verification links directly to customer email
+                endpoints.
               </span>
             </div>
 

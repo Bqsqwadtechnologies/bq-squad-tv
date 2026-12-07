@@ -1,7 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import * as apiModule from "@/lib/server/api";
 
-const mockDb: Map<string, any> = ((globalThis as any).__sharedTestFirestore ??= new Map<string, any>());
+const mockDb: Map<string, any> = ((globalThis as any).__sharedTestFirestore ??= new Map<
+  string,
+  any
+>());
 
 vi.mock("@/lib/server/firebase-admin", () => {
   return {
@@ -73,7 +76,8 @@ vi.mock("@/lib/server/zillionaire-access", () => ({
 describe("Batch B4 — Currency Rules, Limits, Dual Approval, and Safety Holds", () => {
   beforeEach(() => {
     mockDb.clear();
-    process.env["KYC_VAULT_SIGNING_SECRET"] = "super-secret-vault-signing-key-32-bytes-minimum-length!";
+    process.env["KYC_VAULT_SIGNING_SECRET"] =
+      "super-secret-vault-signing-key-32-bytes-minimum-length!";
     process.env["KYC_FIELD_ENCRYPTION_KEY"] = Buffer.alloc(32, 9).toString("base64");
     process.env["ZILLIONAIRE_EMAIL"] = "owner@bqsqwad.tv";
 
@@ -133,13 +137,28 @@ describe("Batch B4 — Currency Rules, Limits, Dual Approval, and Safety Holds",
       }
       const token = auth.replace(/^Bearer\s+/i, "");
       if (token === "owner_token") {
-        return { uid: "owner_b4", email: "owner@bqsqwad.tv", emailVerified: true, customClaims: {} } as any;
+        return {
+          uid: "owner_b4",
+          email: "owner@bqsqwad.tv",
+          emailVerified: true,
+          customClaims: {},
+        } as any;
       }
       if (token === "reviewer_2_token") {
-        return { uid: "reviewer_2", email: "finance@bqsqwad.tv", emailVerified: true, customClaims: {} } as any;
+        return {
+          uid: "reviewer_2",
+          email: "finance@bqsqwad.tv",
+          emailVerified: true,
+          customClaims: {},
+        } as any;
       }
       if (token === "producer_token") {
-        return { uid: "prod_safety_test", email: "producer@example.com", emailVerified: true, customClaims: {} } as any;
+        return {
+          uid: "prod_safety_test",
+          email: "producer@example.com",
+          emailVerified: true,
+          customClaims: {},
+        } as any;
       }
       throw new Error("Unknown token");
     });
@@ -183,8 +202,8 @@ describe("Batch B4 — Currency Rules, Limits, Dual Approval, and Safety Holds",
     expect(dataPost.rules.usdToNgnRate).toBe(1550);
 
     // Verify audit log
-    const auditEntries = Array.from(mockDb.entries()).filter(([k, v]) =>
-      k.startsWith("auditLog/") && v.action === "payout.rules.updated"
+    const auditEntries = Array.from(mockDb.entries()).filter(
+      ([k, v]) => k.startsWith("auditLog/") && v.action === "payout.rules.updated",
     );
     expect(auditEntries.length).toBeGreaterThan(0);
     expect(auditEntries[0]?.[1].reason).toContain("Adjusted minimums");
@@ -327,16 +346,22 @@ describe("Batch B4 — Currency Rules, Limits, Dual Approval, and Safety Holds",
     const handler = (Route as any).options.server.handlers.POST;
 
     // Stage 1: First Reviewer approves -> Moves to PENDING_SECOND_APPROVAL
-    const reqStage1 = new Request(`http://localhost/api/public/v1/zillionaire/payouts/${highValuePayoutId}/review`, {
-      method: "POST",
-      headers: { authorization: "Bearer owner_token", "content-type": "application/json" },
-      body: JSON.stringify({
-        decision: "APPROVE",
-        reason: "Initial compliance approval verified",
-      }),
-    });
+    const reqStage1 = new Request(
+      `http://localhost/api/public/v1/zillionaire/payouts/${highValuePayoutId}/review`,
+      {
+        method: "POST",
+        headers: { authorization: "Bearer owner_token", "content-type": "application/json" },
+        body: JSON.stringify({
+          decision: "APPROVE",
+          reason: "Initial compliance approval verified",
+        }),
+      },
+    );
 
-    const resStage1 = await handler({ request: reqStage1, params: { payoutId: highValuePayoutId } });
+    const resStage1 = await handler({
+      request: reqStage1,
+      params: { payoutId: highValuePayoutId },
+    });
     expect(resStage1.status).toBe(200);
     const dataStage1 = await resStage1.json();
     expect(dataStage1.status).toBe("PENDING_SECOND_APPROVAL");
@@ -346,31 +371,43 @@ describe("Batch B4 — Currency Rules, Limits, Dual Approval, and Safety Holds",
     expect(payoutStage1.firstReviewerUid).toBe("owner_b4");
 
     // Stage 2 Attempt: Same reviewer cannot perform second approval (403)
-    const reqStage2Same = new Request(`http://localhost/api/public/v1/zillionaire/payouts/${highValuePayoutId}/review`, {
-      method: "POST",
-      headers: { authorization: "Bearer owner_token", "content-type": "application/json" },
-      body: JSON.stringify({
-        decision: "APPROVE",
-        reason: "Attempting second approval with same user",
-      }),
-    });
+    const reqStage2Same = new Request(
+      `http://localhost/api/public/v1/zillionaire/payouts/${highValuePayoutId}/review`,
+      {
+        method: "POST",
+        headers: { authorization: "Bearer owner_token", "content-type": "application/json" },
+        body: JSON.stringify({
+          decision: "APPROVE",
+          reason: "Attempting second approval with same user",
+        }),
+      },
+    );
 
-    const resStage2Same = await handler({ request: reqStage2Same, params: { payoutId: highValuePayoutId } });
+    const resStage2Same = await handler({
+      request: reqStage2Same,
+      params: { payoutId: highValuePayoutId },
+    });
     expect(resStage2Same.status).toBe(403);
     const dataStage2Same = await resStage2Same.json();
     expect(dataStage2Same.code).toBe("DUAL_APPROVAL_SAME_REVIEWER");
 
     // Stage 2 Success: Different reviewer authorizes final approval -> APPROVED
-    const reqStage2Diff = new Request(`http://localhost/api/public/v1/zillionaire/payouts/${highValuePayoutId}/review`, {
-      method: "POST",
-      headers: { authorization: "Bearer reviewer_2_token", "content-type": "application/json" },
-      body: JSON.stringify({
-        decision: "APPROVE",
-        reason: "Second finance officer dual sign-off confirmed",
-      }),
-    });
+    const reqStage2Diff = new Request(
+      `http://localhost/api/public/v1/zillionaire/payouts/${highValuePayoutId}/review`,
+      {
+        method: "POST",
+        headers: { authorization: "Bearer reviewer_2_token", "content-type": "application/json" },
+        body: JSON.stringify({
+          decision: "APPROVE",
+          reason: "Second finance officer dual sign-off confirmed",
+        }),
+      },
+    );
 
-    const resStage2Diff = await handler({ request: reqStage2Diff, params: { payoutId: highValuePayoutId } });
+    const resStage2Diff = await handler({
+      request: reqStage2Diff,
+      params: { payoutId: highValuePayoutId },
+    });
     expect(resStage2Diff.status).toBe(200);
     const dataStage2Diff = await resStage2Diff.json();
     expect(dataStage2Diff.status).toBe("APPROVED");

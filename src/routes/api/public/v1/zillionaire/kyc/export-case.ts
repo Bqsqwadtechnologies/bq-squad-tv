@@ -53,7 +53,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/export-case
           if (body.includeAuditTrail) {
             const allAudits = await fs.query("auditLogs", { limit: 500 }).catch(() => []);
             auditEvents = allAudits.filter(
-              (a: any) => a["targetId"] === body.uid || a["metadata"]?.["applicantUid"] === body.uid,
+              (a: any) =>
+                a["targetId"] === body.uid || a["metadata"]?.["applicantUid"] === body.uid,
             );
           }
 

@@ -4,7 +4,8 @@ import React from "react";
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (config: any) => ({ options: config, ...config }),
   useNavigate: () => vi.fn(),
-  Navigate: ({ to }: any) => React.createElement("div", { "data-testid": "navigate", "data-to": to }),
+  Navigate: ({ to }: any) =>
+    React.createElement("div", { "data-testid": "navigate", "data-to": to }),
   Link: ({ children, to, ...props }: any) => (
     <a href={to} {...props}>
       {children}
@@ -170,7 +171,9 @@ describe("Producer Working Tools (V5-04 Batch 4)", () => {
     const invalidFile = new File(["dummy content"], "presentation.pdf", {
       type: "application/pdf",
     });
-    const fileInput = document.querySelector('input[type="file"][accept*="video"]') as HTMLInputElement;
+    const fileInput = document.querySelector(
+      'input[type="file"][accept*="video"]',
+    ) as HTMLInputElement;
 
     fireEvent.change(fileInput, { target: { files: [invalidFile] } });
     expect(
@@ -184,8 +187,12 @@ describe("Producer Working Tools (V5-04 Batch 4)", () => {
     expect(screen.getByText("movie.mp4")).toBeDefined();
 
     // Affirm copyright and ownership declarations specifically (not platform checkboxes)
-    const declarationSection = screen.getByText(/Copyright and ownership declaration/i).parentElement;
-    const declarationCheckboxes = declarationSection ? declarationSection.querySelectorAll("input[type=\"checkbox\"]") : [];
+    const declarationSection = screen.getByText(
+      /Copyright and ownership declaration/i,
+    ).parentElement;
+    const declarationCheckboxes = declarationSection
+      ? declarationSection.querySelectorAll('input[type="checkbox"]')
+      : [];
     declarationCheckboxes.forEach((cb) => fireEvent.click(cb));
 
     // Start upload

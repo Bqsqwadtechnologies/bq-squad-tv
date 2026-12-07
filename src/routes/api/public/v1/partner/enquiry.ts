@@ -14,7 +14,11 @@ const schema = z.object({
   phone: z.string().trim().min(6, "Valid phone number is required").max(30),
   representative: z.string().trim().min(2, "Representative name is required").max(120),
   website: z.string().trim().max(2048).optional(),
-  description: z.string().trim().min(10, "Please provide a description (min 10 characters)").max(2000),
+  description: z
+    .string()
+    .trim()
+    .min(10, "Please provide a description (min 10 characters)")
+    .max(2000),
   expectedChannels: z.string().trim().max(500).optional(),
   licencesHeld: z.string().trim().max(500).optional(),
 });
@@ -26,7 +30,10 @@ export const Route = createFileRoute("/api/public/v1/partner/enquiry")({
         try {
           // Rate limit partner enquiries: 5 per hour per IP
           const fs = await Firestore.create();
-          const ip = request.headers.get("cf-connecting-ip") || request.headers.get("x-real-ip") || "unknown";
+          const ip =
+            request.headers.get("cf-connecting-ip") ||
+            request.headers.get("x-real-ip") ||
+            "unknown";
           await enforceRateLimit(fs, `partner_enquiry:${ip}`, {
             limit: 5,
             windowMs: 3600 * 1000,

@@ -105,72 +105,289 @@ export interface ConsoleNavGroup {
 }
 
 const CONSOLE_PAGE_HELP: Record<string, { description: string; keywords: string }> = {
-  "/zillionaire": { description: "Platform overview with live activity, revenue, viewers, watch time and attention items.", keywords: "home dashboard summary metrics status" },
-  "/zillionaire/approvals?type=video": { description: "Review newly uploaded movies, videos and episodes waiting for moderation or publication.", keywords: "upload media movie video pending review approve reject" },
-  "/zillionaire/approvals?type=change_request": { description: "Review producer requests to change existing content and metadata.", keywords: "change request producer edit update" },
-  "/zillionaire/approvals": { description: "Central inbox for content, producer, provider and operational approvals.", keywords: "approval review queue moderation pending" },
-  "/zillionaire/viewers": { description: "Find viewers and manage profiles, account status, wallets, receipts and security.", keywords: "users customers accounts viewer search wallet" },
-  "/zillionaire/producers": { description: "Review producer applications, verification, plans, channel ownership and status.", keywords: "creator publisher onboarding verification subscription" },
-  "/zillionaire/providers": { description: "Manage licensed content providers, agreements, provider channels and playback access.", keywords: "partner licensor provider contract content rights" },
-  "/zillionaire/team": { description: "Invite dashboard team members and assign or revoke module permissions.", keywords: "staff employees roles permissions access delegation" },
-  "/zillionaire/analytics": { description: "Explore viewer growth, watch hours, content activity and revenue trends.", keywords: "statistics charts metrics numbers performance" },
-  "/zillionaire/channels": { description: "Create and manage platform channels, ownership, status and permissions.", keywords: "broadcast channel create edit suspend" },
-  "/zillionaire/live-tv": { description: "Create live TV channels, manage schedules and programmes, and monitor playback.", keywords: "broadcast live schedule EPG stream" },
-  "/zillionaire/movies": { description: "Manage the movie catalogue, featured titles, shelves, artwork, pricing and publication.", keywords: "film movie catalogue library poster hero featured" },
-  "/zillionaire/series": { description: "Create series, add seasons and episodes, organise episode order and release status.", keywords: "TV show season episode episodic create series" },
-  "/zillionaire/file-box": { description: "Every uploaded video in one place. Reuse a stored video instead of uploading it again.", keywords: "file box files videos library storage duplicate reuse" },
-  "/producer/file-box": { description: "All your uploaded videos. Reuse one instead of uploading it again.", keywords: "file box files videos library duplicate reuse" },
-  "/zillionaire/upload-studio": { description: "Upload movies, videos and series episodes into the private media library, preview files and track processing.", keywords: "upload movie video file media series episode preview" },
-  "/zillionaire/rights-review": { description: "Check ownership declarations, licence evidence, territories and distribution rights.", keywords: "copyright licence legal clearance evidence rights" },
-  "/zillionaire/comments": { description: "Moderate viewer comments, ratings, reports and feedback on published content.", keywords: "reviews stars feedback comments ratings" },
-  "/zillionaire/content-calendar": { description: "See planned releases, scheduled publication dates and upcoming content.", keywords: "calendar schedule release publish dates" },
-  "/zillionaire/geo-rules": { description: "Set country availability, territorial restrictions and country-specific compliance rules.", keywords: "geography country region territory geo block allow" },
-  "/zillionaire/trending-rails": { description: "Control homepage content rails, trending sections and catalogue placement.", keywords: "homepage rows collections trending recommendations" },
-  "/zillionaire/search-tuning": { description: "Tune catalogue search relevance, ranking, synonyms and discovery behaviour.", keywords: "search relevance ranking synonyms discover" },
-  "/zillionaire/sports": { description: "Manage sports competitions, teams, fixtures and sports content feeds.", keywords: "football soccer basketball tennis matches fixtures" },
-  "/zillionaire/finance": { description: "Review platform financial controls, revenue allocation and money movement summaries.", keywords: "money financial revenue income" },
-  "/zillionaire/payments": { description: "Inspect viewer payments, top-ups, gateway transactions and reconciliation.", keywords: "transactions paystack deposits topup billing" },
-  "/zillionaire/wallets": { description: "Inspect wallet balances, credits and wallet-level activity.", keywords: "wallet balance credits viewer funds" },
-  "/zillionaire/payouts": { description: "Review producer and provider payout requests, approvals and settlement.", keywords: "withdrawal bank transfer settlement earnings" },
-  "/zillionaire/pricing": { description: "Configure viewing rates, wallet packages, currency prices, producer shares and promotions.", keywords: "price rates charges tariffs plans credits currency" },
-  "/zillionaire/receipts": { description: "Find receipts and financial documents for viewer payments and settlements.", keywords: "invoice receipt proof document financial" },
-  "/zillionaire/collaborations": { description: "Review collaboration relationships and revenue-sharing arrangements.", keywords: "collaborator partnership split" },
-  "/zillionaire/splits-audit": { description: "Audit revenue split calculations, changes and allocation history.", keywords: "revenue share audit allocation" },
-  "/zillionaire/ads": { description: "Manage advertising units, creatives, partner networks, placement and reporting.", keywords: "advert campaigns banners native ads" },
-  "/zillionaire/promotions": { description: "Create and manage platform promotions, offers and campaigns.", keywords: "discount offer campaign promo" },
-  "/zillionaire/referrals": { description: "Review referral activity, attribution and rewards.", keywords: "invite code referral reward affiliate" },
-  "/zillionaire/notifications": { description: "Manage push, in-app and email notifications and inspect delivery status.", keywords: "message alerts push email inbox" },
-  "/zillionaire/moderation": { description: "Review content and user moderation cases, enforcement actions and appeals.", keywords: "safety policy report takedown review" },
-  "/zillionaire/security": { description: "Monitor security events, sessions, incidents, abuse controls and account protection.", keywords: "security fraud login session attack" },
-  "/zillionaire/audit": { description: "View the immutable audit trail of dashboard and platform actions.", keywords: "activity history log who changed" },
-  "/zillionaire/errors": { description: "Inspect application errors, failed operations and diagnostic details.", keywords: "error bug issue failure diagnostics crash" },
-  "/zillionaire/blocked-content": { description: "Review blocked or removed content and restoration decisions.", keywords: "blocked ban takedown removed restore" },
-  "/zillionaire/copyright-cases": { description: "Handle copyright complaints, claims, evidence and case outcomes.", keywords: "copyright DMCA infringement takedown claim" },
-  "/zillionaire/strikes-appeals": { description: "Review enforcement strikes and appeals submitted by content owners.", keywords: "strike appeal warning dispute" },
-  "/zillionaire/moderation-workload": { description: "Track moderation queue volume, assignments and team workload.", keywords: "moderator staff queue tasks" },
-  "/zillionaire/fraud-watch": { description: "Investigate suspicious accounts, payment patterns and abuse signals.", keywords: "fraud risk suspicious abuse scam" },
-  "/zillionaire/privacy-requests": { description: "Process privacy, data access, correction and deletion requests.", keywords: "privacy personal data delete access" },
-  "/zillionaire/pages": { description: "Edit, preview, version, schedule and publish legal pages, policies and help documents.", keywords: "documents terms privacy legal policy help text" },
-  "/zillionaire/storage": { description: "Manage private storage destinations, health checks, capacity and backups.", keywords: "storage bucket media files backup disk space" },
-  "/zillionaire/cleanup-sample": { description: "Find and remove designated sample or test content with an audit reason.", keywords: "cleanup delete test demo sample" },
-  "/zillionaire/kyc": { description: "Review producer and provider identity documents, compliance status and payout account verification.", keywords: "KYC identity verification documents bank payout compliance" },
-  "/zillionaire/test-lab": { description: "Run controlled video-processing checks and inspect media pipeline diagnostics.", keywords: "test video transcoding diagnostics processing pipeline" },
-  "/zillionaire/where-is-everything": { description: "Interactive directory explaining dashboard sections, features, permissions and where to find each tool.", keywords: "help guide directory documentation find feature navigation" },
-  "/zillionaire/delivery": { description: "Monitor video delivery, HLS playback and content delivery health.", keywords: "streaming HLS delivery playback" },
-  "/zillionaire/features": { description: "Enable or disable platform feature flags and staged feature rollouts.", keywords: "feature toggle flags experiments rollout" },
-  "/zillionaire/support": { description: "Manage viewer and producer support tickets and service responses.", keywords: "helpdesk ticket customer service contact" },
-  "/zillionaire/reports": { description: "Generate monthly reports for transactions, payouts, advertising and producer reviews.", keywords: "report monthly export financial summary" },
-  "/zillionaire/settings": { description: "Configure platform-wide settings and operational defaults.", keywords: "configuration preferences platform options" },
-  "/zillionaire/firebase-schema": { description: "Inspect Firebase collection and field structure without exposing private records.", keywords: "database firestore schema collections fields" },
-  "/zillionaire/announcements": { description: "Prepare and publish platform-wide announcements for users.", keywords: "broadcast notice announcement news" },
-  "/zillionaire/support-macros": { description: "Create reusable support response templates and saved replies.", keywords: "templates canned replies helpdesk" },
-  "/zillionaire/scheduled-reports": { description: "Configure recurring reports and scheduled report delivery.", keywords: "automatic recurring schedule email report" },
-  "/zillionaire/status-page": { description: "Edit the public service status page and incident notices.", keywords: "uptime outage incident service status" },
-  "/zillionaire/releases": { description: "Manage application releases, version notes and platform release controls.", keywords: "android app version rollout update release" },
-  "/producer": { description: "Producer dashboard overview and account activity.", keywords: "producer home" },
-  "/producer/profile": { description: "Edit your public producer name, username, profile photo, cover image and creator bio.", keywords: "producer public profile username avatar cover photo branding" },
-  "/producer/channels": { description: "Manage producer channels, content uploads and schedules.", keywords: "producer channel movie upload" },
-  "/provider": { description: "Provider portal overview and account activity.", keywords: "provider home" },
+  "/zillionaire": {
+    description:
+      "Platform overview with live activity, revenue, viewers, watch time and attention items.",
+    keywords: "home dashboard summary metrics status",
+  },
+  "/zillionaire/approvals?type=video": {
+    description:
+      "Review newly uploaded movies, videos and episodes waiting for moderation or publication.",
+    keywords: "upload media movie video pending review approve reject",
+  },
+  "/zillionaire/approvals?type=change_request": {
+    description: "Review producer requests to change existing content and metadata.",
+    keywords: "change request producer edit update",
+  },
+  "/zillionaire/approvals": {
+    description: "Central inbox for content, producer, provider and operational approvals.",
+    keywords: "approval review queue moderation pending",
+  },
+  "/zillionaire/viewers": {
+    description:
+      "Find viewers and manage profiles, account status, wallets, receipts and security.",
+    keywords: "users customers accounts viewer search wallet",
+  },
+  "/zillionaire/producers": {
+    description: "Review producer applications, verification, plans, channel ownership and status.",
+    keywords: "creator publisher onboarding verification subscription",
+  },
+  "/zillionaire/providers": {
+    description:
+      "Manage licensed content providers, agreements, provider channels and playback access.",
+    keywords: "partner licensor provider contract content rights",
+  },
+  "/zillionaire/team": {
+    description: "Invite dashboard team members and assign or revoke module permissions.",
+    keywords: "staff employees roles permissions access delegation",
+  },
+  "/zillionaire/analytics": {
+    description: "Explore viewer growth, watch hours, content activity and revenue trends.",
+    keywords: "statistics charts metrics numbers performance",
+  },
+  "/zillionaire/channels": {
+    description: "Create and manage platform channels, ownership, status and permissions.",
+    keywords: "broadcast channel create edit suspend",
+  },
+  "/zillionaire/live-tv": {
+    description: "Create live TV channels, manage schedules and programmes, and monitor playback.",
+    keywords: "broadcast live schedule EPG stream",
+  },
+  "/zillionaire/movies": {
+    description:
+      "Manage the movie catalogue, featured titles, shelves, artwork, pricing and publication.",
+    keywords: "film movie catalogue library poster hero featured",
+  },
+  "/zillionaire/series": {
+    description:
+      "Create series, add seasons and episodes, organise episode order and release status.",
+    keywords: "TV show season episode episodic create series",
+  },
+  "/zillionaire/file-box": {
+    description:
+      "Every uploaded video in one place. Reuse a stored video instead of uploading it again.",
+    keywords: "file box files videos library storage duplicate reuse",
+  },
+  "/producer/file-box": {
+    description: "All your uploaded videos. Reuse one instead of uploading it again.",
+    keywords: "file box files videos library duplicate reuse",
+  },
+  "/zillionaire/upload-studio": {
+    description:
+      "Upload movies, videos and series episodes into the private media library, preview files and track processing.",
+    keywords: "upload movie video file media series episode preview",
+  },
+  "/zillionaire/rights-review": {
+    description:
+      "Check ownership declarations, licence evidence, territories and distribution rights.",
+    keywords: "copyright licence legal clearance evidence rights",
+  },
+  "/zillionaire/comments": {
+    description: "Moderate viewer comments, ratings, reports and feedback on published content.",
+    keywords: "reviews stars feedback comments ratings",
+  },
+  "/zillionaire/content-calendar": {
+    description: "See planned releases, scheduled publication dates and upcoming content.",
+    keywords: "calendar schedule release publish dates",
+  },
+  "/zillionaire/geo-rules": {
+    description:
+      "Set country availability, territorial restrictions and country-specific compliance rules.",
+    keywords: "geography country region territory geo block allow",
+  },
+  "/zillionaire/trending-rails": {
+    description: "Control homepage content rails, trending sections and catalogue placement.",
+    keywords: "homepage rows collections trending recommendations",
+  },
+  "/zillionaire/search-tuning": {
+    description: "Tune catalogue search relevance, ranking, synonyms and discovery behaviour.",
+    keywords: "search relevance ranking synonyms discover",
+  },
+  "/zillionaire/sports": {
+    description: "Manage sports competitions, teams, fixtures and sports content feeds.",
+    keywords: "football soccer basketball tennis matches fixtures",
+  },
+  "/zillionaire/finance": {
+    description:
+      "Review platform financial controls, revenue allocation and money movement summaries.",
+    keywords: "money financial revenue income",
+  },
+  "/zillionaire/payments": {
+    description: "Inspect viewer payments, top-ups, gateway transactions and reconciliation.",
+    keywords: "transactions paystack deposits topup billing",
+  },
+  "/zillionaire/wallets": {
+    description: "Inspect wallet balances, credits and wallet-level activity.",
+    keywords: "wallet balance credits viewer funds",
+  },
+  "/zillionaire/payouts": {
+    description: "Review producer and provider payout requests, approvals and settlement.",
+    keywords: "withdrawal bank transfer settlement earnings",
+  },
+  "/zillionaire/pricing": {
+    description:
+      "Configure viewing rates, wallet packages, currency prices, producer shares and promotions.",
+    keywords: "price rates charges tariffs plans credits currency",
+  },
+  "/zillionaire/receipts": {
+    description: "Find receipts and financial documents for viewer payments and settlements.",
+    keywords: "invoice receipt proof document financial",
+  },
+  "/zillionaire/collaborations": {
+    description: "Review collaboration relationships and revenue-sharing arrangements.",
+    keywords: "collaborator partnership split",
+  },
+  "/zillionaire/splits-audit": {
+    description: "Audit revenue split calculations, changes and allocation history.",
+    keywords: "revenue share audit allocation",
+  },
+  "/zillionaire/ads": {
+    description: "Manage advertising units, creatives, partner networks, placement and reporting.",
+    keywords: "advert campaigns banners native ads",
+  },
+  "/zillionaire/promotions": {
+    description: "Create and manage platform promotions, offers and campaigns.",
+    keywords: "discount offer campaign promo",
+  },
+  "/zillionaire/referrals": {
+    description: "Review referral activity, attribution and rewards.",
+    keywords: "invite code referral reward affiliate",
+  },
+  "/zillionaire/notifications": {
+    description: "Manage push, in-app and email notifications and inspect delivery status.",
+    keywords: "message alerts push email inbox",
+  },
+  "/zillionaire/moderation": {
+    description: "Review content and user moderation cases, enforcement actions and appeals.",
+    keywords: "safety policy report takedown review",
+  },
+  "/zillionaire/security": {
+    description:
+      "Monitor security events, sessions, incidents, abuse controls and account protection.",
+    keywords: "security fraud login session attack",
+  },
+  "/zillionaire/audit": {
+    description: "View the immutable audit trail of dashboard and platform actions.",
+    keywords: "activity history log who changed",
+  },
+  "/zillionaire/errors": {
+    description: "Inspect application errors, failed operations and diagnostic details.",
+    keywords: "error bug issue failure diagnostics crash",
+  },
+  "/zillionaire/blocked-content": {
+    description: "Review blocked or removed content and restoration decisions.",
+    keywords: "blocked ban takedown removed restore",
+  },
+  "/zillionaire/copyright-cases": {
+    description: "Handle copyright complaints, claims, evidence and case outcomes.",
+    keywords: "copyright DMCA infringement takedown claim",
+  },
+  "/zillionaire/strikes-appeals": {
+    description: "Review enforcement strikes and appeals submitted by content owners.",
+    keywords: "strike appeal warning dispute",
+  },
+  "/zillionaire/moderation-workload": {
+    description: "Track moderation queue volume, assignments and team workload.",
+    keywords: "moderator staff queue tasks",
+  },
+  "/zillionaire/fraud-watch": {
+    description: "Investigate suspicious accounts, payment patterns and abuse signals.",
+    keywords: "fraud risk suspicious abuse scam",
+  },
+  "/zillionaire/privacy-requests": {
+    description: "Process privacy, data access, correction and deletion requests.",
+    keywords: "privacy personal data delete access",
+  },
+  "/zillionaire/pages": {
+    description:
+      "Edit, preview, version, schedule and publish legal pages, policies and help documents.",
+    keywords: "documents terms privacy legal policy help text",
+  },
+  "/zillionaire/storage": {
+    description: "Manage private storage destinations, health checks, capacity and backups.",
+    keywords: "storage bucket media files backup disk space",
+  },
+  "/zillionaire/cleanup-sample": {
+    description: "Find and remove designated sample or test content with an audit reason.",
+    keywords: "cleanup delete test demo sample",
+  },
+  "/zillionaire/kyc": {
+    description:
+      "Review producer and provider identity documents, compliance status and payout account verification.",
+    keywords: "KYC identity verification documents bank payout compliance",
+  },
+  "/zillionaire/test-lab": {
+    description: "Run controlled video-processing checks and inspect media pipeline diagnostics.",
+    keywords: "test video transcoding diagnostics processing pipeline",
+  },
+  "/zillionaire/where-is-everything": {
+    description:
+      "Interactive directory explaining dashboard sections, features, permissions and where to find each tool.",
+    keywords: "help guide directory documentation find feature navigation",
+  },
+  "/zillionaire/delivery": {
+    description: "Monitor video delivery, HLS playback and content delivery health.",
+    keywords: "streaming HLS delivery playback",
+  },
+  "/zillionaire/features": {
+    description: "Enable or disable platform feature flags and staged feature rollouts.",
+    keywords: "feature toggle flags experiments rollout",
+  },
+  "/zillionaire/support": {
+    description: "Manage viewer and producer support tickets and service responses.",
+    keywords: "helpdesk ticket customer service contact",
+  },
+  "/zillionaire/reports": {
+    description:
+      "Generate monthly reports for transactions, payouts, advertising and producer reviews.",
+    keywords: "report monthly export financial summary",
+  },
+  "/zillionaire/settings": {
+    description: "Configure platform-wide settings and operational defaults.",
+    keywords: "configuration preferences platform options",
+  },
+  "/zillionaire/firebase-schema": {
+    description:
+      "Inspect Firebase collection and field structure without exposing private records.",
+    keywords: "database firestore schema collections fields",
+  },
+  "/zillionaire/announcements": {
+    description: "Prepare and publish platform-wide announcements for users.",
+    keywords: "broadcast notice announcement news",
+  },
+  "/zillionaire/support-macros": {
+    description: "Create reusable support response templates and saved replies.",
+    keywords: "templates canned replies helpdesk",
+  },
+  "/zillionaire/scheduled-reports": {
+    description: "Configure recurring reports and scheduled report delivery.",
+    keywords: "automatic recurring schedule email report",
+  },
+  "/zillionaire/status-page": {
+    description: "Edit the public service status page and incident notices.",
+    keywords: "uptime outage incident service status",
+  },
+  "/zillionaire/releases": {
+    description: "Manage application releases, version notes and platform release controls.",
+    keywords: "android app version rollout update release",
+  },
+  "/producer": {
+    description: "Producer dashboard overview and account activity.",
+    keywords: "producer home",
+  },
+  "/producer/profile": {
+    description:
+      "Edit your public producer name, username, profile photo, cover image and creator bio.",
+    keywords: "producer public profile username avatar cover photo branding",
+  },
+  "/producer/channels": {
+    description: "Manage producer channels, content uploads and schedules.",
+    keywords: "producer channel movie upload",
+  },
+  "/provider": {
+    description: "Provider portal overview and account activity.",
+    keywords: "provider home",
+  },
 };
 
 export interface ViewAsConfig {
@@ -247,7 +464,8 @@ export function ConsoleShell({
   const [theme, setTheme] = useState<"dark" | "light">(() => {
     if (typeof window === "undefined") return "dark";
     try {
-      const saved = localStorage.getItem("bq-sqwad-theme") || localStorage.getItem("bq_console_theme");
+      const saved =
+        localStorage.getItem("bq-sqwad-theme") || localStorage.getItem("bq_console_theme");
       if (saved === "light" || saved === "dark") return saved;
       return window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark";
     } catch {
@@ -257,7 +475,8 @@ export function ConsoleShell({
   const [themeMode, setThemeMode] = useState<"system" | "light" | "dark">(() => {
     if (typeof window === "undefined") return "system";
     try {
-      const saved = localStorage.getItem("bq-sqwad-theme") || localStorage.getItem("bq_console_theme");
+      const saved =
+        localStorage.getItem("bq-sqwad-theme") || localStorage.getItem("bq_console_theme");
       return saved === "light" || saved === "dark" ? saved : "system";
     } catch {
       return "system";
@@ -282,9 +501,12 @@ export function ConsoleShell({
     const applyMode = (mode: "system" | "light" | "dark") => {
       if (cancelled) return;
       setThemeMode(mode);
-      const resolved = mode === "system"
-        ? (window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark")
-        : mode;
+      const resolved =
+        mode === "system"
+          ? window.matchMedia?.("(prefers-color-scheme: light)").matches
+            ? "light"
+            : "dark"
+          : mode;
       setTheme(resolved);
       if (mode === "system") {
         localStorage.setItem("bq-sqwad-theme", "system");
@@ -307,7 +529,11 @@ export function ConsoleShell({
           });
           if (response.ok) {
             const data = (await response.json()) as { themeMode?: "system" | "light" | "dark" };
-            if (data.themeMode === "system" || data.themeMode === "light" || data.themeMode === "dark") {
+            if (
+              data.themeMode === "system" ||
+              data.themeMode === "light" ||
+              data.themeMode === "dark"
+            ) {
               applyMode(data.themeMode);
               return;
             }
@@ -316,10 +542,13 @@ export function ConsoleShell({
       } catch {
         // Keep the locally cached preference if the profile preference endpoint is unavailable.
       }
-      const saved = localStorage.getItem("bq-sqwad-theme") || localStorage.getItem("bq_console_theme");
+      const saved =
+        localStorage.getItem("bq-sqwad-theme") || localStorage.getItem("bq_console_theme");
       applyMode(saved === "light" || saved === "dark" ? saved : "system");
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -369,8 +598,8 @@ export function ConsoleShell({
             label: "Overview",
             href: "/zillionaire",
             icon: LayoutDashboard,
-  Compass,
-  BookOpen,
+            Compass,
+            BookOpen,
           },
           {
             id: "pending-uploads",
@@ -633,7 +862,13 @@ export function ConsoleShell({
         id: "testing",
         title: "Testing",
         items: [
-          { id: "test-lab", label: "Test Lab", href: "/zillionaire/test-lab", icon: FlaskConical, module: "video" },
+          {
+            id: "test-lab",
+            label: "Test Lab",
+            href: "/zillionaire/test-lab",
+            icon: FlaskConical,
+            module: "video",
+          },
         ],
       },
       {
@@ -830,8 +1065,8 @@ export function ConsoleShell({
             label: "Dashboard",
             href: "/producer",
             icon: LayoutDashboard,
-  Compass,
-  BookOpen,
+            Compass,
+            BookOpen,
           },
           {
             id: "producer-profile",
@@ -897,8 +1132,8 @@ export function ConsoleShell({
             label: "Portal Overview",
             href: "/provider",
             icon: LayoutDashboard,
-  Compass,
-  BookOpen,
+            Compass,
+            BookOpen,
           },
           {
             id: "provider-channels",
@@ -981,7 +1216,8 @@ export function ConsoleShell({
     const menuItems = filteredGroups.flatMap((group) =>
       group.items.map((item) => {
         const help = CONSOLE_PAGE_HELP[item.href] ?? {
-          description: "Open the " + item.label + " page and manage its available tools and settings.",
+          description:
+            "Open the " + item.label + " page and manage its available tools and settings.",
           keywords: item.label,
         };
         return {
@@ -1042,11 +1278,20 @@ export function ConsoleShell({
         const label = item.label.toLowerCase();
         const description = String(item.description || "");
         const keywords = String(item.keywords || "").toLowerCase();
-        const haystack = [label, description, keywords, item.section, item.href].join(" ").toLowerCase();
+        const haystack = [label, description, keywords, item.section, item.href]
+          .join(" ")
+          .toLowerCase();
         if (!terms.every((term) => haystack.includes(term))) return null;
-        const score = label === query ? 0 : label.startsWith(query) ? 1 :
-          terms.every((term) => label.includes(term)) ? 2 :
-          terms.every((term) => description.includes(term)) ? 3 : 4;
+        const score =
+          label === query
+            ? 0
+            : label.startsWith(query)
+              ? 1
+              : terms.every((term) => label.includes(term))
+                ? 2
+                : terms.every((term) => description.includes(term))
+                  ? 3
+                  : 4;
         return { ...item, searchScore: score };
       })
       .filter((item): item is NonNullable<typeof item> => item !== null)
@@ -1084,7 +1329,9 @@ export function ConsoleShell({
   return (
     <div
       className={`console-theme-surface min-h-screen font-sans ${
-        theme === "dark" ? "bg-background text-foreground dark" : "bg-background text-foreground light"
+        theme === "dark"
+          ? "bg-background text-foreground dark"
+          : "bg-background text-foreground light"
       }`}
     >
       {/* "View As" Banner for Owner support */}
@@ -1250,9 +1497,7 @@ export function ConsoleShell({
           {/* Top Header Bar */}
           <header
             className={`sticky top-0 z-20 flex items-center justify-between gap-4 px-4 sm:px-6 py-3 border-b backdrop-blur-md transition-colors ${
-              theme === "dark"
-                ? "bg-background/90 border-border"
-                : "bg-background/90 border-border"
+              theme === "dark" ? "bg-background/90 border-border" : "bg-background/90 border-border"
             }`}
           >
             {/* Mobile menu button & Title */}
@@ -1277,11 +1522,7 @@ export function ConsoleShell({
                   className="inline-flex"
                 />
               ) : (
-                <BackButton
-                  to="/"
-                  label="App"
-                  className="inline-flex"
-                />
+                <BackButton to="/" label="App" className="inline-flex" />
               )}
               <div>
                 <h1 className="text-base sm:text-lg font-bold tracking-tight truncate">{title}</h1>
@@ -1312,15 +1553,23 @@ export function ConsoleShell({
               {earningsTicker && (
                 <div className="hidden lg:flex items-center gap-2 px-3 py-1 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs font-semibold shadow-inner">
                   <span className="inline-block h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>{earningsTicker.label || "Revenue"}: {earningsTicker.amount}</span>
+                  <span>
+                    {earningsTicker.label || "Revenue"}: {earningsTicker.amount}
+                  </span>
                   {earningsTicker.changePercent && (
-                    <span className="text-[10px] text-emerald-400 font-bold">{earningsTicker.changePercent}</span>
+                    <span className="text-[10px] text-emerald-400 font-bold">
+                      {earningsTicker.changePercent}
+                    </span>
                   )}
                   {earningsTicker.delta?.formatted && earningsTicker.delta.direction === "up" && (
-                    <span className="text-[10px] text-emerald-400 font-bold">{earningsTicker.delta.formatted}</span>
+                    <span className="text-[10px] text-emerald-400 font-bold">
+                      {earningsTicker.delta.formatted}
+                    </span>
                   )}
                   {earningsTicker.delta?.formatted && earningsTicker.delta.direction === "down" && (
-                    <span className="text-[10px] text-rose-400 font-bold">{earningsTicker.delta.formatted}</span>
+                    <span className="text-[10px] text-rose-400 font-bold">
+                      {earningsTicker.delta.formatted}
+                    </span>
                   )}
                 </div>
               )}
@@ -1638,13 +1887,24 @@ export function ConsoleShell({
             if (event.target === event.currentTarget) setSearchModalOpen(false);
           }}
         >
-          <div className={`w-full max-w-2xl rounded-2xl border p-4 shadow-2xl ${theme === "dark" ? "border-border bg-card text-card-foreground" : "border-border bg-card text-card-foreground"}`}>
+          <div
+            className={`w-full max-w-2xl rounded-2xl border p-4 shadow-2xl ${theme === "dark" ? "border-border bg-card text-card-foreground" : "border-border bg-card text-card-foreground"}`}
+          >
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div>
-                <span className="block text-xs font-bold uppercase tracking-wider text-primary">Search the dashboard</span>
-                <span className="mt-1 block text-[11px] text-muted-foreground">Search by page name, feature or what a page does.</span>
+                <span className="block text-xs font-bold uppercase tracking-wider text-primary">
+                  Search the dashboard
+                </span>
+                <span className="mt-1 block text-[11px] text-muted-foreground">
+                  Search by page name, feature or what a page does.
+                </span>
               </div>
-              <button type="button" onClick={() => setSearchModalOpen(false)} className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Close search">
+              <button
+                type="button"
+                onClick={() => setSearchModalOpen(false)}
+                className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
+                aria-label="Close search"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -1663,32 +1923,48 @@ export function ConsoleShell({
               </div>
             </form>
             <div className="mt-4 flex items-center justify-between">
-              <p className="text-[11px] font-semibold text-muted-foreground">{searchQuery.trim() ? matchingSearchItems.length + " matching pages" : "Suggested pages"}</p>
-              <kbd className="rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">ESC to close</kbd>
+              <p className="text-[11px] font-semibold text-muted-foreground">
+                {searchQuery.trim()
+                  ? matchingSearchItems.length + " matching pages"
+                  : "Suggested pages"}
+              </p>
+              <kbd className="rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                ESC to close
+              </kbd>
             </div>
             <div className="mt-2 max-h-[60vh] space-y-2 overflow-y-auto">
-              {matchingSearchItems.length > 0 ? matchingSearchItems.map((item) => (
-                <a
-                  key={item.id + item.href}
-                  href={item.href}
-                  onClick={() => setSearchModalOpen(false)}
-                  className="flex items-start gap-3 rounded-xl border border-border bg-muted/30 p-3 transition hover:border-primary/40 hover:bg-accent"
-                >
-                  <span className="mt-0.5 rounded-lg bg-primary/10 p-2 text-primary"><item.icon className="h-4 w-4" /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2 text-xs font-bold text-card-foreground">
-                      {item.label}
-                      <span className="font-normal text-muted-foreground">· {item.section}</span>
+              {matchingSearchItems.length > 0 ? (
+                matchingSearchItems.map((item) => (
+                  <a
+                    key={item.id + item.href}
+                    href={item.href}
+                    onClick={() => setSearchModalOpen(false)}
+                    className="flex items-start gap-3 rounded-xl border border-border bg-muted/30 p-3 transition hover:border-primary/40 hover:bg-accent"
+                  >
+                    <span className="mt-0.5 rounded-lg bg-primary/10 p-2 text-primary">
+                      <item.icon className="h-4 w-4" />
                     </span>
-                    <span className="mt-1 block text-[11px] leading-5 text-muted-foreground">{item.description}</span>
-                  </span>
-                  <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" />
-                </a>
-              )) : (
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2 text-xs font-bold text-card-foreground">
+                        {item.label}
+                        <span className="font-normal text-muted-foreground">· {item.section}</span>
+                      </span>
+                      <span className="mt-1 block text-[11px] leading-5 text-muted-foreground">
+                        {item.description}
+                      </span>
+                    </span>
+                    <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" />
+                  </a>
+                ))
+              ) : (
                 <div className="rounded-xl border border-dashed border-border p-6 text-center">
                   <Search className="mx-auto h-5 w-5 text-muted-foreground" />
-                  <p className="mt-2 text-xs font-semibold text-card-foreground">No matching dashboard pages</p>
-                  <p className="mt-1 text-[11px] text-muted-foreground">Try another feature name or describe what you want to do.</p>
+                  <p className="mt-2 text-xs font-semibold text-card-foreground">
+                    No matching dashboard pages
+                  </p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    Try another feature name or describe what you want to do.
+                  </p>
                 </div>
               )}
             </div>
@@ -1741,7 +2017,10 @@ export function ConsoleWelcomeBanner({
               {badgeText}
             </span>
           )}
-          <h2 className="text-lg sm:text-xl font-extrabold text-card-foreground tracking-tight">{Icon && <Icon className="h-5 w-5 inline-block mr-2" />}{title}</h2>
+          <h2 className="text-lg sm:text-xl font-extrabold text-card-foreground tracking-tight">
+            {Icon && <Icon className="h-5 w-5 inline-block mr-2" />}
+            {title}
+          </h2>
           <p className="text-xs text-muted-foreground leading-relaxed">{description}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -1806,7 +2085,8 @@ export function ConsoleKpiCard({
   className = "",
   badge,
 }: ConsoleKpiCardProps) {
-  const colorVariant = color === "cyan" ? "blue" : color === "emerald" ? "green" : color === "amber" ? "gold" : color;
+  const colorVariant =
+    color === "cyan" ? "blue" : color === "emerald" ? "green" : color === "amber" ? "gold" : color;
   const chosenVariant = variant || gradient || colorVariant || "blue";
   const styles = {
     red: {
@@ -1868,15 +2148,30 @@ export function ConsoleKpiCard({
           {badge && <span className="text-xs text-muted-foreground">{badge.text}</span>}
         </div>
         <div className={`p-2.5 rounded-xl ${styles.iconBg}`}>
-          {React.isValidElement(Icon) ? Icon : (typeof Icon === "function" || typeof Icon === "object" ? React.createElement(Icon as React.ElementType<{ className?: string }>, { className: "h-5 w-5" }) : null)}
+          {React.isValidElement(Icon)
+            ? Icon
+            : typeof Icon === "function" || typeof Icon === "object"
+              ? React.createElement(Icon as React.ElementType<{ className?: string }>, {
+                  className: "h-5 w-5",
+                })
+              : null}
         </div>
       </div>
 
-      {(subtitle || descriptiveCaption || change || (delta?.formatted && delta.direction !== "none" && delta.direction !== "neutral")) && (
+      {(subtitle ||
+        descriptiveCaption ||
+        change ||
+        (delta?.formatted && delta.direction !== "none" && delta.direction !== "neutral")) && (
         <div className="mt-3 flex items-center justify-between text-xs pt-2 border-t border-white/5">
           {change && (
-            <div className={`flex items-center gap-1 font-bold text-[11px] ${isPositive ? "text-emerald-400" : "text-rose-400"}`}>
-              {isPositive ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+            <div
+              className={`flex items-center gap-1 font-bold text-[11px] ${isPositive ? "text-emerald-400" : "text-rose-400"}`}
+            >
+              {isPositive ? (
+                <TrendingUp className="h-3 w-3" />
+              ) : (
+                <TrendingDown className="h-3 w-3" />
+              )}
               <span>{rawChangeStr}</span>
             </div>
           )}
@@ -1884,20 +2179,28 @@ export function ConsoleKpiCard({
             <div className="flex items-center gap-1 font-bold text-[11px] text-emerald-400">
               <TrendingUp className="h-3 w-3" />
               <span>{delta.formatted}</span>
-              {delta.caption && <span className="text-[10px] text-slate-400 font-normal ml-1">{delta.caption}</span>}
+              {delta.caption && (
+                <span className="text-[10px] text-slate-400 font-normal ml-1">{delta.caption}</span>
+              )}
             </div>
           )}
           {delta?.formatted && delta.direction === "down" && (
             <div className="flex items-center gap-1 font-bold text-[11px] text-rose-400">
               <TrendingDown className="h-3 w-3" />
               <span>{delta.formatted}</span>
-              {delta.caption && <span className="text-[10px] text-slate-400 font-normal ml-1">{delta.caption}</span>}
+              {delta.caption && (
+                <span className="text-[10px] text-slate-400 font-normal ml-1">{delta.caption}</span>
+              )}
             </div>
           )}
           {delta?.formatted && delta.direction === "new" && (
             <div className="flex items-center gap-1 text-[11px] font-bold text-cyan-400">
-              <span className="rounded bg-cyan-500/10 px-1.5 py-0.5 text-[10px] font-semibold border border-cyan-500/20">New</span>
-              {delta.caption && <span className="text-[10px] text-slate-400 font-normal ml-1">{delta.caption}</span>}
+              <span className="rounded bg-cyan-500/10 px-1.5 py-0.5 text-[10px] font-semibold border border-cyan-500/20">
+                New
+              </span>
+              {delta.caption && (
+                <span className="text-[10px] text-slate-400 font-normal ml-1">{delta.caption}</span>
+              )}
             </div>
           )}
           {descriptiveCaption && !delta?.formatted && (
@@ -2051,7 +2354,13 @@ export function ConsoleActivityList({ items }: { items: ActivityItem[] }) {
 }
 
 export interface ConsoleTableProps<T extends object = Record<string, unknown>> {
-  columns: Array<{ key: string; label?: string; header?: ReactNode; className?: string; render?: (row: T) => ReactNode }>;
+  columns: Array<{
+    key: string;
+    label?: string;
+    header?: ReactNode;
+    className?: string;
+    render?: (row: T) => ReactNode;
+  }>;
   data: T[];
   onRowClick?: (row: T) => void;
   loading?: boolean;
@@ -2122,11 +2431,15 @@ export function ConsoleTable<T extends object = Record<string, unknown>>({
                 {columns.map((col) => {
                   const cell: unknown = Reflect.get(row, col.key);
                   return (
-                  <td key={col.key} className={`py-3 text-slate-200 ${col.className || ""}`}>
-                    {col.render ? col.render(row) : React.isValidElement(cell) ? cell : cell !== undefined && cell !== null
-                      ? String(cell)
-                      : null}
-                  </td>
+                    <td key={col.key} className={`py-3 text-slate-200 ${col.className || ""}`}>
+                      {col.render
+                        ? col.render(row)
+                        : React.isValidElement(cell)
+                          ? cell
+                          : cell !== undefined && cell !== null
+                            ? String(cell)
+                            : null}
+                    </td>
                   );
                 })}
               </tr>

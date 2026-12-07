@@ -90,8 +90,12 @@ export const Route = createFileRoute("/api/public/v1/producer/payouts/request")(
             const allUserPayouts = await fs.query("payouts", { limit: 500 }).catch(() => []);
             let cumulativePaidMinor = 0;
             for (const p of allUserPayouts) {
-              if (p["uid"] === user.uid && p["currency"] === currency && (p["status"] === "PAID" || p["status"] === "APPROVED")) {
-                cumulativePaidMinor += (typeof p["amountMinor"] === "number" ? p["amountMinor"] : 0);
+              if (
+                p["uid"] === user.uid &&
+                p["currency"] === currency &&
+                (p["status"] === "PAID" || p["status"] === "APPROVED")
+              ) {
+                cumulativePaidMinor += typeof p["amountMinor"] === "number" ? p["amountMinor"] : 0;
               }
             }
 
@@ -232,7 +236,8 @@ export const Route = createFileRoute("/api/public/v1/producer/payouts/request")(
 
               // Snapshot payout account snapshot
               const accountSnapshot = {
-                beneficiaryName: payoutProfile["beneficiaryName"] || payoutProfile["accountName"] || "",
+                beneficiaryName:
+                  payoutProfile["beneficiaryName"] || payoutProfile["accountName"] || "",
                 bankName: payoutProfile["bankName"] || "",
                 accountNumberMasked: payoutProfile["accountNumberMasked"] || "",
                 routingCode: payoutProfile["routingCode"] || "",

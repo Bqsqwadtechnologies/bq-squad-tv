@@ -119,7 +119,10 @@ function ZillionaireTeamContent({
 
   // Edit/Action state
   const [actionBusyUid, setActionBusyUid] = useState<string | null>(null);
-  const [teamActionConfirm, setTeamActionConfirm] = useState<{ member: TeamMember; action: "suspend" | "revoke" } | null>(null);
+  const [teamActionConfirm, setTeamActionConfirm] = useState<{
+    member: TeamMember;
+    action: "suspend" | "revoke";
+  } | null>(null);
 
   const fetchTeam = async () => {
     setLoading(true);
@@ -174,7 +177,9 @@ function ZillionaireTeamContent({
       return;
     }
     if (!inviteEmail.trim() || selectedModules.length === 0 || !inviteReason.trim()) {
-      setInviteError("Please enter email, choose at least one permission, and provide a valid reason.");
+      setInviteError(
+        "Please enter email, choose at least one permission, and provide a valid reason.",
+      );
       return;
     }
 
@@ -182,7 +187,10 @@ function ZillionaireTeamContent({
     setInviteError("");
     try {
       const headers = await requestZillionaireStepUp("team_manage", inviteReason.trim());
-      headers.set("Authorization", new Headers(await getWebAuthHeaders(token)).get("Authorization") || "");
+      headers.set(
+        "Authorization",
+        new Headers(await getWebAuthHeaders(token)).get("Authorization") || "",
+      );
       const res = await fetch("/api/public/v1/zillionaire/team", {
         method: "POST",
         headers,
@@ -219,7 +227,9 @@ function ZillionaireTeamContent({
       return;
     }
     if (!newRoleName.trim() || newRoleModules.length === 0 || !newRoleReason.trim()) {
-      setCustomRoleError("Please enter role name, pick at least one permission, and give a reason.");
+      setCustomRoleError(
+        "Please enter role name, pick at least one permission, and give a reason.",
+      );
       return;
     }
 
@@ -227,7 +237,10 @@ function ZillionaireTeamContent({
     setCustomRoleError("");
     try {
       const headers = await requestZillionaireStepUp("team_manage", newRoleReason.trim());
-      headers.set("Authorization", new Headers(await getWebAuthHeaders(token)).get("Authorization") || "");
+      headers.set(
+        "Authorization",
+        new Headers(await getWebAuthHeaders(token)).get("Authorization") || "",
+      );
       const res = await fetch("/api/public/v1/zillionaire/team", {
         method: "POST",
         headers,
@@ -278,7 +291,10 @@ function ZillionaireTeamContent({
           "team_manage",
           `Change access for ${member.email}`,
         );
-        headers.set("Authorization", new Headers(await getWebAuthHeaders(token)).get("Authorization") || "");
+        headers.set(
+          "Authorization",
+          new Headers(await getWebAuthHeaders(token)).get("Authorization") || "",
+        );
         const res = await fetch(`/api/public/v1/zillionaire/team/${member.uid}`, {
           method: "PUT",
           headers,
@@ -295,7 +311,10 @@ function ZillionaireTeamContent({
           "team_manage",
           `Revoke access for ${member.email}`,
         );
-        headers.set("Authorization", new Headers(await getWebAuthHeaders(token)).get("Authorization") || "");
+        headers.set(
+          "Authorization",
+          new Headers(await getWebAuthHeaders(token)).get("Authorization") || "",
+        );
         const res = await fetch(`/api/public/v1/zillionaire/team/${member.uid}`, {
           method: "DELETE",
           headers,
@@ -340,7 +359,9 @@ function ZillionaireTeamContent({
         <ConsoleWelcomeBanner
           title="Role Governance & Least Privilege"
           description="Grant staff granular access across dashboard jobs. Only the platform owner can create roles or modify team assignments. Delegated team members cannot change their own roles or others'."
-          {...(account.isOwner ? { actionLabel: "Delegate Access", onAction: () => setInviteModalOpen(true) } : {})}
+          {...(account.isOwner
+            ? { actionLabel: "Delegate Access", onAction: () => setInviteModalOpen(true) }
+            : {})}
           icon={ShieldCheck}
         />
 
@@ -350,7 +371,8 @@ function ZillionaireTeamContent({
             <div className="text-sm">
               <p className="font-semibold text-amber-300">Delegated Team View (Read-Only)</p>
               <p className="text-amber-200/80 mt-0.5">
-                People with a delegated role cannot change their own role or anyone else's. Only the platform owner can create roles, assign members, or revoke access.
+                People with a delegated role cannot change their own role or anyone else's. Only the
+                platform owner can create roles, assign members, or revoke access.
               </p>
             </div>
           </div>
@@ -444,7 +466,11 @@ function ZillionaireTeamContent({
           <ConsoleCard
             title="Staff & Role Assignments"
             subtitle="Active operators and their delegated dashboard job scopes"
-            headerAction={account.isOwner ? <Button onClick={() => setInviteModalOpen(true)}>Delegate Role</Button> : null}
+            headerAction={
+              account.isOwner ? (
+                <Button onClick={() => setInviteModalOpen(true)}>Delegate Role</Button>
+              ) : null
+            }
           >
             <ConsoleTable
               columns={[
@@ -465,7 +491,9 @@ function ZillionaireTeamContent({
                 ),
                 role: (
                   <span className="text-xs font-semibold px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700">
-                    {roleTemplates[member.roleTemplate]?.label || member.roleName || member.roleTemplate}
+                    {roleTemplates[member.roleTemplate]?.label ||
+                      member.roleName ||
+                      member.roleTemplate}
                   </span>
                 ),
                 permissions: (
@@ -531,9 +559,12 @@ function ZillionaireTeamContent({
           <div className="space-y-6">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-semibold text-white">Dashboard Roles & Job Templates</h3>
+                <h3 className="text-base font-semibold text-white">
+                  Dashboard Roles & Job Templates
+                </h3>
                 <p className="text-xs text-zinc-400 mt-0.5">
-                  Pre-configured job roles and custom templates built from the 17 dashboard permissions.
+                  Pre-configured job roles and custom templates built from the 17 dashboard
+                  permissions.
                 </p>
               </div>
               {account.isOwner && (
@@ -794,7 +825,12 @@ function ZillionaireTeamContent({
                     ? `${teamActionConfirm.member.status === "suspended" ? "Reactivate" : "Suspend"} Member Access`
                     : "Revoke Member Permissions"}
                 </h3>
-                <button onClick={() => setTeamActionConfirm(null)} className="text-blue-200/60 hover:text-white">✕</button>
+                <button
+                  onClick={() => setTeamActionConfirm(null)}
+                  className="text-blue-200/60 hover:text-white"
+                >
+                  ✕
+                </button>
               </div>
               <p className="text-xs text-blue-100/70 leading-relaxed">
                 {teamActionConfirm.action === "suspend"
@@ -815,7 +851,9 @@ function ZillionaireTeamContent({
                   onClick={confirmTeamActionExecution}
                   className="rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-500 disabled:opacity-50"
                 >
-                  {actionBusyUid === teamActionConfirm.member.uid ? "Processing..." : "Confirm Action"}
+                  {actionBusyUid === teamActionConfirm.member.uid
+                    ? "Processing..."
+                    : "Confirm Action"}
                 </button>
               </div>
             </div>

@@ -35,9 +35,11 @@ function getSigningSecret(): string {
 function removeSecretLineEnding(value: string): string {
   // Secret managers can append one terminal newline when a value is pasted.
   // Remove only that line ending; preserve intentional spaces and all other bytes.
-  return value.endsWith("\r\n") ? value.slice(0, -2)
-    : value.endsWith("\n") || value.endsWith("\r") ? value.slice(0, -1)
-    : value;
+  return value.endsWith("\r\n")
+    ? value.slice(0, -2)
+    : value.endsWith("\n") || value.endsWith("\r")
+      ? value.slice(0, -1)
+      : value;
 }
 
 export function isAccessPasswordConfigured(): boolean {
@@ -134,7 +136,10 @@ export function verifyPasswordConstantTime(providedPassword: string): boolean {
   if (!secretHash) return false;
 
   const normalizedProvidedPassword = removeSecretLineEnding(providedPassword);
-  const providedHash = crypto.createHash("sha256").update(normalizedProvidedPassword, "utf8").digest();
+  const providedHash = crypto
+    .createHash("sha256")
+    .update(normalizedProvidedPassword, "utf8")
+    .digest();
 
   return crypto.timingSafeEqual(secretHash, providedHash);
 }
@@ -352,7 +357,13 @@ export async function requireZillionaireUnlock(
 export const STEP_UP_TTL_SECONDS = 5 * 60;
 export const ZILLIONAIRE_STEP_UP_HEADER = "x-zillionaire-step-up";
 export type StepUpScope =
-  "wallet_adjust" | "payment_reversal" | "permanent_delete" | "team_manage" | "payout_settlement" | "payout_review" | "kyc_case_export";
+  | "wallet_adjust"
+  | "payment_reversal"
+  | "permanent_delete"
+  | "team_manage"
+  | "payout_settlement"
+  | "payout_review"
+  | "kyc_case_export";
 
 export function createStepUpToken(
   uid: string,

@@ -137,15 +137,45 @@ function PromotionsInner({
         />
 
         {(() => {
-          const totalRedemptions = promotions.reduce((acc, p) => acc + (typeof p.redemptionsCount === "number" ? p.redemptionsCount : 0), 0);
-          const avgDiscount = promotions.length > 0 ? `${Math.round(promotions.reduce((acc, p) => acc + (typeof p.discountPercent === "number" ? p.discountPercent : 0), 0) / promotions.length)}%` : "0%";
+          const totalRedemptions = promotions.reduce(
+            (acc, p) => acc + (typeof p.redemptionsCount === "number" ? p.redemptionsCount : 0),
+            0,
+          );
+          const avgDiscount =
+            promotions.length > 0
+              ? `${Math.round(promotions.reduce((acc, p) => acc + (typeof p.discountPercent === "number" ? p.discountPercent : 0), 0) / promotions.length)}%`
+              : "0%";
           const activeRules = promotions.filter((p) => p.active !== false).length;
           return (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <ConsoleKpiCard title="Active Campaigns" value={String(promotions.length)} icon={Tag} variant="blue" caption="Configured promotions" />
-              <ConsoleKpiCard title="Total Redemptions" value={String(totalRedemptions)} icon={CheckCircle2} variant="green" caption="Successful redemptions" />
-              <ConsoleKpiCard title="Average Discount" value={avgDiscount} icon={Percent} variant="blue" caption="Discount average" />
-              <ConsoleKpiCard title="Campaign Rules" value={String(activeRules)} icon={Sliders} variant="gold" caption="Active rule sets" />
+              <ConsoleKpiCard
+                title="Active Campaigns"
+                value={String(promotions.length)}
+                icon={Tag}
+                variant="blue"
+                caption="Configured promotions"
+              />
+              <ConsoleKpiCard
+                title="Total Redemptions"
+                value={String(totalRedemptions)}
+                icon={CheckCircle2}
+                variant="green"
+                caption="Successful redemptions"
+              />
+              <ConsoleKpiCard
+                title="Average Discount"
+                value={avgDiscount}
+                icon={Percent}
+                variant="blue"
+                caption="Discount average"
+              />
+              <ConsoleKpiCard
+                title="Campaign Rules"
+                value={String(activeRules)}
+                icon={Sliders}
+                variant="gold"
+                caption="Active rule sets"
+              />
             </div>
           );
         })()}
@@ -176,11 +206,17 @@ function PromotionsInner({
                       <ConsoleStatusBadge status={p.status} />
                     </div>
                     <p className="text-xs text-slate-400">
-                      {p.discountType === "percent" ? `${p.discountValue}% discount` : `₦${p.discountValue} bonus`} • Max uses: {p.maxUses} • Used: {p.usedCount}
+                      {p.discountType === "percent"
+                        ? `${p.discountValue}% discount`
+                        : `₦${p.discountValue} bonus`}{" "}
+                      • Max uses: {p.maxUses} • Used: {p.usedCount}
                     </p>
                   </div>
                   <div className="flex items-center gap-3 text-xs text-slate-400">
-                    <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" /> Until {new Date(p.expiresAt).toLocaleDateString()}</span>
+                    <span className="flex items-center gap-1">
+                      <Calendar className="h-3.5 w-3.5" /> Until{" "}
+                      {new Date(p.expiresAt).toLocaleDateString()}
+                    </span>
                   </div>
                 </div>
               ))}
@@ -227,7 +263,9 @@ function PromotionsInner({
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Discount Type *</label>
+                    <label className="block text-slate-300 font-semibold mb-1">
+                      Discount Type *
+                    </label>
                     <select
                       value={discountType}
                       onChange={(e) => setDiscountType(e.target.value as any)}
@@ -255,7 +293,9 @@ function PromotionsInner({
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-slate-300 font-semibold mb-1">Maximum Uses *</label>
+                    <label className="block text-slate-300 font-semibold mb-1">
+                      Maximum Uses *
+                    </label>
                     <input
                       type="number"
                       required

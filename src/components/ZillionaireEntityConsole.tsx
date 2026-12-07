@@ -124,44 +124,52 @@ export function ZillionaireEntityConsole<T extends object>({
       setSelectedItem(null);
       setActionNotes("");
     } catch (caught) {
-      setActionError(caught instanceof Error ? caught.message : "The requested action could not be completed.");
+      setActionError(
+        caught instanceof Error ? caught.message : "The requested action could not be completed.",
+      );
     } finally {
       setBusyAction(false);
     }
   }
 
   return (
-    <ConsoleShell consoleType="zillionaire" title={title} tagline={subtitle} activePath={typeof window !== "undefined" ? window.location.pathname : ""} account={{ ...account, email: account.email || "" }}>
+    <ConsoleShell
+      consoleType="zillionaire"
+      title={title}
+      tagline={subtitle}
+      activePath={typeof window !== "undefined" ? window.location.pathname : ""}
+      account={{ ...account, email: account.email || "" }}
+    >
       <div className="space-y-6">
         <ConsoleWelcomeBanner
           title={title}
           description={subtitle}
           badgeText="Zillionaire Management"
         />
-          {
-            <div className="flex items-center gap-2">
-              {onRefresh && (
-                <button
-                  type="button"
-                  onClick={() => void onRefresh()}
-                  className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white transition"
-                >
-                  <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
-                  <span>Refresh</span>
-                </button>
-              )}
-              {onAdd && (
-                <button
-                  type="button"
-                  onClick={onAdd}
-                  className="flex items-center gap-1.5 rounded-xl bg-cyan-400 px-3.5 py-1.5 text-xs font-bold text-slate-950 hover:bg-cyan-300 transition"
-                >
-                  <Plus size={14} />
-                  <span>{addLabel || "Create New"}</span>
-                </button>
-              )}
-            </div>
-          }
+        {
+          <div className="flex items-center gap-2">
+            {onRefresh && (
+              <button
+                type="button"
+                onClick={() => void onRefresh()}
+                className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white transition"
+              >
+                <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
+                <span>Refresh</span>
+              </button>
+            )}
+            {onAdd && (
+              <button
+                type="button"
+                onClick={onAdd}
+                className="flex items-center gap-1.5 rounded-xl bg-cyan-400 px-3.5 py-1.5 text-xs font-bold text-slate-950 hover:bg-cyan-300 transition"
+              >
+                <Plus size={14} />
+                <span>{addLabel || "Create New"}</span>
+              </button>
+            )}
+          </div>
+        }
 
         {/* KPIs */}
         {kpis.length > 0 && (
@@ -173,7 +181,15 @@ export function ZillionaireEntityConsole<T extends object>({
                 value={String(kpi.value)}
                 {...(kpi.subtitle !== undefined ? { subtitle: kpi.subtitle } : {})}
                 icon={kpi.icon || ModuleIcon}
-                variant={kpi.tone === "emerald" ? "green" : kpi.tone === "amber" ? "gold" : kpi.tone === "rose" ? "purple" : "blue"}
+                variant={
+                  kpi.tone === "emerald"
+                    ? "green"
+                    : kpi.tone === "amber"
+                      ? "gold"
+                      : kpi.tone === "rose"
+                        ? "purple"
+                        : "blue"
+                }
               />
             ))}
           </div>
@@ -227,7 +243,10 @@ export function ZillionaireEntityConsole<T extends object>({
               <tbody className="divide-y divide-border">
                 {filteredItems.length === 0 ? (
                   <tr>
-                    <td colSpan={columns.length + 1} className="px-4 py-8 text-center text-slate-400">
+                    <td
+                      colSpan={columns.length + 1}
+                      className="px-4 py-8 text-center text-slate-400"
+                    >
                       {items.length === 0
                         ? "No live records are available here yet. Demo and sample records are not displayed."
                         : "No records match the current filter."}
@@ -313,13 +332,18 @@ export function ZillionaireEntityConsole<T extends object>({
                     <span className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">
                       {field.label}
                     </span>
-                    <div className="text-xs text-card-foreground break-words">{field.render(selectedItem)}</div>
+                    <div className="text-xs text-card-foreground break-words">
+                      {field.render(selectedItem)}
+                    </div>
                   </div>
                 ))}
               </div>
 
               {actionError && (
-                <div role="alert" className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">
+                <div
+                  role="alert"
+                  className="mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200"
+                >
                   {actionError}
                 </div>
               )}

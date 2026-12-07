@@ -75,7 +75,9 @@ describe("Owner Rules — Channel Creation & Country Lock (A1, A2, A3)", () => {
     expect(response.status).toBe(403);
     const body = await response.json();
     expect(body.error).toBe("REGISTRATION_RESTRICTED");
-    expect(body.message).toContain("Channels are created by us for approved partners. To partner with us, contact tv@bqsqwad.com.");
+    expect(body.message).toContain(
+      "Channels are created by us for approved partners. To partner with us, contact tv@bqsqwad.com.",
+    );
   });
 
   it("enforces that no non-Zillionaire API route can create or insert channels", () => {
@@ -99,7 +101,9 @@ describe("Owner Rules — Channel Creation & Country Lock (A1, A2, A3)", () => {
             // Check for top-level channel root document insertion (e.g., setDoc(`liveChannels/${id}`, ...) or setDoc(`channels/${id}`, ...))
             // but not subcollections like channels/${id}/liveChat/...
             const hasChannelInsert =
-              /(?:setDoc|addDoc|createDoc)\s*\(\s*["`'](?:liveChannels|channels)\/(?:\$\{[^}]+\}|[a-zA-Z0-9_-]+)["`']/.test(content) ||
+              /(?:setDoc|addDoc|createDoc)\s*\(\s*["`'](?:liveChannels|channels)\/(?:\$\{[^}]+\}|[a-zA-Z0-9_-]+)["`']/.test(
+                content,
+              ) ||
               /\.collection\s*\(\s*["`'](?:liveChannels|channels)["`']\s*\)\s*\.add/.test(content);
 
             if (hasChannelInsert) {

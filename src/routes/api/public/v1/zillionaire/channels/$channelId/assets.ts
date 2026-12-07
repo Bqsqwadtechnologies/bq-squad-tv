@@ -51,8 +51,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/channels/$chann
           const channel = await fs.getDoc("channels/" + channelId);
           const platformOwnedChannel = Boolean(
             channel &&
-              (channel["ownerUid"] === "platform" ||
-                (channel["type"] === "platform" && channel["deliveryMode"] === "live_hls")),
+            (channel["ownerUid"] === "platform" ||
+              (channel["type"] === "platform" && channel["deliveryMode"] === "live_hls")),
           );
           if (!channel || !platformOwnedChannel) {
             throw new ApiError(

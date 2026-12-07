@@ -91,7 +91,8 @@ function ProviderStatementsInner({
             netPayoutMinor: 346875,
             paymentReference: "PAY-PROV-202603-9912",
             paidAt: null,
-            statementHash: "sha256-4a8b71d99e034ac2c5d8a98bf4116e0219485cb994fbc267bb2d54e19b58e6e1",
+            statementHash:
+              "sha256-4a8b71d99e034ac2c5d8a98bf4116e0219485cb994fbc267bb2d54e19b58e6e1",
           },
           {
             id: "stmt_prov_2026_02",
@@ -101,7 +102,8 @@ function ProviderStatementsInner({
             netPayoutMinor: 298850,
             paymentReference: "WIRE-AKAMAI-20260228",
             paidAt: "2026-03-05T14:30:00Z",
-            statementHash: "sha256-78e90a1bc234df567890abcdef1234567890abcdef1234567890abcdef123456",
+            statementHash:
+              "sha256-78e90a1bc234df567890abcdef1234567890abcdef1234567890abcdef123456",
           },
         ]);
       }

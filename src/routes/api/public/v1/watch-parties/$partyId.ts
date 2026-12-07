@@ -26,7 +26,11 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
           // Fetch recent chat messages
           const chatDocs = await fs.query(`watch_parties/${partyId}/chat`).catch(() => []);
           const messages = chatDocs
-            .sort((a, b) => new Date(String(a["createdAt"] || "")).getTime() - new Date(String(b["createdAt"] || "")).getTime())
+            .sort(
+              (a, b) =>
+                new Date(String(a["createdAt"] || "")).getTime() -
+                new Date(String(b["createdAt"] || "")).getTime(),
+            )
             .slice(-50);
 
           return Response.json({
@@ -55,23 +59,37 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
 
           const now = new Date().toISOString();
           const isHost = party["hostUid"] === user.uid;
-          const participants = Array.isArray(party["participants"]) ? [...party["participants"]] : [];
+          const participants = Array.isArray(party["participants"])
+            ? [...party["participants"]]
+            : [];
 
           // 1. JOIN
           if (body.action === "join") {
             // Check if kicked
             if (Array.isArray(party["kickedUids"]) && party["kickedUids"].includes(user.uid)) {
-              throw new ApiError(403, "KICKED_FROM_PARTY", "You have been removed from this watch party by the host.");
+              throw new ApiError(
+                403,
+                "KICKED_FROM_PARTY",
+                "You have been removed from this watch party by the host.",
+              );
             }
 
             // Check kids mode / age restriction
             const userProfile = await fs.getDoc(`users/${user.uid}`).catch(() => null);
-            const isKids = Boolean(userProfile?.["isUnder18"] || userProfile?.["kidsModeLocked"] || userProfile?.["kidsModeActive"]);
+            const isKids = Boolean(
+              userProfile?.["isUnder18"] ||
+              userProfile?.["kidsModeLocked"] ||
+              userProfile?.["kidsModeActive"],
+            );
             const restrictedRatings = ["18+", "R", "TV-MA", "NC-17", "ADULT"];
             const contentRating = String(party["contentRating"] || "").toUpperCase();
 
             if (isKids && restrictedRatings.some((r) => contentRating.includes(r))) {
-              throw new ApiError(403, "AGE_RESTRICTED", "Watch party contains age-restricted content blocked by Kids Safe Mode.");
+              throw new ApiError(
+                403,
+                "AGE_RESTRICTED",
+                "Watch party contains age-restricted content blocked by Kids Safe Mode.",
+              );
             }
 
             const maxParticipants = Number(party["maxParticipants"] || 20);
@@ -79,7 +97,11 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
 
             if (existingIndex < 0) {
               if (participants.length >= maxParticipants) {
-                throw new ApiError(400, "ROOM_FULL", `This watch party has reached its limit of ${maxParticipants} participants.`);
+                throw new ApiError(
+                  400,
+                  "ROOM_FULL",
+                  `This watch party has reached its limit of ${maxParticipants} participants.`,
+                );
               }
               participants.push({
                 uid: user.uid,
@@ -106,7 +128,11 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
               updatedAt: now,
             });
 
-            return Response.json({ success: true, message: "Joined watch party successfully.", party: { ...party, participants } });
+            return Response.json({
+              success: true,
+              message: "Joined watch party successfully.",
+              party: { ...party, participants },
+            });
           }
 
           // 2. SYNC (Host only play/pause/seek)
@@ -121,7 +147,11 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
 
             await fs.patchDoc(`watch_parties/${partyId}`, patch);
 
-            return Response.json({ success: true, currentTime: body.currentTime, playbackState: body.playbackState });
+            return Response.json({
+              success: true,
+              currentTime: body.currentTime,
+              playbackState: body.playbackState,
+            });
           }
 
           // 3. HEARTBEAT (Billed watch minutes independently for every participant)

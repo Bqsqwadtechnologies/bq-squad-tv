@@ -5,12 +5,7 @@ import { errorBody, requireUser } from "@/lib/server/api";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { isSafeStoragePath } from "@/lib/server/storage/security";
 
-const ALLOWED_MIME_TYPES = new Set([
-  "application/pdf",
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
+const ALLOWED_MIME_TYPES = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
 
@@ -31,12 +26,24 @@ export const Route = createFileRoute("/api/public/v1/producer/payout-proof-uploa
           const formData = await request.formData();
           const file = formData.get("file");
 
-          if (!file || typeof file === "string" || typeof (file as any).arrayBuffer !== "function") {
-            throw new ApiError(400, "MISSING_FILE", "A valid proof-of-account document file is required.");
+          if (
+            !file ||
+            typeof file === "string" ||
+            typeof (file as any).arrayBuffer !== "function"
+          ) {
+            throw new ApiError(
+              400,
+              "MISSING_FILE",
+              "A valid proof-of-account document file is required.",
+            );
           }
 
           if (file.size > MAX_FILE_SIZE_BYTES) {
-            throw new ApiError(400, "FILE_TOO_LARGE", "Proof document exceeds maximum limit of 10MB.");
+            throw new ApiError(
+              400,
+              "FILE_TOO_LARGE",
+              "Proof document exceeds maximum limit of 10MB.",
+            );
           }
 
           const mimeType = file.type || "application/octet-stream";
@@ -44,13 +51,16 @@ export const Route = createFileRoute("/api/public/v1/producer/payout-proof-uploa
             throw new ApiError(
               400,
               "INVALID_MIME_TYPE",
-              "Unsupported file type. Accepted formats: PDF, JPEG, PNG, WEBP."
+              "Unsupported file type. Accepted formats: PDF, JPEG, PNG, WEBP.",
             );
           }
 
           const formName = (formData.get("fileName") || formData.get("filename") || "") as string;
           const fileNameProp = (file as any).name;
-          const rawName = (formName || (fileNameProp && fileNameProp !== "blob" ? fileNameProp : "")) || "proof_document.pdf";
+          const rawName =
+            formName ||
+            (fileNameProp && fileNameProp !== "blob" ? fileNameProp : "") ||
+            "proof_document.pdf";
           const leaf = rawName.split(/[\\/]/).pop() ?? "proof.pdf";
           const safeName = leaf
             .normalize("NFKC")
@@ -73,13 +83,30 @@ export const Route = createFileRoute("/api/public/v1/producer/payout-proof-uploa
           }
 
           // Validate magic bytes for accepted formats
-          const isPdf = fileBuffer.length >= 4 && fileBuffer.subarray(0, 4).toString("ascii") === "%PDF";
-          const isJpg = fileBuffer.length >= 3 && fileBuffer[0] === 0xFF && fileBuffer[1] === 0xD8 && fileBuffer[2] === 0xFF;
-          const isPng = fileBuffer.length >= 4 && fileBuffer[0] === 0x89 && fileBuffer[1] === 0x50 && fileBuffer[2] === 0x4E && fileBuffer[3] === 0x47;
-          const isWebp = fileBuffer.length >= 12 && fileBuffer.subarray(0, 4).toString("ascii") === "RIFF" && fileBuffer.subarray(8, 12).toString("ascii") === "WEBP";
+          const isPdf =
+            fileBuffer.length >= 4 && fileBuffer.subarray(0, 4).toString("ascii") === "%PDF";
+          const isJpg =
+            fileBuffer.length >= 3 &&
+            fileBuffer[0] === 0xff &&
+            fileBuffer[1] === 0xd8 &&
+            fileBuffer[2] === 0xff;
+          const isPng =
+            fileBuffer.length >= 4 &&
+            fileBuffer[0] === 0x89 &&
+            fileBuffer[1] === 0x50 &&
+            fileBuffer[2] === 0x4e &&
+            fileBuffer[3] === 0x47;
+          const isWebp =
+            fileBuffer.length >= 12 &&
+            fileBuffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+            fileBuffer.subarray(8, 12).toString("ascii") === "WEBP";
 
           if (!isPdf && !isJpg && !isPng && !isWebp) {
-            throw new ApiError(400, "INVALID_FILE_SIGNATURE", "File contents do not match an allowed format (PDF, JPEG, PNG, WEBP).");
+            throw new ApiError(
+              400,
+              "INVALID_FILE_SIGNATURE",
+              "File contents do not match an allowed format (PDF, JPEG, PNG, WEBP).",
+            );
           }
 
           // Upload to Supabase Storage if configured

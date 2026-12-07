@@ -36,7 +36,11 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/")({
           if (code) {
             const indexDoc = await fs.getDoc(`watch_party_codes/${code}`);
             if (!indexDoc?.["partyId"]) {
-              throw new ApiError(404, "ROOM_NOT_FOUND", "No active watch party found with this room code.");
+              throw new ApiError(
+                404,
+                "ROOM_NOT_FOUND",
+                "No active watch party found with this room code.",
+              );
             }
             const party = await fs.getDoc(`watch_parties/${indexDoc["partyId"]}`);
             if (!party || party["status"] === "ended") {
@@ -70,12 +74,20 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/")({
 
           // Check kids mode / age restriction
           const userProfile = await fs.getDoc(`users/${user.uid}`).catch(() => null);
-          const isKids = Boolean(userProfile?.["isUnder18"] || userProfile?.["kidsModeLocked"] || userProfile?.["kidsModeActive"]);
+          const isKids = Boolean(
+            userProfile?.["isUnder18"] ||
+            userProfile?.["kidsModeLocked"] ||
+            userProfile?.["kidsModeActive"],
+          );
           const restrictedRatings = ["18+", "R", "TV-MA", "NC-17", "ADULT"];
           const contentRating = (body.contentRating || "").toUpperCase();
 
           if (isKids && restrictedRatings.some((r) => contentRating.includes(r))) {
-            throw new ApiError(403, "AGE_RESTRICTED", "Watch party contains age-restricted content blocked by Kids Safe Mode.");
+            throw new ApiError(
+              403,
+              "AGE_RESTRICTED",
+              "Watch party contains age-restricted content blocked by Kids Safe Mode.",
+            );
           }
 
           const partyId = `party_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;

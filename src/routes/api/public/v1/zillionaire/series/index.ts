@@ -142,17 +142,19 @@ const actionSchema = z.discriminatedUnion("action", [
     seriesId: z.string().min(1),
     seasonId: z.string().min(1),
     startNumber: z.number().int().positive().default(1),
-    episodes: z.array(
-      z.object({
-        title: z.string().min(1),
-        durationMinutes: z.number().nonnegative().default(45),
-        videoAssetId: z.string().optional(),
-        skipIntroSeconds: z.number().nonnegative().optional(),
-        nextEpisodeOffsetSeconds: z.number().nonnegative().optional(),
-        ageRatingOverride: z.string().optional(),
-        status: z.enum(["DRAFT", "READY", "PUBLISHED", "COMING_SOON"]).default("DRAFT"),
-      })
-    ).min(1),
+    episodes: z
+      .array(
+        z.object({
+          title: z.string().min(1),
+          durationMinutes: z.number().nonnegative().default(45),
+          videoAssetId: z.string().optional(),
+          skipIntroSeconds: z.number().nonnegative().optional(),
+          nextEpisodeOffsetSeconds: z.number().nonnegative().optional(),
+          ageRatingOverride: z.string().optional(),
+          status: z.enum(["DRAFT", "READY", "PUBLISHED", "COMING_SOON"]).default("DRAFT"),
+        }),
+      )
+      .min(1),
     reason: z.string().min(3),
   }),
   z.object({
@@ -227,13 +229,18 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/series/")({
             });
           }
 
-          seriesList.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+          seriesList.sort(
+            (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+          );
 
           return Response.json({
             series: seriesList,
             totalSeries: seriesList.length,
             totalSeasons: seriesList.reduce((acc, s) => acc + s.seasons.length, 0),
-            totalEpisodes: seriesList.reduce((acc, s) => acc + s.seasons.reduce((eAcc, sn) => eAcc + sn.episodes.length, 0), 0),
+            totalEpisodes: seriesList.reduce(
+              (acc, s) => acc + s.seasons.reduce((eAcc, sn) => eAcc + sn.episodes.length, 0),
+              0,
+            ),
           });
         } catch (error) {
           return errorBody(error);
@@ -353,7 +360,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/series/")({
             seasons.push(newSeason);
             seasons.sort((a, b) => a.seasonNumber - b.seasonNumber);
 
-            await fs.setDoc(`series/${body.seriesId}`, { seasons, updatedAt: new Date().toISOString() }, { merge: true });
+            await fs.setDoc(
+              `series/${body.seriesId}`,
+              { seasons, updatedAt: new Date().toISOString() },
+              { merge: true },
+            );
 
             await writeAuditLog(fs, {
               actorUid: user.uid,
@@ -392,7 +403,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/series/")({
               reordered.push(s);
             });
 
-            await fs.setDoc(`series/${body.seriesId}`, { seasons: reordered, updatedAt: new Date().toISOString() }, { merge: true });
+            await fs.setDoc(
+              `series/${body.seriesId}`,
+              { seasons: reordered, updatedAt: new Date().toISOString() },
+              { merge: true },
+            );
 
             await writeAuditLog(fs, {
               actorUid: user.uid,
@@ -441,7 +456,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/series/")({
             season.episodes.push(newEpisode);
             season.episodes.sort((a, b) => a.episodeNumber - b.episodeNumber);
 
-            await fs.setDoc(`series/${body.seriesId}`, { seasons, updatedAt: now }, { merge: true });
+            await fs.setDoc(
+              `series/${body.seriesId}`,
+              { seasons, updatedAt: now },
+              { merge: true },
+            );
 
             await writeAuditLog(fs, {
               actorUid: user.uid,
@@ -496,7 +515,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/series/")({
 
             season.episodes.sort((a, b) => a.episodeNumber - b.episodeNumber);
 
-            await fs.setDoc(`series/${body.seriesId}`, { seasons, updatedAt: now }, { merge: true });
+            await fs.setDoc(
+              `series/${body.seriesId}`,
+              { seasons, updatedAt: now },
+              { merge: true },
+            );
 
             await writeAuditLog(fs, {
               actorUid: user.uid,
@@ -507,7 +530,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/series/")({
               after: { count: createdEpisodes.length, startNumber: body.startNumber },
             });
 
-            return Response.json({ success: true, count: createdEpisodes.length, episodes: createdEpisodes });
+            return Response.json({
+              success: true,
+              count: createdEpisodes.length,
+              episodes: createdEpisodes,
+            });
           }
 
           if (body.action === "REORDER_EPISODES") {
@@ -541,7 +568,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/series/")({
 
             season.episodes = reordered;
 
-            await fs.setDoc(`series/${body.seriesId}`, { seasons, updatedAt: new Date().toISOString() }, { merge: true });
+            await fs.setDoc(
+              `series/${body.seriesId}`,
+              { seasons, updatedAt: new Date().toISOString() },
+              { merge: true },
+            );
 
             await writeAuditLog(fs, {
               actorUid: user.uid,
@@ -579,7 +610,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/series/")({
               season.episodes.sort((a, b) => a.episodeNumber - b.episodeNumber);
             }
 
-            await fs.setDoc(`series/${body.seriesId}`, { seasons, updatedAt: now }, { merge: true });
+            await fs.setDoc(
+              `series/${body.seriesId}`,
+              { seasons, updatedAt: now },
+              { merge: true },
+            );
 
             await writeAuditLog(fs, {
               actorUid: user.uid,
@@ -611,7 +646,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/series/")({
             }
 
             const [deleted] = season.episodes.splice(epIdx, 1);
-            await fs.setDoc(`series/${body.seriesId}`, { seasons, updatedAt: new Date().toISOString() }, { merge: true });
+            await fs.setDoc(
+              `series/${body.seriesId}`,
+              { seasons, updatedAt: new Date().toISOString() },
+              { merge: true },
+            );
 
             await writeAuditLog(fs, {
               actorUid: user.uid,

@@ -205,8 +205,8 @@ describe("Batch 2: Copyright, Fingerprint & Review Queue", () => {
 
     beforeEach(() => {
       process.env = { ...originalEnv };
-      delete process.env['COPYRIGHT_MATCH_SERVICE_URL'];
-      delete process.env['COPYRIGHT_MATCH_API_KEY'];
+      delete process.env["COPYRIGHT_MATCH_SERVICE_URL"];
+      delete process.env["COPYRIGHT_MATCH_API_KEY"];
     });
 
     it("returns matched: false safely when external service is not configured", async () => {
@@ -222,8 +222,8 @@ describe("Batch 2: Copyright, Fingerprint & Review Queue", () => {
     });
 
     it("evaluates response correctly when external service returns match", async () => {
-      process.env['COPYRIGHT_MATCH_SERVICE_URL'] = "https://mock-copyright.local/check";
-      process.env['COPYRIGHT_MATCH_API_KEY'] = "test_key";
+      process.env["COPYRIGHT_MATCH_SERVICE_URL"] = "https://mock-copyright.local/check";
+      process.env["COPYRIGHT_MATCH_API_KEY"] = "test_key";
 
       const mockFetch = vi.fn().mockResolvedValue({
         ok: true,

@@ -187,7 +187,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/producers/$uid/
               },
             });
 
-            return Response.json({ ok: true, action: "update_payout_account", payoutAccount: body.payoutAccount });
+            return Response.json({
+              ok: true,
+              action: "update_payout_account",
+              payoutAccount: body.payoutAccount,
+            });
           }
 
           return Response.json({ error: "Invalid action" }, { status: 400 });

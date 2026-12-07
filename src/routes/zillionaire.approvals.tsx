@@ -1209,7 +1209,10 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
             {/* Category: required before a video or episode can be approved */}
             {needsCategory(activeItem, selectedIds) && (
               <div className="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3 space-y-2">
-                <label htmlFor="approval-category" className="block text-xs font-bold text-amber-200">
+                <label
+                  htmlFor="approval-category"
+                  className="block text-xs font-bold text-amber-200"
+                >
                   Category for viewers (required to approve)
                 </label>
                 <select

@@ -64,15 +64,19 @@ export async function scanAndProcessDocumentExpiries(fs: any): Promise<ExpirySca
 
       // Update producer / provider verification status
       if (p.role === "producer") {
-        await fs.patchDoc(`producers/${p.uid}`, {
-          kycStatus: "expired",
-          verificationStatus: "REJECTED",
-        }).catch(() => {});
+        await fs
+          .patchDoc(`producers/${p.uid}`, {
+            kycStatus: "expired",
+            verificationStatus: "REJECTED",
+          })
+          .catch(() => {});
       } else if (p.role === "provider") {
-        await fs.patchDoc(`providers/${p.uid}`, {
-          kycStatus: "expired",
-          verificationStatus: "REJECTED",
-        }).catch(() => {});
+        await fs
+          .patchDoc(`providers/${p.uid}`, {
+            kycStatus: "expired",
+            verificationStatus: "REJECTED",
+          })
+          .catch(() => {});
       }
 
       await writeAuditLog(fs, {
@@ -92,7 +96,8 @@ export async function scanAndProcessDocumentExpiries(fs: any): Promise<ExpirySca
           ...(p.legalName ? { recipientName: p.legalName } : {}),
           currentStatus: "expired",
           nextStep: "Upload renewed identity documentation for re-verification.",
-          reason: "Applicant government-issued identity document has expired. Re-verification required.",
+          reason:
+            "Applicant government-issued identity document has expired. Re-verification required.",
         }).catch(() => {});
       }
 

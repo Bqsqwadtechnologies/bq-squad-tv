@@ -310,7 +310,14 @@ export function FinanceBody({
     if (!data) return;
     const html = generateStatementHtml({
       id: `stmt_owner_${range}_${Date.now().toString().slice(-6)}`,
-      period: range === "7d" ? "Past 7 Days" : range === "30d" ? "Past 30 Days" : range === "90d" ? "Past Quarter" : "Year to Date",
+      period:
+        range === "7d"
+          ? "Past 7 Days"
+          : range === "30d"
+            ? "Past 30 Days"
+            : range === "90d"
+              ? "Past Quarter"
+              : "Year to Date",
       recipientName: "Platform Treasury & Distribution Consolidated",
       recipientRole: "partner",
       currency: "NGN",
@@ -670,7 +677,10 @@ export function FinanceBody({
               <span>Co-Production Split & Revenue Policy</span>
             </div>
             <p className="mt-1 text-xs text-purple-300">
-              The platform share and rate per minute are decided strictly by the platform owner and are permanently hidden from producers. When payouts are computed, the net producer pool is split automatically by the agreed percentages into each collaborator balance with exact integer arithmetic and zero lost minor units.
+              The platform share and rate per minute are decided strictly by the platform owner and
+              are permanently hidden from producers. When payouts are computed, the net producer
+              pool is split automatically by the agreed percentages into each collaborator balance
+              with exact integer arithmetic and zero lost minor units.
             </p>
           </div>
 
@@ -694,8 +704,14 @@ export function FinanceBody({
                     <td className="px-4 py-3 font-medium text-white">Lagos Nights Docuseries</td>
                     <td className="px-4 py-3">
                       <div className="space-y-1 text-xs">
-                        <div><span className="font-semibold text-emerald-400">70.00%</span> · lead@producer.ng (Lead)</div>
-                        <div><span className="font-semibold text-emerald-400">30.00%</span> · director@studio.ng (Co-Director)</div>
+                        <div>
+                          <span className="font-semibold text-emerald-400">70.00%</span> ·
+                          lead@producer.ng (Lead)
+                        </div>
+                        <div>
+                          <span className="font-semibold text-emerald-400">30.00%</span> ·
+                          director@studio.ng (Co-Director)
+                        </div>
                       </div>
                     </td>
                     <td className="px-4 py-3 font-mono text-xs text-white/60">v1 (Confirmed)</td>
@@ -704,14 +720,22 @@ export function FinanceBody({
                         ACTIVE / AGREED
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-400">Auto-split on billing cycle</td>
+                    <td className="px-4 py-3 text-xs text-slate-400">
+                      Auto-split on billing cycle
+                    </td>
                   </tr>
                   <tr className="hover:bg-white/[0.02]">
                     <td className="px-4 py-3 font-medium text-white">Afrobeats Rising Feature</td>
                     <td className="px-4 py-3">
                       <div className="space-y-1 text-xs">
-                        <div><span className="font-semibold text-emerald-400">94.50%</span> · sound@producer.ng</div>
-                        <div><span className="font-semibold text-emerald-400">5.50%</span> · edit@studio.ng</div>
+                        <div>
+                          <span className="font-semibold text-emerald-400">94.50%</span> ·
+                          sound@producer.ng
+                        </div>
+                        <div>
+                          <span className="font-semibold text-emerald-400">5.50%</span> ·
+                          edit@studio.ng
+                        </div>
                       </div>
                     </td>
                     <td className="px-4 py-3 font-mono text-xs text-white/60">v2 (Updated)</td>

@@ -76,9 +76,9 @@ export const Route = createFileRoute("/api/public/v1/provider/verification")({
             const approvedDoc = await fs.getDoc(`approvedProviders/${callerEmail}`);
             isPreapproved = Boolean(
               approvedDoc &&
-                (approvedDoc["status"] === "granted" ||
-                  approvedDoc["status"] === "verified" ||
-                  approvedDoc["status"] === "approved"),
+              (approvedDoc["status"] === "granted" ||
+                approvedDoc["status"] === "verified" ||
+                approvedDoc["status"] === "approved"),
             );
           }
 
@@ -220,7 +220,8 @@ export const Route = createFileRoute("/api/public/v1/provider/verification")({
             throw new ApiError(
               400,
               "INVALID_REPRESENTATIVE_ID",
-              repIdCheck.message || "Invalid representative ID number for selected ID type and country.",
+              repIdCheck.message ||
+                "Invalid representative ID number for selected ID type and country.",
             );
           }
 
@@ -245,17 +246,34 @@ export const Route = createFileRoute("/api/public/v1/provider/verification")({
           for (const uploadId of body.evidenceUploadIds) {
             const session = await fs.getDoc(`kycUploadSessions/${uploadId}`);
             if (!session) {
-              throw new ApiError(400, "UPLOAD_SESSION_NOT_FOUND", `Upload session ${uploadId} not found.`);
+              throw new ApiError(
+                400,
+                "UPLOAD_SESSION_NOT_FOUND",
+                `Upload session ${uploadId} not found.`,
+              );
             }
             if (session["uid"] !== user.uid) {
-              throw new ApiError(403, "UPLOAD_SESSION_FORBIDDEN", "Upload session belongs to another user.");
+              throw new ApiError(
+                403,
+                "UPLOAD_SESSION_FORBIDDEN",
+                "Upload session belongs to another user.",
+              );
             }
             if (session["status"] !== "awaiting_submission") {
-              throw new ApiError(400, "UPLOAD_SESSION_INVALID", `Upload session is already ${session["status"]}.`);
+              throw new ApiError(
+                400,
+                "UPLOAD_SESSION_INVALID",
+                `Upload session is already ${session["status"]}.`,
+              );
             }
-            const expiry = typeof session["expiresAt"] === "string" ? Date.parse(session["expiresAt"]) : 0;
+            const expiry =
+              typeof session["expiresAt"] === "string" ? Date.parse(session["expiresAt"]) : 0;
             if (!Number.isFinite(expiry) || nowMs >= expiry) {
-              throw new ApiError(410, "UPLOAD_SESSION_EXPIRED", "One or more document uploads have expired.");
+              throw new ApiError(
+                410,
+                "UPLOAD_SESSION_EXPIRED",
+                "One or more document uploads have expired.",
+              );
             }
 
             const safePath = String(session["storagePath"] || "");
@@ -284,14 +302,20 @@ export const Route = createFileRoute("/api/public/v1/provider/verification")({
 
           // Batch C2: Risk Scoring and Duplicate Checks
           const existingPayout = await fs.getDoc(`payoutProfiles/${user.uid}`).catch(() => null);
-          const payoutAccountName = String(existingPayout?.["beneficiaryName"] || existingPayout?.["accountName"] || "");
+          const payoutAccountName = String(
+            existingPayout?.["beneficiaryName"] || existingPayout?.["accountName"] || "",
+          );
 
           let duplicateIdFound = false;
           let duplicatePhoneFound = false;
           const otherProfiles = await fs.query("kycProfiles", { limit: 100 }).catch(() => []);
           for (const other of otherProfiles) {
             if (other["uid"] === user.uid) continue;
-            if (body.representative.idNumber && other["maskedIdNumber"] && other["maskedIdNumber"] === maskIdNumber(body.representative.idNumber)) {
+            if (
+              body.representative.idNumber &&
+              other["maskedIdNumber"] &&
+              other["maskedIdNumber"] === maskIdNumber(body.representative.idNumber)
+            ) {
               duplicateIdFound = true;
             }
             if (body.businessPhone && other["phone"] === body.businessPhone) {
@@ -310,26 +334,28 @@ export const Route = createFileRoute("/api/public/v1/provider/verification")({
 
           // 7. Evaluate with KYC verification adapter
           const verifier = getKycVerifier();
-          const verifierResult = await verifier.evaluateCase({
-            uid: user.uid,
-            role: "provider",
-            fullName: body.legalCompanyName,
-            countryCode,
-            idNumber: body.representative.idNumber,
-            companyRegNumber: body.registrationNumber,
-            documentVaultPaths: docPaths,
-          }).catch((err) => ({
-            provider: verifier.name,
-            status: "manual_review_required" as const,
-            overallScore: 0,
-            reasons: ["Verification evaluator error, falling back to manual review."],
-            checks: {},
-            performedAt: new Date().toISOString(),
-            fallbackToManual: true,
-            fallbackReason: "automatic check unavailable",
-            manualReviewRequired: true,
-            ownerNotice: "automatic check unavailable",
-          }));
+          const verifierResult = await verifier
+            .evaluateCase({
+              uid: user.uid,
+              role: "provider",
+              fullName: body.legalCompanyName,
+              countryCode,
+              idNumber: body.representative.idNumber,
+              companyRegNumber: body.registrationNumber,
+              documentVaultPaths: docPaths,
+            })
+            .catch((err) => ({
+              provider: verifier.name,
+              status: "manual_review_required" as const,
+              overallScore: 0,
+              reasons: ["Verification evaluator error, falling back to manual review."],
+              checks: {},
+              performedAt: new Date().toISOString(),
+              fallbackToManual: true,
+              fallbackReason: "automatic check unavailable",
+              manualReviewRequired: true,
+              ownerNotice: "automatic check unavailable",
+            }));
 
           // Persist KYC profile with encrypted fields and verifier output
           const profile = await saveKycProfile(fs, {
@@ -354,9 +380,15 @@ export const Route = createFileRoute("/api/public/v1/provider/verification")({
               line1: body.registeredAddress.line1,
               city: body.registeredAddress.city,
               country: body.registeredAddress.country,
-              ...(body.registeredAddress.line2 !== undefined ? { line2: body.registeredAddress.line2 } : {}),
-              ...(body.registeredAddress.state !== undefined ? { state: body.registeredAddress.state } : {}),
-              ...(body.registeredAddress.postalCode !== undefined ? { postalCode: body.registeredAddress.postalCode } : {}),
+              ...(body.registeredAddress.line2 !== undefined
+                ? { line2: body.registeredAddress.line2 }
+                : {}),
+              ...(body.registeredAddress.state !== undefined
+                ? { state: body.registeredAddress.state }
+                : {}),
+              ...(body.registeredAddress.postalCode !== undefined
+                ? { postalCode: body.registeredAddress.postalCode }
+                : {}),
             },
             rawTaxNumber: body.taxId,
             rawAccountNumber: body.settlementAccount.accountNumber,
@@ -372,10 +404,12 @@ export const Route = createFileRoute("/api/public/v1/provider/verification")({
 
           // Mark upload sessions consumed
           for (const uploadId of body.evidenceUploadIds) {
-            await fs.patchDoc(`kycUploadSessions/${uploadId}`, {
-              status: "consumed",
-              consumedAt: new Date().toISOString(),
-            }).catch(() => {});
+            await fs
+              .patchDoc(`kycUploadSessions/${uploadId}`, {
+                status: "consumed",
+                consumedAt: new Date().toISOString(),
+              })
+              .catch(() => {});
           }
 
           // Synchronize provider doc
@@ -455,7 +489,8 @@ export const Route = createFileRoute("/api/public/v1/provider/verification")({
               ok: true,
               providerId,
               kycStatus: "pending",
-              message: "Corporate KYC submitted successfully. Your application is under compliance review.",
+              message:
+                "Corporate KYC submitted successfully. Your application is under compliance review.",
               approvalTicketId: approvalId,
             },
             { status: 201 },

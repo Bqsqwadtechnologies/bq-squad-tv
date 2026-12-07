@@ -1,13 +1,13 @@
-import { describe, it, expect } from 'vitest';
-import * as fs from 'node:fs';
-import * as path from 'node:path';
+import { describe, it, expect } from "vitest";
+import * as fs from "node:fs";
+import * as path from "node:path";
 
-describe('Verification terminology enforcement', () => {
-  it('enforces KYC across all source, docs, android, and scripts (no legacy k-y-b term allowed)', () => {
-    const targetWord = ['k', 'y', 'b'].join('');
-    const regex = new RegExp(targetWord, 'i');
-    const rootDir = path.resolve(__dirname, '../..');
-    const scannedDirs = ['src', 'android', 'scripts', 'docs'];
+describe("Verification terminology enforcement", () => {
+  it("enforces KYC across all source, docs, android, and scripts (no legacy k-y-b term allowed)", () => {
+    const targetWord = ["k", "y", "b"].join("");
+    const regex = new RegExp(targetWord, "i");
+    const rootDir = path.resolve(__dirname, "../..");
+    const scannedDirs = ["src", "android", "scripts", "docs"];
     const forbiddenMatches: string[] = [];
 
     function scanDir(dir: string) {
@@ -18,7 +18,11 @@ describe('Verification terminology enforcement', () => {
         const relPath = path.relative(rootDir, fullPath);
 
         // DECISIONS.md history is explicitly exempted by specification
-        if (relPath === 'docs/DECISIONS.md' || entry.name === 'node_modules' || entry.name === '.git') {
+        if (
+          relPath === "docs/DECISIONS.md" ||
+          entry.name === "node_modules" ||
+          entry.name === ".git"
+        ) {
           continue;
         }
 
@@ -31,7 +35,7 @@ describe('Verification terminology enforcement', () => {
           }
           // Check file content
           try {
-            const content = fs.readFileSync(fullPath, 'utf-8');
+            const content = fs.readFileSync(fullPath, "utf-8");
             if (regex.test(content)) {
               forbiddenMatches.push(`File content contains forbidden term: ${relPath}`);
             }
@@ -46,6 +50,9 @@ describe('Verification terminology enforcement', () => {
       scanDir(path.join(rootDir, dirName));
     }
 
-    expect(forbiddenMatches, `Found forbidden term occurrences:\n${forbiddenMatches.join('\n')}`).toEqual([]);
+    expect(
+      forbiddenMatches,
+      `Found forbidden term occurrences:\n${forbiddenMatches.join("\n")}`,
+    ).toEqual([]);
   });
 });

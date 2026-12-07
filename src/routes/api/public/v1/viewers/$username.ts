@@ -7,7 +7,9 @@ export const Route = createFileRoute("/api/public/v1/viewers/$username")({
     handlers: {
       GET: async ({ params }) => {
         try {
-          const username = String(params.username || "").trim().toLowerCase();
+          const username = String(params.username || "")
+            .trim()
+            .toLowerCase();
           if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username)) {
             throw new ApiError(404, "VIEWER_NOT_FOUND", "This viewer profile could not be found.");
           }
@@ -21,16 +23,22 @@ export const Route = createFileRoute("/api/public/v1/viewers/$username")({
           if (!user || user["profileVisibility"] === "private" || user["deletedAt"]) {
             throw new ApiError(404, "VIEWER_NOT_FOUND", "This viewer profile could not be found.");
           }
-          return Response.json({
-            profile: {
-              username,
-              displayName: String(user["displayName"] || user["name"] || "Viewer"),
-              avatarUrl: typeof user["photoURL"] === "string"
-                ? user["photoURL"]
-                : typeof user["avatarUrl"] === "string" ? user["avatarUrl"] : null,
-              joinedAt: typeof user["createdAt"] === "string" ? user["createdAt"] : null,
+          return Response.json(
+            {
+              profile: {
+                username,
+                displayName: String(user["displayName"] || user["name"] || "Viewer"),
+                avatarUrl:
+                  typeof user["photoURL"] === "string"
+                    ? user["photoURL"]
+                    : typeof user["avatarUrl"] === "string"
+                      ? user["avatarUrl"]
+                      : null,
+                joinedAt: typeof user["createdAt"] === "string" ? user["createdAt"] : null,
+              },
             },
-          }, { headers: { "cache-control": "public, max-age=60" } });
+            { headers: { "cache-control": "public, max-age=60" } },
+          );
         } catch (error) {
           return errorBody(error);
         }

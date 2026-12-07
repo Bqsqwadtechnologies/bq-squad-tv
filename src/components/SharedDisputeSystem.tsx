@@ -357,7 +357,9 @@ export function SharedDisputeSystem({
                       <>
                         {" "}
                         • Statement:{" "}
-                        <span className="font-mono text-slate-300">{activeDispute.statementId}</span>
+                        <span className="font-mono text-slate-300">
+                          {activeDispute.statementId}
+                        </span>
                       </>
                     )}
                   </p>
@@ -368,7 +370,10 @@ export function SharedDisputeSystem({
                     Claimed Amount
                   </span>
                   <span className="font-mono text-sm font-bold text-white">
-                    {formatMoney(activeDispute.claimedAmountMinor, activeDispute.claimedAmountCurrency)}
+                    {formatMoney(
+                      activeDispute.claimedAmountMinor,
+                      activeDispute.claimedAmountCurrency,
+                    )}
                   </span>
                 </div>
               </div>
@@ -431,55 +436,56 @@ export function SharedDisputeSystem({
               )}
 
               {/* Operations Decision Controls Banner */}
-              {(mode === "admin" || mode === "zillionaire") && activeDispute.status !== "resolved" && (
-                <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
-                      <ShieldAlert className="h-4 w-4" />
-                      Operations Operations Decision Controls
-                    </h4>
+              {(mode === "admin" || mode === "zillionaire") &&
+                activeDispute.status !== "resolved" && (
+                  <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                        <ShieldAlert className="h-4 w-4" />
+                        Operations Operations Decision Controls
+                      </h4>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() => {
+                          setDecisionType("accept");
+                          setAcceptedAmountStr((activeDispute.claimedAmountMinor / 100).toFixed(2));
+                          setResolutionNotes("Claim reviewed and approved in full.");
+                        }}
+                        className="flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-black hover:bg-emerald-400"
+                      >
+                        <ThumbsUp className="h-3.5 w-3.5" />
+                        Accept Claim
+                      </button>
+                      <button
+                        onClick={() => {
+                          setDecisionType("counter_offer");
+                          setAcceptedAmountStr((activeDispute.claimedAmountMinor / 200).toFixed(2));
+                          setResolutionNotes(
+                            "Proposed 50% settlement credit based on edge log review.",
+                          );
+                        }}
+                        className="flex items-center gap-1.5 rounded-xl bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-black hover:bg-cyan-400"
+                      >
+                        <DollarSign className="h-3.5 w-3.5" />
+                        Counter-Offer
+                      </button>
+                      <button
+                        onClick={() => {
+                          setDecisionType("reject");
+                          setAcceptedAmountStr("0.00");
+                          setResolutionNotes(
+                            "Deductible validated per master contract SLA parameters.",
+                          );
+                        }}
+                        className="flex items-center gap-1.5 rounded-xl bg-rose-500/20 border border-rose-500/40 px-3.5 py-1.5 text-xs font-bold text-rose-300 hover:bg-rose-500/30"
+                      >
+                        <ThumbsDown className="h-3.5 w-3.5" />
+                        Reject Claim
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      onClick={() => {
-                        setDecisionType("accept");
-                        setAcceptedAmountStr(
-                          (activeDispute.claimedAmountMinor / 100).toFixed(2),
-                        );
-                        setResolutionNotes("Claim reviewed and approved in full.");
-                      }}
-                      className="flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-black hover:bg-emerald-400"
-                    >
-                      <ThumbsUp className="h-3.5 w-3.5" />
-                      Accept Claim
-                    </button>
-                    <button
-                      onClick={() => {
-                        setDecisionType("counter_offer");
-                        setAcceptedAmountStr(
-                          (activeDispute.claimedAmountMinor / 200).toFixed(2),
-                        );
-                        setResolutionNotes("Proposed 50% settlement credit based on edge log review.");
-                      }}
-                      className="flex items-center gap-1.5 rounded-xl bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-black hover:bg-cyan-400"
-                    >
-                      <DollarSign className="h-3.5 w-3.5" />
-                      Counter-Offer
-                    </button>
-                    <button
-                      onClick={() => {
-                        setDecisionType("reject");
-                        setAcceptedAmountStr("0.00");
-                        setResolutionNotes("Deductible validated per master contract SLA parameters.");
-                      }}
-                      className="flex items-center gap-1.5 rounded-xl bg-rose-500/20 border border-rose-500/40 px-3.5 py-1.5 text-xs font-bold text-rose-300 hover:bg-rose-500/30"
-                    >
-                      <ThumbsDown className="h-3.5 w-3.5" />
-                      Reject Claim
-                    </button>
-                  </div>
-                </div>
-              )}
+                )}
 
               {/* Chronological Message Thread */}
               <div className="space-y-3">
@@ -500,9 +506,7 @@ export function SharedDisputeSystem({
                       >
                         <div className="flex items-center justify-between">
                           <span
-                            className={`font-bold ${
-                              isPlatform ? "text-cyan-300" : "text-white"
-                            }`}
+                            className={`font-bold ${isPlatform ? "text-cyan-300" : "text-white"}`}
                           >
                             {isPlatform
                               ? "BQ SQWAD TV Operations Team"
@@ -579,7 +583,9 @@ export function SharedDisputeSystem({
 
             <form onSubmit={handleCreateDispute} className="space-y-4 text-xs">
               <div>
-                <label className="block font-bold text-slate-300 uppercase mb-1">Dispute Category</label>
+                <label className="block font-bold text-slate-300 uppercase mb-1">
+                  Dispute Category
+                </label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
@@ -606,7 +612,9 @@ export function SharedDisputeSystem({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-300 uppercase mb-1">Statement ID</label>
+                  <label className="block font-bold text-slate-300 uppercase mb-1">
+                    Statement ID
+                  </label>
                   <input
                     type="text"
                     value={statementId}
@@ -616,7 +624,9 @@ export function SharedDisputeSystem({
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-300 uppercase mb-1">Claimed Amount</label>
+                  <label className="block font-bold text-slate-300 uppercase mb-1">
+                    Claimed Amount
+                  </label>
                   <input
                     type="number"
                     step="0.01"

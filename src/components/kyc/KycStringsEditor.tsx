@@ -39,7 +39,9 @@ export function KycStringsEditor({ token }: KycStringsEditorProps) {
 
   async function handleSave() {
     if (!reason.trim() || reason.trim().length < 5) {
-      setError("Please provide a valid audit reason (minimum 5 characters) for updating KYC copy strings.");
+      setError(
+        "Please provide a valid audit reason (minimum 5 characters) for updating KYC copy strings.",
+      );
       return;
     }
 
@@ -89,7 +91,8 @@ export function KycStringsEditor({ token }: KycStringsEditorProps) {
             <span>Applicant Copy & Help Strings (RTL & Localization Ready)</span>
           </h3>
           <p className="text-xs text-slate-400 mt-0.5">
-            Customize labels, tooltips, field help, and accessibility copy shown to creators during identity verification.
+            Customize labels, tooltips, field help, and accessibility copy shown to creators during
+            identity verification.
           </p>
         </div>
 
@@ -135,7 +138,10 @@ export function KycStringsEditor({ token }: KycStringsEditorProps) {
 
       <div className="max-h-[500px] overflow-y-auto rounded-xl border border-white/10 bg-slate-900/60 p-4 space-y-4">
         {entries.map(([key, val]) => (
-          <div key={key} className="space-y-1 rounded-lg border border-slate-800 bg-slate-800/30 p-3">
+          <div
+            key={key}
+            className="space-y-1 rounded-lg border border-slate-800 bg-slate-800/30 p-3"
+          >
             <div className="flex items-center justify-between text-[11px] font-mono text-cyan-400">
               <span>{key}</span>
               {val !== DEFAULT_KYC_STRINGS[key] && (

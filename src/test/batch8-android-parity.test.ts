@@ -3,15 +3,28 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 describe("Batch 8: Web and Android Parity", () => {
-  const androidAppPath = path.resolve(process.cwd(), "android/app/src/main/java/com/bqsqwad/tv/ui/BqSqwadTvApp.kt");
-  const browseScreensPath = path.resolve(process.cwd(), "android/app/src/main/java/com/bqsqwad/tv/ui/screens/BrowseScreens.kt");
-  const walletScreenPath = path.resolve(process.cwd(), "android/app/src/main/java/com/bqsqwad/tv/ui/screens/WalletScreen.kt");
-  const signInScreenPath = path.resolve(process.cwd(), "android/app/src/main/java/com/bqsqwad/tv/ui/screens/SignInScreen.kt");
+  const androidAppPath = path.resolve(
+    process.cwd(),
+    "android/app/src/main/java/com/bqsqwad/tv/ui/BqSqwadTvApp.kt",
+  );
+  const browseScreensPath = path.resolve(
+    process.cwd(),
+    "android/app/src/main/java/com/bqsqwad/tv/ui/screens/BrowseScreens.kt",
+  );
+  const walletScreenPath = path.resolve(
+    process.cwd(),
+    "android/app/src/main/java/com/bqsqwad/tv/ui/screens/WalletScreen.kt",
+  );
+  const signInScreenPath = path.resolve(
+    process.cwd(),
+    "android/app/src/main/java/com/bqsqwad/tv/ui/screens/SignInScreen.kt",
+  );
 
   it("opens both Provider Console entry points on the live TV website", () => {
     const browseSource = fs.readFileSync(browseScreensPath, "utf-8");
-    const providerUrls = [...browseSource.matchAll(/openUri\("(https:\/\/[^"]+\/provider)"\)/g)]
-      .map((match) => match[1]);
+    const providerUrls = [
+      ...browseSource.matchAll(/openUri\("(https:\/\/[^"]+\/provider)"\)/g),
+    ].map((match) => match[1]);
     expect(providerUrls).toEqual([
       "https://tv.bqsqwad.com/provider",
       "https://tv.bqsqwad.com/provider",

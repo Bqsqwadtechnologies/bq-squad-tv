@@ -10,13 +10,7 @@ export type ChangeRequestScope =
   | "producer_title";
 
 export type ChangeRequestStatus =
-  | "draft"
-  | "submitted"
-  | "approved"
-  | "live"
-  | "rejected"
-  | "withdrawn"
-  | "rolled_back";
+  "draft" | "submitted" | "approved" | "live" | "rejected" | "withdrawn" | "rolled_back";
 
 export interface ChangeRequestRecord {
   id: string;
@@ -83,7 +77,11 @@ export function targetPathForChange(targetTypeOrScope: string, targetId: string)
     case "privacy_link":
       return `privacy_links/${targetId}`;
     default:
-      throw new ApiError(400, "INVALID_TARGET_TYPE", `Unknown target type or scope: ${targetTypeOrScope}`);
+      throw new ApiError(
+        400,
+        "INVALID_TARGET_TYPE",
+        `Unknown target type or scope: ${targetTypeOrScope}`,
+      );
   }
 }
 
@@ -217,7 +215,11 @@ export function validateChangeRequestPayload(payload: {
   after: Record<string, unknown>;
 }): boolean {
   if (!payload.scope || !payload.targetType || !payload.targetId) {
-    throw new ApiError(400, "INVALID_CHANGE_REQUEST", "scope, targetType, and targetId are required");
+    throw new ApiError(
+      400,
+      "INVALID_CHANGE_REQUEST",
+      "scope, targetType, and targetId are required",
+    );
   }
   if (!payload.before || typeof payload.before !== "object") {
     throw new ApiError(400, "INVALID_CHANGE_REQUEST", "before state is required");

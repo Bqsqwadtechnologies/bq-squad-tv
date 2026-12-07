@@ -158,7 +158,9 @@ export function calculateVodTrendingScore(
   config: TrendingConfig = DEFAULT_TRENDING_CONFIG,
 ): number {
   const now = Date.now();
-  const ageDays = item.publishedAtMs ? Math.max(0, (now - item.publishedAtMs) / (1000 * 3600 * 24)) : 7;
+  const ageDays = item.publishedAtMs
+    ? Math.max(0, (now - item.publishedAtMs) / (1000 * 3600 * 24))
+    : 7;
   const recencyBoost = Math.max(0, 50 - ageDays * 5);
 
   const rawScore =
@@ -180,7 +182,10 @@ export function filterAntiGamingSignals<T extends { watchMinutes: number; unique
   config: TrendingConfig = DEFAULT_TRENDING_CONFIG,
 ): T {
   // If viewers are claimed but watch time is below threshold, penalize
-  if (item.uniqueViewers > 0 && item.watchMinutes < (item.uniqueViewers * config.minWatchSeconds) / 60) {
+  if (
+    item.uniqueViewers > 0 &&
+    item.watchMinutes < (item.uniqueViewers * config.minWatchSeconds) / 60
+  ) {
     return {
       ...item,
       watchMinutes: Math.max(0, (item.uniqueViewers * config.minWatchSeconds) / 60),
@@ -224,7 +229,8 @@ export function mergeTrendingWithPromotions(
       promoIndex < activePromos.length &&
       result.length > 0 &&
       result.length % interval === 0 &&
-      result.filter((r) => r.isPromoted).length / Math.max(1, result.length) < config.maxPromotedShare;
+      result.filter((r) => r.isPromoted).length / Math.max(1, result.length) <
+        config.maxPromotedShare;
 
     if (shouldInsertPromo) {
       const p = activePromos[promoIndex++];
@@ -267,13 +273,20 @@ export async function getTrendingConfig(fs: Firestore): Promise<TrendingConfig> 
     if (!doc) return DEFAULT_TRENDING_CONFIG;
     return {
       weightConcurrent: Number(doc["weightConcurrent"] ?? DEFAULT_TRENDING_CONFIG.weightConcurrent),
-      weightWatchMinutes: Number(doc["weightWatchMinutes"] ?? DEFAULT_TRENDING_CONFIG.weightWatchMinutes),
-      weightUniqueViewers: Number(doc["weightUniqueViewers"] ?? DEFAULT_TRENDING_CONFIG.weightUniqueViewers),
+      weightWatchMinutes: Number(
+        doc["weightWatchMinutes"] ?? DEFAULT_TRENDING_CONFIG.weightWatchMinutes,
+      ),
+      weightUniqueViewers: Number(
+        doc["weightUniqueViewers"] ?? DEFAULT_TRENDING_CONFIG.weightUniqueViewers,
+      ),
       weightCompletion: Number(doc["weightCompletion"] ?? DEFAULT_TRENDING_CONFIG.weightCompletion),
       weightRecency: Number(doc["weightRecency"] ?? DEFAULT_TRENDING_CONFIG.weightRecency),
       maxPromotedShare: Number(doc["maxPromotedShare"] ?? DEFAULT_TRENDING_CONFIG.maxPromotedShare),
       minWatchSeconds: Number(doc["minWatchSeconds"] ?? DEFAULT_TRENDING_CONFIG.minWatchSeconds),
-      packages: Array.isArray(doc["packages"]) && doc["packages"].length > 0 ? (doc["packages"] as any) : DEFAULT_TRENDING_CONFIG.packages,
+      packages:
+        Array.isArray(doc["packages"]) && doc["packages"].length > 0
+          ? (doc["packages"] as any)
+          : DEFAULT_TRENDING_CONFIG.packages,
     };
   } catch {
     return DEFAULT_TRENDING_CONFIG;
@@ -318,9 +331,7 @@ export async function getHeroBannerSlots(
     }
 
     if (filter?.audience) {
-      slots = slots.filter(
-        (s) => s.audience === "all" || s.audience === filter.audience,
-      );
+      slots = slots.filter((s) => s.audience === "all" || s.audience === filter.audience);
     }
 
     return slots.sort((a, b) => a.order - b.order);

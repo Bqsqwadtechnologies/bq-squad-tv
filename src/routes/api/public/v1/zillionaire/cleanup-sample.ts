@@ -16,7 +16,10 @@ const bodySchema = z.object({
     .default("all_sample_content"),
   confirmation: z.string().optional(),
   /** all_titles only: titles to keep. Everything else is deleted. */
-  keepAssetIds: z.array(z.string().regex(/^[A-Za-z0-9_-]{1,100}$/)).max(500).default([]),
+  keepAssetIds: z
+    .array(z.string().regex(/^[A-Za-z0-9_-]{1,100}$/))
+    .max(500)
+    .default([]),
   reason: z.string().trim().min(5).max(1000).optional(),
 });
 
@@ -42,10 +45,17 @@ function isKnownPlaceholderStream(value: unknown): boolean {
     const url = new URL(value);
     const host = url.hostname.toLowerCase();
     const path = url.pathname.toLowerCase();
-    return host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0" ||
-      host.endsWith(".test") || host === "example.com" || host.endsWith(".example.com") ||
-      host.endsWith(".invalid") || path.split("/").some((part) => part === "demo" || part === "sample" || part === "test") ||
-      /(?:demo|sample|test)[-_]?stream/.test(host);
+    return (
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host === "0.0.0.0" ||
+      host.endsWith(".test") ||
+      host === "example.com" ||
+      host.endsWith(".example.com") ||
+      host.endsWith(".invalid") ||
+      path.split("/").some((part) => part === "demo" || part === "sample" || part === "test") ||
+      /(?:demo|sample|test)[-_]?stream/.test(host)
+    );
   } catch {
     return false;
   }
@@ -126,9 +136,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/cleanup-sample"
               ch["channelType"] === "live_tv" ||
               Boolean(ch["streamUrl"]) ||
               Boolean(ch["failoverStreamUrl"]);
-            const isDemo = body.scope === "fake_live_streams"
-              ? hasPlaceholderStream || (isSeededChannel && isLiveRecord)
-              : isSeededChannel || hasPlaceholderStream;
+            const isDemo =
+              body.scope === "fake_live_streams"
+                ? hasPlaceholderStream || (isSeededChannel && isLiveRecord)
+                : isSeededChannel || hasPlaceholderStream;
 
             if (isDemo) {
               channelsToDelete.push(id);
@@ -136,159 +147,185 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/cleanup-sample"
                 collection: "channels",
                 id,
                 title: title || id,
-                reason: isKnownPlaceholderStream(ch["streamUrl"]) || isKnownPlaceholderStream(ch["failoverStreamUrl"])
-                  ? "Known placeholder/test live-stream URL"
-                  : "Demo/seeded channel fixture",
+                reason:
+                  isKnownPlaceholderStream(ch["streamUrl"]) ||
+                  isKnownPlaceholderStream(ch["failoverStreamUrl"])
+                    ? "Known placeholder/test live-stream URL"
+                    : "Demo/seeded channel fixture",
               });
             }
           }
 
           if (body.scope === "all_sample_content") {
-          // Remove explicitly named test programmes regardless of whether they are already live, upcoming, or scheduled for a future date.
-          const epgProgrammes = await fs.query("epgSchedule", { limit: 1000 }).catch(() => []);
-          for (const programme of epgProgrammes) {
-            const title = programme["title"] ?? programme["programmeTitle"] ?? programme["name"];
-            if (isExplicitTestTitle(title, ["test program", "test programme"]) || programme.__id.startsWith("test-") || programme.__id.startsWith("test_")) {
-              epgProgrammesToDelete.push(programme.__id);
-              sampleItems.push({ collection: "epgSchedule", id: programme.__id, title: String(title ?? programme.__id), reason: "Explicit test programme in the EPG (date/status independent)" });
-            }
-          }
-          // Remove test programmes in each channel schedule and keep the reservation index consistent.
-          for (const channel of channels) {
-            const channelId = channel.__id;
-            const programmes = await fs.query("channels/" + channelId + "/schedule", { limit: 300 }).catch(() => []);
-            for (const programme of programmes) {
-              const title = programme["title"] ?? programme["name"];
-              if (isExplicitTestTitle(title, ["test program", "test programme"]) || programme.__id.startsWith("test-") || programme.__id.startsWith("test_")) {
-                channelProgrammesToDelete.push({ channelId, programmeId: programme.__id });
-                sampleItems.push({ collection: "channels/" + channelId + "/schedule", id: programme.__id, title: String(title ?? programme.__id), reason: "Explicit test programme in the channel schedule (date/status independent)" });
+            // Remove explicitly named test programmes regardless of whether they are already live, upcoming, or scheduled for a future date.
+            const epgProgrammes = await fs.query("epgSchedule", { limit: 1000 }).catch(() => []);
+            for (const programme of epgProgrammes) {
+              const title = programme["title"] ?? programme["programmeTitle"] ?? programme["name"];
+              if (
+                isExplicitTestTitle(title, ["test program", "test programme"]) ||
+                programme.__id.startsWith("test-") ||
+                programme.__id.startsWith("test_")
+              ) {
+                epgProgrammesToDelete.push(programme.__id);
+                sampleItems.push({
+                  collection: "epgSchedule",
+                  id: programme.__id,
+                  title: String(title ?? programme.__id),
+                  reason: "Explicit test programme in the EPG (date/status independent)",
+                });
               }
             }
-          }
-          // 2. Content Assets
-          const contentAssets = await fs.query("contentAssets", { limit: 500 }).catch(() => []);
-          for (const asset of contentAssets) {
-            const id = asset.__id;
-            const title = String(asset["title"] || asset["name"] || "");
-            const uploaderUid = String(asset["uploaderUid"] || "");
-            const size = Number(asset["sizeBytes"] || asset["fileSize"] || 0);
-
-            const isSample =
-              id.startsWith("demo") ||
-              id.startsWith("sample-") ||
-              id.startsWith("test-") ||
-              id.startsWith("test_") ||
-              asset["isDemo"] === true ||
-              asset["isSample"] === true ||
-              asset["seed"] === true ||
-              asset["isSeeded"] === true ||
-              uploaderUid === "system_seed" ||
-              isExplicitTestTitle(title, ["test movie", "test live stream"]) ||
-              (/lagos nights|abidjan hustle|golden savannah|super eagles: african kings/i.test(title) &&
-                (uploaderUid === "system" || !uploaderUid));
-
-            if (isSample) {
-              assetsToDelete.push(id);
-              const bytes = size > 0 ? size : 52_428_800; // estimated 50MB default
-              estimatedBytesFreed += bytes;
-              sampleItems.push({
-                collection: "contentAssets",
-                id,
-                title: title || id,
-                reason: "Sample media fixture without authentic uploader",
-                sizeBytes: bytes,
-              });
+            // Remove test programmes in each channel schedule and keep the reservation index consistent.
+            for (const channel of channels) {
+              const channelId = channel.__id;
+              const programmes = await fs
+                .query("channels/" + channelId + "/schedule", { limit: 300 })
+                .catch(() => []);
+              for (const programme of programmes) {
+                const title = programme["title"] ?? programme["name"];
+                if (
+                  isExplicitTestTitle(title, ["test program", "test programme"]) ||
+                  programme.__id.startsWith("test-") ||
+                  programme.__id.startsWith("test_")
+                ) {
+                  channelProgrammesToDelete.push({ channelId, programmeId: programme.__id });
+                  sampleItems.push({
+                    collection: "channels/" + channelId + "/schedule",
+                    id: programme.__id,
+                    title: String(title ?? programme.__id),
+                    reason:
+                      "Explicit test programme in the channel schedule (date/status independent)",
+                  });
+                }
+              }
             }
-          }
+            // 2. Content Assets
+            const contentAssets = await fs.query("contentAssets", { limit: 500 }).catch(() => []);
+            for (const asset of contentAssets) {
+              const id = asset.__id;
+              const title = String(asset["title"] || asset["name"] || "");
+              const uploaderUid = String(asset["uploaderUid"] || "");
+              const size = Number(asset["sizeBytes"] || asset["fileSize"] || 0);
 
-          // 3. Series
-          const series = await fs.query("series", { limit: 500 }).catch(() => []);
-          for (const s of series) {
-            const id = s.__id;
-            const title = String(s["title"] || s["name"] || "");
-            const isSample =
-              id.startsWith("demo") ||
-              id.startsWith("sample-") ||
-              s["isDemo"] === true ||
-              s["seed"] === true ||
-              s["isSample"] === true;
-            if (isSample) {
-              seriesToDelete.push(id);
-              sampleItems.push({
-                collection: "series",
-                id,
-                title: title || id,
-                reason: "Sample series fixture",
-              });
+              const isSample =
+                id.startsWith("demo") ||
+                id.startsWith("sample-") ||
+                id.startsWith("test-") ||
+                id.startsWith("test_") ||
+                asset["isDemo"] === true ||
+                asset["isSample"] === true ||
+                asset["seed"] === true ||
+                asset["isSeeded"] === true ||
+                uploaderUid === "system_seed" ||
+                isExplicitTestTitle(title, ["test movie", "test live stream"]) ||
+                (/lagos nights|abidjan hustle|golden savannah|super eagles: african kings/i.test(
+                  title,
+                ) &&
+                  (uploaderUid === "system" || !uploaderUid));
+
+              if (isSample) {
+                assetsToDelete.push(id);
+                const bytes = size > 0 ? size : 52_428_800; // estimated 50MB default
+                estimatedBytesFreed += bytes;
+                sampleItems.push({
+                  collection: "contentAssets",
+                  id,
+                  title: title || id,
+                  reason: "Sample media fixture without authentic uploader",
+                  sizeBytes: bytes,
+                });
+              }
             }
-          }
 
-          // 4. Episodes
-          const episodes = await fs.query("episodes", { limit: 500 }).catch(() => []);
-          for (const ep of episodes) {
-            const id = ep.__id;
-            const title = String(ep["title"] || ep["name"] || "");
-            const isSample =
-              id.startsWith("demo") ||
-              id.startsWith("sample-") ||
-              ep["isDemo"] === true ||
-              ep["seed"] === true ||
-              ep["isSample"] === true;
-            if (isSample) {
-              episodesToDelete.push(id);
-              sampleItems.push({
-                collection: "episodes",
-                id,
-                title: title || id,
-                reason: "Sample episode fixture",
-              });
+            // 3. Series
+            const series = await fs.query("series", { limit: 500 }).catch(() => []);
+            for (const s of series) {
+              const id = s.__id;
+              const title = String(s["title"] || s["name"] || "");
+              const isSample =
+                id.startsWith("demo") ||
+                id.startsWith("sample-") ||
+                s["isDemo"] === true ||
+                s["seed"] === true ||
+                s["isSample"] === true;
+              if (isSample) {
+                seriesToDelete.push(id);
+                sampleItems.push({
+                  collection: "series",
+                  id,
+                  title: title || id,
+                  reason: "Sample series fixture",
+                });
+              }
             }
-          }
 
-          // 5. Storage Destinations
-          const destinations = await fs.query("storageDestinations", { limit: 500 }).catch(() => []);
-          for (const dest of destinations) {
-            const id = dest.__id;
-            const isSample =
-              id.startsWith("demo") ||
-              id.startsWith("sample-") ||
-              dest["isDemo"] === true ||
-              dest["seed"] === true;
-            if (isSample) {
-              storageDestinationsToDelete.push(id);
-              sampleItems.push({
-                collection: "storageDestinations",
-                id,
-                title: String(dest["accountAlias"] || id),
-                reason: "Seeded mock storage destination",
-              });
+            // 4. Episodes
+            const episodes = await fs.query("episodes", { limit: 500 }).catch(() => []);
+            for (const ep of episodes) {
+              const id = ep.__id;
+              const title = String(ep["title"] || ep["name"] || "");
+              const isSample =
+                id.startsWith("demo") ||
+                id.startsWith("sample-") ||
+                ep["isDemo"] === true ||
+                ep["seed"] === true ||
+                ep["isSample"] === true;
+              if (isSample) {
+                episodesToDelete.push(id);
+                sampleItems.push({
+                  collection: "episodes",
+                  id,
+                  title: title || id,
+                  reason: "Sample episode fixture",
+                });
+              }
             }
-          }
 
-          // 6. Storage Objects
-          const storageObjects = await fs.query("storageObjects", { limit: 500 }).catch(() => []);
-          for (const obj of storageObjects) {
-            const id = obj.__id;
-            const size = Number(obj["sizeBytes"] || obj["contentLength"] || 0);
-            const isSample =
-              id.startsWith("demo") ||
-              id.startsWith("sample-") ||
-              obj["isDemo"] === true ||
-              obj["seed"] === true ||
-              obj["isSample"] === true;
-            if (isSample) {
-              storageObjectsToDelete.push(id);
-              if (size > 0) estimatedBytesFreed += size;
-              sampleItems.push({
-                collection: "storageObjects",
-                id,
-                title: String(obj["path"] || id),
-                reason: "Sample storage artifact",
-                sizeBytes: size,
-              });
+            // 5. Storage Destinations
+            const destinations = await fs
+              .query("storageDestinations", { limit: 500 })
+              .catch(() => []);
+            for (const dest of destinations) {
+              const id = dest.__id;
+              const isSample =
+                id.startsWith("demo") ||
+                id.startsWith("sample-") ||
+                dest["isDemo"] === true ||
+                dest["seed"] === true;
+              if (isSample) {
+                storageDestinationsToDelete.push(id);
+                sampleItems.push({
+                  collection: "storageDestinations",
+                  id,
+                  title: String(dest["accountAlias"] || id),
+                  reason: "Seeded mock storage destination",
+                });
+              }
             }
-          }
 
+            // 6. Storage Objects
+            const storageObjects = await fs.query("storageObjects", { limit: 500 }).catch(() => []);
+            for (const obj of storageObjects) {
+              const id = obj.__id;
+              const size = Number(obj["sizeBytes"] || obj["contentLength"] || 0);
+              const isSample =
+                id.startsWith("demo") ||
+                id.startsWith("sample-") ||
+                obj["isDemo"] === true ||
+                obj["seed"] === true ||
+                obj["isSample"] === true;
+              if (isSample) {
+                storageObjectsToDelete.push(id);
+                if (size > 0) estimatedBytesFreed += size;
+                sampleItems.push({
+                  collection: "storageObjects",
+                  id,
+                  title: String(obj["path"] || id),
+                  reason: "Sample storage artifact",
+                  sizeBytes: size,
+                });
+              }
+            }
           }
 
           const totalRecordsFound =
@@ -351,43 +388,47 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/cleanup-sample"
           const reportId = `cleanup_rep_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
           const now = new Date().toISOString();
 
-          await fs.set(`sampleCleanupReports/${reportId}`, {
-            reportId,
-            executedBy: user.uid,
-            reason: body.reason,
-            executedAt: now,
-            channelsDeleted: channelsToDelete.length,
-            contentAssetsDeleted: assetsToDelete.length,
-            seriesDeleted: seriesToDelete.length,
-            episodesDeleted: episodesToDelete.length,
-            storageDestinationsDeleted: storageDestinationsToDelete.length,
-            storageObjectsDeleted: storageObjectsToDelete.length,
-            totalRecordsDeleted: totalRecordsFound,
-            estimatedBytesFreed,
-            deletedItems: sampleItems,
-          }).catch(() => {});
-
-          const auditId = `audit_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
-          await fs.set(`auditLog/${auditId}`, {
-            action: "CLEANUP_SAMPLE_CONTENT",
-            actorUid: user.uid,
-            targetType: "system",
-            targetId: reportId,
-            reason: body.reason,
-            metadata: {
+          await fs
+            .set(`sampleCleanupReports/${reportId}`, {
               reportId,
-              totalRecordsDeleted: totalRecordsFound,
+              executedBy: user.uid,
+              reason: body.reason,
+              executedAt: now,
               channelsDeleted: channelsToDelete.length,
               contentAssetsDeleted: assetsToDelete.length,
               seriesDeleted: seriesToDelete.length,
               episodesDeleted: episodesToDelete.length,
+              storageDestinationsDeleted: storageDestinationsToDelete.length,
               storageObjectsDeleted: storageObjectsToDelete.length,
-              epgProgrammesDeleted: epgProgrammesToDelete.length,
-              channelProgrammesDeleted: channelProgrammesToDelete.length,
+              totalRecordsDeleted: totalRecordsFound,
               estimatedBytesFreed,
-            },
-            createdAt: now,
-          }).catch(() => {});
+              deletedItems: sampleItems,
+            })
+            .catch(() => {});
+
+          const auditId = `audit_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
+          await fs
+            .set(`auditLog/${auditId}`, {
+              action: "CLEANUP_SAMPLE_CONTENT",
+              actorUid: user.uid,
+              targetType: "system",
+              targetId: reportId,
+              reason: body.reason,
+              metadata: {
+                reportId,
+                totalRecordsDeleted: totalRecordsFound,
+                channelsDeleted: channelsToDelete.length,
+                contentAssetsDeleted: assetsToDelete.length,
+                seriesDeleted: seriesToDelete.length,
+                episodesDeleted: episodesToDelete.length,
+                storageObjectsDeleted: storageObjectsToDelete.length,
+                epgProgrammesDeleted: epgProgrammesToDelete.length,
+                channelProgrammesDeleted: channelProgrammesToDelete.length,
+                estimatedBytesFreed,
+              },
+              createdAt: now,
+            })
+            .catch(() => {});
 
           return Response.json({
             dryRun: false,
@@ -438,8 +479,11 @@ async function purgeAllTitles(
   const doomedSeries = series.filter((row) => !keptSeriesIds.has(row.__id) && !keep.has(row.__id));
   const doomedEpisodes = episodes.filter((row) => {
     const assetId = String(row["assetId"] ?? row["contentAssetId"] ?? "");
-    return !keep.has(row.__id) && !(assetId && keep.has(assetId)) &&
-      !(typeof row["seriesId"] === "string" && keptSeriesIds.has(row["seriesId"]));
+    return (
+      !keep.has(row.__id) &&
+      !(assetId && keep.has(assetId)) &&
+      !(typeof row["seriesId"] === "string" && keptSeriesIds.has(row["seriesId"]))
+    );
   });
 
   const sampleItems: SampleItem[] = [
@@ -454,7 +498,8 @@ async function purgeAllTitles(
       ]
         .filter(Boolean)
         .join(" · "),
-      sizeBytes: Number(asset["actualSizeBytes"] || asset["declaredSizeBytes"] || 0) +
+      sizeBytes:
+        Number(asset["actualSizeBytes"] || asset["declaredSizeBytes"] || 0) +
         Number(asset["actualHlsBytes"] || 0),
     })),
     ...doomedSeries.map((row) => ({
@@ -493,7 +538,11 @@ async function purgeAllTitles(
 
   requireStepUp(request, uid, "permanent_delete");
   if (body.confirmation !== "DELETE_ALL_TITLES") {
-    throw new ApiError(400, "INVALID_CONFIRMATION", "Typed confirmation must match DELETE_ALL_TITLES exactly.");
+    throw new ApiError(
+      400,
+      "INVALID_CONFIRMATION",
+      "Typed confirmation must match DELETE_ALL_TITLES exactly.",
+    );
   }
   if (!body.reason || body.reason.trim().length < 5) {
     throw new ApiError(400, "REASON_REQUIRED", "A reason of at least 5 characters is required.");
@@ -535,37 +584,41 @@ async function purgeAllTitles(
 
   const now = new Date().toISOString();
   const reportId = `cleanup_rep_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`;
-  await fs.set(`sampleCleanupReports/${reportId}`, {
-    reportId,
-    scope: "all_titles",
-    executedBy: uid,
-    reason: body.reason,
-    executedAt: now,
-    contentAssetsDeleted: doomedAssets.length,
-    seriesDeleted: doomedSeries.length,
-    episodesDeleted: doomedEpisodes.length,
-    storageObjectsDeleted,
-    bytesFreed,
-    keptAssetIds: [...keep],
-    storageErrors: storageErrors.slice(0, 200),
-    deletedItems: sampleItems,
-  }).catch(() => {});
-  await fs.set(`auditLog/audit_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`, {
-    action: "PURGE_ALL_TITLES",
-    actorUid: uid,
-    targetType: "system",
-    targetId: reportId,
-    reason: body.reason,
-    metadata: {
+  await fs
+    .set(`sampleCleanupReports/${reportId}`, {
+      reportId,
+      scope: "all_titles",
+      executedBy: uid,
+      reason: body.reason,
+      executedAt: now,
       contentAssetsDeleted: doomedAssets.length,
       seriesDeleted: doomedSeries.length,
       episodesDeleted: doomedEpisodes.length,
       storageObjectsDeleted,
       bytesFreed,
-      storageErrorCount: storageErrors.length,
-    },
-    createdAt: now,
-  }).catch(() => {});
+      keptAssetIds: [...keep],
+      storageErrors: storageErrors.slice(0, 200),
+      deletedItems: sampleItems,
+    })
+    .catch(() => {});
+  await fs
+    .set(`auditLog/audit_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`, {
+      action: "PURGE_ALL_TITLES",
+      actorUid: uid,
+      targetType: "system",
+      targetId: reportId,
+      reason: body.reason,
+      metadata: {
+        contentAssetsDeleted: doomedAssets.length,
+        seriesDeleted: doomedSeries.length,
+        episodesDeleted: doomedEpisodes.length,
+        storageObjectsDeleted,
+        bytesFreed,
+        storageErrorCount: storageErrors.length,
+      },
+      createdAt: now,
+    })
+    .catch(() => {});
 
   return Response.json({
     dryRun: false,

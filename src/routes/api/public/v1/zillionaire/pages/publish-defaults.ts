@@ -13,8 +13,16 @@ const schema = z
   .strict();
 
 const DEFAULT_CONFIG: Record<string, string> = {
-  effective_date: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }),
-  last_updated: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }),
+  effective_date: new Date().toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }),
+  last_updated: new Date().toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }),
   company_name: "BQ Sqwad Technologies",
   platform_name: "BQ SQWAD TV",
   contact_email: "tv@bqsqwad.com",
@@ -31,14 +39,18 @@ const DEFAULT_CONFIG: Record<string, string> = {
   wallet_refund_rule: "Eligible within 14 days for unspent wallet balances upon verified request",
   closure_balance_rule: "Settled prior to account termination subject to statutory reserves",
   producer_data_retention: "7 years from account closure in compliance with financial regulations",
-  provider_data_retention: "7 years from agreement termination in compliance with commercial standards",
+  provider_data_retention:
+    "7 years from agreement termination in compliance with commercial standards",
   viewing_history_retention: "90 days active retention",
   security_log_retention: "1 year audit log retention",
   evidence_retention: "5 years statutory compliance record retention",
   postal_address_if_required: "BQ Sqwad Technologies, Lagos, Nigeria",
 };
 
-function fillPlaceholders(raw: string, dynamicSettings: Record<string, unknown>): { text: string; defaultedCount: number } {
+function fillPlaceholders(
+  raw: string,
+  dynamicSettings: Record<string, unknown>,
+): { text: string; defaultedCount: number } {
   if (typeof raw !== "string") return { text: "", defaultedCount: 0 };
   let defaultedCount = 0;
   const text = raw.replace(/\{\{\s*([a-zA-Z0-9_-]+)\s*\}\}/g, (_match, rawKey: string) => {
@@ -98,7 +110,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/pages/publish-d
           const incompletePages: string[] = [];
           for (const page of defaultPages) {
             const existing = await fs.getDoc("sitePages/" + page.slug);
-            const sourceBody = typeof existing?.["body"] === "string" ? (existing["body"] as string) : page.body;
+            const sourceBody =
+              typeof existing?.["body"] === "string" ? (existing["body"] as string) : page.body;
             const { defaultedCount } = fillPlaceholders(sourceBody, settings);
             if (defaultedCount > 0) incompletePages.push(page.slug);
           }
@@ -106,15 +119,19 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/pages/publish-d
             throw new ApiError(
               409,
               "LEGAL_DEFAULTS_INCOMPLETE",
-              "No legal documents were published. Complete the unresolved policy, retention, refund, payout and jurisdiction details for: " + incompletePages.join(", ") + ".",
+              "No legal documents were published. Complete the unresolved policy, retention, refund, payout and jurisdiction details for: " +
+                incompletePages.join(", ") +
+                ".",
             );
           }
 
           for (const page of defaultPages) {
             const path = "sitePages/" + page.slug;
             const existing = await fs.getDoc(path);
-            const sourceBody = typeof existing?.["body"] === "string" ? (existing["body"] as string) : page.body;
-            const sourceTitle = typeof existing?.["title"] === "string" ? (existing["title"] as string) : page.title;
+            const sourceBody =
+              typeof existing?.["body"] === "string" ? (existing["body"] as string) : page.body;
+            const sourceTitle =
+              typeof existing?.["title"] === "string" ? (existing["title"] as string) : page.title;
             const sourceAudience = existing?.["audience"] ?? page.audience ?? "public";
             const currentVersion = Number.isSafeInteger(existing?.["version"])
               ? Number(existing!["version"])

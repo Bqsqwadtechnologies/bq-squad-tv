@@ -10,13 +10,22 @@ import { sendKycOtpCode } from "@/lib/server/kyc/sms-brevo";
 const otpRequestSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("send_otp"),
-    phone: z.string().trim().regex(/^\+[1-9]\d{6,14}$/, "Must be valid international E.164 phone number"),
+    phone: z
+      .string()
+      .trim()
+      .regex(/^\+[1-9]\d{6,14}$/, "Must be valid international E.164 phone number"),
     preferEmailFallback: z.boolean().optional(),
   }),
   z.object({
     action: z.literal("verify_otp"),
-    phone: z.string().trim().regex(/^\+[1-9]\d{6,14}$/),
-    code: z.string().trim().regex(/^\d{6}$/, "Code must be 6 digits"),
+    phone: z
+      .string()
+      .trim()
+      .regex(/^\+[1-9]\d{6,14}$/),
+    code: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, "Code must be 6 digits"),
   }),
   z.object({
     action: z.literal("status"),
@@ -73,7 +82,7 @@ export const Route = createFileRoute("/api/public/v1/kyc/otp")({
             throw new ApiError(
               409,
               "PHONE_ALREADY_REGISTERED",
-              "This phone number is already verified on another account. Contact support to release it."
+              "This phone number is already verified on another account. Contact support to release it.",
             );
           }
 
@@ -94,18 +103,23 @@ export const Route = createFileRoute("/api/public/v1/kyc/otp")({
             const minDelaySeconds = Math.min(300, 60 * Math.pow(1.5, Math.min(resendCount, 4)));
 
             if (lastSentAt && nowMs - lastSentAt < minDelaySeconds * 1000) {
-              const remainingSeconds = Math.ceil((minDelaySeconds * 1000 - (nowMs - lastSentAt)) / 1000);
+              const remainingSeconds = Math.ceil(
+                (minDelaySeconds * 1000 - (nowMs - lastSentAt)) / 1000,
+              );
               throw new ApiError(
                 429,
                 "RESEND_TOO_SOON",
-                `Please wait ${remainingSeconds} seconds before requesting a new code.`
+                `Please wait ${remainingSeconds} seconds before requesting a new code.`,
               );
             }
 
             // Generate cryptographically random 6-digit code
             const code = crypto.randomInt(100000, 1000000).toString();
             const salt = crypto.randomBytes(16).toString("hex");
-            const codeHash = crypto.createHash("sha256").update(code + salt).digest("hex");
+            const codeHash = crypto
+              .createHash("sha256")
+              .update(code + salt)
+              .digest("hex");
 
             // Dispatch via Brevo SMS (with email fallback if requested/needed)
             const sendResult = await sendKycOtpCode({
@@ -139,11 +153,19 @@ export const Route = createFileRoute("/api/public/v1/kyc/otp")({
 
           if (body.action === "verify_otp") {
             if (!existing) {
-              throw new ApiError(400, "NO_ACTIVE_CODE", "No active verification code found for this phone number.");
+              throw new ApiError(
+                400,
+                "NO_ACTIVE_CODE",
+                "No active verification code found for this phone number.",
+              );
             }
 
             if (existing["lockedUid"] && existing["lockedUid"] !== user.uid) {
-              throw new ApiError(403, "FORBIDDEN", "This verification request belongs to another account.");
+              throw new ApiError(
+                403,
+                "FORBIDDEN",
+                "This verification request belongs to another account.",
+              );
             }
 
             if (existing["verified"] === true) {
@@ -151,12 +173,20 @@ export const Route = createFileRoute("/api/public/v1/kyc/otp")({
             }
 
             if (!existing["codeHash"]) {
-              throw new ApiError(400, "NO_ACTIVE_CODE", "No active verification code found. Request a new code.");
+              throw new ApiError(
+                400,
+                "NO_ACTIVE_CODE",
+                "No active verification code found. Request a new code.",
+              );
             }
 
             const expiresAt = (existing["codeExpiresAt"] as number) || 0;
             if (nowMs > expiresAt) {
-              throw new ApiError(410, "CODE_EXPIRED", "Verification code has expired. Request a new code.");
+              throw new ApiError(
+                410,
+                "CODE_EXPIRED",
+                "Verification code has expired. Request a new code.",
+              );
             }
 
             const attemptsRemaining = (existing["attemptsRemaining"] as number) ?? 5;
@@ -166,19 +196,23 @@ export const Route = createFileRoute("/api/public/v1/kyc/otp")({
               throw new ApiError(
                 403,
                 "TOO_MANY_FAILED_ATTEMPTS",
-                "Too many failed verification attempts. This code has been invalidated for security. Please request a new code."
+                "Too many failed verification attempts. This code has been invalidated for security. Please request a new code.",
               );
             }
 
             // Constant-time compare
             const salt = (existing["salt"] as string) || "";
             const expectedHash = (existing["codeHash"] as string) || "";
-            const candidateHash = crypto.createHash("sha256").update(body.code + salt).digest("hex");
+            const candidateHash = crypto
+              .createHash("sha256")
+              .update(body.code + salt)
+              .digest("hex");
 
             const candBuf = Buffer.from(candidateHash, "hex");
             const expBuf = Buffer.from(expectedHash, "hex");
 
-            const isMatch = candBuf.length === expBuf.length && crypto.timingSafeEqual(candBuf, expBuf);
+            const isMatch =
+              candBuf.length === expBuf.length && crypto.timingSafeEqual(candBuf, expBuf);
 
             if (!isMatch) {
               const newRemaining = attemptsRemaining - 1;
@@ -198,14 +232,14 @@ export const Route = createFileRoute("/api/public/v1/kyc/otp")({
                 throw new ApiError(
                   403,
                   "TOO_MANY_FAILED_ATTEMPTS",
-                  "Maximum failed verification attempts reached. Code has been invalidated."
+                  "Maximum failed verification attempts reached. Code has been invalidated.",
                 );
               }
 
               throw new ApiError(
                 400,
                 "INVALID_CODE",
-                `Invalid verification code. You have ${newRemaining} attempt${newRemaining === 1 ? "" : "s"} remaining.`
+                `Invalid verification code. You have ${newRemaining} attempt${newRemaining === 1 ? "" : "s"} remaining.`,
               );
             }
 
@@ -226,11 +260,13 @@ export const Route = createFileRoute("/api/public/v1/kyc/otp")({
               phoneVerifiedAt: now,
             });
 
-            await fs.patchDoc(`producers/${user.uid}`, {
-              phone,
-              phoneVerified: true,
-              phoneVerifiedAt: now,
-            }).catch(() => {});
+            await fs
+              .patchDoc(`producers/${user.uid}`, {
+                phone,
+                phoneVerified: true,
+                phoneVerifiedAt: now,
+              })
+              .catch(() => {});
 
             await writeAuditLog(fs, {
               actorUid: user.uid,

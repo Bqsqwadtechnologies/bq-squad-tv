@@ -20,21 +20,27 @@ export const Route = createFileRoute("/api/public/v1/catalog/trending")({
           const config = await getTrendingConfig(fs);
 
           const [channels, assets, promotions] = await Promise.all([
-            fs.query("channels", {
-              filters: [{ field: "published", op: "EQUAL", value: true }],
-              limit: 100,
-            }).catch(() => []),
-            fs.query("contentAssets", {
-              filters: [
-                { field: "status", op: "EQUAL", value: "ready" },
-                { field: "contentStatus", op: "EQUAL", value: "published" },
-              ],
-              limit: 100,
-            }).catch(() => []),
-            fs.query("trendingPromotions", {
-              filters: [{ field: "status", op: "EQUAL", value: "ACTIVE" }],
-              limit: 50,
-            }).catch(() => []),
+            fs
+              .query("channels", {
+                filters: [{ field: "published", op: "EQUAL", value: true }],
+                limit: 100,
+              })
+              .catch(() => []),
+            fs
+              .query("contentAssets", {
+                filters: [
+                  { field: "status", op: "EQUAL", value: "ready" },
+                  { field: "contentStatus", op: "EQUAL", value: "published" },
+                ],
+                limit: 100,
+              })
+              .catch(() => []),
+            fs
+              .query("trendingPromotions", {
+                filters: [{ field: "status", op: "EQUAL", value: "ACTIVE" }],
+                limit: 50,
+              })
+              .catch(() => []),
           ]);
 
           const organicItems: TrendingItem[] = [];
@@ -62,7 +68,9 @@ export const Route = createFileRoute("/api/public/v1/catalog/trending")({
               rank: 0,
               viewerCount: currentViewers,
               isLive: ch["isLive"] === true,
-              ...(ch["ratePerMinuteMinor"] ? { pricePerMinute: (Number(ch["ratePerMinuteMinor"]) / 100).toFixed(2) } : {}),
+              ...(ch["ratePerMinuteMinor"]
+                ? { pricePerMinute: (Number(ch["ratePerMinuteMinor"]) / 100).toFixed(2) }
+                : {}),
             });
           }
 

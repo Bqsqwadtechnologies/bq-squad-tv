@@ -37,12 +37,14 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/reveal")({
 
           const hasAccess =
             access.isZillionaireOwner ||
-            access.zillionaireModules.some((m) =>
-              ["security", "compliance"].includes(m),
-            );
+            access.zillionaireModules.some((m) => ["security", "compliance"].includes(m));
 
           if (!hasAccess) {
-            throw new ApiError(403, "FORBIDDEN", "Only compliance officers and platform owners can reveal sensitive KYC credentials.");
+            throw new ApiError(
+              403,
+              "FORBIDDEN",
+              "Only compliance officers and platform owners can reveal sensitive KYC credentials.",
+            );
           }
 
           await enforceRateLimit(fs, "kyc-reveal:" + user.uid, {
@@ -72,7 +74,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/reveal")({
           }
 
           if (!plaintext) {
-            throw new ApiError(404, "FIELD_NOT_AVAILABLE", "Requested sensitive field is not recorded or cannot be decrypted.");
+            throw new ApiError(
+              404,
+              "FIELD_NOT_AVAILABLE",
+              "Requested sensitive field is not recorded or cannot be decrypted.",
+            );
           }
 
           // Write mandatory audit log entry for credential reveal

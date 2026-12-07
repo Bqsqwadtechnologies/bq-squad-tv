@@ -13,16 +13,18 @@ const schema = z.object({
   weightRecency: z.number().min(0).max(1).default(0.1),
   maxPromotedShare: z.number().min(0.05).max(0.5).default(0.25),
   minWatchSeconds: z.number().int().min(10).max(300).default(30),
-  packages: z.array(
-    z.object({
-      id: z.string().min(1),
-      name: z.string().min(1),
-      durationHours: z.number().int().min(1),
-      priceMinor: z.number().int().min(100),
-      currency: z.string().min(3).max(3),
-      description: z.string().default(""),
-    }),
-  ).optional(),
+  packages: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        name: z.string().min(1),
+        durationHours: z.number().int().min(1),
+        priceMinor: z.number().int().min(100),
+        currency: z.string().min(3).max(3),
+        description: z.string().default(""),
+      }),
+    )
+    .optional(),
 });
 
 export const Route = createFileRoute("/api/public/v1/zillionaire/trending/config")({

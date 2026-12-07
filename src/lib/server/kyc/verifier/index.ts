@@ -111,7 +111,7 @@ export class ManualKycVerifier implements KycVerifier {
     ]);
 
     const averageScore = Math.round(
-      (docCheck.score + faceMatch.score + liveness.score + (sanctions.passed ? 100 : 0)) / 4
+      (docCheck.score + faceMatch.score + liveness.score + (sanctions.passed ? 100 : 0)) / 4,
     );
 
     return {
@@ -150,8 +150,11 @@ export class ExternalKycVerifierAdapter implements KycVerifier {
   private readonly timeoutMs: number;
 
   constructor(options?: { apiKey?: string; endpoint?: string; timeoutMs?: number }) {
-    this.apiKey = options?.apiKey || process.env['KYC_VERIFIER_API_KEY'] || "";
-    this.endpoint = options?.endpoint || process.env['KYC_VERIFIER_ENDPOINT'] || "https://api.verifypay.internal/v1/kyc";
+    this.apiKey = options?.apiKey || process.env["KYC_VERIFIER_API_KEY"] || "";
+    this.endpoint =
+      options?.endpoint ||
+      process.env["KYC_VERIFIER_ENDPOINT"] ||
+      "https://api.verifypay.internal/v1/kyc";
     this.timeoutMs = options?.timeoutMs || 8000; // 8-second bounded timeout
   }
 
@@ -302,11 +305,16 @@ export class ExternalKycVerifierAdapter implements KycVerifier {
         performedAt,
         fallbackToManual: false,
         manualReviewRequired: true, // Owner always makes final decision
-        ...(response.status === "flagged" ? { ownerNotice: "Automated check flagged anomalies for review." } : {}),
+        ...(response.status === "flagged"
+          ? { ownerNotice: "Automated check flagged anomalies for review." }
+          : {}),
       };
     } catch (err: any) {
       // Automatic fallback to manual review on external provider failure
-      console.warn("[KYC Verifier] External provider call failed, falling back to manual review:", err?.message || err);
+      console.warn(
+        "[KYC Verifier] External provider call failed, falling back to manual review:",
+        err?.message || err,
+      );
 
       return {
         provider: this.name,
@@ -359,10 +367,10 @@ export class ExternalKycVerifierAdapter implements KycVerifier {
  */
 export function getKycVerifier(): KycVerifier {
   const isExternalEnabled =
-    process.env['FEATURE_EXTERNAL_KYC_VERIFIER'] === "true" ||
-    process.env['FEATURE_EXTERNAL_KYC_VERIFIER'] === "1";
+    process.env["FEATURE_EXTERNAL_KYC_VERIFIER"] === "true" ||
+    process.env["FEATURE_EXTERNAL_KYC_VERIFIER"] === "1";
 
-  const apiKey = process.env['KYC_VERIFIER_API_KEY'];
+  const apiKey = process.env["KYC_VERIFIER_API_KEY"];
   const hasApiKey = Boolean(apiKey && apiKey.trim());
 
   if (isExternalEnabled && hasApiKey) {

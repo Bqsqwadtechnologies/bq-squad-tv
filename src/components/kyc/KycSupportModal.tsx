@@ -82,7 +82,8 @@ export function KycSupportModal({
             </div>
             <h4 className="text-sm font-bold text-white">Inquiry Received</h4>
             <p className="text-xs text-slate-300">
-              Your message has been linked to your verification case. Our compliance support team will reply directly to your registered email address.
+              Your message has been linked to your verification case. Our compliance support team
+              will reply directly to your registered email address.
             </p>
             <button
               onClick={onClose}
@@ -94,12 +95,14 @@ export function KycSupportModal({
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <p className="text-xs text-slate-300">
-              Have questions about document requirements, review times, or a requested change? Send a message directly to compliance support.
+              Have questions about document requirements, review times, or a requested change? Send
+              a message directly to compliance support.
             </p>
 
             {applicantUid && (
               <div className="text-[11px] text-slate-400 bg-white/5 p-2 rounded-lg border border-white/5">
-                Case Reference: <span className="font-mono text-cyan-300">KYC-{applicantUid.slice(0, 12)}</span>
+                Case Reference:{" "}
+                <span className="font-mono text-cyan-300">KYC-{applicantUid.slice(0, 12)}</span>
               </div>
             )}
 

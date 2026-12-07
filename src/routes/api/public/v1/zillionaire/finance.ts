@@ -239,8 +239,6 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/finance")({
             }
           }
 
-
-
           // 3. Ledger explorer entries
           let ledgerEntries = ledgerRaw.map((row) => ({
             id: String(row.__id || row["id"] || crypto.randomUUID()),
@@ -252,8 +250,6 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/finance")({
             createdAt: String(row["createdAt"] || new Date().toISOString()),
             reference: String(row["reference"] || row["paymentId"] || "N/A"),
           }));
-
-
 
           if (ledgerQuery) {
             ledgerEntries = ledgerEntries.filter(

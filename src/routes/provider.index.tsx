@@ -1,10 +1,29 @@
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
 import { ConsoleShell, ConsoleKpiCard } from "@/components/ConsoleShell";
-import {useEffect, useState} from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import {ArrowRight, CheckCircle2, Copy, Gauge, KeyRound, Network, Plus, Radio, RefreshCw, Settings, ShieldCheck, Tv2, Video, X, Zap} from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Copy,
+  Gauge,
+  KeyRound,
+  Network,
+  Plus,
+  Radio,
+  RefreshCw,
+  Settings,
+  ShieldCheck,
+  Tv2,
+  Video,
+  X,
+  Zap,
+} from "lucide-react";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
-import { ProviderRegistrationFlow, type SandboxCredentials } from "@/components/ProviderRegistrationFlow";
+import {
+  ProviderRegistrationFlow,
+  type SandboxCredentials,
+} from "@/components/ProviderRegistrationFlow";
 
 type StreamMonitor = {
   id: string;
@@ -92,7 +111,9 @@ function ProviderDashboardInner({
   // Modals state
   const [isTestLatencyOpen, setIsTestLatencyOpen] = useState(false);
   const [isRotateCredsOpen, setIsRotateCredsOpen] = useState(false);
-  const [latencyResults, setLatencyResults] = useState<Array<{ region: string; pingMs: number; status: string }>>([]);
+  const [latencyResults, setLatencyResults] = useState<
+    Array<{ region: string; pingMs: number; status: string }>
+  >([]);
   const [testingLatency, setTestingLatency] = useState(false);
   const [newKeyGenerated, setNewKeyGenerated] = useState<string | null>(null);
   const [rotatingKey, setRotatingKey] = useState(false);
@@ -136,7 +157,10 @@ function ProviderDashboardInner({
 
       // Load partner registration status and sandbox credentials
       try {
-        const regRes = await fetch("/api/public/v1/provider/register", { headers, cache: "no-store" });
+        const regRes = await fetch("/api/public/v1/provider/register", {
+          headers,
+          cache: "no-store",
+        });
         if (regRes.ok) {
           const regData = (await regRes.json()) as {
             status?: string;
@@ -174,9 +198,7 @@ function ProviderDashboardInner({
         },
       ]);
     } catch {
-      setLatencyResults([
-        { region: "Ingest Gateway", pingMs: 0, status: "Down" },
-      ]);
+      setLatencyResults([{ region: "Ingest Gateway", pingMs: 0, status: "Down" }]);
     } finally {
       setTestingLatency(false);
     }
@@ -237,7 +259,9 @@ function ProviderDashboardInner({
         {/* Quick Actions Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#091438]/80 p-4 backdrop-blur-md">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Quick Actions:</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              Quick Actions:
+            </span>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <button
@@ -306,7 +330,9 @@ function ProviderDashboardInner({
             </div>
 
             <ProviderRegistrationFlow
-              initialStatus={partnerStatus === "pending_approval" ? "pending_approval" : "unregistered"}
+              initialStatus={
+                partnerStatus === "pending_approval" ? "pending_approval" : "unregistered"
+              }
               initialSandboxCredentials={sandboxCreds}
               submitRegistration={async (formData) => {
                 const headers = await getWebAuthHeaders(token);
@@ -326,7 +352,9 @@ function ProviderDashboardInner({
                 };
                 setPartnerStatus("pending_approval");
                 setSandboxCreds(result.sandboxCredentials);
-                setMessage("Partner application submitted successfully. Operations ticket created.");
+                setMessage(
+                  "Partner application submitted successfully. Operations ticket created.",
+                );
                 return result;
               }}
             />
@@ -370,7 +398,9 @@ function ProviderDashboardInner({
             </div>
             <div className="mt-3">
               <p className="text-2xl font-black text-white font-mono">
-                {metrics && (metrics as any).uptimeSlaPercent ? `${(metrics as any).uptimeSlaPercent}%` : "99.98%"}
+                {metrics && (metrics as any).uptimeSlaPercent
+                  ? `${(metrics as any).uptimeSlaPercent}%`
+                  : "99.98%"}
               </p>
               <p className="mt-0.5 text-xs text-emerald-300 font-medium">Commitment: 99.95% SLA</p>
             </div>
@@ -388,7 +418,10 @@ function ProviderDashboardInner({
         </div>
 
         {/* Live Stream Monitor Grid */}
-        <div id="playback" className="rounded-3xl border border-white/10 bg-[#07143d] p-6 shadow-xl space-y-6">
+        <div
+          id="playback"
+          className="rounded-3xl border border-white/10 bg-[#07143d] p-6 shadow-xl space-y-6"
+        >
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
             <div>
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
@@ -408,91 +441,101 @@ function ProviderDashboardInner({
           </div>
 
           {/* Monitors Grid */}
-          {(!metrics?.streamMonitors || metrics.streamMonitors.length === 0) ? (
+          {!metrics?.streamMonitors || metrics.streamMonitors.length === 0 ? (
             <div className="p-12 text-center rounded-2xl border border-dashed border-white/10 bg-[#030b2a] space-y-2">
               <Tv2 className="w-10 h-10 mx-auto text-slate-500/50 mb-2" />
               <h3 className="text-sm font-bold text-white">No Ingest Channels Assigned</h3>
               <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                Channels are created and assigned to verified partners by Zillionaire platform operations. Once assigned, your live stream monitors will display here.
+                Channels are created and assigned to verified partners by Zillionaire platform
+                operations. Once assigned, your live stream monitors will display here.
               </p>
             </div>
           ) : (
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {metrics.streamMonitors.map((stream) => (
-              <div
-                key={stream.id}
-                className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#030b2a] shadow-lg transition hover:border-cyan-400/40"
-              >
-                {/* Video Monitor Header & Preview */}
-                <div className="relative aspect-video w-full overflow-hidden bg-black/60">
-                  {stream.previewUrl ? (
-                    <img src={stream.previewUrl} alt={stream.channelName} className="h-full w-full object-cover opacity-80 group-hover:scale-105 transition duration-500" />
-                  ) : (
-                    <div className="h-full w-full bg-gradient-to-br from-slate-900 to-[#07143d]" aria-label="No preview image reported" />
-                  )}
-                  {/* Status Badge overlay */}
-                  <div className="absolute top-3 left-3">
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ${
-                        stream.status === "Healthy"
-                          ? "bg-emerald-950/80 text-emerald-300 border border-emerald-500/40"
-                          : stream.status === "Degraded"
-                            ? "bg-amber-950/80 text-amber-300 border border-amber-500/40"
-                            : stream.status === "Unknown"
-                              ? "bg-slate-950/80 text-slate-300 border border-white/20"
-                              : "bg-rose-950/80 text-rose-300 border border-rose-500/40"
-                      }`}
-                    >
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          stream.status === "Healthy"
-                            ? "bg-emerald-400 animate-pulse"
-                            : stream.status === "Degraded"
-                              ? "bg-amber-400"
-                              : "bg-rose-400"
-                        }`}
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {metrics.streamMonitors.map((stream) => (
+                <div
+                  key={stream.id}
+                  className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#030b2a] shadow-lg transition hover:border-cyan-400/40"
+                >
+                  {/* Video Monitor Header & Preview */}
+                  <div className="relative aspect-video w-full overflow-hidden bg-black/60">
+                    {stream.previewUrl ? (
+                      <img
+                        src={stream.previewUrl}
+                        alt={stream.channelName}
+                        className="h-full w-full object-cover opacity-80 group-hover:scale-105 transition duration-500"
                       />
-                      {stream.status}
-                    </span>
+                    ) : (
+                      <div
+                        className="h-full w-full bg-gradient-to-br from-slate-900 to-[#07143d]"
+                        aria-label="No preview image reported"
+                      />
+                    )}
+                    {/* Status Badge overlay */}
+                    <div className="absolute top-3 left-3">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ${
+                          stream.status === "Healthy"
+                            ? "bg-emerald-950/80 text-emerald-300 border border-emerald-500/40"
+                            : stream.status === "Degraded"
+                              ? "bg-amber-950/80 text-amber-300 border border-amber-500/40"
+                              : stream.status === "Unknown"
+                                ? "bg-slate-950/80 text-slate-300 border border-white/20"
+                                : "bg-rose-950/80 text-rose-300 border border-rose-500/40"
+                        }`}
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            stream.status === "Healthy"
+                              ? "bg-emerald-400 animate-pulse"
+                              : stream.status === "Degraded"
+                                ? "bg-amber-400"
+                                : "bg-rose-400"
+                          }`}
+                        />
+                        {stream.status}
+                      </span>
+                    </div>
+
+                    {/* Resolution tag */}
+                    <div className="absolute bottom-3 right-3 rounded bg-black/80 px-2 py-0.5 text-[10px] font-mono text-cyan-300 border border-white/10">
+                      {stream.resolution || "Resolution unavailable"}
+                    </div>
                   </div>
 
-                  {/* Resolution tag */}
-                  <div className="absolute bottom-3 right-3 rounded bg-black/80 px-2 py-0.5 text-[10px] font-mono text-cyan-300 border border-white/10">
-                    {stream.resolution || "Resolution unavailable"}
+                  {/* Telemetry info */}
+                  <div className="p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-bold text-white text-xs truncate max-w-[180px]">
+                        {stream.channelName}
+                      </h3>
+                      <span className="text-[10px] text-slate-400 font-mono">{stream.id}</span>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 border-t border-white/5 pt-3 text-center">
+                      <div>
+                        <p className="text-[10px] uppercase font-bold text-slate-400">Bitrate</p>
+                        <p className="text-xs font-mono font-bold text-white mt-0.5">
+                          {stream.bitrateMbps == null ? "—" : `${stream.bitrateMbps} Mbps`}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] uppercase font-bold text-slate-400">FPS</p>
+                        <p className="text-xs font-mono font-bold text-white mt-0.5">
+                          {stream.fps == null ? "—" : `${stream.fps} fps`}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-[10px] uppercase font-bold text-slate-400">Latency</p>
+                        <p className="text-xs font-mono font-bold text-white mt-0.5">
+                          {stream.latencySec == null ? "—" : `${stream.latencySec}s`}
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 </div>
-
-                {/* Telemetry info */}
-                <div className="p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-bold text-white text-xs truncate max-w-[180px]">
-                      {stream.channelName}
-                    </h3>
-                    <span className="text-[10px] text-slate-400 font-mono">{stream.id}</span>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2 border-t border-white/5 pt-3 text-center">
-                    <div>
-                      <p className="text-[10px] uppercase font-bold text-slate-400">Bitrate</p>
-                      <p className="text-xs font-mono font-bold text-white mt-0.5">
-                        {stream.bitrateMbps == null ? "—" : `${stream.bitrateMbps} Mbps`}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] uppercase font-bold text-slate-400">FPS</p>
-                      <p className="text-xs font-mono font-bold text-white mt-0.5">{stream.fps == null ? "—" : `${stream.fps} fps`}</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] uppercase font-bold text-slate-400">Latency</p>
-                      <p className="text-xs font-mono font-bold text-white mt-0.5">
-                        {stream.latencySec == null ? "—" : `${stream.latencySec}s`}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
           )}
         </div>
 
@@ -523,7 +566,9 @@ function ProviderDashboardInner({
                 </p>
               </div>
               <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/20 p-4">
-                <p className="text-[11px] font-bold text-emerald-400 uppercase">Completed Settlement</p>
+                <p className="text-[11px] font-bold text-emerald-400 uppercase">
+                  Completed Settlement
+                </p>
                 <p className="mt-1 text-lg font-black text-emerald-300 font-mono">
                   {formatCurrency(metrics.completedPaymentsMinor, metrics.currency)}
                 </p>
@@ -552,7 +597,9 @@ function ProviderDashboardInner({
               {testingLatency ? (
                 <div className="py-8 text-center space-y-3">
                   <RefreshCw className="mx-auto h-8 w-8 text-cyan-400 animate-spin" />
-                  <p className="text-xs text-slate-300 font-semibold">Measuring edge round-trip pings…</p>
+                  <p className="text-xs text-slate-300 font-semibold">
+                    Measuring edge round-trip pings…
+                  </p>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -561,7 +608,9 @@ function ProviderDashboardInner({
                       <div key={i} className="flex items-center justify-between py-2.5">
                         <span className="font-medium text-slate-200">{res.region}</span>
                         <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-emerald-400">{res.pingMs} ms</span>
+                          <span className="font-mono font-bold text-emerald-400">
+                            {res.pingMs} ms
+                          </span>
                           <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300 border border-emerald-500/30">
                             {res.status}
                           </span>
@@ -611,8 +660,8 @@ function ProviderDashboardInner({
               </div>
 
               <p className="text-xs text-slate-300">
-                Issuing a new API key replaces your previous key straight away. The key is shown once
-                and BQ SQWAD TV keeps only a fingerprint of it.
+                Issuing a new API key replaces your previous key straight away. The key is shown
+                once and BQ SQWAD TV keeps only a fingerprint of it.
               </p>
               {credentialInfo?.keyPrefix ? (
                 <p className="text-[11px] text-slate-400">

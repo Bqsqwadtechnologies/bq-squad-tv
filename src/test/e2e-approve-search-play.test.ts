@@ -95,8 +95,19 @@ function seed(store: Map<string, Record<string, unknown>>) {
     slug: "lagos-films",
     verificationStatus: "APPROVED",
   });
-  store.set(`users/${VIEWER.uid}`, { uid: VIEWER.uid, status: "active", dateOfBirth: "1990-01-01", adultEligible: true });
-  store.set(`wallets/${VIEWER.uid}`, { uid: VIEWER.uid, balanceMinor: 0, heldBalanceMinor: 0, currency: "NGN", updatedAt: now });
+  store.set(`users/${VIEWER.uid}`, {
+    uid: VIEWER.uid,
+    status: "active",
+    dateOfBirth: "1990-01-01",
+    adultEligible: true,
+  });
+  store.set(`wallets/${VIEWER.uid}`, {
+    uid: VIEWER.uid,
+    balanceMinor: 0,
+    heldBalanceMinor: 0,
+    currency: "NGN",
+    updatedAt: now,
+  });
   // A producer submission that has finished processing and waits for review.
   store.set(`contentAssets/${ASSET_ID}`, {
     assetId: ASSET_ID,
@@ -145,14 +156,22 @@ describe("E2E: approve a categorized video, find it in search, play it", () => {
         headers: { "content-type": "application/json", authorization: "Bearer owner" },
         body: JSON.stringify(body),
       });
-    const missing = await approve({ request: approveRequest({ action: "approve", itemIds: [`video:${ASSET_ID}`], notes: "" }), params: {} });
+    const missing = await approve({
+      request: approveRequest({ action: "approve", itemIds: [`video:${ASSET_ID}`], notes: "" }),
+      params: {},
+    });
     expect(missing.status).toBe(400);
     expect((await missing.json()).error).toMatch(/category/i);
     expect(store.get(`contentAssets/${ASSET_ID}`)?.["published"]).toBe(false);
 
     // 2. Approving under "Movies" puts it live on the producer's title channel.
     const approved = await approve({
-      request: approveRequest({ action: "approve", itemIds: [`video:${ASSET_ID}`], notes: "", category: "Movies" }),
+      request: approveRequest({
+        action: "approve",
+        itemIds: [`video:${ASSET_ID}`],
+        notes: "",
+        category: "Movies",
+      }),
       params: {},
     });
     expect(approved.status, JSON.stringify(await approved.clone().json())).toBe(200);
@@ -169,32 +188,68 @@ describe("E2E: approve a categorized video, find it in search, play it", () => {
 
     // 3. A signed-out visitor finds it in search by title and by category.
     const search = handler(SearchRoute, "GET");
-    const byTitle = await (await search({ request: new Request("https://bqsqwad.tv/api/public/v1/catalog/search?q=ikeja"), params: {} })).json();
+    const byTitle = await (
+      await search({
+        request: new Request("https://bqsqwad.tv/api/public/v1/catalog/search?q=ikeja"),
+        params: {},
+      })
+    ).json();
     expect(byTitle.titles.map((t: { id: string }) => t.id)).toContain(ASSET_ID);
-    const byCategory = await (await search({ request: new Request("https://bqsqwad.tv/api/public/v1/catalog/search?q=movies"), params: {} })).json();
+    const byCategory = await (
+      await search({
+        request: new Request("https://bqsqwad.tv/api/public/v1/catalog/search?q=movies"),
+        params: {},
+      })
+    ).json();
     expect(byCategory.titles.map((t: { id: string }) => t.id)).toContain(ASSET_ID);
 
     // 4. It is on the home catalogue (Movies shelf) and on the producer's own page.
-    const home = await (await handler(HomeRoute, "GET")({ request: new Request("https://bqsqwad.tv/api/public/v1/catalog/home"), params: {} })).json();
+    const home = await (
+      await handler(
+        HomeRoute,
+        "GET",
+      )({ request: new Request("https://bqsqwad.tv/api/public/v1/catalog/home"), params: {} })
+    ).json();
     expect(JSON.stringify(home)).toContain(ASSET_ID);
-    const page = await (await handler(ProducerPageRoute, "GET")({ request: new Request("https://bqsqwad.tv/api/public/v1/producers/lagos-films"), params: { slug: "lagos-films" } })).json();
+    const page = await (
+      await handler(
+        ProducerPageRoute,
+        "GET",
+      )({
+        request: new Request("https://bqsqwad.tv/api/public/v1/producers/lagos-films"),
+        params: { slug: "lagos-films" },
+      })
+    ).json();
     expect(page.titles.map((t: { id: string }) => t.id)).toContain(ASSET_ID);
 
     // 5. A viewer opens the title page and starts playback.
     requireUser.mockResolvedValue(VIEWER);
     vi.mocked(accessModule.requireVerifiedViewer).mockResolvedValue({ user: VIEWER } as never);
-    const detail = await handler(AssetRoute, "GET")({
-      request: new Request(`https://bqsqwad.tv/api/public/v1/content-assets/${ASSET_ID}?channelId=vod_${PRODUCER_UID}`, { headers: { authorization: "Bearer viewer" } }),
+    const detail = await handler(
+      AssetRoute,
+      "GET",
+    )({
+      request: new Request(
+        `https://bqsqwad.tv/api/public/v1/content-assets/${ASSET_ID}?channelId=vod_${PRODUCER_UID}`,
+        { headers: { authorization: "Bearer viewer" } },
+      ),
       params: { assetId: ASSET_ID },
     });
     expect(detail.status, JSON.stringify(await detail.clone().json())).toBe(200);
     const detailBody = await detail.json();
     expect(detailBody.content.producer?.slug).toBe("lagos-films");
 
-    const start = await handler(SessionStartRoute, "POST")({
+    const start = await handler(
+      SessionStartRoute,
+      "POST",
+    )({
       request: new Request("https://bqsqwad.tv/api/public/v1/sessions/start", {
         method: "POST",
-        headers: { "content-type": "application/json", authorization: "Bearer viewer", "cf-ipcountry": "NG" },
+        headers: {
+          "content-type": "application/json",
+          authorization: "Bearer viewer",
+          "cf-ipcountry": "NG",
+        },
         body: JSON.stringify({
           channelId: `vod_${PRODUCER_UID}`,
           contentAssetId: ASSET_ID,
@@ -215,7 +270,12 @@ describe("E2E: approve a categorized video, find it in search, play it", () => {
   it("titles uploaded from the Zillionaire console appear on the verified BQ SQWAD TV page", async () => {
     const { store, fs } = createRoleIsolationStore();
     vi.spyOn(Firestore, "create").mockResolvedValue(fs);
-    store.set("channels/bq_sqwad_library", { ownerUid: "platform", isSystemLibrary: true, published: false, status: "ACTIVE" });
+    store.set("channels/bq_sqwad_library", {
+      ownerUid: "platform",
+      isSystemLibrary: true,
+      published: false,
+      status: "ACTIVE",
+    });
     store.set("contentAssets/platform_movie", {
       title: "BQ Original",
       ownerUid: OWNER.uid,
@@ -225,10 +285,20 @@ describe("E2E: approve a categorized video, find it in search, play it", () => {
       published: true,
       category: "Movies",
     });
-    const res = await handler(ProducerPageRoute, "GET")({ request: new Request("https://bqsqwad.tv/api/public/v1/producers/bq-sqwad-tv"), params: { slug: "bq-sqwad-tv" } });
+    const res = await handler(
+      ProducerPageRoute,
+      "GET",
+    )({
+      request: new Request("https://bqsqwad.tv/api/public/v1/producers/bq-sqwad-tv"),
+      params: { slug: "bq-sqwad-tv" },
+    });
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.producer).toMatchObject({ name: "BQ SQWAD TV", verified: true, blueVerified: true });
+    expect(body.producer).toMatchObject({
+      name: "BQ SQWAD TV",
+      verified: true,
+      blueVerified: true,
+    });
     expect(body.titles.map((t: { id: string }) => t.id)).toEqual(["platform_movie"]);
     expect(store.get("producers/platform")?.["isPlatformPage"]).toBe(true);
   });

@@ -326,7 +326,9 @@ export class Firestore {
   async listDocs(
     collectionId: string,
     options?: number | { limit?: number },
-  ): Promise<Array<Record<string, unknown> & { id: string; __id: string; data: Record<string, unknown> }>> {
+  ): Promise<
+    Array<Record<string, unknown> & { id: string; __id: string; data: Record<string, unknown> }>
+  > {
     const limit = typeof options === "number" ? options : options?.limit;
     const rows = await this.query(collectionId, limit ? { limit } : undefined);
     return rows.map((r) => ({
@@ -388,7 +390,9 @@ export class Firestore {
   async getCollection(
     collectionId: string,
     options?: number | { limit?: number },
-  ): Promise<Array<Record<string, unknown> & { id: string; __id: string; data: Record<string, unknown> }>> {
+  ): Promise<
+    Array<Record<string, unknown> & { id: string; __id: string; data: Record<string, unknown> }>
+  > {
     return this.listDocs(collectionId, options);
   }
 

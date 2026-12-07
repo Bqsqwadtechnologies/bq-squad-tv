@@ -1,11 +1,7 @@
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
 
 export type ZillionaireStepUpScope =
-  | "wallet_adjust"
-  | "payment_reversal"
-  | "permanent_delete"
-  | "team_manage"
-  | "payout_settlement";
+  "wallet_adjust" | "payment_reversal" | "permanent_delete" | "team_manage" | "payout_settlement";
 
 export async function requestZillionaireStepUp(
   scope: ZillionaireStepUpScope,
@@ -136,7 +132,11 @@ export async function requestZillionaireStepUp(
           body: JSON.stringify({ password, code, scope, reason }),
         });
 
-        const data = (await response.json()) as { token?: string; message?: string; error?: string };
+        const data = (await response.json()) as {
+          token?: string;
+          message?: string;
+          error?: string;
+        };
 
         if (!response.ok || !data.token) {
           throw new Error(data.message || data.error || "Step-up verification failed.");

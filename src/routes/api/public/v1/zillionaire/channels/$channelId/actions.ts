@@ -38,7 +38,12 @@ const channelActionSchema = z.discriminatedUnion("action", [
   }),
   z.object({
     action: z.literal("change_handle"),
-    handle: z.string().trim().min(2).max(50).regex(/^@?[A-Za-z0-9_-]+$/),
+    handle: z
+      .string()
+      .trim()
+      .min(2)
+      .max(50)
+      .regex(/^@?[A-Za-z0-9_-]+$/),
     reason: z.string().trim().min(3).max(1000),
   }),
   z.object({
@@ -261,7 +266,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/channels/$chann
           if (body.action === "set_region_availability") {
             const regionAvailability = {
               mode: body.regionAvailability.mode,
-              countries: Array.from(new Set(body.regionAvailability.countries.map((code) => code.toUpperCase()))),
+              countries: Array.from(
+                new Set(body.regionAvailability.countries.map((code) => code.toUpperCase())),
+              ),
               availableFrom: body.regionAvailability.availableFrom ?? null,
               availableTo: body.regionAvailability.availableTo ?? null,
             };

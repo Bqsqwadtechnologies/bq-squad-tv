@@ -281,7 +281,9 @@ function ProducerTeamContent({
           title="Studio Team Members"
           subtitle="Scoped permissions for your studio assets"
           headerAction={
-            <Button type="button" onClick={() => setModalOpen(true)}>Add Member</Button>
+            <Button type="button" onClick={() => setModalOpen(true)}>
+              Add Member
+            </Button>
           }
         >
           <ConsoleTable
@@ -355,10 +357,16 @@ function ProducerTeamContent({
             <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#0a1435] p-5 shadow-2xl space-y-4">
               <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
                 <h3 className="font-bold text-rose-400 text-sm">Remove Team Member</h3>
-                <button onClick={() => setMemberToRemove(null)} className="text-blue-200/60 hover:text-white">✕</button>
+                <button
+                  onClick={() => setMemberToRemove(null)}
+                  className="text-blue-200/60 hover:text-white"
+                >
+                  ✕
+                </button>
               </div>
               <p className="text-xs text-blue-100/70 leading-relaxed">
-                Remove <strong>{memberToRemove.email}</strong> from your studio team? They will immediately lose access to all channels, assets, and analytics.
+                Remove <strong>{memberToRemove.email}</strong> from your studio team? They will
+                immediately lose access to all channels, assets, and analytics.
               </p>
               <div className="flex justify-end gap-2 pt-1">
                 <button
@@ -391,7 +399,10 @@ function ProducerTeamContent({
                     Select the scopes this collaborator is authorized to manage.
                   </p>
                 </div>
-                <button onClick={() => setModalOpen(false)} className="text-zinc-400 hover:text-white">
+                <button
+                  onClick={() => setModalOpen(false)}
+                  className="text-zinc-400 hover:text-white"
+                >
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -404,7 +415,9 @@ function ProducerTeamContent({
 
               <form onSubmit={handleAddMember} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1">Email Address *</label>
+                  <label className="block text-xs font-medium text-zinc-300 mb-1">
+                    Email Address *
+                  </label>
                   <input
                     type="email"
                     required
@@ -416,7 +429,9 @@ function ProducerTeamContent({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1">Full Name (Optional)</label>
+                  <label className="block text-xs font-medium text-zinc-300 mb-1">
+                    Full Name (Optional)
+                  </label>
                   <input
                     type="text"
                     value={name}
@@ -450,7 +465,9 @@ function ProducerTeamContent({
                           />
                           <div>
                             <div className="text-xs font-semibold">{scope.label}</div>
-                            <div className="text-[11px] text-zinc-400 mt-0.5">{scope.description}</div>
+                            <div className="text-[11px] text-zinc-400 mt-0.5">
+                              {scope.description}
+                            </div>
                           </div>
                         </label>
                       );

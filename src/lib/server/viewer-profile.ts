@@ -18,21 +18,30 @@ export async function ensureViewerUsername(
   const userPath = "users/" + uid;
   const user = await fs.getDoc(userPath);
   const existingUsername =
-    typeof user?.["username"] === "string" ? normalizePublicUsername(user["username"] as string) : "";
+    typeof user?.["username"] === "string"
+      ? normalizePublicUsername(user["username"] as string)
+      : "";
   if (existingUsername && isValidPublicUsername(existingUsername)) {
     const mapping = await fs.getDoc("usernames/" + existingUsername);
     if (mapping?.["uid"] === uid) {
       return {
         username: existingUsername,
         displayName: String(user?.["displayName"] || user?.["name"] || "Viewer"),
-        avatarUrl: typeof user?.["photoURL"] === "string"
-          ? user["photoURL"] as string
-          : typeof user?.["avatarUrl"] === "string" ? user["avatarUrl"] as string : null,
+        avatarUrl:
+          typeof user?.["photoURL"] === "string"
+            ? (user["photoURL"] as string)
+            : typeof user?.["avatarUrl"] === "string"
+              ? (user["avatarUrl"] as string)
+              : null,
       };
     }
   }
 
-  const uidSuffix = uid.toLowerCase().replace(/[^a-z0-9]/g, "").slice(-8) || "member";
+  const uidSuffix =
+    uid
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "")
+      .slice(-8) || "member";
   const base = "viewer-" + uidSuffix;
   for (let attempt = 0; attempt < 50; attempt++) {
     const candidate = attempt === 0 ? base : base + "-" + (attempt + 1);
@@ -41,11 +50,15 @@ export async function ensureViewerUsername(
     if (mapping && mapping["uid"] !== uid) continue;
     if (!mapping) {
       try {
-        await fs.setDoc(mappingPath, {
-          uid,
-          kind: "viewer",
-          createdAt: new Date().toISOString(),
-        }, { mustNotExist: true });
+        await fs.setDoc(
+          mappingPath,
+          {
+            uid,
+            kind: "viewer",
+            createdAt: new Date().toISOString(),
+          },
+          { mustNotExist: true },
+        );
       } catch (error) {
         if (!(error instanceof ApiError) || error.status !== 409) throw error;
         const raced = await fs.getDoc(mappingPath);
@@ -57,10 +70,17 @@ export async function ensureViewerUsername(
     return {
       username: candidate,
       displayName: String(user?.["displayName"] || user?.["name"] || "Viewer"),
-      avatarUrl: typeof user?.["photoURL"] === "string"
-        ? user["photoURL"] as string
-        : typeof user?.["avatarUrl"] === "string" ? user["avatarUrl"] as string : null,
+      avatarUrl:
+        typeof user?.["photoURL"] === "string"
+          ? (user["photoURL"] as string)
+          : typeof user?.["avatarUrl"] === "string"
+            ? (user["avatarUrl"] as string)
+            : null,
     };
   }
-  throw new ApiError(503, "USERNAME_ALLOCATION_FAILED", "A public username could not be allocated. Please try again.");
+  throw new ApiError(
+    503,
+    "USERNAME_ALLOCATION_FAILED",
+    "A public username could not be allocated. Please try again.",
+  );
 }

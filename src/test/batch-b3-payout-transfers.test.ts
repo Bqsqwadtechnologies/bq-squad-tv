@@ -3,7 +3,10 @@ import * as apiModule from "@/lib/server/api";
 import { encryptSensitiveField } from "@/lib/server/kyc/types";
 
 // In-memory mock database
-const mockDb: Map<string, any> = ((globalThis as any).__sharedTestFirestore ??= new Map<string, any>());
+const mockDb: Map<string, any> = ((globalThis as any).__sharedTestFirestore ??= new Map<
+  string,
+  any
+>());
 
 vi.mock("@/lib/server/firebase-admin", () => {
   return {
@@ -80,7 +83,8 @@ vi.mock("@/lib/server/rate-limit", () => ({
 describe("Batch B3 — Owner Payout Sheet, Transfer Details, Batch Export, and Settle Flow", () => {
   beforeEach(() => {
     mockDb.clear();
-    process.env["KYC_VAULT_SIGNING_SECRET"] = "super-secret-vault-signing-key-32-bytes-minimum-length!";
+    process.env["KYC_VAULT_SIGNING_SECRET"] =
+      "super-secret-vault-signing-key-32-bytes-minimum-length!";
     process.env["KYC_FIELD_ENCRYPTION_KEY"] = Buffer.alloc(32, 9).toString("base64");
     process.env["ZILLIONAIRE_EMAIL"] = "owner@bqsqwad.tv";
 
@@ -131,12 +135,16 @@ describe("Batch B3 — Owner Payout Sheet, Transfer Details, Batch Export, and S
   });
 
   it("blocks non-zillionaire users from viewing transfer details (403)", async () => {
-    const { Route } = await import("@/routes/api/public/v1/zillionaire/payouts/$payoutId/transfer-details");
+    const { Route } =
+      await import("@/routes/api/public/v1/zillionaire/payouts/$payoutId/transfer-details");
     const handler = (Route as any).options.server.handlers.GET;
 
-    const req = new Request("http://localhost/api/public/v1/zillionaire/payouts/po_test123/transfer-details", {
-      headers: { authorization: "Bearer unauth_token" },
-    });
+    const req = new Request(
+      "http://localhost/api/public/v1/zillionaire/payouts/po_test123/transfer-details",
+      {
+        headers: { authorization: "Bearer unauth_token" },
+      },
+    );
 
     const res = await handler({ request: req, params: { payoutId: "po_test123" } });
     expect(res.status).toBe(403);
@@ -176,12 +184,16 @@ describe("Batch B3 — Owner Payout Sheet, Transfer Details, Batch Export, and S
       createdAt: "2026-11-20T10:00:00Z",
     });
 
-    const { Route } = await import("@/routes/api/public/v1/zillionaire/payouts/$payoutId/transfer-details");
+    const { Route } =
+      await import("@/routes/api/public/v1/zillionaire/payouts/$payoutId/transfer-details");
     const handler = (Route as any).options.server.handlers.GET;
 
-    const req = new Request("http://localhost/api/public/v1/zillionaire/payouts/po_abc1234567890/transfer-details", {
-      headers: { authorization: "Bearer owner_token" },
-    });
+    const req = new Request(
+      "http://localhost/api/public/v1/zillionaire/payouts/po_abc1234567890/transfer-details",
+      {
+        headers: { authorization: "Bearer owner_token" },
+      },
+    );
 
     const res = await handler({ request: req, params: { payoutId: "po_abc1234567890" } });
     expect(res.status).toBe(200);
@@ -199,8 +211,8 @@ describe("Batch B3 — Owner Payout Sheet, Transfer Details, Batch Export, and S
     expect(data.orderedFields[1].value).toBe("0123456789");
 
     // Verify audit log
-    const auditEntries = Array.from(mockDb.entries()).filter(([k, v]) =>
-      k.startsWith("auditLog/") && v.action === "payout.transfer_details.viewed"
+    const auditEntries = Array.from(mockDb.entries()).filter(
+      ([k, v]) => k.startsWith("auditLog/") && v.action === "payout.transfer_details.viewed",
     );
     expect(auditEntries.length).toBeGreaterThan(0);
     expect(auditEntries[0]?.[1].targetId).toBe("po_abc1234567890");
@@ -212,25 +224,29 @@ describe("Batch B3 — Owner Payout Sheet, Transfer Details, Batch Export, and S
       currency: "NGN",
     });
 
-    const { Route } = await import("@/routes/api/public/v1/zillionaire/payouts/$payoutId/audit-copy");
+    const { Route } =
+      await import("@/routes/api/public/v1/zillionaire/payouts/$payoutId/audit-copy");
     const handler = (Route as any).options.server.handlers.POST;
 
-    const req = new Request("http://localhost/api/public/v1/zillionaire/payouts/po_abc1234567890/audit-copy", {
-      method: "POST",
-      headers: {
-        authorization: "Bearer owner_token",
-        "content-type": "application/json",
+    const req = new Request(
+      "http://localhost/api/public/v1/zillionaire/payouts/po_abc1234567890/audit-copy",
+      {
+        method: "POST",
+        headers: {
+          authorization: "Bearer owner_token",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ field: "accountNumber" }),
       },
-      body: JSON.stringify({ field: "accountNumber" }),
-    });
+    );
 
     const res = await handler({ request: req, params: { payoutId: "po_abc1234567890" } });
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.success).toBe(true);
 
-    const auditEntries = Array.from(mockDb.entries()).filter(([k, v]) =>
-      k.startsWith("auditLog/") && v.action === "payout.transfer_details.copied"
+    const auditEntries = Array.from(mockDb.entries()).filter(
+      ([k, v]) => k.startsWith("auditLog/") && v.action === "payout.transfer_details.copied",
     );
     expect(auditEntries.length).toBeGreaterThan(0);
     expect(auditEntries[0]?.[1].metadata.field).toBe("accountNumber");
@@ -306,8 +322,8 @@ describe("Batch B3 — Owner Payout Sheet, Transfer Details, Batch Export, and S
     expect(dataIntl.csv).toContain("GB89WEST12345698765432");
 
     // Verify audit log
-    const auditEntries = Array.from(mockDb.entries()).filter(([k, v]) =>
-      k.startsWith("auditLog/") && v.action === "payout.batch_export"
+    const auditEntries = Array.from(mockDb.entries()).filter(
+      ([k, v]) => k.startsWith("auditLog/") && v.action === "payout.batch_export",
     );
     expect(auditEntries.length).toBeGreaterThanOrEqual(2);
   });
@@ -327,18 +343,21 @@ describe("Batch B3 — Owner Payout Sheet, Transfer Details, Batch Export, and S
     const { Route } = await import("@/routes/api/public/v1/zillionaire/payouts/$payoutId/settle");
     const handler = (Route as any).options.server.handlers.POST;
 
-    const req = new Request(`http://localhost/api/public/v1/zillionaire/payouts/${payoutId}/settle`, {
-      method: "POST",
-      headers: { authorization: "Bearer owner_token", "content-type": "application/json" },
-      body: JSON.stringify({
-        action: "PAID",
-        settlementReference: "WEMA-ALAT-20261120-89129",
-        paidAmountMinor: 50000000,
-        paymentDate: "2026-11-20T12:00:00.000Z",
-        reason: "Monthly creator earnings settled via ALAT wire transfer",
-        receiptPath: "receipts/alat_confirmation_nov2026.pdf",
-      }),
-    });
+    const req = new Request(
+      `http://localhost/api/public/v1/zillionaire/payouts/${payoutId}/settle`,
+      {
+        method: "POST",
+        headers: { authorization: "Bearer owner_token", "content-type": "application/json" },
+        body: JSON.stringify({
+          action: "PAID",
+          settlementReference: "WEMA-ALAT-20261120-89129",
+          paidAmountMinor: 50000000,
+          paymentDate: "2026-11-20T12:00:00.000Z",
+          reason: "Monthly creator earnings settled via ALAT wire transfer",
+          receiptPath: "receipts/alat_confirmation_nov2026.pdf",
+        }),
+      },
+    );
 
     const res = await handler({ request: req, params: { payoutId } });
     expect(res.status).toBe(200);
@@ -388,15 +407,18 @@ describe("Batch B3 — Owner Payout Sheet, Transfer Details, Batch Export, and S
     const { Route } = await import("@/routes/api/public/v1/zillionaire/payouts/$payoutId/settle");
     const handler = (Route as any).options.server.handlers.POST;
 
-    const req = new Request(`http://localhost/api/public/v1/zillionaire/payouts/${payoutId}/settle`, {
-      method: "POST",
-      headers: { authorization: "Bearer owner_token", "content-type": "application/json" },
-      body: JSON.stringify({
-        action: "RETURN",
-        settlementReference: "RECALL-20261120-001",
-        reason: "Bank returned wire due to account name inquiry discrepancy",
-      }),
-    });
+    const req = new Request(
+      `http://localhost/api/public/v1/zillionaire/payouts/${payoutId}/settle`,
+      {
+        method: "POST",
+        headers: { authorization: "Bearer owner_token", "content-type": "application/json" },
+        body: JSON.stringify({
+          action: "RETURN",
+          settlementReference: "RECALL-20261120-001",
+          reason: "Bank returned wire due to account name inquiry discrepancy",
+        }),
+      },
+    );
 
     const res = await handler({ request: req, params: { payoutId } });
     expect(res.status).toBe(200);

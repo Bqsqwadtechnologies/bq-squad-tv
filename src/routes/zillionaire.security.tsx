@@ -66,7 +66,15 @@ function ZillionaireSecurityRoute() {
   );
 }
 
-type TabType = "threats" | "abuse_fraud" | "secrets" | "backups" | "incident_mode" | "support_mode" | "sessions" | "audit_integrity";
+type TabType =
+  | "threats"
+  | "abuse_fraud"
+  | "secrets"
+  | "backups"
+  | "incident_mode"
+  | "support_mode"
+  | "sessions"
+  | "audit_integrity";
 
 function SafetyCentreDashboard({ token, isOwner }: { token: string; isOwner?: boolean }) {
   const [activeTab, setActiveTab] = useState<TabType>("threats");
@@ -124,7 +132,13 @@ function SafetyCentreDashboard({ token, isOwner }: { token: string; isOwner?: bo
   const [incidentData, setIncidentData] = useState<{
     active: boolean;
     currentIncident: { reason?: string; updatedAt?: string; actorUid?: string } | null;
-    timeline: Array<{ id: string; action: string; reason: string; actorUid: string; timestamp: string }>;
+    timeline: Array<{
+      id: string;
+      action: string;
+      reason: string;
+      actorUid: string;
+      timestamp: string;
+    }>;
   } | null>(null);
   const [incidentLoading, setIncidentLoading] = useState(false);
   const [incidentReason, setIncidentReason] = useState("");
@@ -249,7 +263,9 @@ function SafetyCentreDashboard({ token, isOwner }: { token: string; isOwner?: bo
         },
         body: JSON.stringify({
           action,
-          reason: incidentReason.trim() || (action === "RELEASE" ? "Owner released emergency lockdown" : "Emergency intervention"),
+          reason:
+            incidentReason.trim() ||
+            (action === "RELEASE" ? "Owner released emergency lockdown" : "Emergency intervention"),
         }),
       });
       const data = await res.json();
@@ -354,7 +370,11 @@ function SafetyCentreDashboard({ token, isOwner }: { token: string; isOwner?: bo
           { id: "abuse_fraud" as const, label: "Abuse & Fraud Defense", icon: ShieldCheck },
           { id: "secrets" as const, label: "Secret Health Check", icon: KeyRound },
           { id: "backups" as const, label: "Platform Backups Status", icon: Database },
-          { id: "incident_mode" as const, label: "Emergency Panic & Lockdown", icon: AlertTriangle },
+          {
+            id: "incident_mode" as const,
+            label: "Emergency Panic & Lockdown",
+            icon: AlertTriangle,
+          },
           { id: "support_mode" as const, label: "Support Mode (View As)", icon: Eye },
           ...(isOwner
             ? [
@@ -385,7 +405,9 @@ function SafetyCentreDashboard({ token, isOwner }: { token: string; isOwner?: bo
 
       {activeTab === "sessions" && isOwner && <OwnerSessionsPanel token={token} />}
       {activeTab === "audit_integrity" && isOwner && <AuditIntegrityPanel token={token} />}
-      {activeTab === "abuse_fraud" && <AbuseFraudDefensePanel token={token} isOwner={isOwner === true} />}
+      {activeTab === "abuse_fraud" && (
+        <AbuseFraudDefensePanel token={token} isOwner={isOwner === true} />
+      )}
 
       {/* TAB 1: THREAT MITIGATION (SecurityEventsView) */}
       {activeTab === "threats" && <SecurityEventsView sessionToken={token} isOwner={isOwner} />}
@@ -530,20 +552,24 @@ function SafetyCentreDashboard({ token, isOwner }: { token: string; isOwner?: bo
                     <span className="font-semibold text-white text-sm">Transactional Sender</span>
                     <span
                       className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${
-                        secretData?.secrets.find((s) => s.name === "BREVO_API_KEY")?.status === "present"
+                        secretData?.secrets.find((s) => s.name === "BREVO_API_KEY")?.status ===
+                        "present"
                           ? "border-emerald-500/30 bg-emerald-500/20 text-emerald-300"
                           : "border-amber-500/30 bg-amber-500/20 text-amber-300"
                       }`}
                     >
-                      {secretData?.secrets.find((s) => s.name === "BREVO_API_KEY")?.status === "present"
+                      {secretData?.secrets.find((s) => s.name === "BREVO_API_KEY")?.status ===
+                      "present"
                         ? "Brevo Key Configured"
                         : "Brevo Key Missing"}
                     </span>
                   </div>
                   <p className="text-xs text-slate-400">
-                    Required environment variables: <code className="text-cyan-300">BREVO email credentials</code> (mandatory),{" "}
-                    <code className="text-cyan-300">BREVO_SENDER_EMAIL</code> (default: tv@bqsqwad.com),{" "}
-                    <code className="text-cyan-300">BREVO_SENDER_NAME</code> (default: BQ SQWAD TV).
+                    Required environment variables:{" "}
+                    <code className="text-cyan-300">BREVO email credentials</code> (mandatory),{" "}
+                    <code className="text-cyan-300">BREVO_SENDER_EMAIL</code> (default:
+                    tv@bqsqwad.com), <code className="text-cyan-300">BREVO_SENDER_NAME</code>{" "}
+                    (default: BQ SQWAD TV).
                   </p>
                 </div>
                 <button
@@ -782,7 +808,9 @@ function SafetyCentreDashboard({ token, isOwner }: { token: string; isOwner?: bo
             <ConsoleKpiCard
               title="Platform Lockdown State"
               value={incidentData?.active ? "EMERGENCY ACTIVE" : "Normal Operations"}
-              subtitle={incidentData?.active ? "Payouts & Logins Frozen" : "All services operational"}
+              subtitle={
+                incidentData?.active ? "Payouts & Logins Frozen" : "All services operational"
+              }
               icon={AlertTriangle}
               variant={incidentData?.active ? "red" : "green"}
             />
@@ -823,7 +851,9 @@ function SafetyCentreDashboard({ token, isOwner }: { token: string; isOwner?: bo
                       : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
                   }`}
                 >
-                  <span className={`h-2 w-2 rounded-full ${incidentData?.active ? "bg-rose-400" : "bg-emerald-400"}`} />
+                  <span
+                    className={`h-2 w-2 rounded-full ${incidentData?.active ? "bg-rose-400" : "bg-emerald-400"}`}
+                  />
                   {incidentData?.active ? "Lockdown Active" : "Normal Operations"}
                 </span>
               </div>
@@ -836,15 +866,23 @@ function SafetyCentreDashboard({ token, isOwner }: { token: string; isOwner?: bo
 
               {incidentData?.active && incidentData.currentIncident && (
                 <div className="rounded-xl border border-rose-500/30 bg-rose-950/30 p-4 space-y-2">
-                  <div className="text-xs font-bold uppercase tracking-wider text-rose-300">Active Lockdown Details</div>
-                  <p className="text-xs text-rose-100/90 font-medium">Reason: {incidentData.currentIncident.reason}</p>
-                  <p className="text-[11px] text-rose-200/60">Updated At: {incidentData.currentIncident.updatedAt}</p>
+                  <div className="text-xs font-bold uppercase tracking-wider text-rose-300">
+                    Active Lockdown Details
+                  </div>
+                  <p className="text-xs text-rose-100/90 font-medium">
+                    Reason: {incidentData.currentIncident.reason}
+                  </p>
+                  <p className="text-[11px] text-rose-200/60">
+                    Updated At: {incidentData.currentIncident.updatedAt}
+                  </p>
                 </div>
               )}
 
               <div className="pt-2">
                 <label className="block text-xs font-semibold text-blue-100/80 mb-2">
-                  {incidentData?.active ? "Release Confirmation Note" : "Lockdown Reason (Mandatory for Audit Trail)"}
+                  {incidentData?.active
+                    ? "Release Confirmation Note"
+                    : "Lockdown Reason (Mandatory for Audit Trail)"}
                 </label>
                 <textarea
                   value={incidentReason}
@@ -872,7 +910,11 @@ function SafetyCentreDashboard({ token, isOwner }: { token: string; isOwner?: bo
                       type="button"
                       disabled={incidentSubmitting || !incidentReason.trim()}
                       onClick={() => {
-                        if (confirm("CONFIRM EMERGENCY LOCKDOWN: This will immediately freeze payouts and console logins. Proceed?")) {
+                        if (
+                          confirm(
+                            "CONFIRM EMERGENCY LOCKDOWN: This will immediately freeze payouts and console logins. Proceed?",
+                          )
+                        ) {
                           void handleToggleIncident("ACTIVATE");
                         }
                       }}
@@ -913,7 +955,9 @@ function SafetyCentreDashboard({ token, isOwner }: { token: string; isOwner?: bo
                   <tbody className="divide-y divide-white/5 text-blue-100/80">
                     {incidentData.timeline.map((item) => (
                       <tr key={item.id} className="hover:bg-white/5 transition">
-                        <td className="py-2.5 pr-4 font-mono text-[11px] text-white/70">{item.timestamp}</td>
+                        <td className="py-2.5 pr-4 font-mono text-[11px] text-white/70">
+                          {item.timestamp}
+                        </td>
                         <td className="py-2.5 pr-4">
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
@@ -926,7 +970,9 @@ function SafetyCentreDashboard({ token, isOwner }: { token: string; isOwner?: bo
                           </span>
                         </td>
                         <td className="py-2.5 pr-4 font-medium text-white">{item.reason}</td>
-                        <td className="py-2.5 font-mono text-[11px] text-blue-100/50">{item.actorUid}</td>
+                        <td className="py-2.5 font-mono text-[11px] text-blue-100/50">
+                          {item.actorUid}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -1323,7 +1369,9 @@ function AuditIntegrityPanel({ token }: { token: string }) {
               <tbody>
                 {data?.entries.map((entry) => (
                   <tr key={String(entry["id"])} className="border-t border-white/5">
-                    <td className="p-3 text-xs text-slate-400">{String(entry["createdAt"] || "—")}</td>
+                    <td className="p-3 text-xs text-slate-400">
+                      {String(entry["createdAt"] || "—")}
+                    </td>
                     <td className="p-3 font-mono text-xs text-slate-300">
                       {String(entry["actorUid"] || "—")}
                     </td>
@@ -1350,8 +1398,6 @@ function AuditIntegrityPanel({ token }: { token: string }) {
   );
 }
 
-
-
 type AbuseReputationRow = {
   id: string;
   targetType: string;
@@ -1373,7 +1419,16 @@ type AbuseHoldRow = {
 
 function AbuseFraudDefensePanel({ token, isOwner }: { token: string; isOwner: boolean }) {
   const [subTab, setSubTab] = useState<"limits" | "reputation" | "holds">("limits");
-  const [limits, setLimits] = useState<Record<string, { routeKey: string; label: string; maxRequests: number; windowSeconds: number; description: string }> | null>(null);
+  const [limits, setLimits] = useState<Record<
+    string,
+    {
+      routeKey: string;
+      label: string;
+      maxRequests: number;
+      windowSeconds: number;
+      description: string;
+    }
+  > | null>(null);
   const [reputationEntries, setReputationEntries] = useState<AbuseReputationRow[]>([]);
   const [holds, setHolds] = useState<AbuseHoldRow[]>([]);
   const [loading, setLoading] = useState(false);
@@ -1381,14 +1436,21 @@ function AbuseFraudDefensePanel({ token, isOwner }: { token: string; isOwner: bo
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
   // Edit limit modal state
-  const [editingRoute, setEditingRoute] = useState<{ routeKey: string; label: string; maxRequests: number; windowSeconds: number } | null>(null);
+  const [editingRoute, setEditingRoute] = useState<{
+    routeKey: string;
+    label: string;
+    maxRequests: number;
+    windowSeconds: number;
+  } | null>(null);
   const [editReason, setEditReason] = useState("");
   const [savingLimit, setSavingLimit] = useState(false);
 
   // Add reputation state
   const [newTargetType, setNewTargetType] = useState<"ip" | "device">("ip");
   const [newTargetValue, setNewTargetValue] = useState("");
-  const [newStatus, setNewStatus] = useState<"blacklisted" | "greylisted" | "allowed">("blacklisted");
+  const [newStatus, setNewStatus] = useState<"blacklisted" | "greylisted" | "allowed">(
+    "blacklisted",
+  );
   const [newReason, setNewReason] = useState("");
   const [newTtlHours, setNewTtlHours] = useState(24);
   const [addingReputation, setAddingReputation] = useState(false);
@@ -1542,9 +1604,10 @@ function AbuseFraudDefensePanel({ token, isOwner }: { token: string; isOwner: bo
   };
 
   const handleResolveHold = async (holdId: string, action: "RELEASE" | "CONFIRM_BAN") => {
-    const promptMsg = action === "CONFIRM_BAN"
-      ? "Enter confirmed suspension justification (mandatory audit reason):"
-      : "Enter reason for releasing hold:";
+    const promptMsg =
+      action === "CONFIRM_BAN"
+        ? "Enter confirmed suspension justification (mandatory audit reason):"
+        : "Enter reason for releasing hold:";
     const reason = window.prompt(promptMsg);
     if (!reason || reason.trim().length < 3) return;
     setActionError(null);
@@ -1595,12 +1658,18 @@ function AbuseFraudDefensePanel({ token, isOwner }: { token: string; isOwner: bo
       </div>
 
       {actionError && (
-        <p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-950/30 p-3 text-sm text-rose-200">
+        <p
+          role="alert"
+          className="rounded-xl border border-rose-400/30 bg-rose-950/30 p-3 text-sm text-rose-200"
+        >
           {actionError}
         </p>
       )}
       {actionSuccess && (
-        <p role="status" className="rounded-xl border border-emerald-400/30 bg-emerald-950/30 p-3 text-sm text-emerald-200">
+        <p
+          role="status"
+          className="rounded-xl border border-emerald-400/30 bg-emerald-950/30 p-3 text-sm text-emerald-200"
+        >
           {actionSuccess}
         </p>
       )}
@@ -1628,10 +1697,15 @@ function AbuseFraudDefensePanel({ token, isOwner }: { token: string; isOwner: bo
                 <tbody>
                   {limits &&
                     Object.values(limits).map((r) => (
-                      <tr key={r.routeKey} className="border-t border-white/5 hover:bg-white/[0.02]">
+                      <tr
+                        key={r.routeKey}
+                        className="border-t border-white/5 hover:bg-white/[0.02]"
+                      >
                         <td className="p-3">
                           <span className="font-semibold text-white">{r.label}</span>
-                          <span className="block font-mono text-xs text-slate-400">{r.routeKey}</span>
+                          <span className="block font-mono text-xs text-slate-400">
+                            {r.routeKey}
+                          </span>
                         </td>
                         <td className="p-3 font-mono text-cyan-300">{r.maxRequests} req</td>
                         <td className="p-3 font-mono text-slate-300">{r.windowSeconds}s</td>
@@ -1663,11 +1737,15 @@ function AbuseFraudDefensePanel({ token, isOwner }: { token: string; isOwner: bo
           {editingRoute && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
               <div className="w-full max-w-md rounded-2xl border border-white/10 bg-slate-900 p-6 shadow-2xl">
-                <h3 className="text-base font-bold text-white">Edit Policy: {editingRoute.label}</h3>
+                <h3 className="text-base font-bold text-white">
+                  Edit Policy: {editingRoute.label}
+                </h3>
                 <p className="mt-1 text-xs text-slate-400 font-mono">{editingRoute.routeKey}</p>
                 <form onSubmit={handleSaveLimit} className="mt-4 space-y-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300">Max Requests</label>
+                    <label className="block text-xs font-semibold text-slate-300">
+                      Max Requests
+                    </label>
                     <input
                       type="number"
                       min={1}
@@ -1681,7 +1759,9 @@ function AbuseFraudDefensePanel({ token, isOwner }: { token: string; isOwner: bo
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300">Window Seconds</label>
+                    <label className="block text-xs font-semibold text-slate-300">
+                      Window Seconds
+                    </label>
                     <input
                       type="number"
                       min={1}
@@ -1695,7 +1775,9 @@ function AbuseFraudDefensePanel({ token, isOwner }: { token: string; isOwner: bo
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300">Audit Justification</label>
+                    <label className="block text-xs font-semibold text-slate-300">
+                      Audit Justification
+                    </label>
                     <textarea
                       value={editReason}
                       onChange={(e) => setEditReason(e.target.value)}
@@ -1736,7 +1818,10 @@ function AbuseFraudDefensePanel({ token, isOwner }: { token: string; isOwner: bo
             title="Add Reputation Rule"
             subtitle="Block, greylist, or allowlist specific IP addresses or client device identifiers with mandatory reasoning."
           >
-            <form onSubmit={handleAddReputation} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5 items-end">
+            <form
+              onSubmit={handleAddReputation}
+              className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5 items-end"
+            >
               <div>
                 <label className="block text-xs font-semibold text-slate-300">Target Type</label>
                 <select
@@ -1801,7 +1886,9 @@ function AbuseFraudDefensePanel({ token, isOwner }: { token: string; isOwner: bo
             {loading && reputationEntries.length === 0 ? (
               <div className="p-8 text-center text-slate-400">Loading reputation list…</div>
             ) : reputationEntries.length === 0 ? (
-              <div className="p-8 text-center text-slate-400">No active reputation rules found.</div>
+              <div className="p-8 text-center text-slate-400">
+                No active reputation rules found.
+              </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
@@ -1817,8 +1904,13 @@ function AbuseFraudDefensePanel({ token, isOwner }: { token: string; isOwner: bo
                   </thead>
                   <tbody>
                     {reputationEntries.map((entry) => (
-                      <tr key={entry["id"]} className="border-t border-white/5 hover:bg-white/[0.02]">
-                        <td className="p-3 text-xs uppercase font-mono text-slate-400">{entry["targetType"]}</td>
+                      <tr
+                        key={entry["id"]}
+                        className="border-t border-white/5 hover:bg-white/[0.02]"
+                      >
+                        <td className="p-3 text-xs uppercase font-mono text-slate-400">
+                          {entry["targetType"]}
+                        </td>
                         <td className="p-3 font-mono text-white text-xs">{entry.targetValue}</td>
                         <td className="p-3">
                           <span
@@ -1826,15 +1918,19 @@ function AbuseFraudDefensePanel({ token, isOwner }: { token: string; isOwner: bo
                               entry.status === "blacklisted"
                                 ? "bg-rose-500/20 text-rose-300 border border-rose-500/30"
                                 : entry.status === "greylisted"
-                                ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                                : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                                  ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                                  : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
                             }`}
                           >
                             {entry.status}
                           </span>
                         </td>
                         <td className="p-3 text-xs text-slate-300">{entry["reason"]}</td>
-                        <td className="p-3 text-xs text-slate-400">{entry.expiresAt ? new Date(entry.expiresAt).toLocaleString() : "Permanent"}</td>
+                        <td className="p-3 text-xs text-slate-400">
+                          {entry.expiresAt
+                            ? new Date(entry.expiresAt).toLocaleString()
+                            : "Permanent"}
+                        </td>
                         <td className="p-3 text-right">
                           <button
                             type="button"
@@ -1863,7 +1959,9 @@ function AbuseFraudDefensePanel({ token, isOwner }: { token: string; isOwner: bo
           {loading && holds.length === 0 ? (
             <div className="p-8 text-center text-slate-400">Loading holds…</div>
           ) : holds.length === 0 ? (
-            <div className="p-8 text-center text-slate-400">All security holds are clear. No pending reviews.</div>
+            <div className="p-8 text-center text-slate-400">
+              All security holds are clear. No pending reviews.
+            </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -1880,14 +1978,20 @@ function AbuseFraudDefensePanel({ token, isOwner }: { token: string; isOwner: bo
                 <tbody>
                   {holds.map((h) => (
                     <tr key={h.id} className="border-t border-white/5 hover:bg-white/[0.02]">
-                      <td className="p-3 text-xs text-slate-400">{new Date(h.createdAt).toLocaleString()}</td>
+                      <td className="p-3 text-xs text-slate-400">
+                        {new Date(h.createdAt).toLocaleString()}
+                      </td>
                       <td className="p-3">
-                        <span className="block text-xs uppercase font-mono text-cyan-300">{h.targetType}</span>
+                        <span className="block text-xs uppercase font-mono text-cyan-300">
+                          {h.targetType}
+                        </span>
                         <span className="font-mono text-xs text-slate-300">{h.targetId}</span>
                       </td>
                       <td className="max-w-xs p-3 text-xs text-slate-300">{h.reason}</td>
                       <td className="p-3 font-mono text-xs">
-                        <span className={`font-bold ${h.riskScore >= 80 ? "text-rose-400" : "text-amber-300"}`}>
+                        <span
+                          className={`font-bold ${h.riskScore >= 80 ? "text-rose-400" : "text-amber-300"}`}
+                        >
                           {h.riskScore}/100
                         </span>
                       </td>
@@ -1897,8 +2001,8 @@ function AbuseFraudDefensePanel({ token, isOwner }: { token: string; isOwner: bo
                             h.status === "pending"
                               ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
                               : h.status === "released"
-                              ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                              : "bg-rose-500/20 text-rose-300 border border-rose-500/30"
+                                ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                                : "bg-rose-500/20 text-rose-300 border border-rose-500/30"
                           }`}
                         >
                           {h.status}

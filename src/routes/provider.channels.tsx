@@ -154,7 +154,7 @@ function ProviderChannelsInner({
           id: firstContract?.id || "agr_master_2026",
           agreementReference: firstContract?.agreementReference || "AGR-BQ-AKAMAI-2026-V1",
           signedDate: "January 15, 2026",
-                    status: "Fully Executed",
+          status: "Fully Executed",
           territories: firstContract?.territories || ["Global", "Sub-Saharan Africa"],
         });
       } else {
@@ -162,7 +162,7 @@ function ProviderChannelsInner({
           id: "agr_master_2026",
           agreementReference: "AGR-BQ-PARTNER-2026-V1",
           signedDate: "January 15, 2026",
-                    status: "Fully Executed",
+          status: "Fully Executed",
           territories: ["Global", "Sub-Saharan Africa"],
         });
       }
@@ -188,7 +188,7 @@ function ProviderChannelsInner({
           ...loc,
           pingMs: measuredRtt,
           status: measuredRtt < 50 ? "Optimal" : measuredRtt < 150 ? "Good" : "Degraded",
-        }))
+        })),
       );
     } catch {
       // keep existing readings
@@ -196,7 +196,6 @@ function ProviderChannelsInner({
       setIsRefreshingLatency(false);
     }
   }
-
 
   // Modal states
   const [checklistChannel, setChecklistChannel] = useState<any>(null);
@@ -314,7 +313,9 @@ function ProviderChannelsInner({
       setIsDisputeModalOpen(false);
       setDisputeSubject("");
       setDisputeDetails("");
-      setMessage("Dispute ticket filed successfully. Our legal and partner ops team will review within 24 hours.");
+      setMessage(
+        "Dispute ticket filed successfully. Our legal and partner ops team will review within 24 hours.",
+      );
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to file dispute.");
     } finally {
@@ -389,17 +390,25 @@ Authorized Signatory: BQ SQWAD TV Global Operations`;
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
               <div className="rounded-2xl border border-white/5 bg-[#030b2a] p-3.5">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Signed Date</p>
-                <p className="mt-1 text-sm font-bold text-white">{contract?.signedDate || "January 15, 2026"}</p>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  Signed Date
+                </p>
+                <p className="mt-1 text-sm font-bold text-white">
+                  {contract?.signedDate || "January 15, 2026"}
+                </p>
               </div>
               <div className="rounded-2xl border border-white/5 bg-[#030b2a] p-3.5">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Settlement Terms</p>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  Settlement Terms
+                </p>
                 <p className="mt-1 text-sm font-bold text-emerald-400 font-mono">
                   Standard Partner Settlement
                 </p>
               </div>
               <div className="rounded-2xl border border-white/5 bg-[#030b2a] p-3.5">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Licensed Territory</p>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  Licensed Territory
+                </p>
                 <p className="mt-1 text-sm font-semibold text-slate-200 truncate">
                   {(contract?.territories || ["Global"]).join(", ")}
                 </p>
@@ -436,7 +445,8 @@ Authorized Signatory: BQ SQWAD TV Global Operations`;
                 <span className="text-xs font-mono font-bold text-emerald-400">99.98%</span>
               </div>
               <p className="mt-2 text-xs text-slate-300">
-                All edge distribution and ingest requirements are operating within certified SLA parameters.
+                All edge distribution and ingest requirements are operating within certified SLA
+                parameters.
               </p>
             </div>
             <div className="rounded-2xl border border-white/5 bg-[#030b2a] p-3 text-xs space-y-1">
@@ -528,200 +538,205 @@ Authorized Signatory: BQ SQWAD TV Global Operations`;
           <div className="space-y-4">
             {channels.length > 0 ? (
               channels.map((channel) => (
-              <div
-                key={channel.id}
-                className="overflow-hidden rounded-2xl border border-white/10 bg-[#030b2a] transition hover:border-cyan-400/30"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-4 p-5">
-                  <div className="flex items-center gap-4">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-cyan-500/10 border border-cyan-400/20 text-cyan-300">
-                      <Tv className="h-6 w-6" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-bold text-white">{channel.name}</h3>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                            channel.health === "healthy"
-                              ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                              : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                          }`}
-                        >
-                          {channel.health}
-                        </span>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                            channel.status === "active" || channel.status === "published"
-                              ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                              : channel.status === "in_review"
-                                ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/30"
+                <div
+                  key={channel.id}
+                  className="overflow-hidden rounded-2xl border border-white/10 bg-[#030b2a] transition hover:border-cyan-400/30"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-4 p-5">
+                    <div className="flex items-center gap-4">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-cyan-500/10 border border-cyan-400/20 text-cyan-300">
+                        <Tv className="h-6 w-6" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-sm font-bold text-white">{channel.name}</h3>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                              channel.health === "healthy"
+                                ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
                                 : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                          }`}
-                        >
-                          {channel.status === "in_review" ? "Under Review" : channel.status || "In Review"}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-400 mt-0.5">
-                        <span className="font-mono text-cyan-300">{channel.id}</span> • Current:{" "}
-                        <span className="text-slate-200">{channel.currentProgramme}</span>
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Bandwidth Cap & Action buttons */}
-                  <div className="flex flex-wrap items-center gap-4 text-xs">
-                    {/* Bandwidth Cap badge / form */}
-                    <div className="rounded-xl border border-white/10 bg-black/40 px-3.5 py-2">
-                      <div className="flex items-center gap-2">
-                        <Gauge className="h-4 w-4 text-cyan-400" />
-                        <span className="text-[10px] font-bold text-slate-400 uppercase">
-                          Bandwidth Cap:
-                        </span>
-                        {editingCapChannelId === channel.id ? (
-                          <div className="flex items-center gap-1.5">
-                            <input
-                              type="number"
-                              step="0.5"
-                              min="1"
-                              max="100"
-                              value={newCapValue}
-                              onChange={(e) => setNewCapValue(parseFloat(e.target.value) || 1)}
-                              className="w-16 rounded border border-white/20 bg-[#07143d] px-1 py-0.5 font-mono text-xs text-white"
-                            />
-                            <span className="text-[11px] text-slate-400">Gbps</span>
-                            <button
-                              onClick={() => saveBandwidthCap(channel.id)}
-                              disabled={savingCap}
-                              className="rounded bg-cyan-400 px-2 py-0.5 text-[10px] font-bold text-[#030e28]"
-                            >
-                              Save
-                            </button>
-                            <button
-                              onClick={() => setEditingCapChannelId(null)}
-                              className="rounded border border-white/10 px-1 py-0.5 text-[10px] text-slate-400"
-                            >
-                              ✕
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono font-bold text-cyan-300">
-                              {channel.bandwidthCapGbps} Gbps
-                            </span>
-                            <button
-                              onClick={() => {
-                                setEditingCapChannelId(channel.id);
-                                setNewCapValue(channel.bandwidthCapGbps);
-                              }}
-                              className="text-[10px] text-slate-400 hover:text-white"
-                              title="Edit Bandwidth Cap"
-                            >
-                              <Sliders className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Viewers & Logs Button */}
-                    <div className="flex items-center gap-2">
-                      <div className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-center">
-                        <p className="text-[10px] uppercase font-bold text-slate-400">Viewers</p>
-                        <p className="font-mono font-bold text-white text-xs mt-0.5">
-                          {channel.currentViewers.toLocaleString()}
+                            }`}
+                          >
+                            {channel.health}
+                          </span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                              channel.status === "active" || channel.status === "published"
+                                ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                                : channel.status === "in_review"
+                                  ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/30"
+                                  : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                            }`}
+                          >
+                            {channel.status === "in_review"
+                              ? "Under Review"
+                              : channel.status || "In Review"}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-400 mt-0.5">
+                          <span className="font-mono text-cyan-300">{channel.id}</span> • Current:{" "}
+                          <span className="text-slate-200">{channel.currentProgramme}</span>
                         </p>
                       </div>
+                    </div>
 
-                      <button
-                        onClick={() => openChecklist(channel.id)}
-                        className="flex items-center gap-1.5 rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-3 py-2 text-xs font-bold text-cyan-300 hover:bg-cyan-500/20 transition"
-                      >
-                        <CheckSquare className="h-4 w-4 text-cyan-400" />
-                        <span>Checklist</span>
-                      </button>
+                    {/* Bandwidth Cap & Action buttons */}
+                    <div className="flex flex-wrap items-center gap-4 text-xs">
+                      {/* Bandwidth Cap badge / form */}
+                      <div className="rounded-xl border border-white/10 bg-black/40 px-3.5 py-2">
+                        <div className="flex items-center gap-2">
+                          <Gauge className="h-4 w-4 text-cyan-400" />
+                          <span className="text-[10px] font-bold text-slate-400 uppercase">
+                            Bandwidth Cap:
+                          </span>
+                          {editingCapChannelId === channel.id ? (
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                type="number"
+                                step="0.5"
+                                min="1"
+                                max="100"
+                                value={newCapValue}
+                                onChange={(e) => setNewCapValue(parseFloat(e.target.value) || 1)}
+                                className="w-16 rounded border border-white/20 bg-[#07143d] px-1 py-0.5 font-mono text-xs text-white"
+                              />
+                              <span className="text-[11px] text-slate-400">Gbps</span>
+                              <button
+                                onClick={() => saveBandwidthCap(channel.id)}
+                                disabled={savingCap}
+                                className="rounded bg-cyan-400 px-2 py-0.5 text-[10px] font-bold text-[#030e28]"
+                              >
+                                Save
+                              </button>
+                              <button
+                                onClick={() => setEditingCapChannelId(null)}
+                                className="rounded border border-white/10 px-1 py-0.5 text-[10px] text-slate-400"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono font-bold text-cyan-300">
+                                {channel.bandwidthCapGbps} Gbps
+                              </span>
+                              <button
+                                onClick={() => {
+                                  setEditingCapChannelId(channel.id);
+                                  setNewCapValue(channel.bandwidthCapGbps);
+                                }}
+                                className="text-[10px] text-slate-400 hover:text-white"
+                                title="Edit Bandwidth Cap"
+                              >
+                                <Sliders className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
 
-                      <button
-                        onClick={() => handlePrivatePreview(channel.id)}
-                        disabled={previewLoadingId === channel.id}
-                        className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold text-slate-300 hover:text-white transition disabled:opacity-50"
-                      >
-                        <Eye className="h-4 w-4 text-cyan-400" />
-                        <span>{previewLoadingId === channel.id ? "Granting..." : "Preview"}</span>
-                      </button>
+                      {/* Viewers & Logs Button */}
+                      <div className="flex items-center gap-2">
+                        <div className="rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-center">
+                          <p className="text-[10px] uppercase font-bold text-slate-400">Viewers</p>
+                          <p className="font-mono font-bold text-white text-xs mt-0.5">
+                            {channel.currentViewers.toLocaleString()}
+                          </p>
+                        </div>
 
-                      <button
-                        onClick={() =>
-                          setExpandedLogChannelId(
-                            expandedLogChannelId === channel.id ? null : channel.id,
-                          )
-                        }
-                        className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold text-slate-300 hover:text-white transition"
-                      >
-                        <AlertCircle className="h-4 w-4 text-amber-400" />
-                        <span>Error Log ({channel.errorLogs?.length || 0})</span>
-                        <ChevronDown
-                          className={`h-4 w-4 transition ${
-                            expandedLogChannelId === channel.id ? "rotate-180" : ""
-                          }`}
-                        />
-                      </button>
+                        <button
+                          onClick={() => openChecklist(channel.id)}
+                          className="flex items-center gap-1.5 rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-3 py-2 text-xs font-bold text-cyan-300 hover:bg-cyan-500/20 transition"
+                        >
+                          <CheckSquare className="h-4 w-4 text-cyan-400" />
+                          <span>Checklist</span>
+                        </button>
+
+                        <button
+                          onClick={() => handlePrivatePreview(channel.id)}
+                          disabled={previewLoadingId === channel.id}
+                          className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold text-slate-300 hover:text-white transition disabled:opacity-50"
+                        >
+                          <Eye className="h-4 w-4 text-cyan-400" />
+                          <span>{previewLoadingId === channel.id ? "Granting..." : "Preview"}</span>
+                        </button>
+
+                        <button
+                          onClick={() =>
+                            setExpandedLogChannelId(
+                              expandedLogChannelId === channel.id ? null : channel.id,
+                            )
+                          }
+                          className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold text-slate-300 hover:text-white transition"
+                        >
+                          <AlertCircle className="h-4 w-4 text-amber-400" />
+                          <span>Error Log ({channel.errorLogs?.length || 0})</span>
+                          <ChevronDown
+                            className={`h-4 w-4 transition ${
+                              expandedLogChannelId === channel.id ? "rotate-180" : ""
+                            }`}
+                          />
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                {/* Expandable Error Log Drawer */}
-                {expandedLogChannelId === channel.id && (
-                  <div className="border-t border-white/10 bg-black/40 p-4 space-y-2">
-                    <p className="text-[10px] uppercase tracking-wider font-bold text-slate-400">
-                      Channel Telemetry & Diagnostics Log
-                    </p>
-                    {channel.errorLogs && channel.errorLogs.length > 0 ? (
-                      <div className="space-y-1.5">
-                        {channel.errorLogs.map((log) => (
-                          <div
-                            key={log.id}
-                            className="flex items-start gap-3 rounded-xl border border-white/5 bg-[#030b2a] p-2.5 text-xs font-mono"
-                          >
-                            <span
-                              className={`rounded px-1.5 py-0.5 text-[9px] uppercase font-bold ${
-                                log.level === "error"
-                                  ? "bg-rose-500/20 text-rose-300"
-                                  : log.level === "warn"
-                                    ? "bg-amber-500/20 text-amber-300"
-                                    : "bg-cyan-500/20 text-cyan-300"
-                              }`}
+                  {/* Expandable Error Log Drawer */}
+                  {expandedLogChannelId === channel.id && (
+                    <div className="border-t border-white/10 bg-black/40 p-4 space-y-2">
+                      <p className="text-[10px] uppercase tracking-wider font-bold text-slate-400">
+                        Channel Telemetry & Diagnostics Log
+                      </p>
+                      {channel.errorLogs && channel.errorLogs.length > 0 ? (
+                        <div className="space-y-1.5">
+                          {channel.errorLogs.map((log) => (
+                            <div
+                              key={log.id}
+                              className="flex items-start gap-3 rounded-xl border border-white/5 bg-[#030b2a] p-2.5 text-xs font-mono"
                             >
-                              {log.level}
-                            </span>
-                            <span className="text-[10px] text-slate-400 shrink-0">
-                              {new Date(log.timestamp).toLocaleTimeString()}
-                            </span>
-                            <span className="text-slate-200 text-[11px]">{log.message}</span>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-xs text-slate-500">No error events recorded for this channel.</p>
-                    )}
-                  </div>
-                )}
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[9px] uppercase font-bold ${
+                                  log.level === "error"
+                                    ? "bg-rose-500/20 text-rose-300"
+                                    : log.level === "warn"
+                                      ? "bg-amber-500/20 text-amber-300"
+                                      : "bg-cyan-500/20 text-cyan-300"
+                                }`}
+                              >
+                                {log.level}
+                              </span>
+                              <span className="text-[10px] text-slate-400 shrink-0">
+                                {new Date(log.timestamp).toLocaleTimeString()}
+                              </span>
+                              <span className="text-slate-200 text-[11px]">{log.message}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-slate-500">
+                          No error events recorded for this channel.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))
+            ) : (
+              <div className="rounded-2xl border border-dashed border-white/10 bg-[#030b2a]/50 p-10 text-center">
+                <Tv className="mx-auto h-8 w-8 text-cyan-400/50 mb-3" />
+                <h3 className="text-sm font-bold text-white">No Connected Broadcast Channels</h3>
+                <p className="text-xs text-slate-400 max-w-md mx-auto mt-1 mb-4">
+                  Channels are created and assigned to your organisation by the platform team.
+                  Contact tv@bqsqwad.com to request a new channel provisioning.
+                </p>
+                <a
+                  href="mailto:tv@bqsqwad.com?subject=Channel%20Provisioning%20Request"
+                  className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-4 py-2 text-xs font-bold text-[#030e28] hover:brightness-110 shadow-md shadow-cyan-400/20"
+                >
+                  <span>Request Channel</span>
+                </a>
               </div>
-            ))
-          ) : (
-            <div className="rounded-2xl border border-dashed border-white/10 bg-[#030b2a]/50 p-10 text-center">
-              <Tv className="mx-auto h-8 w-8 text-cyan-400/50 mb-3" />
-              <h3 className="text-sm font-bold text-white">No Connected Broadcast Channels</h3>
-              <p className="text-xs text-slate-400 max-w-md mx-auto mt-1 mb-4">
-                Channels are created and assigned to your organisation by the platform team. Contact tv@bqsqwad.com to request a new channel provisioning.
-              </p>
-              <a
-                href="mailto:tv@bqsqwad.com?subject=Channel%20Provisioning%20Request"
-                className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-4 py-2 text-xs font-bold text-[#030e28] hover:brightness-110 shadow-md shadow-cyan-400/20"
-              >
-                <span>Request Channel</span>
-              </a>
-            </div>
-          )}
+            )}
           </div>
         </div>
 
@@ -828,15 +843,25 @@ Authorized Signatory: BQ SQWAD TV Global Operations`;
 
               <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
                 <p>
-                  To maintain strict broadcast transmission standards and licensed rights compliance, broadcast channels are created exclusively by the platform engineering team and assigned to authorized partner organizations.
+                  To maintain strict broadcast transmission standards and licensed rights
+                  compliance, broadcast channels are created exclusively by the platform engineering
+                  team and assigned to authorized partner organizations.
                 </p>
                 <div className="rounded-2xl border border-white/10 bg-[#030b2a] p-4 space-y-2">
-                  <p className="font-bold text-white uppercase text-[11px] tracking-wider">Roles and Attributions</p>
-                  <p><span className="text-slate-400">Content Owner:</span> Your licensed broadcast entity</p>
-                  <p><span className="text-slate-400">Platform Creator & Operator:</span> BQ SQWAD TV</p>
+                  <p className="font-bold text-white uppercase text-[11px] tracking-wider">
+                    Roles and Attributions
+                  </p>
+                  <p>
+                    <span className="text-slate-400">Content Owner:</span> Your licensed broadcast
+                    entity
+                  </p>
+                  <p>
+                    <span className="text-slate-400">Platform Creator & Operator:</span> BQ SQWAD TV
+                  </p>
                 </div>
                 <p>
-                  To request an additional broadcast channel provisioning or add new territorial feeds, contact our team:
+                  To request an additional broadcast channel provisioning or add new territorial
+                  feeds, contact our team:
                 </p>
                 <div className="pt-2">
                   <a
@@ -859,10 +884,19 @@ Authorized Signatory: BQ SQWAD TV Global Operations`;
                 <div>
                   <div className="flex items-center gap-2">
                     <CheckSquare className="h-5 w-5 text-cyan-400" />
-                    <h3 className="text-base font-bold text-white">{checklistChannel.channelName} — Launch Checklist</h3>
+                    <h3 className="text-base font-bold text-white">
+                      {checklistChannel.channelName} — Launch Checklist
+                    </h3>
                   </div>
                   <p className="text-xs text-slate-400 mt-1">
-                    Content Owner: <span className="text-white font-medium">{checklistChannel.contentOwnerCompany}</span> • Platform Creator: <span className="text-white font-medium">{checklistChannel.platformCreator}</span>
+                    Content Owner:{" "}
+                    <span className="text-white font-medium">
+                      {checklistChannel.contentOwnerCompany}
+                    </span>{" "}
+                    • Platform Creator:{" "}
+                    <span className="text-white font-medium">
+                      {checklistChannel.platformCreator}
+                    </span>
                   </p>
                 </div>
                 <button
@@ -890,7 +924,9 @@ Authorized Signatory: BQ SQWAD TV Global Operations`;
 
               {/* Checklist items */}
               <div className="space-y-3">
-                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Required Launch Elements</p>
+                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                  Required Launch Elements
+                </p>
                 {checklistChannel.items?.map((item: any) => (
                   <div
                     key={item.key}
@@ -899,8 +935,12 @@ Authorized Signatory: BQ SQWAD TV Global Operations`;
                     <div className="space-y-1">
                       <p className="font-bold text-white">{item.title}</p>
                       <p className="text-slate-400 text-[11px]">{item.description}</p>
-                      {item.detail && <p className="text-cyan-300 text-[11px] font-mono">{item.detail}</p>}
-                      {item.actionRequired && <p className="text-amber-300 text-[11px]">{item.actionRequired}</p>}
+                      {item.detail && (
+                        <p className="text-cyan-300 text-[11px] font-mono">{item.detail}</p>
+                      )}
+                      {item.actionRequired && (
+                        <p className="text-amber-300 text-[11px]">{item.actionRequired}</p>
+                      )}
                     </div>
                     <span
                       className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${
@@ -921,8 +961,12 @@ Authorized Signatory: BQ SQWAD TV Global Operations`;
               {checklistChannel.autoTestReport && (
                 <div className="space-y-3 pt-3 border-t border-white/10">
                   <div className="flex items-center justify-between">
-                    <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Automated Preflight Tests</p>
-                    <span className="text-[10px] font-mono text-slate-400">Ref: {checklistChannel.autoTestReport.referenceId}</span>
+                    <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                      Automated Preflight Tests
+                    </p>
+                    <span className="text-[10px] font-mono text-slate-400">
+                      Ref: {checklistChannel.autoTestReport.referenceId}
+                    </span>
                   </div>
                   <div className="grid grid-cols-1 gap-2 max-h-48 overflow-y-auto">
                     {checklistChannel.autoTestReport.results?.map((res: any) => (
@@ -933,7 +977,11 @@ Authorized Signatory: BQ SQWAD TV Global Operations`;
                         <span className="text-slate-300">{res.name}</span>
                         <span
                           className={`font-bold ${
-                            res.passed ? "text-emerald-400" : res.severity === "blocker" ? "text-rose-400" : "text-amber-400"
+                            res.passed
+                              ? "text-emerald-400"
+                              : res.severity === "blocker"
+                                ? "text-rose-400"
+                                : "text-amber-400"
                           }`}
                         >
                           {res.passed ? "✓ Passed" : res.fixInstruction || "Check Required"}
@@ -987,7 +1035,9 @@ Authorized Signatory: BQ SQWAD TV Global Operations`;
                     className="w-full rounded-xl border border-white/10 bg-[#030b2a] px-3.5 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
                   >
                     <option value="Settlement Calculation">Settlement Calculation</option>
-                    <option value="Bandwidth Deductible Discrepancy">Bandwidth Deductible Discrepancy</option>
+                    <option value="Bandwidth Deductible Discrepancy">
+                      Bandwidth Deductible Discrepancy
+                    </option>
                     <option value="SLA Outage Penalty Credit">SLA Outage Penalty Credit</option>
                     <option value="Ingest Stream Downtime">Ingest Stream Downtime</option>
                   </select>

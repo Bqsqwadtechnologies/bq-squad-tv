@@ -195,7 +195,11 @@ describe("Batch N19 — Change Requests: Approve, Then Go Live", () => {
     expect(channelAfterApprove?.["name"]).toBe("Old Channel Name");
 
     // 2. Reviewer presses Go Live
-    const updatedCr = await applyChangeRequestGoLive(fs as any, requestId, "zillionaire_reviewer_1");
+    const updatedCr = await applyChangeRequestGoLive(
+      fs as any,
+      requestId,
+      "zillionaire_reviewer_1",
+    );
     expect(updatedCr.status).toBe("live");
     expect(updatedCr.previousSnapshot).toEqual({
       id: "ch_999",

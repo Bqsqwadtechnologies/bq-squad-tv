@@ -3,12 +3,19 @@ import { z } from "zod";
 import { optionalProductionYearSchema } from "@/lib/production-year";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
-import { ensurePlatformLibraryChannel, requireAuthorizedChannelUpload } from "@/lib/server/producer-upload-access";
+import {
+  ensurePlatformLibraryChannel,
+  requireAuthorizedChannelUpload,
+} from "@/lib/server/producer-upload-access";
 import { resolvePlatformAccess } from "@/lib/server/roles";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { isSafeStoragePath } from "@/lib/server/storage/security";
 import { writeAuditLog } from "@/lib/server/audit";
-import { fileBoxDuplicateError, fileBoxViewer, findFileBoxMatch } from "@/lib/server/storage/file-box";
+import {
+  fileBoxDuplicateError,
+  fileBoxViewer,
+  findFileBoxMatch,
+} from "@/lib/server/storage/file-box";
 import {
   reserveStorageDestination,
   releaseStorageReservation,
@@ -33,14 +40,20 @@ const mimeByExtension: Record<string, string[]> = {
 };
 
 const bodySchema = z.object({
-  channelId: z.string().regex(/^[A-Za-z0-9_-]{1,80}$/).optional(),
+  channelId: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{1,80}$/)
+    .optional(),
   filename: z.string().min(1).max(180),
   title: z.string().trim().min(1).max(200).optional(),
   sizeBytes: z.number().int().positive().max(MAX_SOURCE_BYTES),
   mimeType: z.string().min(1).max(100),
   // Upload fingerprint (see src/lib/media-fingerprint.ts) used to stop the same
   // video from being stored twice. Optional so older app builds keep working.
-  fileHash: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  fileHash: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
   transcodeProfile: z.enum(["economy", "standard", "high"]).default("standard"),
   mediaType: z.enum(["Movie", "Episode", "Video", "Trailer"]).default("Movie"),
   description: z.string().trim().max(5000).default(""),
@@ -96,7 +109,7 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
               "Confirm ownership or distribution permission and copyright responsibility before uploading to the platform library.",
             );
           }
-          const channelId = body.channelId ?? await ensurePlatformLibraryChannel(fs, user);
+          const channelId = body.channelId ?? (await ensurePlatformLibraryChannel(fs, user));
           await requireAuthorizedChannelUpload(fs, channelId, user);
 
           const filename = safeFilename(body.filename);
@@ -121,12 +134,21 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
             );
           }
 
-          const access = await resolvePlatformAccess(fs, user.uid, user.email, user.customClaims, user.emailVerified === true);
+          const access = await resolvePlatformAccess(
+            fs,
+            user.uid,
+            user.email,
+            user.customClaims,
+            user.emailVerified === true,
+          );
 
           // File Box: never store the same video twice. When it is already
           // stored, the person is pointed at the existing copy instead.
           if (body.fileHash) {
-            const existing = await findFileBoxMatch(fs, { fileHash: body.fileHash, sizeBytes: body.sizeBytes });
+            const existing = await findFileBoxMatch(fs, {
+              fileHash: body.fileHash,
+              sizeBytes: body.sizeBytes,
+            });
             if (existing) throw fileBoxDuplicateError(existing, fileBoxViewer(user.uid, access));
           }
 
@@ -148,10 +170,13 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
               ttlMs: 2 * 60 * 60_000,
             });
           } catch (reservationError) {
-            if (reservationError instanceof ApiError && reservationError.status === 400) throw reservationError;
+            if (reservationError instanceof ApiError && reservationError.status === 400)
+              throw reservationError;
             console.warn(
               "[storage-intent] Storage pool unavailable; using the primary source bucket",
-              reservationError instanceof ApiError ? reservationError.code : String(reservationError),
+              reservationError instanceof ApiError
+                ? reservationError.code
+                : String(reservationError),
             );
             reservation = null;
           }
@@ -187,14 +212,19 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
               now.getTime() + target.expiresInSeconds * 1000,
             ).toISOString();
 
-            const isPlatform = channelId === "bq_sqwad_library" || channel?.["ownerUid"] === "platform" || channel?.["type"] === "platform";
+            const isPlatform =
+              channelId === "bq_sqwad_library" ||
+              channel?.["ownerUid"] === "platform" ||
+              channel?.["type"] === "platform";
             const isOwner = access.isZillionaireOwner;
             const canDirectPublish = isOwner;
             const directPublish = Boolean(body.directPublish && canDirectPublish);
 
             const regionMode = body.regionAvailability?.mode || "GLOBAL";
             const selectedCountries = body.regionAvailability?.countries || [];
-            const territoryCodes = body.territoryCodes || (regionMode === "WHITELIST" && selectedCountries.length ? selectedCountries : ["*"]);
+            const territoryCodes =
+              body.territoryCodes ||
+              (regionMode === "WHITELIST" && selectedCountries.length ? selectedCountries : ["*"]);
 
             await fs.setDoc(
               "contentAssets/" + assetId,
@@ -216,7 +246,8 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
                 posterDestinationId: null,
                 thumbnailDestinationId: null,
                 sourceFilename: filename,
-                title: body.title?.trim() || filename.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "),
+                title:
+                  body.title?.trim() || filename.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "),
                 mediaType: body.mediaType,
                 description: body.description,
                 genre: body.genre,
@@ -229,14 +260,16 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
                 ownershipDeclaration: body.ownershipDeclaration,
                 copyrightDeclaration: body.copyrightDeclaration,
                 licenseType: body.licenseType,
-                copyrightHolderName: body.copyrightHolderName || (isPlatform ? "BQ SQWAD TV" : "Producer"),
+                copyrightHolderName:
+                  body.copyrightHolderName || (isPlatform ? "BQ SQWAD TV" : "Producer"),
                 license: {
                   status: isPlatform ? "verified" : "pending",
                   verificationStatus: isPlatform ? "verified" : "pending",
                   commercialStreamingAllowed: true,
                   payPerMinuteAllowed: true,
                   licenseType: body.licenseType,
-                  copyrightHolderName: body.copyrightHolderName || (isPlatform ? "BQ SQWAD TV" : "Producer"),
+                  copyrightHolderName:
+                    body.copyrightHolderName || (isPlatform ? "BQ SQWAD TV" : "Producer"),
                   ownershipDeclaration: body.ownershipDeclaration,
                   copyrightDeclaration: body.copyrightDeclaration,
                   territoryCodes,

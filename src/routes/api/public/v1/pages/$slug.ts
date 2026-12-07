@@ -66,8 +66,16 @@ const KNOWN_SLUGS = new Set([
 ]);
 
 const CONFIG_PLACEHOLDERS: Record<string, string> = {
-  effective_date: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }),
-  last_updated: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }),
+  effective_date: new Date().toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }),
+  last_updated: new Date().toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }),
   company_name: "BQ Sqwad Technologies",
   platform_name: "BQ SQWAD TV",
   contact_email: "tv@bqsqwad.com",
@@ -80,14 +88,21 @@ function fillPlaceholders(raw: string, dynamicSettings?: Record<string, unknown>
   if (typeof raw !== "string") return "";
   return raw.replace(/\{\{\s*([a-zA-Z0-9_-]+)\s*\}\}/g, (_match, key) => {
     const normalized = key.toLowerCase().replace(/-/g, "_");
-    if (dynamicSettings && typeof dynamicSettings[normalized] === "string" && dynamicSettings[normalized].trim()) {
+    if (
+      dynamicSettings &&
+      typeof dynamicSettings[normalized] === "string" &&
+      dynamicSettings[normalized].trim()
+    ) {
       return (dynamicSettings[normalized] as string).trim();
     }
     return CONFIG_PLACEHOLDERS[normalized] ?? "To be confirmed before publication";
   });
 }
 
-function hasUnresolvedPlaceholders(raw: string, dynamicSettings?: Record<string, unknown>): boolean {
+function hasUnresolvedPlaceholders(
+  raw: string,
+  dynamicSettings?: Record<string, unknown>,
+): boolean {
   const matches = [...raw.matchAll(/\{\{\s*([a-zA-Z0-9_-]+)\s*\}\}/g)];
   return matches.some((match) => {
     const key = (match[1] || "").toLowerCase().replace(/-/g, "_");

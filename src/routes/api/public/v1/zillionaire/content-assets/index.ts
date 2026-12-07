@@ -5,7 +5,14 @@ import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { requireZillionaireModule } from "@/lib/server/roles";
 
 const bulkActionSchema = z.object({
-  action: z.enum(["bulk_block", "bulk_unpublish", "bulk_delete", "bulk_feature", "bulk_change_category", "bulk_change_age_rating"]),
+  action: z.enum([
+    "bulk_block",
+    "bulk_unpublish",
+    "bulk_delete",
+    "bulk_feature",
+    "bulk_change_category",
+    "bulk_change_age_rating",
+  ]),
   assetIds: z.array(z.string().trim().min(1)).min(1).max(100),
   reason: z.string().trim().min(3).max(1000),
   category: z.string().trim().optional(),
@@ -27,7 +34,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
           const channelFilter = url.searchParams.get("channelId")?.trim();
           const statusFilter = url.searchParams.get("status")?.trim();
 
-          const allAssets = await fs.query("contentAssets", { orderByField: "createdAt", descending: true, limit: 200 });
+          const allAssets = await fs.query("contentAssets", {
+            orderByField: "createdAt",
+            descending: true,
+            limit: 200,
+          });
           let filtered = allAssets;
 
           if (channelFilter) {
@@ -40,9 +51,19 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
             } else if (statusFilter === "DELETED") {
               filtered = filtered.filter((a) => a["status"] === "DELETED" || a["deletedAt"]);
             } else if (statusFilter === "PUBLISHED") {
-              filtered = filtered.filter((a) => a["contentStatus"] === "published" && a["status"] !== "BLOCKED" && a["status"] !== "DELETED");
+              filtered = filtered.filter(
+                (a) =>
+                  a["contentStatus"] === "published" &&
+                  a["status"] !== "BLOCKED" &&
+                  a["status"] !== "DELETED",
+              );
             } else if (statusFilter === "UNPUBLISHED") {
-              filtered = filtered.filter((a) => a["contentStatus"] !== "published" && a["status"] !== "BLOCKED" && a["status"] !== "DELETED");
+              filtered = filtered.filter(
+                (a) =>
+                  a["contentStatus"] !== "published" &&
+                  a["status"] !== "BLOCKED" &&
+                  a["status"] !== "DELETED",
+              );
             } else if (statusFilter === "FEATURED") {
               filtered = filtered.filter((a) => Boolean(a["featured"]));
             }
@@ -90,8 +111,14 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
                 ratingCount: Number(a["ratingCount"] || 0),
                 commentsCount: Number(a["commentsCount"] || 0),
                 featured: Boolean(a["featured"]),
-                storageLocation: (storage["primaryRegion"] as string) || (a["storagePool"] as string) || "Backblaze B2 (EU/AF)",
-                rightsStatus: (license["status"] as string) || (license["verificationStatus"] as string) || "unverified",
+                storageLocation:
+                  (storage["primaryRegion"] as string) ||
+                  (a["storagePool"] as string) ||
+                  "Backblaze B2 (EU/AF)",
+                rightsStatus:
+                  (license["status"] as string) ||
+                  (license["verificationStatus"] as string) ||
+                  "unverified",
                 deletedAt: a["deletedAt"] || null,
                 blockedReason: a["blockedReason"] || null,
                 createdAt: a["createdAt"] || null,
@@ -135,7 +162,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
               updates["deletedAt"] = now;
               updates["deletedBy"] = actor.uid;
               updates["deleteReason"] = body.reason;
-              updates["scheduledPurgeAt"] = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+              updates["scheduledPurgeAt"] = new Date(
+                Date.now() + 30 * 24 * 60 * 60 * 1000,
+              ).toISOString();
             } else if (body.action === "bulk_feature") {
               updates["featured"] = body.featured !== false;
               updates["featuredAt"] = body.featured === false ? null : now;

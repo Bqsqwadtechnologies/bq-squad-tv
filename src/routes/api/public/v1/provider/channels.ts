@@ -41,9 +41,7 @@ export const Route = createFileRoute("/api/public/v1/provider/channels")({
             streamType: c["streamType"] || "hls_pull",
             streamUrl: c["streamUrl"] || "",
             errorLogs:
-              Array.isArray(c["errorLogs"]) && c["errorLogs"].length > 0
-                ? c["errorLogs"]
-                : [],
+              Array.isArray(c["errorLogs"]) && c["errorLogs"].length > 0 ? c["errorLogs"] : [],
           }));
 
           return Response.json({ channels });

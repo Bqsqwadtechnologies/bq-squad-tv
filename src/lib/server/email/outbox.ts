@@ -135,7 +135,9 @@ export function prepareAiAssistantEmailPayload(
       nextStep: payload.nextStep,
       ...(payload.reason !== undefined ? { reason: payload.reason } : {}),
       ...(amountFormatted !== undefined ? { amountFormatted } : {}),
-      ...(payload.paymentReference !== undefined ? { paymentReference: payload.paymentReference } : {}),
+      ...(payload.paymentReference !== undefined
+        ? { paymentReference: payload.paymentReference }
+        : {}),
       ...(payload.receiptUrl !== undefined ? { receiptUrl: payload.receiptUrl } : {}),
       dashboardUrl: payload.deepLink || "https://tv.bqsqwad.com/producer",
     },
@@ -188,7 +190,8 @@ export function renderEmailTemplate(event: NotificationEventPayload): {
     case "kyc_under_review":
       subject = "Your identity verification is currently under review";
       inAppTitle = "KYC Under Review";
-      inAppBody = "Our compliance team is actively reviewing your submitted verification documents.";
+      inAppBody =
+        "Our compliance team is actively reviewing your submitted verification documents.";
       mainBody = `Your identity verification documents are currently being checked by our compliance team.`;
       break;
 
@@ -202,7 +205,8 @@ export function renderEmailTemplate(event: NotificationEventPayload): {
     case "kyc_approved":
       subject = "Congratulations! Your identity verification (KYC) is approved";
       inAppTitle = "KYC Approved";
-      inAppBody = "Your identity verification has been approved. Payout and full creator features are now enabled.";
+      inAppBody =
+        "Your identity verification has been approved. Payout and full creator features are now enabled.";
       mainBody = `Great news! Your identity verification has been verified and approved. You can now configure your payout account and receive earnings.`;
       break;
 
@@ -216,7 +220,8 @@ export function renderEmailTemplate(event: NotificationEventPayload): {
     case "payout_account_approved":
       subject = "Your payout bank account has been approved";
       inAppTitle = "Payout Account Approved";
-      inAppBody = "Your registered payout account is verified and active for scheduled earnings transfers.";
+      inAppBody =
+        "Your registered payout account is verified and active for scheduled earnings transfers.";
       mainBody = `Your registered payout bank account has been verified and approved. Future earnings disbursements will be sent to this destination.`;
       break;
 
@@ -282,7 +287,9 @@ export function renderEmailTemplate(event: NotificationEventPayload): {
     "Best regards,",
     "The BQ SQWAD TV Team",
     "tv@bqsqwad.com",
-  ].filter(Boolean).join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   const htmlContent = `<!doctype html>
 <html>
@@ -365,19 +372,16 @@ export async function dispatchNotificationEvent(
   // 1. Write in-app notice
   const inAppNoticeId = "notif_" + crypto.randomUUID();
   await fs
-    .setDoc(
-      `users/${event.recipientUid}/notifications/${inAppNoticeId}`,
-      {
-        notificationId: inAppNoticeId,
-        title: inAppTitle,
-        body: inAppBody,
-        deepLink: event.deepLink || "/producer",
-        read: false,
-        deliveryStatus: "delivered",
-        createdAt: now,
-        createdBy: "system:email_outbox",
-      },
-    )
+    .setDoc(`users/${event.recipientUid}/notifications/${inAppNoticeId}`, {
+      notificationId: inAppNoticeId,
+      title: inAppTitle,
+      body: inAppBody,
+      deepLink: event.deepLink || "/producer",
+      read: false,
+      deliveryStatus: "delivered",
+      createdAt: now,
+      createdBy: "system:email_outbox",
+    })
     .catch((err) => {
       console.warn("[Outbox] In-app notification write warning:", err);
     });

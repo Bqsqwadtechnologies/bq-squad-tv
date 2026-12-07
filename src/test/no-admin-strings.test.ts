@@ -136,7 +136,6 @@ describe("Zero-Admin Naming Enforcement & Single Owner Checklist", () => {
   });
 
   it("ensures no revenue share percentage or platform splits leak into provider/viewer text", () => {
-
     function walkSync(dir: string, fileList: string[] = []): string[] {
       const files = fs.readdirSync(dir);
       for (const file of files) {
@@ -167,5 +166,4 @@ describe("Zero-Admin Naming Enforcement & Single Owner Checklist", () => {
       expect(text).not.toMatch(/25% Net/i);
     }
   });
-
 });

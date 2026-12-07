@@ -1,8 +1,19 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Smartphone, ShieldAlert, AlertTriangle, CheckCircle2, RotateCcw, Download } from "lucide-react";
+import {
+  Smartphone,
+  ShieldAlert,
+  AlertTriangle,
+  CheckCircle2,
+  RotateCcw,
+  Download,
+} from "lucide-react";
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
-import { ZillionaireEntityConsole, type EntityColumn, type EntityAction } from "@/components/ZillionaireEntityConsole";
+import {
+  ZillionaireEntityConsole,
+  type EntityColumn,
+  type EntityAction,
+} from "@/components/ZillionaireEntityConsole";
 import { ConsoleStatusBadge } from "@/components/ConsoleShell";
 
 export const Route = createFileRoute("/zillionaire/releases")({
@@ -25,7 +36,6 @@ interface AppReleaseRule {
   updatedAt: string;
 }
 
-
 function ReleasesControlRoute() {
   return (
     <ConsolePageGuard requiredRole="zillionaire" requiredModule="settings">
@@ -38,18 +48,40 @@ function ReleasesControlContent({ account }: { account: ConsoleAccount }) {
   const [rules, setRules] = useState<AppReleaseRule[]>([]);
 
   const columns: EntityColumn<AppReleaseRule>[] = [
-    { key: "platform", header: "Client Platform", render: (r) => <span className="font-bold uppercase text-cyan-300">{r.platform}</span> },
-    { key: "live", header: "Live Production", render: (r) => <span className="font-mono text-white">v{r.currentLiveVersion}</span> },
-    { key: "min", header: "Minimum Version", render: (r) => <span className="font-mono text-slate-300">v{r.minSupportedVersion}</span> },
+    {
+      key: "platform",
+      header: "Client Platform",
+      render: (r) => <span className="font-bold uppercase text-cyan-300">{r.platform}</span>,
+    },
+    {
+      key: "live",
+      header: "Live Production",
+      render: (r) => <span className="font-mono text-white">v{r.currentLiveVersion}</span>,
+    },
+    {
+      key: "min",
+      header: "Minimum Version",
+      render: (r) => <span className="font-mono text-slate-300">v{r.minSupportedVersion}</span>,
+    },
     {
       key: "force",
       header: "Force Update",
-      render: (r) => <ConsoleStatusBadge status={r.forceUpdate ? "pending" : "active"} label={r.forceUpdate ? "Forced" : "Optional"} />,
+      render: (r) => (
+        <ConsoleStatusBadge
+          status={r.forceUpdate ? "pending" : "active"}
+          label={r.forceUpdate ? "Forced" : "Optional"}
+        />
+      ),
     },
     {
       key: "maint",
       header: "Maintenance Lock",
-      render: (r) => <ConsoleStatusBadge status={r.maintenanceMode ? "inactive" : "active"} label={r.maintenanceMode ? "LOCKED" : "Online"} />,
+      render: (r) => (
+        <ConsoleStatusBadge
+          status={r.maintenanceMode ? "inactive" : "active"}
+          label={r.maintenanceMode ? "LOCKED" : "Online"}
+        />
+      ),
     },
   ];
 
@@ -58,7 +90,9 @@ function ReleasesControlContent({ account }: { account: ConsoleAccount }) {
       label: "Toggle Force Update",
       variant: "primary",
       onClick: (item) => {
-        setRules((prev) => prev.map((r) => r.id === item.id ? { ...r, forceUpdate: !r.forceUpdate } : r));
+        setRules((prev) =>
+          prev.map((r) => (r.id === item.id ? { ...r, forceUpdate: !r.forceUpdate } : r)),
+        );
       },
     },
     {
@@ -66,7 +100,9 @@ function ReleasesControlContent({ account }: { account: ConsoleAccount }) {
       variant: "destructive",
       requiresNotes: true,
       onClick: (item) => {
-        setRules((prev) => prev.map((r) => r.id === item.id ? { ...r, maintenanceMode: !r.maintenanceMode } : r));
+        setRules((prev) =>
+          prev.map((r) => (r.id === item.id ? { ...r, maintenanceMode: !r.maintenanceMode } : r)),
+        );
       },
     },
   ];
@@ -83,16 +119,25 @@ function ReleasesControlContent({ account }: { account: ConsoleAccount }) {
       searchFields={["platform", "currentLiveVersion"]}
       kpis={[
         { title: "Managed Platforms", value: rules.length, tone: "cyan" },
-        { title: "Force Update Active", value: rules.filter((r) => r.forceUpdate).length, tone: "amber" },
-        { title: "Maintenance Locked", value: rules.filter((r) => r.maintenanceMode).length, tone: "rose" },
+        {
+          title: "Force Update Active",
+          value: rules.filter((r) => r.forceUpdate).length,
+          tone: "amber",
+        },
+        {
+          title: "Maintenance Locked",
+          value: rules.filter((r) => r.maintenanceMode).length,
+          tone: "rose",
+        },
       ]}
-      tabs={[
-        { id: "all", label: "All Platforms", filter: () => true },
-      ]}
+      tabs={[{ id: "all", label: "All Platforms", filter: () => true }]}
       actions={actions}
       detailFields={[
         { label: "Target Client Platform", render: (r) => r.platform.toUpperCase() },
-        { label: "Production Release Version", render: (r) => `v${r.currentLiveVersion} (Build Code ${r.minVersionCode})` },
+        {
+          label: "Production Release Version",
+          render: (r) => `v${r.currentLiveVersion} (Build Code ${r.minVersionCode})`,
+        },
         { label: "Minimum Non-Forced Version", render: (r) => `v${r.minSupportedVersion}` },
         { label: "Download / Store Destination", render: (r) => r.downloadUrl },
         { label: "Emergency Notice Copy", render: (r) => r.maintenanceMessage },

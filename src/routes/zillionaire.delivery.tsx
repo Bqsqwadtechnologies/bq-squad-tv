@@ -79,10 +79,44 @@ function DeliveryInner({
         />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <ConsoleKpiCard title="Active Streams" value={metrics?.activeStreams !== undefined ? String(metrics.activeStreams) : "0"} icon={Activity} variant="blue" caption="Live concurrent feeds" />
-          <ConsoleKpiCard title="Current Egress" value={metrics?.egressBandwidthGbps !== undefined ? `${metrics.egressBandwidthGbps} Gbps` : "0 Gbps"} icon={Wifi} variant="blue" caption="Edge throughput" />
-          <ConsoleKpiCard title="Avg Bitrate" value={metrics?.averageBitrateMbps !== undefined ? `${metrics.averageBitrateMbps} Mbps` : "—"} icon={Cpu} variant="green" caption="HLS encoding tier" />
-          <ConsoleKpiCard title="Rebuffer Ratio" value={metrics?.rebufferingRatioPercent !== undefined ? `${metrics.rebufferingRatioPercent}%` : "0%"} icon={ShieldAlert} variant="gold" caption="Playback buffer quality" />
+          <ConsoleKpiCard
+            title="Active Streams"
+            value={metrics?.activeStreams !== undefined ? String(metrics.activeStreams) : "0"}
+            icon={Activity}
+            variant="blue"
+            caption="Live concurrent feeds"
+          />
+          <ConsoleKpiCard
+            title="Current Egress"
+            value={
+              metrics?.egressBandwidthGbps !== undefined
+                ? `${metrics.egressBandwidthGbps} Gbps`
+                : "0 Gbps"
+            }
+            icon={Wifi}
+            variant="blue"
+            caption="Edge throughput"
+          />
+          <ConsoleKpiCard
+            title="Avg Bitrate"
+            value={
+              metrics?.averageBitrateMbps !== undefined ? `${metrics.averageBitrateMbps} Mbps` : "—"
+            }
+            icon={Cpu}
+            variant="green"
+            caption="HLS encoding tier"
+          />
+          <ConsoleKpiCard
+            title="Rebuffer Ratio"
+            value={
+              metrics?.rebufferingRatioPercent !== undefined
+                ? `${metrics.rebufferingRatioPercent}%`
+                : "0%"
+            }
+            icon={ShieldAlert}
+            variant="gold"
+            caption="Playback buffer quality"
+          />
         </div>
 
         <ConsoleCard
@@ -90,12 +124,14 @@ function DeliveryInner({
           subtitle="Real-time status across points of presence"
         >
           <div className="divide-y divide-white/5">
-            {(metrics?.edgeReplicas || [
-              { region: "Lagos, NG", status: "ONLINE", latencyMs: 14, trafficPercent: 62 },
-              { region: "Johannesburg, ZA", status: "ONLINE", latencyMs: 38, trafficPercent: 18 },
-              { region: "London, UK", status: "ONLINE", latencyMs: 82, trafficPercent: 12 },
-              { region: "Frankfurt, DE", status: "ONLINE", latencyMs: 88, trafficPercent: 8 },
-            ]).map((edge: any) => (
+            {(
+              metrics?.edgeReplicas || [
+                { region: "Lagos, NG", status: "ONLINE", latencyMs: 14, trafficPercent: 62 },
+                { region: "Johannesburg, ZA", status: "ONLINE", latencyMs: 38, trafficPercent: 18 },
+                { region: "London, UK", status: "ONLINE", latencyMs: 82, trafficPercent: 12 },
+                { region: "Frankfurt, DE", status: "ONLINE", latencyMs: 88, trafficPercent: 8 },
+              ]
+            ).map((edge: any) => (
               <div key={edge.region} className="flex items-center justify-between py-3">
                 <div className="flex items-center gap-3">
                   <Globe className="h-4 w-4 text-cyan-400" />

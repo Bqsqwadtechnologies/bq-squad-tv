@@ -1,7 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import * as apiModule from "@/lib/server/api";
 
-const mockDb: Map<string, any> = ((globalThis as any).__sharedTestFirestore ??= new Map<string, any>());
+const mockDb: Map<string, any> = ((globalThis as any).__sharedTestFirestore ??= new Map<
+  string,
+  any
+>());
 
 vi.mock("@/lib/server/firebase-admin", () => {
   return {
@@ -62,10 +65,7 @@ vi.mock("@/lib/server/firebase-admin", () => {
   };
 });
 
-import {
-  encryptSensitiveField,
-  decryptSensitiveField,
-} from "@/lib/server/kyc/types";
+import { encryptSensitiveField, decryptSensitiveField } from "@/lib/server/kyc/types";
 import {
   buildPrivateDocumentVaultPath,
   validateKycFile,
@@ -86,7 +86,8 @@ describe("Batch B8 — Verification and Payout Master Checklist & Regression Ver
     process.env = { ...originalEnv };
     process.env["ZILLIONAIRE_EMAIL"] = "owner@bqsqwad.tv";
     process.env["KYC_FIELD_ENCRYPTION_KEY"] = Buffer.alloc(32, 9).toString("base64");
-    process.env["KYC_VAULT_SIGNING_SECRET"] = "super-secret-vault-signing-key-32-bytes-minimum-length!";
+    process.env["KYC_VAULT_SIGNING_SECRET"] =
+      "super-secret-vault-signing-key-32-bytes-minimum-length!";
 
     // Setup Owner
     mockDb.set("users/owner_b8", {
@@ -112,10 +113,20 @@ describe("Batch B8 — Verification and Payout Master Checklist & Regression Ver
       }
       const token = auth.replace(/^Bearer\s+/i, "");
       if (token === "owner_token") {
-        return { uid: "owner_b8", email: "owner@bqsqwad.tv", emailVerified: true, customClaims: {} } as any;
+        return {
+          uid: "owner_b8",
+          email: "owner@bqsqwad.tv",
+          emailVerified: true,
+          customClaims: {},
+        } as any;
       }
       if (token === "unauth_token") {
-        return { uid: "user_unauth", email: "unauth@example.com", emailVerified: true, customClaims: {} } as any;
+        return {
+          uid: "user_unauth",
+          email: "unauth@example.com",
+          emailVerified: true,
+          customClaims: {},
+        } as any;
       }
       throw new Error("Unknown token");
     });
@@ -168,7 +179,10 @@ describe("Batch B8 — Verification and Payout Master Checklist & Regression Ver
     });
 
     it("validates allowed KYC file formats and size constraints", () => {
-      const validPdfBuffer = Buffer.concat([Buffer.from("%PDF-1.4 test header"), Buffer.alloc(15000)]);
+      const validPdfBuffer = Buffer.concat([
+        Buffer.from("%PDF-1.4 test header"),
+        Buffer.alloc(15000),
+      ]);
       const validPdf = validateKycFile(validPdfBuffer, "application/pdf");
       expect(validPdf.valid).toBe(true);
 
@@ -237,8 +251,8 @@ describe("Batch B8 — Verification and Payout Master Checklist & Regression Ver
       expect(dataPost.success).toBe(true);
 
       // Verify audit was recorded
-      const audits = Array.from(mockDb.entries()).filter(([k, v]) =>
-        k.startsWith("auditLog/") || (v && v.action === "payout.rules.updated")
+      const audits = Array.from(mockDb.entries()).filter(
+        ([k, v]) => k.startsWith("auditLog/") || (v && v.action === "payout.rules.updated"),
       );
       expect(audits.length).toBeGreaterThan(0);
     });

@@ -15,8 +15,7 @@ describe("Batch 5 - Live Stream Approval Workflow & Controls", () => {
   });
 
   it("validates HTTPS and .m3u8 for HLS stream sources", () => {
-    const isValidHls = (url: string) =>
-      url.startsWith("https://") && /\.m3u8(?:$|[?#])/i.test(url);
+    const isValidHls = (url: string) => url.startsWith("https://") && /\.m3u8(?:$|[?#])/i.test(url);
 
     expect(isValidHls("https://cdn.example.com/live/master.m3u8")).toBe(true);
     expect(isValidHls("https://cdn.example.com/live/master.m3u8?token=xyz")).toBe(true);
@@ -25,21 +24,35 @@ describe("Batch 5 - Live Stream Approval Workflow & Controls", () => {
   });
 
   it("validates rights evidence requirement for live channel broadcast submission", () => {
-    const validateRights = (rightsEvidence?: { licenceNumber?: string; licenceContractUrl?: string }) => {
+    const validateRights = (rightsEvidence?: {
+      licenceNumber?: string;
+      licenceContractUrl?: string;
+    }) => {
       return Boolean(
         rightsEvidence &&
-        (Boolean(rightsEvidence.licenceNumber?.trim()) || Boolean(rightsEvidence.licenceContractUrl?.trim()))
+        (Boolean(rightsEvidence.licenceNumber?.trim()) ||
+          Boolean(rightsEvidence.licenceContractUrl?.trim())),
       );
     };
 
     expect(validateRights(undefined)).toBe(false);
     expect(validateRights({})).toBe(false);
     expect(validateRights({ licenceNumber: "NBC/2026/LIVE/991" })).toBe(true);
-    expect(validateRights({ licenceContractUrl: "https://contracts.example.com/doc.pdf" })).toBe(true);
+    expect(validateRights({ licenceContractUrl: "https://contracts.example.com/doc.pdf" })).toBe(
+      true,
+    );
   });
 
   it("models state machine: draft -> submitted -> approved -> scheduled -> live -> ended with rejected/suspended transitions", () => {
-    type LiveState = "draft" | "submitted" | "approved" | "scheduled" | "live" | "ended" | "rejected" | "suspended";
+    type LiveState =
+      | "draft"
+      | "submitted"
+      | "approved"
+      | "scheduled"
+      | "live"
+      | "ended"
+      | "rejected"
+      | "suspended";
 
     const canGoLive = (state: LiveState): boolean => {
       return state === "approved" || state === "scheduled";

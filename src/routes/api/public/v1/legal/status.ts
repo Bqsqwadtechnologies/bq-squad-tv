@@ -68,7 +68,11 @@ export const Route = createFileRoute("/api/public/v1/legal/status")({
           );
         } catch (error) {
           const requestedAudience = new URL(request.url).searchParams.get("audience") ?? "public";
-          if (requestedAudience === "public" && error instanceof ApiError && (error.code === "LEGAL_PAGES_NOT_READY" || error.code === "LEGAL_PAGE_INCOMPLETE")) {
+          if (
+            requestedAudience === "public" &&
+            error instanceof ApiError &&
+            (error.code === "LEGAL_PAGES_NOT_READY" || error.code === "LEGAL_PAGE_INCOMPLETE")
+          ) {
             return Response.json(
               { pages: [], acceptanceRequired: false, documentsUnavailable: true },
               { headers: { "cache-control": "no-store", pragma: "no-cache" } },

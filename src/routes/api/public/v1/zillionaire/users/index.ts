@@ -19,24 +19,34 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/")({
 
           if (search && /^[a-z0-9][a-z0-9._-]{2,29}$/.test(search)) {
             const usernameDoc = await fs.getDoc("usernames/" + search);
-            const usernameUid = typeof usernameDoc?.["uid"] === "string" ? usernameDoc["uid"] as string : null;
+            const usernameUid =
+              typeof usernameDoc?.["uid"] === "string" ? (usernameDoc["uid"] as string) : null;
             const matched = usernameUid ? await fs.getDoc("users/" + usernameUid) : null;
             if (matched && usernameDoc?.["kind"] === "viewer") {
-              return Response.json({ users: [{
-                id: usernameUid,
-                username: search,
-                publicId: matched["publicId"] || null,
-                accountId: matched["accountId"] || null,
-                email: matched["email"] || "",
-                displayName: matched["displayName"] || "Viewer",
-                phone: matched["phone"] || null,
-                walletId: matched["walletId"] || null,
-                accountStatus: matched["accountStatus"] || (matched["suspended"] ? "SUSPENDED" : "ACTIVE"),
-                suspended: Boolean(matched["suspended"] || matched["accountStatus"] === "SUSPENDED" || matched["accountStatus"] === "BANNED"),
-                createdAt: matched["createdAt"] || null,
-                roleTags: Array.isArray(matched["roleTags"]) ? matched["roleTags"] : [],
-                riskScore: Number(matched["riskScore"] || 0),
-              }] });
+              return Response.json({
+                users: [
+                  {
+                    id: usernameUid,
+                    username: search,
+                    publicId: matched["publicId"] || null,
+                    accountId: matched["accountId"] || null,
+                    email: matched["email"] || "",
+                    displayName: matched["displayName"] || "Viewer",
+                    phone: matched["phone"] || null,
+                    walletId: matched["walletId"] || null,
+                    accountStatus:
+                      matched["accountStatus"] || (matched["suspended"] ? "SUSPENDED" : "ACTIVE"),
+                    suspended: Boolean(
+                      matched["suspended"] ||
+                      matched["accountStatus"] === "SUSPENDED" ||
+                      matched["accountStatus"] === "BANNED",
+                    ),
+                    createdAt: matched["createdAt"] || null,
+                    roleTags: Array.isArray(matched["roleTags"]) ? matched["roleTags"] : [],
+                    riskScore: Number(matched["riskScore"] || 0),
+                  },
+                ],
+              });
             }
           }
 
@@ -47,21 +57,28 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/")({
               const matched = await fs.getDoc("users/" + lookup.uid);
               if (matched) {
                 return Response.json({
-                  users: [{
-                    id: lookup.uid,
-                    publicId: search.toUpperCase(),
-                     accountId: matched["accountId"] || null,
-                    email: matched["email"] || "",
-                    displayName: matched["displayName"] || "Viewer",
-                  username: matched["username"] || null,
-                    phone: matched["phone"] || null,
-                    walletId: matched["walletId"] || null,
-                    accountStatus: matched["accountStatus"] || (matched["suspended"] ? "SUSPENDED" : "ACTIVE"),
-                    suspended: Boolean(matched["suspended"] || matched["accountStatus"] === "SUSPENDED" || matched["accountStatus"] === "BANNED"),
-                    createdAt: matched["createdAt"] || null,
-                    roleTags: Array.isArray(matched["roleTags"]) ? matched["roleTags"] : [],
-                    riskScore: Number(matched["riskScore"] || 0),
-                  }],
+                  users: [
+                    {
+                      id: lookup.uid,
+                      publicId: search.toUpperCase(),
+                      accountId: matched["accountId"] || null,
+                      email: matched["email"] || "",
+                      displayName: matched["displayName"] || "Viewer",
+                      username: matched["username"] || null,
+                      phone: matched["phone"] || null,
+                      walletId: matched["walletId"] || null,
+                      accountStatus:
+                        matched["accountStatus"] || (matched["suspended"] ? "SUSPENDED" : "ACTIVE"),
+                      suspended: Boolean(
+                        matched["suspended"] ||
+                        matched["accountStatus"] === "SUSPENDED" ||
+                        matched["accountStatus"] === "BANNED",
+                      ),
+                      createdAt: matched["createdAt"] || null,
+                      roleTags: Array.isArray(matched["roleTags"]) ? matched["roleTags"] : [],
+                      riskScore: Number(matched["riskScore"] || 0),
+                    },
+                  ],
                 });
               }
             }
@@ -76,19 +93,26 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/")({
             const matched = uid ? await fs.getDoc("users/" + uid) : null;
             if (matched && uid) {
               return Response.json({
-                users: [{
-                  id: uid,
-                  accountId: search,
-                  email: matched["email"] || "",
-                  displayName: matched["displayName"] || "Viewer",
-                  phone: matched["phone"] || null,
-                  walletId: matched["walletId"] || null,
-                  accountStatus: matched["accountStatus"] || (matched["suspended"] ? "SUSPENDED" : "ACTIVE"),
-                  suspended: Boolean(matched["suspended"] || matched["accountStatus"] === "SUSPENDED" || matched["accountStatus"] === "BANNED"),
-                  createdAt: matched["createdAt"] || null,
-                  roleTags: Array.isArray(matched["roleTags"]) ? matched["roleTags"] : [],
-                  riskScore: Number(matched["riskScore"] || 0),
-                }],
+                users: [
+                  {
+                    id: uid,
+                    accountId: search,
+                    email: matched["email"] || "",
+                    displayName: matched["displayName"] || "Viewer",
+                    phone: matched["phone"] || null,
+                    walletId: matched["walletId"] || null,
+                    accountStatus:
+                      matched["accountStatus"] || (matched["suspended"] ? "SUSPENDED" : "ACTIVE"),
+                    suspended: Boolean(
+                      matched["suspended"] ||
+                      matched["accountStatus"] === "SUSPENDED" ||
+                      matched["accountStatus"] === "BANNED",
+                    ),
+                    createdAt: matched["createdAt"] || null,
+                    roleTags: Array.isArray(matched["roleTags"]) ? matched["roleTags"] : [],
+                    riskScore: Number(matched["riskScore"] || 0),
+                  },
+                ],
               });
             }
             return Response.json({ users: [] });
@@ -116,7 +140,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/")({
               const accountId = uid ? await ensureAccountId(fs, uid, u) : null;
               const isOwner = u["isOwner"] === true || u["role"] === "owner";
               const userType: PublicIdType = isOwner ? "zillionaire" : "viewer";
-              const publicId = uid ? await ensurePublicId(fs, uid, userType, u["publicId"] as string) : null;
+              const publicId = uid
+                ? await ensurePublicId(fs, uid, userType, u["publicId"] as string)
+                : null;
               return {
                 id: uid,
                 accountId,
@@ -127,7 +153,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/")({
                 phone: u["phone"] || null,
                 walletId: u["walletId"] || null,
                 accountStatus: u["accountStatus"] || (u["suspended"] ? "SUSPENDED" : "ACTIVE"),
-                suspended: Boolean(u["suspended"] || u["accountStatus"] === "SUSPENDED" || u["accountStatus"] === "BANNED"),
+                suspended: Boolean(
+                  u["suspended"] ||
+                  u["accountStatus"] === "SUSPENDED" ||
+                  u["accountStatus"] === "BANNED",
+                ),
                 createdAt: u["createdAt"] || null,
                 roleTags: Array.isArray(u["roleTags"]) ? u["roleTags"] : [],
                 riskScore: Number(u["riskScore"] || 0),

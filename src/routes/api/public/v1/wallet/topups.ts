@@ -18,7 +18,7 @@ export const Route = createFileRoute("/api/public/v1/wallet/topups")({
           } catch {
             pricing = getDefaultPricingConfig();
           }
-          pricing = await withPaystackExchangeRates(pricing, wallet.currency) as typeof pricing;
+          pricing = (await withPaystackExchangeRates(pricing, wallet.currency)) as typeof pricing;
           const byCurrency = pricing["walletTopupsByCurrency"];
           const currencyOffers =
             byCurrency && typeof byCurrency === "object" && !Array.isArray(byCurrency)
@@ -53,9 +53,18 @@ export const Route = createFileRoute("/api/public/v1/wallet/topups")({
           // using the current owner-maintained exchange-rate table. The payment
           // initializer independently validates the same currency and amount.
           const DEFAULT_ORDER = [
-            "ngn_200", "ngn_500", "ngn_1000", "ngn_1500",
-            "ngn_2000", "ngn_2500", "ngn_5000", "ngn_10000",
-            "ngn_15000", "ngn_20000", "ngn_100000", "ngn_200000",
+            "ngn_200",
+            "ngn_500",
+            "ngn_1000",
+            "ngn_1500",
+            "ngn_2000",
+            "ngn_2500",
+            "ngn_5000",
+            "ngn_10000",
+            "ngn_15000",
+            "ngn_20000",
+            "ngn_100000",
+            "ngn_200000",
           ];
           const defaultPackages = DEFAULT_ORDER.flatMap((packageId) => {
             try {

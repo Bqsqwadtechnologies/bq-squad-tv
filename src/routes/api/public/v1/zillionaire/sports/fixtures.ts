@@ -14,7 +14,11 @@ const teamRefSchema = z.object({
 });
 
 const fixtureSchema = z.object({
-  id: z.string().min(1).max(80).regex(/^[a-z0-9_-]+$/i),
+  id: z
+    .string()
+    .min(1)
+    .max(80)
+    .regex(/^[a-z0-9_-]+$/i),
   competitionId: z.string().min(1).max(80),
   homeTeam: teamRefSchema,
   awayTeam: teamRefSchema,
@@ -61,9 +65,13 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/sports/fixtures
               status: d["status"] as unknown,
               homeScore: typeof d["homeScore"] === "number" ? d["homeScore"] : undefined,
               awayScore: typeof d["awayScore"] === "number" ? d["awayScore"] : undefined,
-              liveStreamChannelId: d["liveStreamChannelId"] ? String(d["liveStreamChannelId"]) : undefined,
+              liveStreamChannelId: d["liveStreamChannelId"]
+                ? String(d["liveStreamChannelId"])
+                : undefined,
               liveStreamUrl: d["liveStreamUrl"] ? String(d["liveStreamUrl"]) : undefined,
-              highlightsAssetId: d["highlightsAssetId"] ? String(d["highlightsAssetId"]) : undefined,
+              highlightsAssetId: d["highlightsAssetId"]
+                ? String(d["highlightsAssetId"])
+                : undefined,
             }));
 
           return Response.json({ fixtures });

@@ -222,7 +222,9 @@ function LibraryPage() {
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setActiveTab(tab.id as "watchlist" | "continue" | "purchases" | "liked")}
+                  onClick={() =>
+                    setActiveTab(tab.id as "watchlist" | "continue" | "purchases" | "liked")
+                  }
                   className={`flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-bold transition ${
                     active
                       ? "bg-blue-600 text-white shadow-sm"

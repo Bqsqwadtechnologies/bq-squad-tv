@@ -105,18 +105,37 @@ function activityTargetUrl(act: Pick<RecentActivityLog, "targetType" | "action">
   const targetType = String(act.targetType || "").toLowerCase();
   const action = String(act.action || "").toLowerCase();
   const tokens = action.split(/[^a-z0-9]+/).filter(Boolean);
-  if (targetType === "contentasset" || action.includes("content") || action.includes("upload") || action.includes("title_")) {
+  if (
+    targetType === "contentasset" ||
+    action.includes("content") ||
+    action.includes("upload") ||
+    action.includes("title_")
+  ) {
     return "/zillionaire/approvals";
   }
   if (targetType === "channel" || action.includes("channel")) return "/zillionaire/channels";
   if (targetType === "payout" || action.includes("payout")) return "/zillionaire/payouts";
-  if (targetType === "producer" || targetType === "kyc" || action.includes("producer") || action.includes("kyc")) {
+  if (
+    targetType === "producer" ||
+    targetType === "kyc" ||
+    action.includes("producer") ||
+    action.includes("kyc")
+  ) {
     return "/zillionaire/kyc";
   }
-  if (targetType === "contentreport" || action.includes("moderation") || action.includes("report")) {
+  if (
+    targetType === "contentreport" ||
+    action.includes("moderation") ||
+    action.includes("report")
+  ) {
     return "/zillionaire/moderation";
   }
-  if (targetType === "adcampaign" || tokens.includes("ad") || tokens.includes("ads") || action.includes("campaign")) {
+  if (
+    targetType === "adcampaign" ||
+    tokens.includes("ad") ||
+    tokens.includes("ads") ||
+    action.includes("campaign")
+  ) {
     return "/zillionaire/ads";
   }
   return "/zillionaire/audit";
@@ -174,13 +193,7 @@ const naira = (minor: number) =>
 const compact = (n: number) =>
   Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 
-function ZillionaireOverviewBody({
-  token,
-  account,
-}: {
-  token: string;
-  account: ConsoleAccount;
-}) {
+function ZillionaireOverviewBody({ token, account }: { token: string; account: ConsoleAccount }) {
   const [overview, setOverview] = useState<OverviewData | null>(null);
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -376,7 +389,9 @@ function ZillionaireOverviewBody({
           <Trash2 className="h-4 w-4 text-amber-300 shrink-0" />
           <div className="min-w-0">
             <div className="text-xs font-bold truncate">Remove Fake Streams</div>
-            <div className="text-[10px] text-muted-foreground truncate">Review test live channels</div>
+            <div className="text-[10px] text-muted-foreground truncate">
+              Review test live channels
+            </div>
           </div>
         </a>
         <a
@@ -408,7 +423,9 @@ function ZillionaireOverviewBody({
           <FileCheck className="h-4 w-4 text-emerald-400 shrink-0" />
           <div className="min-w-0">
             <div className="text-xs font-bold truncate">Change Requests</div>
-            <div className="text-[10px] text-muted-foreground truncate">Approve & go-live queue</div>
+            <div className="text-[10px] text-muted-foreground truncate">
+              Approve & go-live queue
+            </div>
           </div>
         </a>
 
@@ -432,7 +449,9 @@ function ZillionaireOverviewBody({
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
             </span>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-white">System Health Strip</h3>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-white">
+              System Health Strip
+            </h3>
           </div>
           <button
             onClick={() => void fetchData(true)}
@@ -445,13 +464,45 @@ function ZillionaireOverviewBody({
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          {(overview?.systemHealth ?? [
-            { id: "storage", name: "Storage Pool", status: "healthy", latencyMs: 38, detail: "Multi-replica active" },
-            { id: "database", name: "Firestore Cluster", status: "healthy", latencyMs: 24, detail: "Synced" },
-            { id: "cdn", name: "Streaming Edge", status: "healthy", latencyMs: 16, detail: "Global HLS live" },
-            { id: "payments", name: "Paystack Gateway", status: "healthy", latencyMs: 74, detail: "Webhooks active" },
-            { id: "transcode", name: "Transcoder Pool", status: "healthy", latencyMs: 110, detail: "Workers ready" },
-          ]).map((srv) => (
+          {(
+            overview?.systemHealth ?? [
+              {
+                id: "storage",
+                name: "Storage Pool",
+                status: "healthy",
+                latencyMs: 38,
+                detail: "Multi-replica active",
+              },
+              {
+                id: "database",
+                name: "Firestore Cluster",
+                status: "healthy",
+                latencyMs: 24,
+                detail: "Synced",
+              },
+              {
+                id: "cdn",
+                name: "Streaming Edge",
+                status: "healthy",
+                latencyMs: 16,
+                detail: "Global HLS live",
+              },
+              {
+                id: "payments",
+                name: "Paystack Gateway",
+                status: "healthy",
+                latencyMs: 74,
+                detail: "Webhooks active",
+              },
+              {
+                id: "transcode",
+                name: "Transcoder Pool",
+                status: "healthy",
+                latencyMs: 110,
+                detail: "Workers ready",
+              },
+            ]
+          ).map((srv) => (
             <div
               key={srv.id}
               className="flex items-center gap-2.5 p-2.5 rounded-xl border border-white/5 bg-white/[0.02]"
@@ -467,7 +518,9 @@ function ZillionaireOverviewBody({
               />
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-white truncate">{srv.name}</p>
-                <p className="text-[10px] text-slate-400 truncate">{srv.detail} · {srv.latencyMs}ms</p>
+                <p className="text-[10px] text-slate-400 truncate">
+                  {srv.detail} · {srv.latencyMs}ms
+                </p>
               </div>
             </div>
           ))}
@@ -516,7 +569,9 @@ function ZillionaireOverviewBody({
           title="Pending Payouts"
           value={pendingPayouts}
           subtitle={`${pendingPayoutsCount} creators awaiting settlement`}
-          caption={pendingPayoutsCount > 0 ? `${pendingPayoutsCount} action required` : "All settled"}
+          caption={
+            pendingPayoutsCount > 0 ? `${pendingPayoutsCount} action required` : "All settled"
+          }
           icon={CreditCard}
           variant="gold"
           onClick={() => {
@@ -534,7 +589,8 @@ function ZillionaireOverviewBody({
               <span>Needs-Attention Priority Queue</span>
             </h3>
             <p className="text-[11px] text-slate-400">
-              Active operational submissions, moderation requests, and settlement items requiring action
+              Active operational submissions, moderation requests, and settlement items requiring
+              action
             </p>
           </div>
           <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30">
@@ -617,60 +673,64 @@ function ZillionaireOverviewBody({
                 </div>
               ) : (
                 <div className="relative h-48 w-full">
-                <svg className="h-full w-full overflow-visible" preserveAspectRatio="none" viewBox="0 0 100 100">
-                  <defs>
-                    <linearGradient id="revenueGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.4" />
-                      <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.0" />
-                    </linearGradient>
-                  </defs>
+                  <svg
+                    className="h-full w-full overflow-visible"
+                    preserveAspectRatio="none"
+                    viewBox="0 0 100 100"
+                  >
+                    <defs>
+                      <linearGradient id="revenueGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.4" />
+                        <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.0" />
+                      </linearGradient>
+                    </defs>
 
-                  {/* Gradient Area */}
-                  {chartPoints.length > 1 && (
-                    <polygon
-                      fill="url(#revenueGrad)"
-                      points={`0,100 ${chartPoints
-                        .map((pt, idx) => {
-                          const x = (idx / (chartPoints.length - 1)) * 100;
-                          const y = 100 - (pt.revenueMinor / maxRevenue) * 80;
-                          return `${x},${y}`;
-                        })
-                        .join(" ")} 100,100`}
-                    />
-                  )}
-
-                  {/* Main Line */}
-                  {chartPoints.length > 1 && (
-                    <polyline
-                      fill="none"
-                      stroke="#38bdf8"
-                      strokeWidth="2.5"
-                      points={chartPoints
-                        .map((pt, idx) => {
-                          const x = (idx / (chartPoints.length - 1)) * 100;
-                          const y = 100 - (pt.revenueMinor / maxRevenue) * 80;
-                          return `${x},${y}`;
-                        })
-                        .join(" ")}
-                    />
-                  )}
-
-                  {/* Dot Markers */}
-                  {chartPoints.map((pt, idx) => {
-                    const x = (idx / (chartPoints.length - 1)) * 100;
-                    const y = 100 - (pt.revenueMinor / maxRevenue) * 80;
-                    return (
-                      <circle
-                        key={idx}
-                        cx={x}
-                        cy={y}
-                        r="3"
-                        className="fill-cyan-400 stroke-[#080f24] stroke-2 hover:r-4 transition"
+                    {/* Gradient Area */}
+                    {chartPoints.length > 1 && (
+                      <polygon
+                        fill="url(#revenueGrad)"
+                        points={`0,100 ${chartPoints
+                          .map((pt, idx) => {
+                            const x = (idx / (chartPoints.length - 1)) * 100;
+                            const y = 100 - (pt.revenueMinor / maxRevenue) * 80;
+                            return `${x},${y}`;
+                          })
+                          .join(" ")} 100,100`}
                       />
-                    );
-                  })}
-                </svg>
-              </div>
+                    )}
+
+                    {/* Main Line */}
+                    {chartPoints.length > 1 && (
+                      <polyline
+                        fill="none"
+                        stroke="#38bdf8"
+                        strokeWidth="2.5"
+                        points={chartPoints
+                          .map((pt, idx) => {
+                            const x = (idx / (chartPoints.length - 1)) * 100;
+                            const y = 100 - (pt.revenueMinor / maxRevenue) * 80;
+                            return `${x},${y}`;
+                          })
+                          .join(" ")}
+                      />
+                    )}
+
+                    {/* Dot Markers */}
+                    {chartPoints.map((pt, idx) => {
+                      const x = (idx / (chartPoints.length - 1)) * 100;
+                      const y = 100 - (pt.revenueMinor / maxRevenue) * 80;
+                      return (
+                        <circle
+                          key={idx}
+                          cx={x}
+                          cy={y}
+                          r="3"
+                          className="fill-cyan-400 stroke-[#080f24] stroke-2 hover:r-4 transition"
+                        />
+                      );
+                    })}
+                  </svg>
+                </div>
               )}
 
               {/* X-axis labels */}
@@ -703,32 +763,35 @@ function ZillionaireOverviewBody({
             <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
               {(analytics?.channels || []).length > 0 ? (
                 (analytics?.channels || []).slice(0, 5).map((ch) => (
-                <div
-                  key={ch.channelId}
-                  className="flex items-center justify-between p-2.5 rounded-xl border border-white/5 bg-white/[0.02]"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="relative flex h-2 w-2 shrink-0">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500" />
+                  <div
+                    key={ch.channelId}
+                    className="flex items-center justify-between p-2.5 rounded-xl border border-white/5 bg-white/[0.02]"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="relative flex h-2 w-2 shrink-0">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-white truncate">{ch.name}</p>
+                        <p className="text-[10px] text-slate-400 truncate">
+                          {ch.totalWatchMinutes.toLocaleString()} mins watched
+                        </p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-white truncate">{ch.name}</p>
-                      <p className="text-[10px] text-slate-400 truncate">
-                        {ch.totalWatchMinutes.toLocaleString()} mins watched
-                      </p>
+                    <div className="text-right shrink-0">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-cyan-300 border border-blue-400/20">
+                        {ch.currentViewers} live
+                      </span>
                     </div>
                   </div>
-                  <div className="text-right shrink-0">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/20 text-cyan-300 border border-blue-400/20">
-                      {ch.currentViewers} live
-                    </span>
-                  </div>
-                </div>
-              ))) : (
+                ))
+              ) : (
                 <div className="rounded-xl border border-dashed border-white/10 p-6 text-center text-xs text-slate-400">
                   <p className="font-semibold text-slate-300">No active live broadcasts</p>
-                  <p className="text-[10px] text-slate-500 mt-1">Live FAST channels will display real-time viewer telemetry here.</p>
+                  <p className="text-[10px] text-slate-500 mt-1">
+                    Live FAST channels will display real-time viewer telemetry here.
+                  </p>
                 </div>
               )}
             </div>
@@ -753,25 +816,30 @@ function ZillionaireOverviewBody({
           }
         >
           <div className="space-y-2">
-            {(analytics?.videos && analytics.videos.length > 0 ? analytics.videos : []).slice(0, 4).map((vid, rank) => (
-              <div
-                key={vid.assetId}
-                className="flex items-center justify-between p-3 rounded-xl border border-white/5 bg-white/[0.02] text-xs"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="text-xs font-black text-slate-500 w-4 text-center">{rank + 1}</span>
-                  <div className="min-w-0">
-                    <p className="font-semibold text-white truncate">{vid.title}</p>
-                    <p className="text-[10px] text-slate-400 truncate">
-                      {vid.viewsCount.toLocaleString()} views · {vid.totalWatchMinutes.toLocaleString()} mins
-                    </p>
+            {(analytics?.videos && analytics.videos.length > 0 ? analytics.videos : [])
+              .slice(0, 4)
+              .map((vid, rank) => (
+                <div
+                  key={vid.assetId}
+                  className="flex items-center justify-between p-3 rounded-xl border border-white/5 bg-white/[0.02] text-xs"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="text-xs font-black text-slate-500 w-4 text-center">
+                      {rank + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-white truncate">{vid.title}</p>
+                      <p className="text-[10px] text-slate-400 truncate">
+                        {vid.viewsCount.toLocaleString()} views ·{" "}
+                        {vid.totalWatchMinutes.toLocaleString()} mins
+                      </p>
+                    </div>
                   </div>
+                  <span className="text-[10px] font-bold text-cyan-300 bg-cyan-500/10 px-2 py-0.5 rounded-md shrink-0">
+                    {compact(vid.uniqueViewersCount)} viewers
+                  </span>
                 </div>
-                <span className="text-[10px] font-bold text-cyan-300 bg-cyan-500/10 px-2 py-0.5 rounded-md shrink-0">
-                  {compact(vid.uniqueViewersCount)} viewers
-                </span>
-              </div>
-            ))}
+              ))}
           </div>
         </ConsoleCard>
 
@@ -792,27 +860,33 @@ function ZillionaireOverviewBody({
           <div className="space-y-2">
             {(analytics?.channels || []).length > 0 ? (
               (analytics?.channels || []).slice(0, 4).map((ch, rank) => (
-              <div
-                key={ch.channelId}
-                className="flex items-center justify-between p-3 rounded-xl border border-white/5 bg-white/[0.02] text-xs"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="text-xs font-black text-slate-500 w-4 text-center">{rank + 1}</span>
-                  <div className="min-w-0">
-                    <p className="font-semibold text-white truncate">{ch.name}</p>
-                    <p className="text-[10px] text-slate-400 truncate">
-                      {ch.totalWatchMinutes.toLocaleString()} mins · {ch.currentViewers} watching now
-                    </p>
+                <div
+                  key={ch.channelId}
+                  className="flex items-center justify-between p-3 rounded-xl border border-white/5 bg-white/[0.02] text-xs"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="text-xs font-black text-slate-500 w-4 text-center">
+                      {rank + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-white truncate">{ch.name}</p>
+                      <p className="text-[10px] text-slate-400 truncate">
+                        {ch.totalWatchMinutes.toLocaleString()} mins · {ch.currentViewers} watching
+                        now
+                      </p>
+                    </div>
                   </div>
+                  <span className="text-xs font-extrabold text-emerald-400 shrink-0">
+                    {naira(ch.grossRevenueMinor)}
+                  </span>
                 </div>
-                <span className="text-xs font-extrabold text-emerald-400 shrink-0">
-                  {naira(ch.grossRevenueMinor)}
-                </span>
-              </div>
-            ))) : (
+              ))
+            ) : (
               <div className="rounded-xl border border-dashed border-white/10 p-6 text-center text-xs text-slate-400">
                 <p className="font-semibold text-slate-300">No channel metrics recorded yet</p>
-                <p className="text-[10px] text-slate-500 mt-1">Channel performance will appear once playback starts.</p>
+                <p className="text-[10px] text-slate-500 mt-1">
+                  Channel performance will appear once playback starts.
+                </p>
               </div>
             )}
           </div>
@@ -840,7 +914,16 @@ function ZillionaireOverviewBody({
               id: act.id,
               title: act.action.replace(/_/g, " ").toUpperCase(),
               subtitle: act.reason || "Recorded in audit ledger — tap to open",
-              ...(act.timestamp ? { timestamp: act.timestamp.includes("T") ? new Date(act.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : act.timestamp } : {}),
+              ...(act.timestamp
+                ? {
+                    timestamp: act.timestamp.includes("T")
+                      ? new Date(act.timestamp).toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })
+                      : act.timestamp,
+                  }
+                : {}),
               status: "success" as const,
               icon: CheckCircle2,
               onClick: () => {

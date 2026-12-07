@@ -12,7 +12,10 @@ import {
 } from "@/lib/kyc-country-rules";
 
 const updateSchema = z.object({
-  countryCode: z.string().trim().regex(/^[A-Z]{2}$/),
+  countryCode: z
+    .string()
+    .trim()
+    .regex(/^[A-Z]{2}$/),
   ruleUpdate: z.record(z.any()),
   reason: z.string().trim().min(3).max(1000),
 });
@@ -30,13 +33,13 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/country-rul
             user.uid,
             user.email,
             user.customClaims,
-            user.emailVerified === true
+            user.emailVerified === true,
           );
 
           const hasAccess =
             access.isZillionaireOwner ||
             access.zillionaireModules.some((m) =>
-              ["security", "settings", "finance", "producers", "providers"].includes(m)
+              ["security", "settings", "finance", "producers", "providers"].includes(m),
             );
 
           if (!hasAccess) {
@@ -44,11 +47,16 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/country-rul
           }
 
           const overridesDoc = await fs.getDoc("system/kycCountryRules");
-          const customOverrides = (overridesDoc?.["overrides"] || {}) as Record<string, Partial<KycCountryRule>>;
+          const customOverrides = (overridesDoc?.["overrides"] || {}) as Record<
+            string,
+            Partial<KycCountryRule>
+          >;
 
           const rules = getAllCountryRules(customOverrides);
 
-          const tailoredCount = rules.filter((r) => !r.isGeneric && !customOverrides[r.code]).length;
+          const tailoredCount = rules.filter(
+            (r) => !r.isGeneric && !customOverrides[r.code],
+          ).length;
           const genericCount = rules.filter((r) => r.isGeneric).length;
           const customCount = Object.keys(customOverrides).length;
 
@@ -78,17 +86,19 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/country-rul
             user.uid,
             user.email,
             user.customClaims,
-            user.emailVerified === true
+            user.emailVerified === true,
           );
 
           const hasAccess =
             access.isZillionaireOwner ||
-            access.zillionaireModules.some((m) =>
-              ["security", "settings", "finance"].includes(m)
-            );
+            access.zillionaireModules.some((m) => ["security", "settings", "finance"].includes(m));
 
           if (!hasAccess) {
-            throw new ApiError(403, "FORBIDDEN", "Only compliance and platform owners can modify KYC country rules.");
+            throw new ApiError(
+              403,
+              "FORBIDDEN",
+              "Only compliance and platform owners can modify KYC country rules.",
+            );
           }
 
           const body = await parseBody(request, updateSchema);
@@ -96,11 +106,18 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/country-rul
 
           const matchedCountry = ALL_COUNTRIES.find((c) => c.code === countryCode);
           if (!matchedCountry) {
-            throw new ApiError(400, "INVALID_COUNTRY_CODE", `Country code ${countryCode} is not in the 193-country index.`);
+            throw new ApiError(
+              400,
+              "INVALID_COUNTRY_CODE",
+              `Country code ${countryCode} is not in the 193-country index.`,
+            );
           }
 
           const existingDoc = await fs.getDoc("system/kycCountryRules");
-          const currentOverrides = (existingDoc?.["overrides"] || {}) as Record<string, Partial<KycCountryRule>>;
+          const currentOverrides = (existingDoc?.["overrides"] || {}) as Record<
+            string,
+            Partial<KycCountryRule>
+          >;
 
           const now = new Date().toISOString();
           const updatedCountryOverride = {

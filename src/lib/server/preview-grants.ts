@@ -18,27 +18,25 @@ function getPreviewSecret(): string {
   const secret = process.env["SESSION_SECRET"] || process.env["WEB_SESSION_SECRET"];
   if (!secret) {
     if (process.env["NODE_ENV"] === "production") {
-      throw new ApiError(500, "MISSING_PREVIEW_SECRET", "Preview signing secret is not configured.");
+      throw new ApiError(
+        500,
+        "MISSING_PREVIEW_SECRET",
+        "Preview signing secret is not configured.",
+      );
     }
     return "bqsqwad-preview-grant-secret-default";
   }
   return secret;
 }
 
-export function generatePreviewToken(
-  payload: PreviewGrantPayload,
-  customSecret?: string
-): string {
+export function generatePreviewToken(payload: PreviewGrantPayload, customSecret?: string): string {
   const secret = customSecret || getPreviewSecret();
   const payloadB64 = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
   const sig = crypto.createHmac("sha256", secret).update(payloadB64).digest("base64url");
   return `prev_${payloadB64}.${sig}`;
 }
 
-export function verifyPreviewToken(
-  token: string,
-  customSecret?: string
-): PreviewGrantPayload {
+export function verifyPreviewToken(token: string, customSecret?: string): PreviewGrantPayload {
   if (!token || !token.startsWith("prev_")) {
     throw new ApiError(401, "INVALID_PREVIEW_TOKEN", "Malformed preview token.");
   }
@@ -85,7 +83,12 @@ export function verifyPreviewToken(
  */
 export async function createPrivatePreviewGrant(
   fs: Firestore,
-  user: { uid: string; email: string | null; emailVerified?: boolean; customClaims?: Record<string, unknown> },
+  user: {
+    uid: string;
+    email: string | null;
+    emailVerified?: boolean;
+    customClaims?: Record<string, unknown>;
+  },
   targetType: PreviewTargetType,
   targetId: string,
 ): Promise<{ previewToken: string; expiresAt: string; streamUrl?: string; previewPath: string }> {
@@ -112,7 +115,9 @@ export async function createPrivatePreviewGrant(
       isAuthorized = true;
       role = "producer";
     }
-    streamUrl = String(asset["hlsMasterUrl"] || asset["masterPlaylistUrl"] || asset["streamUrl"] || "");
+    streamUrl = String(
+      asset["hlsMasterUrl"] || asset["masterPlaylistUrl"] || asset["streamUrl"] || "",
+    );
     previewPath = `/content/${targetId}?preview=true`;
   } else {
     const channel = await fs.getDoc(`channels/${targetId}`);
@@ -120,7 +125,9 @@ export async function createPrivatePreviewGrant(
       throw new ApiError(404, "CHANNEL_NOT_FOUND", "Channel not found.");
     }
     const partnerId = String(channel["partnerId"] || channel["ownerUid"] || "");
-    const allowedEmails = Array.isArray(channel["allowedEmails"]) ? (channel["allowedEmails"] as string[]) : [];
+    const allowedEmails = Array.isArray(channel["allowedEmails"])
+      ? (channel["allowedEmails"] as string[])
+      : [];
     if (partnerId === user.uid || (user.email && allowedEmails.includes(user.email))) {
       isAuthorized = true;
       role = "provider";
@@ -152,7 +159,11 @@ export async function createPrivatePreviewGrant(
   }
 
   if (!isAuthorized) {
-    throw new ApiError(403, "UNAUTHORIZED_PREVIEW", "You do not own this content and cannot preview it.");
+    throw new ApiError(
+      403,
+      "UNAUTHORIZED_PREVIEW",
+      "You do not own this content and cannot preview it.",
+    );
   }
   if (!streamUrl) {
     throw new ApiError(

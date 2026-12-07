@@ -32,23 +32,27 @@ export const Route = createFileRoute("/api/public/v1/account/delete")({
           const uid = user.uid;
 
           // 1. Terminate all active sessions
-          const sessions = await fs.query("sessions", {
-            filters: [
-              { field: "uid", op: "EQUAL", value: uid },
-              { field: "active", op: "EQUAL", value: true },
-            ],
-            limit: 100,
-          }).catch(() => []);
+          const sessions = await fs
+            .query("sessions", {
+              filters: [
+                { field: "uid", op: "EQUAL", value: uid },
+                { field: "active", op: "EQUAL", value: true },
+              ],
+              limit: 100,
+            })
+            .catch(() => []);
 
           for (const s of sessions) {
             const sid = s.__id || s["sessionId"] || s["id"];
             if (sid) {
-              await fs.patchDoc(`sessions/${sid}`, {
-                active: false,
-                status: "terminated",
-                endedAt: nowIso,
-                endReason: "ACCOUNT_DELETED",
-              }).catch(() => null);
+              await fs
+                .patchDoc(`sessions/${sid}`, {
+                  active: false,
+                  status: "terminated",
+                  endedAt: nowIso,
+                  endReason: "ACCOUNT_DELETED",
+                })
+                .catch(() => null);
             }
           }
 
@@ -72,11 +76,13 @@ export const Route = createFileRoute("/api/public/v1/account/delete")({
           // 4. Close wallet safely
           const walletDoc = await fs.getDoc(`wallets/${uid}`);
           if (walletDoc) {
-            await fs.patchDoc(`wallets/${uid}`, {
-              status: "CLOSED",
-              balanceMinor: 0,
-              closedAt: nowIso,
-            }).catch(() => null);
+            await fs
+              .patchDoc(`wallets/${uid}`, {
+                status: "CLOSED",
+                balanceMinor: 0,
+                closedAt: nowIso,
+              })
+              .catch(() => null);
           }
 
           // 5. Record compliance audit record
@@ -87,7 +93,8 @@ export const Route = createFileRoute("/api/public/v1/account/delete")({
             targetId: uid,
             details: {
               completedAt: nowIso,
-              complianceRetention: "Statutory transaction records retained with anonymised identity",
+              complianceRetention:
+                "Statutory transaction records retained with anonymised identity",
             },
             createdAt: nowIso,
           });

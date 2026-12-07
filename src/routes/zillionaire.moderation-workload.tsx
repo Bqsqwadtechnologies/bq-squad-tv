@@ -46,7 +46,11 @@ function ModerationWorkloadContent({ account }: { account: ConsoleAccount }) {
       const res = await fetch("/api/public/v1/zillionaire/moderation/workload");
       if (res.ok) {
         const data = await res.json();
-        const list = Array.isArray(data) ? data : Array.isArray(data?.workloads) ? data.workloads : [];
+        const list = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.workloads)
+            ? data.workloads
+            : [];
         setItems(list);
       } else {
         const err = await res.json().catch(() => ({}));
@@ -74,35 +78,78 @@ function ModerationWorkloadContent({ account }: { account: ConsoleAccount }) {
         </div>
       ),
     },
-    { key: "queue", header: "Assigned Queue", render: (m) => <span className="capitalize text-muted-foreground">{m.assignedQueue.replace(/_/g, " ")}</span> },
+    {
+      key: "queue",
+      header: "Assigned Queue",
+      render: (m) => (
+        <span className="capitalize text-muted-foreground">
+          {m.assignedQueue.replace(/_/g, " ")}
+        </span>
+      ),
+    },
     {
       key: "pending",
       header: "Pending Backlog",
       render: (m) => (
-        <span className={`font-mono font-bold ${m.pendingItems > 15 ? "text-rose-400" : "text-foreground"}`}>
+        <span
+          className={`font-mono font-bold ${m.pendingItems > 15 ? "text-rose-400" : "text-foreground"}`}
+        >
           {m.pendingItems} items
         </span>
       ),
     },
-    { key: "completed", header: "Completed Today", render: (m) => <span className="font-mono font-bold text-emerald-400">{m.completedToday}</span> },
-    { key: "avgTime", header: "Avg Resolution", render: (m) => <span className="font-mono text-muted-foreground">{m.avgResolutionMinutes} min</span> },
+    {
+      key: "completed",
+      header: "Completed Today",
+      render: (m) => (
+        <span className="font-mono font-bold text-emerald-400">{m.completedToday}</span>
+      ),
+    },
+    {
+      key: "avgTime",
+      header: "Avg Resolution",
+      render: (m) => (
+        <span className="font-mono text-muted-foreground">{m.avgResolutionMinutes} min</span>
+      ),
+    },
     {
       key: "status",
       header: "Shift Status",
       render: (m) => (
         <ConsoleStatusBadge
-          status={m.activeStatus === "on_duty" ? "active" : m.activeStatus === "break" ? "pending" : "inactive"}
+          status={
+            m.activeStatus === "on_duty"
+              ? "active"
+              : m.activeStatus === "break"
+                ? "pending"
+                : "inactive"
+          }
           label={m.activeStatus.replace(/_/g, " ")}
         />
       ),
     },
   ];
 
-  const kpis = useMemo(() => [
-    { title: "Active Team Members", value: items.filter((m) => m.activeStatus === "on_duty").length, tone: "emerald" as const },
-    { title: "Total Pending Backlog", value: items.reduce((sum, m) => sum + m.pendingItems, 0), tone: "amber" as const },
-    { title: "Total Actions Today", value: items.reduce((sum, m) => sum + m.completedToday, 0), tone: "cyan" as const },
-  ], [items]);
+  const kpis = useMemo(
+    () => [
+      {
+        title: "Active Team Members",
+        value: items.filter((m) => m.activeStatus === "on_duty").length,
+        tone: "emerald" as const,
+      },
+      {
+        title: "Total Pending Backlog",
+        value: items.reduce((sum, m) => sum + m.pendingItems, 0),
+        tone: "amber" as const,
+      },
+      {
+        title: "Total Actions Today",
+        value: items.reduce((sum, m) => sum + m.completedToday, 0),
+        tone: "cyan" as const,
+      },
+    ],
+    [items],
+  );
 
   return (
     <ZillionaireEntityConsole

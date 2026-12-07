@@ -70,7 +70,6 @@ export async function requireAuthorizedChannelUpload(
   await requireChannelPermission(fs, channelId, user.uid, "video.upload");
 }
 
-
 /**
  * Resolve the hidden platform library channel used by the Zillionaire upload
  * studio. Owners and explicitly delegated content/video/channel operators can
@@ -126,7 +125,8 @@ export async function ensurePlatformLibraryChannel(
     slug: "bq-sqwad-library",
     title: "BQ SQWAD TV Media Library",
     name: "BQ SQWAD TV Media Library",
-    description: "Private internal catalogue channel for platform-owned movies, videos and series episodes.",
+    description:
+      "Private internal catalogue channel for platform-owned movies, videos and series episodes.",
     ownerUid: "platform",
     createdBy: user.uid,
     type: "platform",

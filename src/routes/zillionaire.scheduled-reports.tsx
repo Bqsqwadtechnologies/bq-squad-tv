@@ -2,7 +2,11 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Mail, Clock, Download, FileText, CheckCircle2 } from "lucide-react";
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
-import { ZillionaireEntityConsole, type EntityColumn, type EntityAction } from "@/components/ZillionaireEntityConsole";
+import {
+  ZillionaireEntityConsole,
+  type EntityColumn,
+  type EntityAction,
+} from "@/components/ZillionaireEntityConsole";
 import { ConsoleStatusBadge } from "@/components/ConsoleShell";
 
 export const Route = createFileRoute("/zillionaire/scheduled-reports")({
@@ -22,7 +26,6 @@ interface ScheduledReportConfig {
   active: boolean;
 }
 
-
 function ScheduledReportsRoute() {
   return (
     <ConsolePageGuard requiredRole="zillionaire" requiredModule="finance">
@@ -35,11 +38,36 @@ function ScheduledReportsContent({ account }: { account: ConsoleAccount }) {
   const [configs, setConfigs] = useState<ScheduledReportConfig[]>([]);
 
   const columns: EntityColumn<ScheduledReportConfig>[] = [
-    { key: "name", header: "Report Title", render: (r) => <span className="font-bold text-white">{r.reportName}</span> },
-    { key: "freq", header: "Cadence", render: (r) => <span className="capitalize text-cyan-300 font-semibold">{r.frequency}</span> },
-    { key: "format", header: "Output Format", render: (r) => <span className="uppercase text-slate-300 font-mono">{r.format}</span> },
-    { key: "recipients", header: "Recipient List", render: (r) => <span className="text-slate-400 text-xs">{r.recipients.join(", ")}</span> },
-    { key: "status", header: "Status", render: (r) => <ConsoleStatusBadge status={r.active ? "active" : "inactive"} label={r.active ? "Active Schedule" : "Paused"} /> },
+    {
+      key: "name",
+      header: "Report Title",
+      render: (r) => <span className="font-bold text-white">{r.reportName}</span>,
+    },
+    {
+      key: "freq",
+      header: "Cadence",
+      render: (r) => <span className="capitalize text-cyan-300 font-semibold">{r.frequency}</span>,
+    },
+    {
+      key: "format",
+      header: "Output Format",
+      render: (r) => <span className="uppercase text-slate-300 font-mono">{r.format}</span>,
+    },
+    {
+      key: "recipients",
+      header: "Recipient List",
+      render: (r) => <span className="text-slate-400 text-xs">{r.recipients.join(", ")}</span>,
+    },
+    {
+      key: "status",
+      header: "Status",
+      render: (r) => (
+        <ConsoleStatusBadge
+          status={r.active ? "active" : "inactive"}
+          label={r.active ? "Active Schedule" : "Paused"}
+        />
+      ),
+    },
   ];
 
   return (
@@ -54,7 +82,11 @@ function ScheduledReportsContent({ account }: { account: ConsoleAccount }) {
       searchFields={["reportName", "frequency"]}
       kpis={[
         { title: "Configured Schedules", value: configs.length, tone: "cyan" },
-        { title: "Active Daily Reports", value: configs.filter((c) => c.frequency === "daily").length, tone: "emerald" },
+        {
+          title: "Active Daily Reports",
+          value: configs.filter((c) => c.frequency === "daily").length,
+          tone: "emerald",
+        },
       ]}
       tabs={[
         { id: "all", label: "All Schedules", filter: () => true },
@@ -65,7 +97,10 @@ function ScheduledReportsContent({ account }: { account: ConsoleAccount }) {
         { label: "Dispatch Cadence", render: (c) => c.frequency },
         { label: "Delivery Attachments", render: (c) => c.format.toUpperCase() },
         { label: "Designated Recipients", render: (c) => c.recipients.join(", ") },
-        { label: "Last Successful Transmission", render: (c) => new Date(c.lastDispatchedAt).toLocaleString() },
+        {
+          label: "Last Successful Transmission",
+          render: (c) => new Date(c.lastDispatchedAt).toLocaleString(),
+        },
       ]}
     />
   );

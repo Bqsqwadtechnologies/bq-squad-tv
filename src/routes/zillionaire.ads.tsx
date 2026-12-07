@@ -38,7 +38,8 @@ export const Route = createFileRoute("/zillionaire/ads")({
       { title: "Advertising Manager | Zillionaire Control Centre" },
       {
         name: "description",
-        content: "Configure own ads, partner networks, placements, and audience protections for BQ SQWAD TV.",
+        content:
+          "Configure own ads, partner networks, placements, and audience protections for BQ SQWAD TV.",
       },
       { name: "robots", content: "noindex, nofollow, noarchive" },
     ],
@@ -125,7 +126,9 @@ function AdvertisingManagerRoute() {
 }
 
 function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
-  const [activeTab, setActiveTab] = useState<"units" | "creatives" | "networks" | "placements" | "reporting" | "policy">("units");
+  const [activeTab, setActiveTab] = useState<
+    "units" | "creatives" | "networks" | "placements" | "reporting" | "policy"
+  >("units");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -148,18 +151,27 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
   const [showUnitModal, setShowUnitModal] = useState(false);
   const [newUnitName, setNewUnitName] = useState("");
   const [newUnitPlatform, setNewUnitPlatform] = useState<"web" | "android">("web");
-  const [newUnitType, setNewUnitType] = useState<"banner" | "interstitial" | "rewarded" | "native" | "pre_roll">("banner");
-  const [newUnitPlacement, setNewUnitPlacement] = useState<"home_row" | "below_player" | "between_episodes" | "exit_screen" | "wallet_topup">("home_row");
+  const [newUnitType, setNewUnitType] = useState<
+    "banner" | "interstitial" | "rewarded" | "native" | "pre_roll"
+  >("banner");
+  const [newUnitPlacement, setNewUnitPlacement] = useState<
+    "home_row" | "below_player" | "between_episodes" | "exit_screen" | "wallet_topup"
+  >("home_row");
   const [newUnitSize, setNewUnitSize] = useState("320x50");
   const [newUnitFreqCap, setNewUnitFreqCap] = useState(3);
   const [newUnitPriority, setNewUnitPriority] = useState(1);
   const [newUnitAudience, setNewUnitAudience] = useState<"all" | "new" | "returning">("all");
-  const [newUnitAgeRating, setNewUnitAgeRating] = useState<"all" | "G" | "PG" | "PG-13" | "16+" | "18+">("all");
+  const [newUnitAgeRating, setNewUnitAgeRating] = useState<
+    "all" | "G" | "PG" | "PG-13" | "16+" | "18+"
+  >("all");
   const [newUnitReason, setNewUnitReason] = useState("");
 
   // Create Creative Modal state
   const [showCreativeModal, setShowCreativeModal] = useState(false);
-  const [moderateTarget, setModerateTarget] = useState<{ creative: Creative; decision: "APPROVE" | "REJECT" } | null>(null);
+  const [moderateTarget, setModerateTarget] = useState<{
+    creative: Creative;
+    decision: "APPROVE" | "REJECT";
+  } | null>(null);
   const [moderateAuditReason, setModerateAuditReason] = useState("");
   const [moderateRejectionReason, setModerateRejectionReason] = useState("");
   const [showPolicyModal, setShowPolicyModal] = useState(false);
@@ -261,7 +273,9 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
 
   // Handle Toggle Unit
   async function handleToggleUnit(unit: AdUnit) {
-    const reason = prompt(`Enter audit reason to ${unit.enabled ? "disable" : "enable"} unit "${unit.name}":`);
+    const reason = prompt(
+      `Enter audit reason to ${unit.enabled ? "disable" : "enable"} unit "${unit.name}":`,
+    );
     if (!reason || !reason.trim()) return;
     setBusy(true);
     try {
@@ -287,7 +301,9 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
 
   // Handle Delete Unit
   async function handleDeleteUnit(unit: AdUnit) {
-    const reason = prompt(`Are you sure you want to delete unit "${unit.name}"? Enter audit reason:`);
+    const reason = prompt(
+      `Are you sure you want to delete unit "${unit.name}"? Enter audit reason:`,
+    );
     if (!reason || !reason.trim()) return;
     setBusy(true);
     try {
@@ -313,7 +329,12 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
   // Handle Create Creative
   async function handleCreateCreative(e: React.FormEvent) {
     e.preventDefault();
-    if (!newCreativeTitle.trim() || !newCreativeMediaUrl.trim() || !newCreativeClickUrl.trim() || !newCreativeReason.trim()) {
+    if (
+      !newCreativeTitle.trim() ||
+      !newCreativeMediaUrl.trim() ||
+      !newCreativeClickUrl.trim() ||
+      !newCreativeReason.trim()
+    ) {
       setError("All fields including media URL, click-through URL and audit reason are required.");
       return;
     }
@@ -451,7 +472,9 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
         }),
       });
       if (!res.ok) throw new Error("Failed to save Network settings");
-      setSuccess(`${sdkPlatform.toUpperCase()} ${sdkProviderId} credentials securely encrypted and stored server-side.`);
+      setSuccess(
+        `${sdkPlatform.toUpperCase()} ${sdkProviderId} credentials securely encrypted and stored server-side.`,
+      );
       setSdkSecretKey("");
       setSdkReason("");
     } catch (err: unknown) {
@@ -467,7 +490,16 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
       setError("No report data available to export.");
       return;
     }
-    const headers = ["Unit ID", "Name", "Platform", "Placement", "Impressions", "Clicks", "CTR", "Estimated Revenue"];
+    const headers = [
+      "Unit ID",
+      "Name",
+      "Platform",
+      "Placement",
+      "Impressions",
+      "Clicks",
+      "CTR",
+      "Estimated Revenue",
+    ];
     const rows = reports.units.map((u) => [
       u.unitId,
       `"${u.name.replace(/"/g, '""')}"`,
@@ -478,11 +510,16 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
       u.ctr,
       u.revenueFormatted,
     ]);
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const csvContent =
+      "data:text/csv;charset=utf-8," +
+      [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `bq-sqwad-tv-ad-report-${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute(
+      "download",
+      `bq-sqwad-tv-ad-report-${new Date().toISOString().slice(0, 10)}.csv`,
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -552,7 +589,9 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
               <AlertTriangle className="h-5 w-5 text-rose-400" />
               <span>{error}</span>
             </div>
-            <button onClick={() => setError(null)} className="text-xs text-rose-400 underline">Dismiss</button>
+            <button onClick={() => setError(null)} className="text-xs text-rose-400 underline">
+              Dismiss
+            </button>
           </div>
         )}
         {success && (
@@ -561,7 +600,9 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
               <CheckCircle2 className="h-5 w-5 text-emerald-400" />
               <span>{success}</span>
             </div>
-            <button onClick={() => setSuccess(null)} className="text-xs text-emerald-400 underline">Dismiss</button>
+            <button onClick={() => setSuccess(null)} className="text-xs text-emerald-400 underline">
+              Dismiss
+            </button>
           </div>
         )}
 
@@ -633,7 +674,10 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
               </button>
             </div>
 
-            <ConsoleCard title="Configured Ad Units" subtitle="Banner, interstitial, rewarded, native, and pre-roll definitions.">
+            <ConsoleCard
+              title="Configured Ad Units"
+              subtitle="Banner, interstitial, rewarded, native, and pre-roll definitions."
+            >
               {filteredUnits.length === 0 ? (
                 <div className="py-12 text-center text-sm text-blue-200/50">
                   No ad units configured yet. Click "New Ad Unit" to create your first ad placement.
@@ -660,17 +704,28 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
                           <td className="px-4 py-3 font-semibold text-white">{unit.name}</td>
                           <td className="px-4 py-3">
                             <span className="flex items-center gap-1.5">
-                              {unit.platform === "android" ? <Smartphone className="h-3.5 w-3.5 text-emerald-400" /> : <Monitor className="h-3.5 w-3.5 text-cyan-400" />}
+                              {unit.platform === "android" ? (
+                                <Smartphone className="h-3.5 w-3.5 text-emerald-400" />
+                              ) : (
+                                <Monitor className="h-3.5 w-3.5 text-cyan-400" />
+                              )}
                               <span className="capitalize">{unit.platform}</span>
                             </span>
                           </td>
                           <td className="px-4 py-3 uppercase text-blue-200/80">{unit.type}</td>
-                          <td className="px-4 py-3 text-blue-200/70">{unit.placement.replace("_", " ")}</td>
+                          <td className="px-4 py-3 text-blue-200/70">
+                            {unit.placement.replace("_", " ")}
+                          </td>
                           <td className="px-4 py-3 text-blue-200/70">{unit.size}</td>
                           <td className="px-4 py-3 text-blue-200/70">{unit.frequencyCap}/day</td>
-                          <td className="px-4 py-3 capitalize text-blue-200/70">{unit.targetAudience} ({unit.targetAgeRating})</td>
+                          <td className="px-4 py-3 capitalize text-blue-200/70">
+                            {unit.targetAudience} ({unit.targetAgeRating})
+                          </td>
                           <td className="px-4 py-3">
-                            <ConsoleStatusBadge status={unit.enabled ? "live" : "offline"} label={unit.enabled ? "Active" : "Disabled"} />
+                            <ConsoleStatusBadge
+                              status={unit.enabled ? "live" : "offline"}
+                              label={unit.enabled ? "Active" : "Disabled"}
+                            />
                           </td>
                           <td className="px-4 py-3 text-right space-x-2">
                             <button
@@ -701,7 +756,8 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <p className="text-xs text-blue-200/70">
-                Upload image or video creatives for direct campaigns. All creatives require owner approval before rotating live.
+                Upload image or video creatives for direct campaigns. All creatives require owner
+                approval before rotating live.
               </p>
               <button
                 onClick={() => setShowCreativeModal(true)}
@@ -720,31 +776,60 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
               ) : (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {creatives.map((c) => (
-                    <div key={c.id} className="rounded-xl border border-white/10 bg-[#040e36] p-4 space-y-3">
+                    <div
+                      key={c.id}
+                      className="rounded-xl border border-white/10 bg-[#040e36] p-4 space-y-3"
+                    >
                       <div className="flex items-start justify-between">
                         <div>
                           <h4 className="font-bold text-white text-sm">{c.title}</h4>
                           <span className="text-[11px] text-blue-200/60 uppercase">{c.type}</span>
                         </div>
                         <ConsoleStatusBadge
-                          status={c.status === "APPROVED" ? "approved" : c.status === "REJECTED" ? "rejected" : "pending"}
+                          status={
+                            c.status === "APPROVED"
+                              ? "approved"
+                              : c.status === "REJECTED"
+                                ? "rejected"
+                                : "pending"
+                          }
                           label={c.status}
                         />
                       </div>
                       <div className="aspect-video w-full rounded-lg bg-black/40 overflow-hidden border border-white/5 flex items-center justify-center text-xs text-blue-200/40">
                         {c.type === "image" ? (
-                          <img src={c.mediaUrl} alt={c.title} className="h-full w-full object-cover" />
+                          <img
+                            src={c.mediaUrl}
+                            alt={c.title}
+                            className="h-full w-full object-cover"
+                          />
                         ) : (
                           <div className="text-center p-4">
                             <span className="text-xs text-blue-300">Video Asset</span>
-                            <p className="text-[10px] text-blue-200/50 truncate max-w-[200px]">{c.mediaUrl}</p>
+                            <p className="text-[10px] text-blue-200/50 truncate max-w-[200px]">
+                              {c.mediaUrl}
+                            </p>
                           </div>
                         )}
                       </div>
                       <div className="text-[11px] space-y-1 text-blue-200/70">
-                        <p className="truncate">URL: <a href={c.clickThroughUrl} target="_blank" rel="noreferrer" className="text-cyan-400 underline">{c.clickThroughUrl}</a></p>
-                        <p>Impressions: {c.impressions} | Clicks: {c.clicks}</p>
-                        {c.rejectionReason && <p className="text-rose-300">Reason: {c.rejectionReason}</p>}
+                        <p className="truncate">
+                          URL:{" "}
+                          <a
+                            href={c.clickThroughUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-cyan-400 underline"
+                          >
+                            {c.clickThroughUrl}
+                          </a>
+                        </p>
+                        <p>
+                          Impressions: {c.impressions} | Clicks: {c.clicks}
+                        </p>
+                        {c.rejectionReason && (
+                          <p className="text-rose-300">Reason: {c.rejectionReason}</p>
+                        )}
                       </div>
                       {c.status === "PENDING" && (
                         <div className="flex items-center gap-2 pt-2 border-t border-white/10">
@@ -773,10 +858,15 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
         {/* TAB 3: Partner Networks */}
         {activeTab === "networks" && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <ConsoleCard title="Network & Network Configuration" subtitle="Configure external ad networks for backfill and monetization.">
+            <ConsoleCard
+              title="Network & Network Configuration"
+              subtitle="Configure external ad networks for backfill and monetization."
+            >
               <form onSubmit={handleSaveSdk} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-medium text-blue-200/70 mb-1">Target Platform</label>
+                  <label className="block text-xs font-medium text-blue-200/70 mb-1">
+                    Target Platform
+                  </label>
                   <div className="flex gap-4">
                     <label className="flex items-center gap-2 text-xs text-white">
                       <input
@@ -800,7 +890,9 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-blue-200/70 mb-1">Provider Network</label>
+                  <label className="block text-xs font-medium text-blue-200/70 mb-1">
+                    Provider Network
+                  </label>
                   <select
                     value={sdkProviderId}
                     onChange={(e) => setSdkProviderId(e.target.value)}
@@ -814,7 +906,9 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-blue-200/70 mb-1">App ID / Publisher ID</label>
+                  <label className="block text-xs font-medium text-blue-200/70 mb-1">
+                    App ID / Publisher ID
+                  </label>
                   <input
                     type="text"
                     value={sdkAppId}
@@ -840,7 +934,8 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
                     <Lock className="absolute right-2.5 top-2.5 h-3.5 w-3.5 text-blue-200/40" />
                   </div>
                   <p className="mt-1 text-[11px] text-amber-300/80">
-                    * Secret keys are encrypted and stored server-side. They are never displayed back in the UI.
+                    * Secret keys are encrypted and stored server-side. They are never displayed
+                    back in the UI.
                   </p>
                 </div>
 
@@ -857,7 +952,9 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-blue-200/70 mb-1">Audit Reason</label>
+                  <label className="block text-xs font-medium text-blue-200/70 mb-1">
+                    Audit Reason
+                  </label>
                   <input
                     type="text"
                     required
@@ -878,7 +975,10 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
               </form>
             </ConsoleCard>
 
-            <ConsoleCard title="Active Network Status" subtitle="Provider routing status across platforms.">
+            <ConsoleCard
+              title="Active Network Status"
+              subtitle="Provider routing status across platforms."
+            >
               <div className="space-y-4 text-xs text-blue-100">
                 <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 p-4">
                   <div className="flex items-center gap-3">
@@ -904,7 +1004,9 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
 
                 <div className="rounded-xl border border-blue-500/20 bg-blue-500/10 p-4 text-[11px] text-blue-200">
                   <p className="font-bold text-blue-100 mb-1">Network Isolation Guarantee</p>
-                  Ad network keys are never passed down to the browser. Units request next ads via <code>ad delivery service</code>, which mediates all network requests and filters prohibited audiences.
+                  Ad network keys are never passed down to the browser. Units request next ads via{" "}
+                  <code>ad delivery service</code>, which mediates all network requests and filters
+                  prohibited audiences.
                 </div>
               </div>
             </ConsoleCard>
@@ -913,18 +1015,44 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
 
         {/* TAB 4: Placements */}
         {activeTab === "placements" && (
-          <ConsoleCard title="Placement Manager" subtitle="Manage placements and view assigned units.">
+          <ConsoleCard
+            title="Placement Manager"
+            subtitle="Manage placements and view assigned units."
+          >
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
               {[
-                { id: "home_row", name: "Home Row Banner", desc: "Featured row on the main discovery page between category shelves." },
-                { id: "below_player", name: "Below Player Native", desc: "Native banner unit rendered directly under live stream or video player." },
-                { id: "between_episodes", name: "Between Episodes Interstitial", desc: "Full-screen interstitial shown during binge watching transitions." },
-                { id: "exit_screen", name: "Exit Screen Unit", desc: "Engaging exit prompt before leaving video or application." },
-                { id: "wallet_topup", name: "Wallet Top-up Page", desc: "Rewarded or native unit positioned on wallet funding screen." },
+                {
+                  id: "home_row",
+                  name: "Home Row Banner",
+                  desc: "Featured row on the main discovery page between category shelves.",
+                },
+                {
+                  id: "below_player",
+                  name: "Below Player Native",
+                  desc: "Native banner unit rendered directly under live stream or video player.",
+                },
+                {
+                  id: "between_episodes",
+                  name: "Between Episodes Interstitial",
+                  desc: "Full-screen interstitial shown during binge watching transitions.",
+                },
+                {
+                  id: "exit_screen",
+                  name: "Exit Screen Unit",
+                  desc: "Engaging exit prompt before leaving video or application.",
+                },
+                {
+                  id: "wallet_topup",
+                  name: "Wallet Top-up Page",
+                  desc: "Rewarded or native unit positioned on wallet funding screen.",
+                },
               ].map((pl) => {
                 const assigned = units.filter((u) => u.placement === pl.id);
                 return (
-                  <div key={pl.id} className="rounded-xl border border-white/10 bg-[#040e36] p-4 space-y-3">
+                  <div
+                    key={pl.id}
+                    className="rounded-xl border border-white/10 bg-[#040e36] p-4 space-y-3"
+                  >
                     <div className="flex items-center justify-between">
                       <h4 className="font-bold text-white text-sm">{pl.name}</h4>
                       <span className="rounded bg-white/10 px-2 py-0.5 text-[10px] text-blue-200">
@@ -934,11 +1062,18 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
                     <p className="text-xs text-blue-200/60">{pl.desc}</p>
                     <div className="space-y-1 pt-2 border-t border-white/5">
                       {assigned.length === 0 ? (
-                        <p className="text-[11px] text-blue-200/40 italic">No ad units targeting this placement.</p>
+                        <p className="text-[11px] text-blue-200/40 italic">
+                          No ad units targeting this placement.
+                        </p>
                       ) : (
                         assigned.map((u) => (
-                          <div key={u.id} className="flex items-center justify-between text-[11px] text-blue-200/80">
-                            <span>{u.name} ({u.platform})</span>
+                          <div
+                            key={u.id}
+                            className="flex items-center justify-between text-[11px] text-blue-200/80"
+                          >
+                            <span>
+                              {u.name} ({u.platform})
+                            </span>
                             <span className={u.enabled ? "text-emerald-400" : "text-rose-400"}>
                               {u.enabled ? "Active" : "Off"}
                             </span>
@@ -969,7 +1104,10 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
               </button>
             </div>
 
-            <ConsoleCard title="Performance by Ad Unit" subtitle="Impressions, clicks, CTR, and estimated gross revenue.">
+            <ConsoleCard
+              title="Performance by Ad Unit"
+              subtitle="Impressions, clicks, CTR, and estimated gross revenue."
+            >
               {!reports || reports.units.length === 0 ? (
                 <div className="py-12 text-center text-sm text-blue-200/50">
                   No advertising events recorded yet.
@@ -997,7 +1135,9 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
                           <td className="px-4 py-3">{u.impressions.toLocaleString()}</td>
                           <td className="px-4 py-3">{u.clicks.toLocaleString()}</td>
                           <td className="px-4 py-3 text-cyan-300 font-medium">{u.ctr}</td>
-                          <td className="px-4 py-3 text-right font-bold text-emerald-400">{u.revenueFormatted}</td>
+                          <td className="px-4 py-3 text-right font-bold text-emerald-400">
+                            {u.revenueFormatted}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -1011,20 +1151,26 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
         {/* TAB 6: Policy & Ad-Free Protection */}
         {activeTab === "policy" && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <ConsoleCard title="Audience Safeguards & Ad-Free Settings" subtitle="Enforce compliance with brand safety and subscriber agreements.">
+            <ConsoleCard
+              title="Audience Safeguards & Ad-Free Settings"
+              subtitle="Enforce compliance with brand safety and subscriber agreements."
+            >
               <form onSubmit={handleSaveSettings} className="space-y-4">
                 <div className="rounded-xl border border-white/10 bg-[#030b2a] p-4 space-y-3">
                   <div className="flex items-start justify-between">
                     <div>
                       <h4 className="text-xs font-bold text-white">Paid Viewers Ad-Free Option</h4>
                       <p className="text-[11px] text-blue-200/60">
-                        When enabled, any viewer with an active subscription or verified paid tier will receive zero ads.
+                        When enabled, any viewer with an active subscription or verified paid tier
+                        will receive zero ads.
                       </p>
                     </div>
                     <input
                       type="checkbox"
                       checked={settings.paidViewersAdFree}
-                      onChange={(e) => setSettings({ ...settings, paidViewersAdFree: e.target.checked })}
+                      onChange={(e) =>
+                        setSettings({ ...settings, paidViewersAdFree: e.target.checked })
+                      }
                       className="h-4 w-4 rounded border-white/20 bg-white/10 text-cyan-400 focus:ring-0"
                     />
                   </div>
@@ -1033,9 +1179,12 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
                 <div className="rounded-xl border border-white/10 bg-[#030b2a] p-4 space-y-3">
                   <div className="flex items-start justify-between">
                     <div>
-                      <h4 className="text-xs font-bold text-white">Kids Profile Protection (COPPA / Child Safety)</h4>
+                      <h4 className="text-xs font-bold text-white">
+                        Kids Profile Protection (COPPA / Child Safety)
+                      </h4>
                       <p className="text-[11px] text-blue-200/60">
-                        Strictly blocks all commercial ad requests for viewer profiles marked as children or kids mode.
+                        Strictly blocks all commercial ad requests for viewer profiles marked as
+                        children or kids mode.
                       </p>
                     </div>
                     <input
@@ -1053,7 +1202,9 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
                 <div className="rounded-xl border border-white/10 bg-[#030b2a] p-4 space-y-3">
                   <div className="flex items-start justify-between">
                     <div>
-                      <h4 className="text-xs font-bold text-white">Adult-Restricted Channel Exclusion</h4>
+                      <h4 className="text-xs font-bold text-white">
+                        Adult-Restricted Channel Exclusion
+                      </h4>
                       <p className="text-[11px] text-blue-200/60">
                         Never serves general brand ads on channels rated 18+ or marked adult-only.
                       </p>
@@ -1080,7 +1231,10 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
               </form>
             </ConsoleCard>
 
-            <ConsoleCard title="Engine Verification & Compliance" subtitle="Runtime audit rules checked on every ad request.">
+            <ConsoleCard
+              title="Engine Verification & Compliance"
+              subtitle="Runtime audit rules checked on every ad request."
+            >
               <div className="space-y-4 text-xs text-blue-200/80">
                 <div className="rounded-xl border border-white/10 bg-white/5 p-4 space-y-2">
                   <p className="font-bold text-white flex items-center gap-2">
@@ -1107,7 +1261,12 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
             <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#030b2a] p-6 shadow-2xl space-y-4">
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <h3 className="font-bold text-white text-sm">Create New Ad Unit</h3>
-                <button onClick={() => setShowUnitModal(false)} className="text-blue-200/60 hover:text-white">✕</button>
+                <button
+                  onClick={() => setShowUnitModal(false)}
+                  className="text-blue-200/60 hover:text-white"
+                >
+                  ✕
+                </button>
               </div>
               <form onSubmit={handleCreateUnit} className="space-y-3">
                 <div>
@@ -1153,7 +1312,9 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
                     <label className="block text-xs text-blue-200/70 mb-1">Placement</label>
                     <select
                       value={newUnitPlacement}
-                      onChange={(e) => setNewUnitPlacement(e.target.value as typeof newUnitPlacement)}
+                      onChange={(e) =>
+                        setNewUnitPlacement(e.target.value as typeof newUnitPlacement)
+                      }
                       className="w-full rounded-xl border border-white/10 bg-[#040e36] px-3 py-2 text-xs text-white"
                     >
                       <option value="home_row">Home Row</option>
@@ -1176,7 +1337,9 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs text-blue-200/70 mb-1">Frequency Cap (per user/day)</label>
+                    <label className="block text-xs text-blue-200/70 mb-1">
+                      Frequency Cap (per user/day)
+                    </label>
                     <input
                       type="number"
                       min={1}
@@ -1215,7 +1378,9 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
                     <label className="block text-xs text-blue-200/70 mb-1">Target Age Rating</label>
                     <select
                       value={newUnitAgeRating}
-                      onChange={(e) => setNewUnitAgeRating(e.target.value as typeof newUnitAgeRating)}
+                      onChange={(e) =>
+                        setNewUnitAgeRating(e.target.value as typeof newUnitAgeRating)
+                      }
                       className="w-full rounded-xl border border-white/10 bg-[#040e36] px-3 py-2 text-xs text-white"
                     >
                       <option value="all">All Content</option>
@@ -1265,14 +1430,22 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
             <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#030b2a] p-6 shadow-2xl space-y-4">
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <h3 className="font-bold text-white text-sm">
-                  {moderateTarget.decision === "APPROVE" ? "Approve Creative" : "Reject Creative"}: {moderateTarget.creative.title}
+                  {moderateTarget.decision === "APPROVE" ? "Approve Creative" : "Reject Creative"}:{" "}
+                  {moderateTarget.creative.title}
                 </h3>
-                <button onClick={() => setModerateTarget(null)} className="text-blue-200/60 hover:text-white">✕</button>
+                <button
+                  onClick={() => setModerateTarget(null)}
+                  className="text-blue-200/60 hover:text-white"
+                >
+                  ✕
+                </button>
               </div>
               <div className="space-y-3">
                 {moderateTarget.decision === "REJECT" && (
                   <div>
-                    <label className="block text-xs text-rose-300 mb-1">Rejection Reason for Advertiser (Required)</label>
+                    <label className="block text-xs text-rose-300 mb-1">
+                      Rejection Reason for Advertiser (Required)
+                    </label>
                     <textarea
                       value={moderateRejectionReason}
                       onChange={(e) => setModerateRejectionReason(e.target.value)}
@@ -1283,7 +1456,9 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
                   </div>
                 )}
                 <div>
-                  <label className="block text-xs text-blue-200/70 mb-1">Audit Reason (Required)</label>
+                  <label className="block text-xs text-blue-200/70 mb-1">
+                    Audit Reason (Required)
+                  </label>
                   <textarea
                     value={moderateAuditReason}
                     onChange={(e) => setModerateAuditReason(e.target.value)}
@@ -1303,7 +1478,11 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
                   <button
                     type="button"
                     onClick={confirmModerateCreative}
-                    disabled={busy || !moderateAuditReason.trim() || (moderateTarget.decision === "REJECT" && !moderateRejectionReason.trim())}
+                    disabled={
+                      busy ||
+                      !moderateAuditReason.trim() ||
+                      (moderateTarget.decision === "REJECT" && !moderateRejectionReason.trim())
+                    }
                     className={`rounded-xl px-4 py-2 text-xs font-semibold text-white ${moderateTarget.decision === "REJECT" ? "bg-rose-600 hover:bg-rose-500" : "bg-emerald-600 hover:bg-emerald-500"} disabled:opacity-50`}
                   >
                     {busy ? "Processing..." : `Confirm ${moderateTarget.decision}`}
@@ -1319,12 +1498,21 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
             <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#030b2a] p-6 shadow-2xl space-y-4">
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                <h3 className="font-bold text-white text-sm">Audit Reason: Save Advertising Policy</h3>
-                <button onClick={() => setShowPolicyModal(false)} className="text-blue-200/60 hover:text-white">✕</button>
+                <h3 className="font-bold text-white text-sm">
+                  Audit Reason: Save Advertising Policy
+                </h3>
+                <button
+                  onClick={() => setShowPolicyModal(false)}
+                  className="text-blue-200/60 hover:text-white"
+                >
+                  ✕
+                </button>
               </div>
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs text-blue-200/70 mb-1">Audit Reason (Required)</label>
+                  <label className="block text-xs text-blue-200/70 mb-1">
+                    Audit Reason (Required)
+                  </label>
                   <textarea
                     value={policyAuditReason}
                     onChange={(e) => setPolicyAuditReason(e.target.value)}
@@ -1361,7 +1549,12 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
             <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#030b2a] p-6 shadow-2xl space-y-4">
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <h3 className="font-bold text-white text-sm">Upload Creative</h3>
-                <button onClick={() => setShowCreativeModal(false)} className="text-blue-200/60 hover:text-white">✕</button>
+                <button
+                  onClick={() => setShowCreativeModal(false)}
+                  className="text-blue-200/60 hover:text-white"
+                >
+                  ✕
+                </button>
               </div>
               <form onSubmit={handleCreateCreative} className="space-y-3">
                 <div>
@@ -1387,7 +1580,9 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs text-blue-200/70 mb-1">Media URL (HTTPS required)</label>
+                  <label className="block text-xs text-blue-200/70 mb-1">
+                    Media URL (HTTPS required)
+                  </label>
                   <input
                     type="url"
                     required
@@ -1398,7 +1593,9 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-blue-200/70 mb-1">Click-through URL (HTTPS required)</label>
+                  <label className="block text-xs text-blue-200/70 mb-1">
+                    Click-through URL (HTTPS required)
+                  </label>
                   <input
                     type="url"
                     required

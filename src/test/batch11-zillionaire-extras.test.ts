@@ -19,16 +19,40 @@ import { Route as TrendingRailsRoute } from "@/routes/zillionaire.trending-rails
 describe("Batch 11 Zillionaire extras routes", () => {
   const routes = [
     { name: "Copyright Cases", route: CopyrightCasesRoute, path: "/zillionaire/copyright-cases" },
-    { name: "Collaborations Oversight", route: CollaborationsRoute, path: "/zillionaire/collaborations" },
+    {
+      name: "Collaborations Oversight",
+      route: CollaborationsRoute,
+      path: "/zillionaire/collaborations",
+    },
     { name: "Splits Audit", route: SplitsAuditRoute, path: "/zillionaire/splits-audit" },
     { name: "Support Macros", route: SupportMacrosRoute, path: "/zillionaire/support-macros" },
-    { name: "Announcements & Banners", route: AnnouncementsRoute, path: "/zillionaire/announcements" },
+    {
+      name: "Announcements & Banners",
+      route: AnnouncementsRoute,
+      path: "/zillionaire/announcements",
+    },
     { name: "Geo Rules", route: GeoRulesRoute, path: "/zillionaire/geo-rules" },
-    { name: "Content Calendar", route: ContentCalendarRoute, path: "/zillionaire/content-calendar" },
+    {
+      name: "Content Calendar",
+      route: ContentCalendarRoute,
+      path: "/zillionaire/content-calendar",
+    },
     { name: "Strikes & Appeals", route: StrikesAppealsRoute, path: "/zillionaire/strikes-appeals" },
-    { name: "Scheduled Reports", route: ScheduledReportsRoute, path: "/zillionaire/scheduled-reports" },
-    { name: "Privacy Requests", route: PrivacyRequestsRoute, path: "/zillionaire/privacy-requests" },
-    { name: "Moderator Workload", route: ModerationWorkloadRoute, path: "/zillionaire/moderation-workload" },
+    {
+      name: "Scheduled Reports",
+      route: ScheduledReportsRoute,
+      path: "/zillionaire/scheduled-reports",
+    },
+    {
+      name: "Privacy Requests",
+      route: PrivacyRequestsRoute,
+      path: "/zillionaire/privacy-requests",
+    },
+    {
+      name: "Moderator Workload",
+      route: ModerationWorkloadRoute,
+      path: "/zillionaire/moderation-workload",
+    },
     { name: "Fraud Watch", route: FraudWatchRoute, path: "/zillionaire/fraud-watch" },
     { name: "Status Page", route: StatusPageRoute, path: "/zillionaire/status-page" },
     { name: "Releases & Lock", route: ReleasesRoute, path: "/zillionaire/releases" },

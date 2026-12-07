@@ -19,10 +19,17 @@ export function ViewerBottomNav({ activeTab }: ViewerBottomNavProps) {
     if (activeTab) return activeTab === tab;
     if (!pathname) return false;
     if (tab === "home") return pathname === "/";
-    if (tab === "live-tv") return pathname.startsWith("/live-tv") || pathname.startsWith("/channels");
-    if (tab === "library") return pathname.startsWith("/library") || pathname.startsWith("/movies") || pathname.startsWith("/series");
+    if (tab === "live-tv")
+      return pathname.startsWith("/live-tv") || pathname.startsWith("/channels");
+    if (tab === "library")
+      return (
+        pathname.startsWith("/library") ||
+        pathname.startsWith("/movies") ||
+        pathname.startsWith("/series")
+      );
     if (tab === "downloads") return pathname.startsWith("/downloads");
-    if (tab === "settings") return pathname.startsWith("/settings") || pathname.startsWith("/account");
+    if (tab === "settings")
+      return pathname.startsWith("/settings") || pathname.startsWith("/account");
     return false;
   }
 

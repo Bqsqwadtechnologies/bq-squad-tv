@@ -1,5 +1,15 @@
 import React, { useState } from "react";
-import { ShieldCheck, Save, Smartphone, QrCode, Wifi, HelpCircle, Check, X, Copy } from "lucide-react";
+import {
+  ShieldCheck,
+  Save,
+  Smartphone,
+  QrCode,
+  Wifi,
+  HelpCircle,
+  Check,
+  X,
+  Copy,
+} from "lucide-react";
 import { getKycString } from "@/lib/kyc-strings";
 
 export interface KycProgressTrackerProps {
@@ -78,7 +88,9 @@ export function KycProgressTracker({
         <div className="flex flex-wrap items-center gap-2">
           {/* Low Bandwidth Toggle */}
           <label className="flex items-center gap-1.5 cursor-pointer rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-slate-300 hover:bg-white/10 transition">
-            <Wifi className={`h-3 w-3 ${lowBandwidthEnabled ? "text-emerald-400" : "text-slate-500"}`} />
+            <Wifi
+              className={`h-3 w-3 ${lowBandwidthEnabled ? "text-emerald-400" : "text-slate-500"}`}
+            />
             <span>Low-Bandwidth Mode</span>
             <input
               type="checkbox"
@@ -97,7 +109,9 @@ export function KycProgressTracker({
               className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-slate-300 hover:bg-white/10 transition disabled:opacity-50"
             >
               <Save className="h-3 w-3 text-cyan-400" />
-              <span>{isSavingDraft ? "Saving..." : getKycString("kyc.draft.saveDraft", customStrings)}</span>
+              <span>
+                {isSavingDraft ? "Saving..." : getKycString("kyc.draft.saveDraft", customStrings)}
+              </span>
             </button>
           )}
 
@@ -155,8 +169,8 @@ export function KycProgressTracker({
                 isCurrent
                   ? "border-cyan-400 bg-cyan-950/40 text-cyan-300 font-bold"
                   : isDone
-                  ? "border-emerald-500/40 bg-emerald-950/20 text-emerald-300 font-medium"
-                  : "border-white/5 bg-white/[0.02] text-slate-500"
+                    ? "border-emerald-500/40 bg-emerald-950/20 text-emerald-300 font-medium"
+                    : "border-white/5 bg-white/[0.02] text-slate-500"
               }`}
             >
               <div
@@ -164,8 +178,8 @@ export function KycProgressTracker({
                   isCurrent
                     ? "bg-cyan-500 text-black font-extrabold"
                     : isDone
-                    ? "bg-emerald-500 text-black font-extrabold"
-                    : "bg-slate-800 text-slate-400"
+                      ? "bg-emerald-500 text-black font-extrabold"
+                      : "bg-slate-800 text-slate-400"
                 }`}
               >
                 {isDone ? <Check className="h-3 w-3" /> : st.num}
@@ -199,14 +213,17 @@ export function KycProgressTracker({
               </div>
               <h3 className="text-lg font-bold">Resume Verification on Mobile</h3>
               <p className="text-xs text-slate-300">
-                Point your smartphone camera at the code below to easily capture identity documents or take a selfie. All entered data carries over automatically.
+                Point your smartphone camera at the code below to easily capture identity documents
+                or take a selfie. All entered data carries over automatically.
               </p>
 
               {/* QR Code Placeholder Rendering via SVG */}
               <div className="mx-auto my-4 flex h-48 w-48 items-center justify-center rounded-xl bg-white p-3 text-black">
                 <div className="flex flex-col items-center justify-center text-center">
                   <QrCode className="h-32 w-32 text-slate-900" />
-                  <span className="text-[10px] font-mono text-slate-600">Scan with Phone Camera</span>
+                  <span className="text-[10px] font-mono text-slate-600">
+                    Scan with Phone Camera
+                  </span>
                 </div>
               </div>
 
@@ -220,7 +237,8 @@ export function KycProgressTracker({
                   <span>{copied ? "Link Copied!" : "Copy Mobile Resume Link"}</span>
                 </button>
                 <p className="text-[10px] text-slate-400">
-                  This mobile link is cryptographically signed and expires in 15 minutes for your security.
+                  This mobile link is cryptographically signed and expires in 15 minutes for your
+                  security.
                 </p>
               </div>
             </div>

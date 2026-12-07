@@ -132,7 +132,11 @@ function ZillionaireFeaturesRoute() {
   return (
     <ConsolePageGuard role="zillionaire" module="system">
       {({ token, account, onLock }) => (
-        <ZillionaireFeaturesContent token={token} account={account} {...(onLock ? { onLock } : {})} />
+        <ZillionaireFeaturesContent
+          token={token}
+          account={account}
+          {...(onLock ? { onLock } : {})}
+        />
       )}
     </ConsolePageGuard>
   );

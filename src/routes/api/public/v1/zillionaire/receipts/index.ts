@@ -11,7 +11,11 @@ const createReceiptSchema = z.object({
   amountMinor: z.number().int().positive(),
   currency: z.string().trim().length(3).default("NGN"),
   description: z.string().trim().min(3).max(200),
-  paymentReference: z.string().trim().min(1).default(() => `MANUAL-${crypto.randomUUID().substring(0, 8)}`),
+  paymentReference: z
+    .string()
+    .trim()
+    .min(1)
+    .default(() => `MANUAL-${crypto.randomUUID().substring(0, 8)}`),
   paymentProvider: z.string().trim().default("manual"),
 });
 

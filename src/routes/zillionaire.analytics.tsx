@@ -62,7 +62,10 @@ function csv(name: string, rows: Record<string, string | number>[]) {
   const firstRow = rows[0];
   if (!firstRow) return;
   const keys = Object.keys(firstRow);
-  const body = [keys.join(","), ...rows.map((r) => keys.map((k) => JSON.stringify(r[k] ?? "")).join(","))];
+  const body = [
+    keys.join(","),
+    ...rows.map((r) => keys.map((k) => JSON.stringify(r[k] ?? "")).join(",")),
+  ];
   const url = URL.createObjectURL(new Blob([body.join("\n")], { type: "text/csv" }));
   const a = document.createElement("a");
   a.href = url;
@@ -80,7 +83,11 @@ function ZillionaireAnalyticsRoute() {
           title="Numbers"
           tagline="Views, watch time and revenue per channel and video"
           activePath="/zillionaire/analytics"
-          account={{ email: account.email || undefined, isOwner: account.isOwner, modules: account.modules }}
+          account={{
+            email: account.email || undefined,
+            isOwner: account.isOwner,
+            modules: account.modules,
+          }}
           onLock={onLock}
         >
           <AnalyticsBody token={token} />
@@ -129,7 +136,10 @@ function AnalyticsBody({ token }: { token: string }) {
     return (
       <ConsoleCard title="Numbers unavailable">
         <p className="text-xs text-slate-300">{error}</p>
-        <button onClick={() => void load()} className="mt-3 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white">
+        <button
+          onClick={() => void load()}
+          className="mt-3 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white"
+        >
           Retry
         </button>
       </ConsoleCard>
@@ -149,10 +159,43 @@ function AnalyticsBody({ token }: { token: string }) {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <ConsoleKpiCard title="Live viewers now" value={compact(data.liveWatchers.current)} subtitle={`Peak today ${compact(data.liveWatchers.peakToday)}`} icon={Radio} variant="blue" />
-            <ConsoleKpiCard title="Views" value={compact(data.period.views)} change={{ value: pctText(data.period.viewsChangePct), positive: data.period.viewsChangePct >= 0 }} icon={Eye} variant="purple" />
-            <ConsoleKpiCard title="Watch time (min)" value={compact(data.period.watchMinutes)} change={{ value: pctText(data.period.watchChangePct), positive: data.period.watchChangePct >= 0 }} icon={Clock} variant="green" />
-            <ConsoleKpiCard title="Revenue" value={naira(data.period.revenueMinor)} change={{ value: pctText(data.period.revenueChangePct), positive: data.period.revenueChangePct >= 0 }} icon={Wallet} variant="gold" />
+            <ConsoleKpiCard
+              title="Live viewers now"
+              value={compact(data.liveWatchers.current)}
+              subtitle={`Peak today ${compact(data.liveWatchers.peakToday)}`}
+              icon={Radio}
+              variant="blue"
+            />
+            <ConsoleKpiCard
+              title="Views"
+              value={compact(data.period.views)}
+              change={{
+                value: pctText(data.period.viewsChangePct),
+                positive: data.period.viewsChangePct >= 0,
+              }}
+              icon={Eye}
+              variant="purple"
+            />
+            <ConsoleKpiCard
+              title="Watch time (min)"
+              value={compact(data.period.watchMinutes)}
+              change={{
+                value: pctText(data.period.watchChangePct),
+                positive: data.period.watchChangePct >= 0,
+              }}
+              icon={Clock}
+              variant="green"
+            />
+            <ConsoleKpiCard
+              title="Revenue"
+              value={naira(data.period.revenueMinor)}
+              change={{
+                value: pctText(data.period.revenueChangePct),
+                positive: data.period.revenueChangePct >= 0,
+              }}
+              icon={Wallet}
+              variant="gold"
+            />
           </div>
 
           <ConsoleChartCard
@@ -162,9 +205,18 @@ function AnalyticsBody({ token }: { token: string }) {
             activePeriod={range}
             onPeriodChange={setRange}
           >
-            <div className="flex h-40 items-end gap-1" role="img" aria-label={`Views per day, total ${data.period.views}, peak ${maxViews}`}>
+            <div
+              className="flex h-40 items-end gap-1"
+              role="img"
+              aria-label={`Views per day, total ${data.period.views}, peak ${maxViews}`}
+            >
               {data.timeSeries.map((d) => (
-                <div key={d.date} title={`${d.date}: ${d.views} views`} className="flex-1 rounded-t bg-gradient-to-t from-blue-700 to-blue-400" style={{ height: `${Math.max(3, (d.views / maxViews) * 100)}%` }} />
+                <div
+                  key={d.date}
+                  title={`${d.date}: ${d.views} views`}
+                  className="flex-1 rounded-t bg-gradient-to-t from-blue-700 to-blue-400"
+                  style={{ height: `${Math.max(3, (d.views / maxViews) * 100)}%` }}
+                />
               ))}
             </div>
             <p className="mt-2 text-[11px] text-slate-400">
@@ -179,7 +231,15 @@ function AnalyticsBody({ token }: { token: string }) {
             headerAction={
               <button
                 onClick={() =>
-                  csv("channels.csv", data.channels.map((c) => ({ channel: c.name, liveViewers: c.currentViewers, watchMinutes: c.totalWatchMinutes, revenueNaira: c.grossRevenueMinor / 100 })))
+                  csv(
+                    "channels.csv",
+                    data.channels.map((c) => ({
+                      channel: c.name,
+                      liveViewers: c.currentViewers,
+                      watchMinutes: c.totalWatchMinutes,
+                      revenueNaira: c.grossRevenueMinor / 100,
+                    })),
+                  )
                 }
                 className="flex items-center gap-1 rounded-xl border border-white/10 px-3 py-1.5 text-[11px] font-bold text-slate-200"
               >
@@ -214,17 +274,34 @@ function AnalyticsBody({ token }: { token: string }) {
             headerAction={
               <div className="flex gap-2">
                 {channelId && (
-                  <button onClick={() => setChannelId("")} className="rounded-xl border border-white/10 px-3 py-1.5 text-[11px] font-bold text-slate-200">
+                  <button
+                    onClick={() => setChannelId("")}
+                    className="rounded-xl border border-white/10 px-3 py-1.5 text-[11px] font-bold text-slate-200"
+                  >
                     All channels
                   </button>
                 )}
                 <button
-                  onClick={() => csv("videos.csv", videos.map((v) => ({ video: v.title, views: v.viewsCount, uniqueViewers: v.uniqueViewersCount, watchMinutes: v.totalWatchMinutes })))}
+                  onClick={() =>
+                    csv(
+                      "videos.csv",
+                      videos.map((v) => ({
+                        video: v.title,
+                        views: v.viewsCount,
+                        uniqueViewers: v.uniqueViewersCount,
+                        watchMinutes: v.totalWatchMinutes,
+                      })),
+                    )
+                  }
                   className="flex items-center gap-1 rounded-xl border border-white/10 px-3 py-1.5 text-[11px] font-bold text-slate-200"
                 >
                   <Download className="h-3.5 w-3.5" /> CSV
                 </button>
-                <button onClick={() => void load()} aria-label="Refresh" className="rounded-xl border border-white/10 p-1.5 text-slate-200">
+                <button
+                  onClick={() => void load()}
+                  aria-label="Refresh"
+                  className="rounded-xl border border-white/10 p-1.5 text-slate-200"
+                >
                   <RefreshCw className="h-3.5 w-3.5" />
                 </button>
               </div>

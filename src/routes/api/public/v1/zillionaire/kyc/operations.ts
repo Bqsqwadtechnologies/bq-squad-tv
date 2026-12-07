@@ -28,7 +28,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/operations"
             );
 
           if (!hasAccess) {
-            throw new ApiError(403, "FORBIDDEN", "Only compliance and platform owners can access reviewer operations.");
+            throw new ApiError(
+              403,
+              "FORBIDDEN",
+              "Only compliance and platform owners can access reviewer operations.",
+            );
           }
 
           const now = new Date().toISOString();
@@ -61,7 +65,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/operations"
               }
               if (p.assignedReviewerUid) {
                 assignedCount++;
-                reviewerWorkloadMap[p.assignedReviewerUid] = (reviewerWorkloadMap[p.assignedReviewerUid] || 0) + 1;
+                reviewerWorkloadMap[p.assignedReviewerUid] =
+                  (reviewerWorkloadMap[p.assignedReviewerUid] || 0) + 1;
               } else {
                 unassignedCount++;
               }

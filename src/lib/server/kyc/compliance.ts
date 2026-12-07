@@ -5,8 +5,7 @@ export const CANNED_REJECTION_REASONS = {
     "The document image is blurred, cropped, or obscured by glare. Please capture all four corners clearly under good lighting.",
   NAME_MISMATCH_PAYOUT:
     "The legal name on your identity document does not match your payout account beneficiary name.",
-  UNSUPPORTED_ID_TYPE:
-    "The uploaded document type is not accepted for your selected jurisdiction.",
+  UNSUPPORTED_ID_TYPE: "The uploaded document type is not accepted for your selected jurisdiction.",
   SUSPECTED_TAMPERING_OR_ALTERATION:
     "The document appears altered or digital artifacting is detected. Original physical documents must be photographed.",
   FACE_CAPTURE_MISMATCH:
@@ -17,8 +16,7 @@ export const CANNED_REJECTION_REASONS = {
     "Source of income verification is required for elevated processing tiers.",
   REGISTRATION_UNVERIFIABLE:
     "Company registration number could not be verified in national registrar records.",
-  OTHER:
-    "The submission does not meet compliance requirements.",
+  OTHER: "The submission does not meet compliance requirements.",
 } as const;
 
 export type CannedRejectionCode = keyof typeof CANNED_REJECTION_REASONS;

@@ -1,8 +1,22 @@
 import { useEffect, useState, useMemo } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Scale, CheckCircle2, XCircle, AlertTriangle, ShieldAlert, FileText, ExternalLink, RefreshCw, Loader2 } from "lucide-react";
+import {
+  Scale,
+  CheckCircle2,
+  XCircle,
+  AlertTriangle,
+  ShieldAlert,
+  FileText,
+  ExternalLink,
+  RefreshCw,
+  Loader2,
+} from "lucide-react";
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
-import { ZillionaireEntityConsole, type EntityColumn, type EntityAction } from "@/components/ZillionaireEntityConsole";
+import {
+  ZillionaireEntityConsole,
+  type EntityColumn,
+  type EntityAction,
+} from "@/components/ZillionaireEntityConsole";
 import { ConsoleStatusBadge } from "@/components/ConsoleShell";
 import {
   Dialog,
@@ -98,7 +112,9 @@ function CopyrightCasesContent({ account }: { account: ConsoleAccount }) {
   async function handleConfirmDecision() {
     if (!activeCase || !decisionAction) return;
     if (decisionNotes.trim().length < 3) {
-      setDecisionError("Please provide audit notes explaining this copyright decision (at least 3 characters).");
+      setDecisionError(
+        "Please provide audit notes explaining this copyright decision (at least 3 characters).",
+      );
       return;
     }
 
@@ -129,21 +145,59 @@ function CopyrightCasesContent({ account }: { account: ConsoleAccount }) {
   }
 
   const columns: EntityColumn<CopyrightCase>[] = [
-    { key: "id", header: "Case ID", render: (c) => <span className="font-mono font-bold text-primary">{c.caseId || c.id}</span> },
-    { key: "targetId", header: "Target Asset", render: (c) => <span className="font-semibold text-foreground">{c.targetTitle || c.targetId}</span> },
-    { key: "reporter", header: "Claimant", render: (c) => <span className="text-muted-foreground">{c.reporterName} ({c.reporterEmail})</span> },
-    { key: "work", header: "Work Claimed", render: (c) => <span className="truncate max-w-[200px] text-muted-foreground">{c.workClaimed}</span> },
+    {
+      key: "id",
+      header: "Case ID",
+      render: (c) => <span className="font-mono font-bold text-primary">{c.caseId || c.id}</span>,
+    },
+    {
+      key: "targetId",
+      header: "Target Asset",
+      render: (c) => (
+        <span className="font-semibold text-foreground">{c.targetTitle || c.targetId}</span>
+      ),
+    },
+    {
+      key: "reporter",
+      header: "Claimant",
+      render: (c) => (
+        <span className="text-muted-foreground">
+          {c.reporterName} ({c.reporterEmail})
+        </span>
+      ),
+    },
+    {
+      key: "work",
+      header: "Work Claimed",
+      render: (c) => (
+        <span className="truncate max-w-[200px] text-muted-foreground">{c.workClaimed}</span>
+      ),
+    },
     {
       key: "status",
       header: "Status",
       render: (c) => (
         <ConsoleStatusBadge
-          status={c.status === "takedown" ? "inactive" : c.status === "under_review" ? "pending" : "active"}
+          status={
+            c.status === "takedown"
+              ? "inactive"
+              : c.status === "under_review"
+                ? "pending"
+                : "active"
+          }
           label={c.status.replace(/_/g, " ")}
         />
       ),
     },
-    { key: "date", header: "Filed", render: (c) => <span className="text-muted-foreground">{c.createdAt ? new Date(c.createdAt).toLocaleDateString() : "Recent"}</span> },
+    {
+      key: "date",
+      header: "Filed",
+      render: (c) => (
+        <span className="text-muted-foreground">
+          {c.createdAt ? new Date(c.createdAt).toLocaleDateString() : "Recent"}
+        </span>
+      ),
+    },
   ];
 
   const actions: EntityAction<CopyrightCase>[] = [
@@ -170,11 +224,22 @@ function CopyrightCasesContent({ account }: { account: ConsoleAccount }) {
     },
   ];
 
-  const kpis = useMemo(() => [
-    { title: "Total Cases", value: cases.length, tone: "cyan" as const },
-    { title: "Under Review", value: cases.filter((c) => c.status === "under_review").length, tone: "amber" as const },
-    { title: "Enforced Takedowns", value: cases.filter((c) => c.status === "takedown").length, tone: "rose" as const },
-  ], [cases]);
+  const kpis = useMemo(
+    () => [
+      { title: "Total Cases", value: cases.length, tone: "cyan" as const },
+      {
+        title: "Under Review",
+        value: cases.filter((c) => c.status === "under_review").length,
+        tone: "amber" as const,
+      },
+      {
+        title: "Enforced Takedowns",
+        value: cases.filter((c) => c.status === "takedown").length,
+        tone: "rose" as const,
+      },
+    ],
+    [cases],
+  );
 
   return (
     <>
@@ -186,7 +251,14 @@ function CopyrightCasesContent({ account }: { account: ConsoleAccount }) {
         items={cases}
         columns={columns}
         idKey="id"
-        searchFields={["caseId", "targetId", "targetTitle", "reporterName", "reporterEmail", "workClaimed"]}
+        searchFields={[
+          "caseId",
+          "targetId",
+          "targetTitle",
+          "reporterName",
+          "reporterEmail",
+          "workClaimed",
+        ]}
         kpis={kpis}
         tabs={[
           { id: "all", label: "All Cases", filter: () => true },
@@ -196,16 +268,25 @@ function CopyrightCasesContent({ account }: { account: ConsoleAccount }) {
         ]}
         actions={actions}
         detailFields={[
-          { label: "Target Title & ID", render: (c) => `${c.targetTitle || "Video"} (${c.targetId})` },
+          {
+            label: "Target Title & ID",
+            render: (c) => `${c.targetTitle || "Video"} (${c.targetId})`,
+          },
           { label: "Claimant Details", render: (c) => `${c.reporterName} • ${c.reporterEmail}` },
           { label: "Work Claimed Infringed", render: (c) => c.workClaimed },
-          { label: "Producer Strikes", render: (c) => `${c.copyrightStrikes ?? 0} active copyright strikes on record` },
+          {
+            label: "Producer Strikes",
+            render: (c) => `${c.copyrightStrikes ?? 0} active copyright strikes on record`,
+          },
           { label: "Resolution Notes", render: (c) => c.notes || "Pending formal review" },
         ]}
       />
 
       {/* Accessible Decision Modal */}
-      <Dialog open={Boolean(activeCase && decisionAction)} onOpenChange={(open) => !open && setActiveCase(null)}>
+      <Dialog
+        open={Boolean(activeCase && decisionAction)}
+        onOpenChange={(open) => !open && setActiveCase(null)}
+      >
         <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -213,12 +294,17 @@ function CopyrightCasesContent({ account }: { account: ConsoleAccount }) {
               {decisionAction === "keep" && <CheckCircle2 className="w-5 h-5 text-emerald-500" />}
               {decisionAction === "restore" && <Scale className="w-5 h-5 text-cyan-500" />}
               Confirm Copyright Decision:{" "}
-              {decisionAction === "remove" ? "Enforce Takedown" : decisionAction === "keep" ? "Dismiss Claim" : "Restore Content"}
+              {decisionAction === "remove"
+                ? "Enforce Takedown"
+                : decisionAction === "keep"
+                  ? "Dismiss Claim"
+                  : "Restore Content"}
             </DialogTitle>
             <DialogDescription>
               {activeCase && (
                 <span>
-                  Case <strong>{activeCase.caseId || activeCase.id}</strong> targeting <strong>{activeCase.targetTitle || activeCase.targetId}</strong>.
+                  Case <strong>{activeCase.caseId || activeCase.id}</strong> targeting{" "}
+                  <strong>{activeCase.targetTitle || activeCase.targetId}</strong>.
                 </span>
               )}
             </DialogDescription>
@@ -227,12 +313,16 @@ function CopyrightCasesContent({ account }: { account: ConsoleAccount }) {
           <div className="space-y-4 py-2">
             {decisionAction === "remove" && (
               <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-md text-xs text-rose-300">
-                Warning: Enforcing takedown will immediately remove the asset from public catalogues, unpublish active streams, and apply a copyright strike to the producer.
+                Warning: Enforcing takedown will immediately remove the asset from public
+                catalogues, unpublish active streams, and apply a copyright strike to the producer.
               </div>
             )}
 
             <div>
-              <label htmlFor="decision-notes" className="text-xs font-semibold uppercase text-muted-foreground tracking-wider block mb-1">
+              <label
+                htmlFor="decision-notes"
+                className="text-xs font-semibold uppercase text-muted-foreground tracking-wider block mb-1"
+              >
                 Audit Decision Notes (Required)
               </label>
               <textarea
@@ -244,9 +334,7 @@ function CopyrightCasesContent({ account }: { account: ConsoleAccount }) {
               />
             </div>
 
-            {decisionError && (
-              <p className="text-xs text-rose-400 font-medium">{decisionError}</p>
-            )}
+            {decisionError && <p className="text-xs text-rose-400 font-medium">{decisionError}</p>}
           </div>
 
           <DialogFooter className="flex items-center justify-end gap-2">

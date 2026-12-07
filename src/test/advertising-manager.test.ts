@@ -69,7 +69,10 @@ function createMemoryFirestore() {
     patchDoc: vi.fn(async (path: string, fields: Record<string, unknown>) => {
       storedDocs[path] = { ...(storedDocs[path] || {}), ...fields };
     }),
-    transact: vi.fn(async () => ({ result: { remaining: 10, resetAt: Date.now() + 60000 }, writes: [] })),
+    transact: vi.fn(async () => ({
+      result: { remaining: 10, resetAt: Date.now() + 60000 },
+      writes: [],
+    })),
     deleteDoc: vi.fn(async (path: string) => {
       delete storedDocs[path];
     }),
@@ -176,7 +179,9 @@ describe("Advertising Manager Backend & Policy Tests", () => {
 
     // 2. GET Units
     const getHandler = (UnitsRoute.options.server?.handlers as any)?.GET;
-    const getReq = new Request("https://test.local/api/public/v1/zillionaire/ads/units?platform=web");
+    const getReq = new Request(
+      "https://test.local/api/public/v1/zillionaire/ads/units?platform=web",
+    );
     const getRes = await getHandler({ request: getReq });
     expect(getRes.status).toBe(200);
     const getData = await getRes.json();
@@ -262,7 +267,9 @@ describe("Advertising Manager Backend & Policy Tests", () => {
     });
 
     const getHandler = (NextAdRoute.options.server?.handlers as any)?.GET;
-    const req = new Request("https://test.local/api/public/v1/ads/next?platform=web&slot=home_banner");
+    const req = new Request(
+      "https://test.local/api/public/v1/ads/next?platform=web&slot=home_banner",
+    );
     const res = await getHandler({ request: req });
     expect(res.status).toBe(200);
     const ad = await res.json();

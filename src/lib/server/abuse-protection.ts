@@ -128,11 +128,23 @@ export async function updateRouteRateLimit(
   if (!def) {
     throw new ApiError(400, "INVALID_ROUTE_KEY", `Unknown route key: ${routeKey}`);
   }
-  if (!Number.isSafeInteger(updates.maxRequests) || updates.maxRequests < 1 || updates.maxRequests > 10000) {
+  if (
+    !Number.isSafeInteger(updates.maxRequests) ||
+    updates.maxRequests < 1 ||
+    updates.maxRequests > 10000
+  ) {
     throw new ApiError(400, "INVALID_RATE_LIMIT", "maxRequests must be between 1 and 10,000.");
   }
-  if (!Number.isSafeInteger(updates.windowSeconds) || updates.windowSeconds < 1 || updates.windowSeconds > 86400) {
-    throw new ApiError(400, "INVALID_WINDOW_SECONDS", "windowSeconds must be between 1 and 86,400.");
+  if (
+    !Number.isSafeInteger(updates.windowSeconds) ||
+    updates.windowSeconds < 1 ||
+    updates.windowSeconds > 86400
+  ) {
+    throw new ApiError(
+      400,
+      "INVALID_WINDOW_SECONDS",
+      "windowSeconds must be between 1 and 86,400.",
+    );
   }
   const currentLimits = await getRouteRateLimits(fs);
   const updatedEntry: RouteRateLimitConfig = {
@@ -172,13 +184,14 @@ export async function enforceConfigurableRateLimit(
   identifier: string,
 ): Promise<void> {
   const limits = await getRouteRateLimits(fs);
-  const config = limits[routeKey] || DEFAULT_ROUTE_RATE_LIMITS[routeKey] || {
-    routeKey,
-    label: routeKey,
-    maxRequests: 60,
-    windowSeconds: 60,
-    description: "Default limit",
-  };
+  const config = limits[routeKey] ||
+    DEFAULT_ROUTE_RATE_LIMITS[routeKey] || {
+      routeKey,
+      label: routeKey,
+      maxRequests: 60,
+      windowSeconds: 60,
+      description: "Default limit",
+    };
   await enforceRateLimit(fs, `route-limit:${routeKey}:${identifier}`, {
     limit: config.maxRequests,
     windowMs: config.windowSeconds * 1000,
@@ -282,7 +295,11 @@ export async function setReputationEntry(
 ): Promise<ReputationEntry> {
   const sanitizedVal = input.targetValue.trim();
   if (!sanitizedVal || sanitizedVal.length > 200) {
-    throw new ApiError(400, "INVALID_TARGET_VALUE", "Target value must be between 1 and 200 characters.");
+    throw new ApiError(
+      400,
+      "INVALID_TARGET_VALUE",
+      "Target value must be between 1 and 200 characters.",
+    );
   }
   const cleanId =
     input.targetType === "ip"
@@ -300,7 +317,8 @@ export async function setReputationEntry(
     targetValue: sanitizedVal,
     status: input.status,
     reason: input.reason.trim(),
-    riskScore: typeof input.riskScore === "number" ? Math.max(0, Math.min(100, input.riskScore)) : 80,
+    riskScore:
+      typeof input.riskScore === "number" ? Math.max(0, Math.min(100, input.riskScore)) : 80,
     expiresAt,
     createdAt: now.toISOString(),
     updatedAt: now.toISOString(),
@@ -409,7 +427,8 @@ export async function evaluateSigninSecurity(
 
   // 2. Automated Bot Client Signatures
   const ua = input.userAgent || "";
-  const botPattern = /curl|python-requests|postman|puppeteer|selenium|headless|phantomjs|aiohttp|wget|httpclient/i;
+  const botPattern =
+    /curl|python-requests|postman|puppeteer|selenium|headless|phantomjs|aiohttp|wget|httpclient/i;
   if (!ua || botPattern.test(ua)) {
     score += 40;
     flags.push("AUTOMATED_CLIENT_SIGNATURE");
@@ -702,10 +721,7 @@ export async function evaluateReferralAbuse(
   // 2. Same Device Fingerprint
   if (input.deviceFingerprint) {
     const referrerProfile = await fs.getDoc(`users/${input.referrerUid}`);
-    if (
-      referrerProfile &&
-      referrerProfile["lastDeviceFingerprint"] === input.deviceFingerprint
-    ) {
+    if (referrerProfile && referrerProfile["lastDeviceFingerprint"] === input.deviceFingerprint) {
       score += 60;
       reasons.push("IDENTICAL_DEVICE_FINGERPRINT");
     }
@@ -782,10 +798,7 @@ export function scoreChatSpam(
   const now = context?.nowMs ?? Date.now();
 
   // 1. Fast repetition burst (< 1200ms)
-  if (
-    typeof context?.lastMessageTimeMs === "number" &&
-    now - context.lastMessageTimeMs < 1200
-  ) {
+  if (typeof context?.lastMessageTimeMs === "number" && now - context.lastMessageTimeMs < 1200) {
     score += 30;
     reasons.push("BURST_SPEED");
   }
@@ -961,7 +974,10 @@ export async function resolveSecurityHold(
 
   const rawTarget = hold["targetType"];
   const targetType: SecurityHold["targetType"] =
-    rawTarget === "wallet" || rawTarget === "payment" || rawTarget === "chat" || rawTarget === "referral"
+    rawTarget === "wallet" ||
+    rawTarget === "payment" ||
+    rawTarget === "chat" ||
+    rawTarget === "referral"
       ? rawTarget
       : "user";
   const targetId = (hold["targetId"] as string) || "";

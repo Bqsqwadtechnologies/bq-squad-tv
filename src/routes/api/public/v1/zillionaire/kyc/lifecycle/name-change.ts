@@ -21,7 +21,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/lifecycle/n
           const fs = await Firestore.create();
           await requireZillionaireModule(fs, user, "compliance");
 
-          const allProfiles = (await fs.query("kycProfiles", { limit: 500 }).catch(() => [])) as any[];
+          const allProfiles = (await fs
+            .query("kycProfiles", { limit: 500 })
+            .catch(() => [])) as any[];
           const pending = allProfiles
             .filter((p) => p["pendingNameChange"] && typeof p["pendingNameChange"] === "object")
             .map((p) => ({
@@ -54,11 +56,17 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/lifecycle/n
 
           const pending = (profile as any).pendingNameChange;
           if (!pending) {
-            throw new ApiError(400, "NO_PENDING_NAME_CHANGE", "This profile has no pending name change request.");
+            throw new ApiError(
+              400,
+              "NO_PENDING_NAME_CHANGE",
+              "This profile has no pending name change request.",
+            );
           }
 
           const now = new Date().toISOString();
-          const existingHistory = Array.isArray(profile.nameChangeHistory) ? profile.nameChangeHistory : [];
+          const existingHistory = Array.isArray(profile.nameChangeHistory)
+            ? profile.nameChangeHistory
+            : [];
 
           const historyEntry = {
             previousName: pending.previousName || profile.legalName || "",
@@ -80,17 +88,20 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/lifecycle/n
           if (body.action === "approve") {
             patchData["legalName"] = pending.newName;
             // Also update producer document
-            await fs.patchDoc(`producers/${body.uid}`, {
-              name: pending.newName,
-              legalName: pending.newName,
-              updatedAt: now,
-            }).catch(() => {});
+            await fs
+              .patchDoc(`producers/${body.uid}`, {
+                name: pending.newName,
+                legalName: pending.newName,
+                updatedAt: now,
+              })
+              .catch(() => {});
           }
 
           await fs.patchDoc(`kycProfiles/${body.uid}`, patchData);
 
           await writeAuditLog(fs, {
-            action: body.action === "approve" ? "kyc.name_change_approved" : "kyc.name_change_rejected",
+            action:
+              body.action === "approve" ? "kyc.name_change_approved" : "kyc.name_change_rejected",
             actorUid: user.uid,
             actorEmail: user.email || "",
             targetType: "kyc_case",

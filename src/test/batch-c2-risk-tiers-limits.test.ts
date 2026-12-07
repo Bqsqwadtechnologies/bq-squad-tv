@@ -1,9 +1,16 @@
 import * as apiModule from "@/lib/server/api";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { calculateKycRiskScore, calculateNameMismatchRatio } from "@/lib/server/kyc/risk-scoring";
-import { getKycRiskSettings, updateKycRiskSettings, DEFAULT_KYC_RISK_SETTINGS } from "@/lib/server/kyc/risk-settings";
+import {
+  getKycRiskSettings,
+  updateKycRiskSettings,
+  DEFAULT_KYC_RISK_SETTINGS,
+} from "@/lib/server/kyc/risk-settings";
 
-const mockDb: Map<string, any> = ((globalThis as any).__sharedTestFirestore ??= new Map<string, any>());
+const mockDb: Map<string, any> = ((globalThis as any).__sharedTestFirestore ??= new Map<
+  string,
+  any
+>());
 
 vi.mock("@/lib/server/firebase-admin", () => {
   return {
@@ -79,12 +86,15 @@ vi.mock("@/lib/server/rate-limit", () => ({
 describe("Batch C2 — Risk Tiers, Velocity Limits, and Four-Eyes Dual Approval", () => {
   beforeEach(() => {
     mockDb.clear();
-    process.env["KYC_VAULT_SIGNING_SECRET"] = "super-secret-vault-signing-key-32-bytes-minimum-length!";
+    process.env["KYC_VAULT_SIGNING_SECRET"] =
+      "super-secret-vault-signing-key-32-bytes-minimum-length!";
     process.env["KYC_FIELD_ENCRYPTION_KEY"] = Buffer.alloc(32, 9).toString("base64");
     process.env["ZILLIONAIRE_EMAIL"] = "owner@bqsqwad.tv";
 
     vi.spyOn(apiModule, "requireUser").mockImplementation(async (req: Request) => {
-      const testUid = req.headers.get("x-test-user-id") || req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+      const testUid =
+        req.headers.get("x-test-user-id") ||
+        req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
       if (!testUid) {
         const { ApiError } = await import("@/lib/server/firebase-admin");
         throw new ApiError(401, "UNAUTHENTICATED", "Sign-in token required.");
@@ -185,21 +195,15 @@ describe("Batch C2 — Risk Tiers, Velocity Limits, and Four-Eyes Dual Approval"
       const fs = await Firestore.create();
 
       await expect(
-        updateKycRiskSettings(
-          fs as any,
-          { highRiskThresholdScore: 60 },
-          { uid: "owner_1" },
-          "no",
-        ),
+        updateKycRiskSettings(fs as any, { highRiskThresholdScore: 60 }, { uid: "owner_1" }, "no"),
       ).rejects.toThrow(/reason/i);
     });
   });
 
   describe("3. Payout Request Tier Limits Enforcement", () => {
     it("Tier 1 applicant cannot exceed cumulative threshold without Tier 2 enhanced verification", async () => {
-      const { Route: PayoutRequestRoute } = await import(
-        "@/routes/api/public/v1/producer/payouts/request"
-      );
+      const { Route: PayoutRequestRoute } =
+        await import("@/routes/api/public/v1/producer/payouts/request");
 
       // Set up approved KYC profile at Tier 1
       mockDb.set("users/prod_tier1", {
@@ -249,9 +253,8 @@ describe("Batch C2 — Risk Tiers, Velocity Limits, and Four-Eyes Dual Approval"
     });
 
     it("Tier 2 enhanced verified applicant can request payouts above Tier 1 limit", async () => {
-      const { Route: PayoutRequestRoute } = await import(
-        "@/routes/api/public/v1/producer/payouts/request"
-      );
+      const { Route: PayoutRequestRoute } =
+        await import("@/routes/api/public/v1/producer/payouts/request");
 
       // Set up Tier 2 approved profile
       mockDb.set("users/prod_tier2", {
@@ -303,9 +306,8 @@ describe("Batch C2 — Risk Tiers, Velocity Limits, and Four-Eyes Dual Approval"
 
   describe("4. Four-Eyes Dual Reviewer Enforcement on High-Risk Cases", () => {
     it("requires two different reviewers to approve a high-risk KYC submission", async () => {
-      const { Route: KycDetailRoute } = await import(
-        "@/routes/api/public/v1/zillionaire/kyc/detail"
-      );
+      const { Route: KycDetailRoute } =
+        await import("@/routes/api/public/v1/zillionaire/kyc/detail");
 
       // Set up high-risk applicant
       mockDb.set("users/applicant_high_risk", {
@@ -345,7 +347,9 @@ describe("Batch C2 — Risk Tiers, Velocity Limits, and Four-Eyes Dual Approval"
         }),
       });
 
-      const res1 = await (KycDetailRoute.options.server!.handlers as any).POST({ request: req1 } as any);
+      const res1 = await (KycDetailRoute.options.server!.handlers as any).POST({
+        request: req1,
+      } as any);
       expect(res1.status).toBe(200);
       const json1 = await res1.json();
       expect(json1.partialApproval).toBe(true);
@@ -369,7 +373,9 @@ describe("Batch C2 — Risk Tiers, Velocity Limits, and Four-Eyes Dual Approval"
         }),
       });
 
-      const res2 = await (KycDetailRoute.options.server!.handlers as any).POST({ request: req2 } as any);
+      const res2 = await (KycDetailRoute.options.server!.handlers as any).POST({
+        request: req2,
+      } as any);
       expect(res2.status).toBe(400);
       const json2 = await res2.json();
       expect(json2.code).toBe("FOUR_EYES_DIFFERENT_REVIEWER");
@@ -396,7 +402,9 @@ describe("Batch C2 — Risk Tiers, Velocity Limits, and Four-Eyes Dual Approval"
         }),
       });
 
-      const res3 = await (KycDetailRoute.options.server!.handlers as any).POST({ request: req3 } as any);
+      const res3 = await (KycDetailRoute.options.server!.handlers as any).POST({
+        request: req3,
+      } as any);
       expect(res3.status).toBe(200);
 
       const finalProfile = mockDb.get("kycProfiles/applicant_high_risk");
@@ -408,9 +416,8 @@ describe("Batch C2 — Risk Tiers, Velocity Limits, and Four-Eyes Dual Approval"
 
   describe("5. Tier 2 Enhanced KYC Submission", () => {
     it("allows approved Tier 1 producer to submit Tier 2 proof of address and source of income", async () => {
-      const { Route: Tier2Route } = await import(
-        "@/routes/api/public/v1/producer/tier2-verification"
-      );
+      const { Route: Tier2Route } =
+        await import("@/routes/api/public/v1/producer/tier2-verification");
 
       mockDb.set("users/prod_t2_submit", {
         uid: "prod_t2_submit",
@@ -455,9 +462,17 @@ describe("Batch C2 — Risk Tiers, Velocity Limits, and Four-Eyes Dual Approval"
   });
 });
 
-async function getPostHandler(route: unknown): Promise<(context: { request: Request }) => Promise<Response>> {
+async function getPostHandler(
+  route: unknown,
+): Promise<(context: { request: Request }) => Promise<Response>> {
   const candidate = route as { options?: { server?: { handlers?: unknown } } };
   const handlers = candidate.options?.server?.handlers;
-  if (!handlers || typeof handlers !== "object" || !("POST" in handlers) || typeof handlers.POST !== "function") throw new Error("POST handler unavailable");
+  if (
+    !handlers ||
+    typeof handlers !== "object" ||
+    !("POST" in handlers) ||
+    typeof handlers.POST !== "function"
+  )
+    throw new Error("POST handler unavailable");
   return handlers.POST as (context: { request: Request }) => Promise<Response>;
 }

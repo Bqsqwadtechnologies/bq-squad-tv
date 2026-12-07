@@ -30,8 +30,13 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/overview")({
             fs.query("videoAssets", { limit: 100 }).catch(() => []),
             fs.query("payments", { limit: 100 }).catch(() => []),
             fs.query("providerAllowlist", { limit: 100 }).catch(() => []),
-            fs.query("producers", { limit: 100 }).then((rows) => rows.filter(isRealProducer)).catch(() => []),
-            fs.query("auditLog", { limit: 10, orderByField: "createdAt", descending: true }).catch(() => []),
+            fs
+              .query("producers", { limit: 100 })
+              .then((rows) => rows.filter(isRealProducer))
+              .catch(() => []),
+            fs
+              .query("auditLog", { limit: 10, orderByField: "createdAt", descending: true })
+              .catch(() => []),
           ]);
 
           let pendingPayoutsCount = 0;
@@ -153,7 +158,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/overview")({
               name: "Transcoding Pipeline",
               status: failedUploadsCount > 0 ? "warning" : "healthy",
               latencyMs: 120,
-              detail: failedUploadsCount > 0 ? `${failedUploadsCount} retries queued` : "Workers ready",
+              detail:
+                failedUploadsCount > 0 ? `${failedUploadsCount} retries queued` : "Workers ready",
             },
           ];
 
@@ -164,7 +170,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/overview")({
             targetId: String(log["targetId"] || ""),
             actorUid: String(log["actorUid"] || "system"),
             reason: String(log["reason"] || ""),
-            timestamp: typeof log["createdAt"] === "string" ? log["createdAt"] : new Date().toISOString(),
+            timestamp:
+              typeof log["createdAt"] === "string" ? log["createdAt"] : new Date().toISOString(),
           }));
 
           return Response.json({

@@ -33,7 +33,8 @@ export const Route = createFileRoute("/api/public/v1/ads/next")({
           const rawPlatform = url.searchParams.get("platform") ?? "android";
           const rawSlot = url.searchParams.get("slot") ?? "";
           const channelId = url.searchParams.get("channelId") ?? "";
-          const device = url.searchParams.get("device") ?? (rawPlatform === "android" ? "phone" : "desktop");
+          const device =
+            url.searchParams.get("device") ?? (rawPlatform === "android" ? "phone" : "desktop");
 
           if (rawPlatform !== "android" && rawPlatform !== "web") {
             throw new ApiError(400, "AD_PLATFORM_INVALID", "The ad platform is invalid.");

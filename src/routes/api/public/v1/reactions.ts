@@ -28,15 +28,19 @@ export const Route = createFileRoute("/api/public/v1/reactions")({
           const summaryKey = `reactions_summary/${targetType}_${targetId}`;
           const summaryDoc = await fs.getDoc(summaryKey).catch(() => null);
 
-          const likeCount = typeof summaryDoc?.["likeCount"] === "number" ? summaryDoc["likeCount"] : 0;
-          const dislikeCount = typeof summaryDoc?.["dislikeCount"] === "number" ? summaryDoc["dislikeCount"] : 0;
+          const likeCount =
+            typeof summaryDoc?.["likeCount"] === "number" ? summaryDoc["likeCount"] : 0;
+          const dislikeCount =
+            typeof summaryDoc?.["dislikeCount"] === "number" ? summaryDoc["dislikeCount"] : 0;
 
           let userReaction: "like" | "dislike" | null = null;
           const authHeader = request.headers.get("authorization");
           if (authHeader) {
             try {
               const user = await requireUser(request);
-              const userVoteDoc = await fs.getDoc(`reactions/${targetType}_${targetId}_${user.uid}`);
+              const userVoteDoc = await fs.getDoc(
+                `reactions/${targetType}_${targetId}_${user.uid}`,
+              );
               if (userVoteDoc?.["reaction"] === "like" || userVoteDoc?.["reaction"] === "dislike") {
                 userReaction = userVoteDoc["reaction"] as "like" | "dislike";
               }
@@ -68,7 +72,8 @@ export const Route = createFileRoute("/api/public/v1/reactions")({
           const likedItemKey = `users/${user.uid}/liked_items/${body.targetType}_${body.targetId}`;
 
           const existingVoteDoc = await fs.getDoc(voteKey);
-          const previousReaction = (existingVoteDoc?.["reaction"] || "none") as "like" | "dislike" | "none";
+          const previousReaction = (existingVoteDoc?.["reaction"] || "none") as
+            "like" | "dislike" | "none";
 
           let deltaLikes = 0;
           let deltaDislikes = 0;
@@ -114,8 +119,10 @@ export const Route = createFileRoute("/api/public/v1/reactions")({
 
           // Update summary counters
           const summaryDoc = await fs.getDoc(summaryKey);
-          const currentLikes = typeof summaryDoc?.["likeCount"] === "number" ? summaryDoc["likeCount"] : 0;
-          const currentDislikes = typeof summaryDoc?.["dislikeCount"] === "number" ? summaryDoc["dislikeCount"] : 0;
+          const currentLikes =
+            typeof summaryDoc?.["likeCount"] === "number" ? summaryDoc["likeCount"] : 0;
+          const currentDislikes =
+            typeof summaryDoc?.["dislikeCount"] === "number" ? summaryDoc["dislikeCount"] : 0;
 
           const newLikes = Math.max(0, currentLikes + deltaLikes);
           const newDislikes = Math.max(0, currentDislikes + deltaDislikes);

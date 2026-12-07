@@ -107,8 +107,12 @@ function SportsControlContent() {
     if (!compId) return;
     try {
       const [teamsRes, fixRes] = await Promise.all([
-        fetch(`/api/public/v1/zillionaire/sports/teams?competitionId=${encodeURIComponent(compId)}`),
-        fetch(`/api/public/v1/zillionaire/sports/fixtures?competitionId=${encodeURIComponent(compId)}`),
+        fetch(
+          `/api/public/v1/zillionaire/sports/teams?competitionId=${encodeURIComponent(compId)}`,
+        ),
+        fetch(
+          `/api/public/v1/zillionaire/sports/fixtures?competitionId=${encodeURIComponent(compId)}`,
+        ),
       ]);
       if (teamsRes.ok) {
         const tData = await teamsRes.json();
@@ -171,7 +175,14 @@ function SportsControlContent() {
       if (res.ok) {
         setMessage({ text: `Team "${teamForm.name}" saved!`, type: "success" });
         await loadCompDetails(selectedCompId);
-        setTeamForm({ id: "", name: "", shortCode: "", country: "Nigeria", crestUrl: "", group: "" });
+        setTeamForm({
+          id: "",
+          name: "",
+          shortCode: "",
+          country: "Nigeria",
+          crestUrl: "",
+          group: "",
+        });
       } else {
         const err = await res.json();
         setMessage({ text: err.error || "Failed to save team", type: "error" });
@@ -236,7 +247,8 @@ function SportsControlContent() {
               <span>Sports Hub Control</span>
             </h1>
             <p className="text-xs text-slate-400">
-              Manage live sports competitions, tournament brackets, league tables, and matchday streaming.
+              Manage live sports competitions, tournament brackets, league tables, and matchday
+              streaming.
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -308,7 +320,9 @@ function SportsControlContent() {
           <button
             onClick={() => setActiveTab("competitions")}
             className={`px-3 py-1.5 rounded-lg transition ${
-              activeTab === "competitions" ? "bg-cyan-500 text-slate-950" : "text-slate-400 hover:text-white"
+              activeTab === "competitions"
+                ? "bg-cyan-500 text-slate-950"
+                : "text-slate-400 hover:text-white"
             }`}
           >
             Competitions ({competitions.length})
@@ -316,7 +330,9 @@ function SportsControlContent() {
           <button
             onClick={() => setActiveTab("teams")}
             className={`px-3 py-1.5 rounded-lg transition ${
-              activeTab === "teams" ? "bg-cyan-500 text-slate-950" : "text-slate-400 hover:text-white"
+              activeTab === "teams"
+                ? "bg-cyan-500 text-slate-950"
+                : "text-slate-400 hover:text-white"
             }`}
           >
             Teams ({teams.length})
@@ -324,7 +340,9 @@ function SportsControlContent() {
           <button
             onClick={() => setActiveTab("fixtures")}
             className={`px-3 py-1.5 rounded-lg transition ${
-              activeTab === "fixtures" ? "bg-cyan-500 text-slate-950" : "text-slate-400 hover:text-white"
+              activeTab === "fixtures"
+                ? "bg-cyan-500 text-slate-950"
+                : "text-slate-400 hover:text-white"
             }`}
           >
             Fixtures & Scores ({fixtures.length})
@@ -346,19 +364,28 @@ function SportsControlContent() {
 
               <div className="space-y-3 text-xs">
                 <div>
-                  <label className="block text-slate-400 mb-1 font-semibold">Competition ID (slug)</label>
+                  <label className="block text-slate-400 mb-1 font-semibold">
+                    Competition ID (slug)
+                  </label>
                   <input
                     type="text"
                     required
                     value={compForm.id}
-                    onChange={(e) => setCompForm({ ...compForm, id: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "") })}
+                    onChange={(e) =>
+                      setCompForm({
+                        ...compForm,
+                        id: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""),
+                      })
+                    }
                     placeholder="e.g. premier-league-2026"
                     className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-500 font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-slate-400 mb-1 font-semibold">Competition Name</label>
+                  <label className="block text-slate-400 mb-1 font-semibold">
+                    Competition Name
+                  </label>
                   <input
                     type="text"
                     required
@@ -374,7 +401,9 @@ function SportsControlContent() {
                     <label className="block text-slate-400 mb-1 font-semibold">Sport</label>
                     <select
                       value={compForm.sport}
-                      onChange={(e) => setCompForm({ ...compForm, sport: e.target.value as SportType })}
+                      onChange={(e) =>
+                        setCompForm({ ...compForm, sport: e.target.value as SportType })
+                      }
                       className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-500"
                     >
                       <option value="Football">Football</option>
@@ -393,7 +422,9 @@ function SportsControlContent() {
                     <label className="block text-slate-400 mb-1 font-semibold">Format</label>
                     <select
                       value={compForm.format}
-                      onChange={(e) => setCompForm({ ...compForm, format: e.target.value as CompetitionFormat })}
+                      onChange={(e) =>
+                        setCompForm({ ...compForm, format: e.target.value as CompetitionFormat })
+                      }
                       className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-500"
                     >
                       <option value="league">League Table</option>
@@ -416,10 +447,17 @@ function SportsControlContent() {
                   </div>
 
                   <div>
-                    <label className="block text-slate-400 mb-1 font-semibold">Publication Status</label>
+                    <label className="block text-slate-400 mb-1 font-semibold">
+                      Publication Status
+                    </label>
                     <select
                       value={compForm.status}
-                      onChange={(e) => setCompForm({ ...compForm, status: e.target.value as "draft" | "published" })}
+                      onChange={(e) =>
+                        setCompForm({
+                          ...compForm,
+                          status: e.target.value as "draft" | "published",
+                        })
+                      }
                       className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-500 font-bold"
                     >
                       <option value="draft">Draft (Hidden)</option>
@@ -450,7 +488,9 @@ function SportsControlContent() {
 
             {/* List of competitions */}
             <div className="space-y-3">
-              <h2 className="text-sm font-bold text-slate-400 uppercase tracking-wider">Existing Competitions</h2>
+              <h2 className="text-sm font-bold text-slate-400 uppercase tracking-wider">
+                Existing Competitions
+              </h2>
               {competitions.length === 0 ? (
                 <div className="p-8 text-center bg-white/[0.02] border border-white/10 rounded-2xl text-xs text-slate-500">
                   No competitions added yet. Use the form to create your first sports competition.
@@ -476,7 +516,8 @@ function SportsControlContent() {
                           </span>
                         </div>
                         <p className="text-slate-400 mt-1">
-                          {c.sport} • {c.format === "league" ? "League" : "Tournament"} • Season {c.season}
+                          {c.sport} • {c.format === "league" ? "League" : "Tournament"} • Season{" "}
+                          {c.season}
                         </p>
                       </div>
 
@@ -511,7 +552,10 @@ function SportsControlContent() {
         {/* TAB 2: TEAMS */}
         {activeTab === "teams" && (
           <div className="grid gap-6 lg:grid-cols-2">
-            <form onSubmit={handleSaveTeam} className="bg-white/[0.02] border border-white/10 rounded-2xl p-5 space-y-4">
+            <form
+              onSubmit={handleSaveTeam}
+              className="bg-white/[0.02] border border-white/10 rounded-2xl p-5 space-y-4"
+            >
               <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
                 <Plus size={16} className="text-cyan-400" />
                 <span>Add / Edit Team</span>
@@ -524,7 +568,12 @@ function SportsControlContent() {
                     type="text"
                     required
                     value={teamForm.id}
-                    onChange={(e) => setTeamForm({ ...teamForm, id: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "") })}
+                    onChange={(e) =>
+                      setTeamForm({
+                        ...teamForm,
+                        id: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""),
+                      })
+                    }
                     placeholder="e.g. enyimba-fc"
                     className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-500 font-mono"
                   />
@@ -544,13 +593,17 @@ function SportsControlContent() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-slate-400 mb-1 font-semibold">Short Code (3-4 chars)</label>
+                    <label className="block text-slate-400 mb-1 font-semibold">
+                      Short Code (3-4 chars)
+                    </label>
                     <input
                       type="text"
                       required
                       maxLength={6}
                       value={teamForm.shortCode}
-                      onChange={(e) => setTeamForm({ ...teamForm, shortCode: e.target.value.toUpperCase() })}
+                      onChange={(e) =>
+                        setTeamForm({ ...teamForm, shortCode: e.target.value.toUpperCase() })
+                      }
                       placeholder="ENY"
                       className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-500 font-mono uppercase"
                     />
@@ -609,7 +662,10 @@ function SportsControlContent() {
         {/* TAB 3: FIXTURES */}
         {activeTab === "fixtures" && (
           <div className="grid gap-6 lg:grid-cols-2">
-            <form onSubmit={handleSaveFixture} className="bg-white/[0.02] border border-white/10 rounded-2xl p-5 space-y-4">
+            <form
+              onSubmit={handleSaveFixture}
+              className="bg-white/[0.02] border border-white/10 rounded-2xl p-5 space-y-4"
+            >
               <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
                 <Plus size={16} className="text-cyan-400" />
                 <span>Add / Update Fixture & Score</span>
@@ -622,7 +678,12 @@ function SportsControlContent() {
                     type="text"
                     required
                     value={fixtureForm.id}
-                    onChange={(e) => setFixtureForm({ ...fixtureForm, id: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "") })}
+                    onChange={(e) =>
+                      setFixtureForm({
+                        ...fixtureForm,
+                        id: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""),
+                      })
+                    }
                     placeholder="e.g. match-01"
                     className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-500 font-mono"
                   />
@@ -633,7 +694,9 @@ function SportsControlContent() {
                     <label className="block text-slate-400 mb-1 font-semibold">Home Team</label>
                     <select
                       value={fixtureForm.homeTeamId}
-                      onChange={(e) => setFixtureForm({ ...fixtureForm, homeTeamId: e.target.value })}
+                      onChange={(e) =>
+                        setFixtureForm({ ...fixtureForm, homeTeamId: e.target.value })
+                      }
                       required
                       className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-500"
                     >
@@ -649,7 +712,9 @@ function SportsControlContent() {
                     <label className="block text-slate-400 mb-1 font-semibold">Away Team</label>
                     <select
                       value={fixtureForm.awayTeamId}
-                      onChange={(e) => setFixtureForm({ ...fixtureForm, awayTeamId: e.target.value })}
+                      onChange={(e) =>
+                        setFixtureForm({ ...fixtureForm, awayTeamId: e.target.value })
+                      }
                       required
                       className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-500"
                     >
@@ -679,7 +744,9 @@ function SportsControlContent() {
                     <label className="block text-slate-400 mb-1 font-semibold">Match Status</label>
                     <select
                       value={fixtureForm.status}
-                      onChange={(e) => setFixtureForm({ ...fixtureForm, status: e.target.value as any })}
+                      onChange={(e) =>
+                        setFixtureForm({ ...fixtureForm, status: e.target.value as any })
+                      }
                       className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-500 font-bold"
                     >
                       <option value="scheduled">Scheduled</option>
@@ -696,7 +763,9 @@ function SportsControlContent() {
                       type="number"
                       min={0}
                       value={fixtureForm.homeScore}
-                      onChange={(e) => setFixtureForm({ ...fixtureForm, homeScore: parseInt(e.target.value) || 0 })}
+                      onChange={(e) =>
+                        setFixtureForm({ ...fixtureForm, homeScore: parseInt(e.target.value) || 0 })
+                      }
                       className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-500 font-mono font-bold"
                     />
                   </div>
@@ -706,18 +775,24 @@ function SportsControlContent() {
                       type="number"
                       min={0}
                       value={fixtureForm.awayScore}
-                      onChange={(e) => setFixtureForm({ ...fixtureForm, awayScore: parseInt(e.target.value) || 0 })}
+                      onChange={(e) =>
+                        setFixtureForm({ ...fixtureForm, awayScore: parseInt(e.target.value) || 0 })
+                      }
                       className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-500 font-mono font-bold"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-slate-400 mb-1 font-semibold">Live Stream Channel ID</label>
+                  <label className="block text-slate-400 mb-1 font-semibold">
+                    Live Stream Channel ID
+                  </label>
                   <input
                     type="text"
                     value={fixtureForm.liveStreamChannelId}
-                    onChange={(e) => setFixtureForm({ ...fixtureForm, liveStreamChannelId: e.target.value })}
+                    onChange={(e) =>
+                      setFixtureForm({ ...fixtureForm, liveStreamChannelId: e.target.value })
+                    }
                     placeholder="e.g. sports-channel-1"
                     className="w-full bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-500 font-mono"
                   />

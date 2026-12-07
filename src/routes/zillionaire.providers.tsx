@@ -119,7 +119,11 @@ function ZillionaireProvidersRoute() {
   return (
     <ConsolePageGuard role="zillionaire" module="providers">
       {({ token, account, onLock }) => (
-        <ZillionaireProvidersContent token={token} account={account} {...(onLock ? { onLock } : {})} />
+        <ZillionaireProvidersContent
+          token={token}
+          account={account}
+          {...(onLock ? { onLock } : {})}
+        />
       )}
     </ConsolePageGuard>
   );
@@ -223,7 +227,8 @@ function ZillionaireProvidersContent({
         `Are you sure you want to REVOKE access for ${emailToUse}? This terminates all active provider sessions immediately.`,
       );
       if (!confirmed) return;
-      reason = prompt("Provide audit reason for revoking provider email access:") || "Revocation by admin";
+      reason =
+        prompt("Provide audit reason for revoking provider email access:") || "Revocation by admin";
     }
 
     setEmailActionBusy(true);
@@ -678,7 +683,9 @@ function ZillionaireProvidersContent({
                 ) : (
                   contracts.map((c) => (
                     <tr key={c.id} className="hover:bg-slate-900/40 transition">
-                      <td className="py-2.5 px-3 font-mono font-bold text-purple-300">{c.agreementReference}</td>
+                      <td className="py-2.5 px-3 font-mono font-bold text-purple-300">
+                        {c.agreementReference}
+                      </td>
                       <td className="py-2.5 px-3 text-slate-300">{c.providerId}</td>
                       <td className="py-2.5 px-3 font-bold text-white">
                         {(c.providerShareBps / 100).toFixed(1)}%
@@ -860,7 +867,8 @@ function ZillionaireProvidersContent({
 
                 <div className="text-xs space-y-1.5 py-2 border-y border-slate-800 text-slate-400">
                   <div className="truncate">
-                    Stream: <span className="font-mono text-slate-300 text-[11px]">{c.streamUrl}</span>
+                    Stream:{" "}
+                    <span className="font-mono text-slate-300 text-[11px]">{c.streamUrl}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span>Playback Health:</span>
@@ -920,7 +928,8 @@ function ZillionaireProvidersContent({
 
             <div className="space-y-3 text-xs">
               <p className="text-slate-300">
-                Resolving dispute <strong className="text-white font-mono">{resolvingDispute.id}</strong>:{" "}
+                Resolving dispute{" "}
+                <strong className="text-white font-mono">{resolvingDispute.id}</strong>:{" "}
                 <span className="text-slate-400">{resolvingDispute.subject}</span>
               </p>
 

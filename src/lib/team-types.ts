@@ -175,7 +175,12 @@ export const PROVIDER_SCOPES: { id: ProviderScope; label: string; description: s
 
 export type PartnerRole = "Owner" | "Manager" | "Editor" | "Viewer";
 
-export const PARTNER_ROLES: { id: PartnerRole; label: string; description: string; defaultScopes: ProviderScope[] }[] = [
+export const PARTNER_ROLES: {
+  id: PartnerRole;
+  label: string;
+  description: string;
+  defaultScopes: ProviderScope[];
+}[] = [
   {
     id: "Owner",
     label: "Owner",

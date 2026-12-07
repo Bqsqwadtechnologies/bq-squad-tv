@@ -110,7 +110,13 @@ function ZillionairePayoutsPage({
   onLock,
 }: {
   token: string;
-  account: { uid: string; email?: string | null; roles?: string[]; modules?: string[]; isOwner?: boolean } | null;
+  account: {
+    uid: string;
+    email?: string | null;
+    roles?: string[];
+    modules?: string[];
+    isOwner?: boolean;
+  } | null;
   onLock?: () => void;
 }) {
   const [payouts, setPayouts] = useState<PayoutItem[]>([]);
@@ -171,7 +177,9 @@ function ZillionairePayoutsPage({
       if (statusFilter !== "ALL") params.set("status", statusFilter);
       if (searchQuery) params.set("q", searchQuery);
 
-      const res = await fetch(`/api/public/v1/zillionaire/payouts/?${params.toString()}`, { headers });
+      const res = await fetch(`/api/public/v1/zillionaire/payouts/?${params.toString()}`, {
+        headers,
+      });
       if (res.ok) {
         const data = await res.json();
         setPayouts(data.payouts || []);
@@ -220,7 +228,9 @@ function ZillionairePayoutsPage({
     setTransferDetails(null);
     try {
       const headers = await getWebAuthHeaders(token);
-      const res = await fetch(`/api/public/v1/zillionaire/payouts/${p.id}/transfer-details`, { headers });
+      const res = await fetch(`/api/public/v1/zillionaire/payouts/${p.id}/transfer-details`, {
+        headers,
+      });
       if (res.ok) {
         const data = await res.json();
         setTransferDetails(data);
@@ -271,7 +281,10 @@ function ZillionairePayoutsPage({
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.setAttribute("href", url);
-        link.setAttribute("download", `payouts_${group.toLowerCase()}_${new Date().toISOString().slice(0, 10)}.csv`);
+        link.setAttribute(
+          "download",
+          `payouts_${group.toLowerCase()}_${new Date().toISOString().slice(0, 10)}.csv`,
+        );
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -406,7 +419,9 @@ function ZillionairePayoutsPage({
       });
       const data = await res.json();
       if (res.ok) {
-        setFeedback(`Payout ${settleTarget.id} updated (${settleAction}) with ref: ${settlementRef}. Beneficiary notified.`);
+        setFeedback(
+          `Payout ${settleTarget.id} updated (${settleAction}) with ref: ${settlementRef}. Beneficiary notified.`,
+        );
         setSettleTarget(null);
         setSettlementRef("");
         setSettleReason("");
@@ -471,7 +486,9 @@ function ZillionairePayoutsPage({
       });
       const data = await res.json();
       if (res.ok) {
-        setFeedback(`Payout ${holdTarget.id} status changed to ${holdAction === "HOLD" ? "HELD" : "REQUESTED"}.`);
+        setFeedback(
+          `Payout ${holdTarget.id} status changed to ${holdAction === "HOLD" ? "HELD" : "REQUESTED"}.`,
+        );
         setHoldTarget(null);
         setHoldReason("");
         await fetchPayouts();
@@ -632,13 +649,15 @@ function ZillionairePayoutsPage({
                 className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white font-mono text-sm"
               />
               <p className="text-[11px] text-slate-400">
-                Producers never see the gross pool or split percentage. They see only their final earnings.
+                Producers never see the gross pool or split percentage. They see only their final
+                earnings.
               </p>
             </div>
 
             <div className="space-y-3">
               <label className="block font-semibold text-slate-300">
-                Producer Share: <span className="text-cyan-400 font-bold">{calcProducerSplit}%</span>
+                Producer Share:{" "}
+                <span className="text-cyan-400 font-bold">{calcProducerSplit}%</span>
               </label>
               <input
                 type="range"
@@ -682,21 +701,30 @@ function ZillionairePayoutsPage({
         {/* Payouts Table Filter Controls */}
         <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
           <div className="flex flex-wrap items-center gap-2">
-            {["ALL", "REQUESTED", "PENDING_SECOND_APPROVAL", "APPROVED", "SETTLED", "PARTIALLY_PAID", "FAILED", "REVERSED", "HELD", "REJECTED"].map(
-              (st) => (
-                <button
-                  key={st}
-                  onClick={() => setStatusFilter(st)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                    statusFilter === st
-                      ? "bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/20"
-                      : "bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800"
-                  }`}
-                >
-                  {st}
-                </button>
-              ),
-            )}
+            {[
+              "ALL",
+              "REQUESTED",
+              "PENDING_SECOND_APPROVAL",
+              "APPROVED",
+              "SETTLED",
+              "PARTIALLY_PAID",
+              "FAILED",
+              "REVERSED",
+              "HELD",
+              "REJECTED",
+            ].map((st) => (
+              <button
+                key={st}
+                onClick={() => setStatusFilter(st)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                  statusFilter === st
+                    ? "bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/20"
+                    : "bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                {st}
+              </button>
+            ))}
           </div>
 
           <div className="relative w-full sm:w-64">
@@ -718,7 +746,8 @@ function ZillionairePayoutsPage({
               onClick={toggleSelectAllApproved}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 hover:bg-slate-800 text-xs text-slate-200 font-medium"
             >
-              {selectedIds.size > 0 && selectedIds.size === payouts.filter((p) => p.status === "APPROVED").length ? (
+              {selectedIds.size > 0 &&
+              selectedIds.size === payouts.filter((p) => p.status === "APPROVED").length ? (
                 <CheckSquare className="w-4 h-4 text-cyan-400" />
               ) : (
                 <Square className="w-4 h-4 text-slate-400" />
@@ -833,7 +862,9 @@ function ZillionairePayoutsPage({
                       {p.payoutAccount?.accountNumber || "N/A"}
                     </div>
                     {p.payoutAccount?.accountName && (
-                      <div className="text-slate-500 text-[10px]">{p.payoutAccount.accountName}</div>
+                      <div className="text-slate-500 text-[10px]">
+                        {p.payoutAccount.accountName}
+                      </div>
                     )}
                   </div>
                 ),
@@ -844,26 +875,32 @@ function ZillionairePayoutsPage({
                         p.status === "SETTLED"
                           ? "active"
                           : p.status === "PENDING_SECOND_APPROVAL"
-                          ? "warning"
-                          : p.status === "APPROVED"
-                          ? "warning"
-                          : p.status === "PARTIALLY_PAID"
-                          ? "warning"
-                          : p.status === "REVERSED"
-                          ? "inactive"
-                          : p.status === "FAILED" || p.status === "REJECTED"
-                          ? "error"
-                          : "inactive"
+                            ? "warning"
+                            : p.status === "APPROVED"
+                              ? "warning"
+                              : p.status === "PARTIALLY_PAID"
+                                ? "warning"
+                                : p.status === "REVERSED"
+                                  ? "inactive"
+                                  : p.status === "FAILED" || p.status === "REJECTED"
+                                    ? "error"
+                                    : "inactive"
                       }
                       label={p.status}
                     />
                     {p.settlementReference && (
-                      <div className="text-[10px] text-cyan-400 font-mono truncate max-w-[130px]" title={p.settlementReference}>
+                      <div
+                        className="text-[10px] text-cyan-400 font-mono truncate max-w-[130px]"
+                        title={p.settlementReference}
+                      >
                         Ref: {p.settlementReference}
                       </div>
                     )}
                     {p.reversalReference && (
-                      <div className="text-[10px] text-rose-400 font-mono truncate max-w-[130px]" title={p.reversalReference}>
+                      <div
+                        className="text-[10px] text-rose-400 font-mono truncate max-w-[130px]"
+                        title={p.reversalReference}
+                      >
                         Rev: {p.reversalReference}
                       </div>
                     )}
@@ -964,7 +1001,9 @@ function ZillionairePayoutsPage({
                         onClick={() => {
                           setHoldTarget(p);
                           setHoldAction("HOLD");
-                          setHoldReason("Transfer returned or failed; moved back to hold for review.");
+                          setHoldReason(
+                            "Transfer returned or failed; moved back to hold for review.",
+                          );
                         }}
                         className="px-2 py-1 bg-amber-950/70 hover:bg-amber-900 border border-amber-800 text-amber-300 rounded font-semibold flex items-center gap-1 text-[11px]"
                         title="Move returned or failed transfer back to Hold"
@@ -989,7 +1028,9 @@ function ZillionairePayoutsPage({
                     )}
 
                     {/* Download Signed Receipt PDF */}
-                    {(p.status === "SETTLED" || p.status === "PARTIALLY_PAID" || p.status === "REVERSED") && (
+                    {(p.status === "SETTLED" ||
+                      p.status === "PARTIALLY_PAID" ||
+                      p.status === "REVERSED") && (
                       <button
                         onClick={() => handleDownloadReceipt(p)}
                         className="p-1 bg-slate-800 hover:bg-slate-700 text-cyan-300 rounded"
@@ -1042,9 +1083,12 @@ function ZillionairePayoutsPage({
                 <div className="flex items-center gap-2">
                   <Building className="w-5 h-5 text-cyan-400" />
                   <div>
-                    <h3 className="text-sm font-bold text-white">Transfer Details — Wire Settlement</h3>
+                    <h3 className="text-sm font-bold text-white">
+                      Transfer Details — Wire Settlement
+                    </h3>
                     <p className="text-[11px] text-slate-400">
-                      Exact fields in ALAT / bank transfer order with one-tap copy for owner. All views and copies are audited.
+                      Exact fields in ALAT / bank transfer order with one-tap copy for owner. All
+                      views and copies are audited.
                     </p>
                   </div>
                 </div>
@@ -1061,15 +1105,21 @@ function ZillionairePayoutsPage({
 
               <div className="p-4 overflow-y-auto space-y-4">
                 {loadingTransfer ? (
-                  <div className="text-center py-12 text-slate-400">Loading transfer details...</div>
+                  <div className="text-center py-12 text-slate-400">
+                    Loading transfer details...
+                  </div>
                 ) : !transferDetails ? (
-                  <div className="text-center py-12 text-rose-400">Failed to load transfer details.</div>
+                  <div className="text-center py-12 text-rose-400">
+                    Failed to load transfer details.
+                  </div>
                 ) : (
                   <>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-slate-950 border border-slate-800 rounded-xl text-[11px]">
                       <div>
                         <span className="text-slate-400 block">Payout ID:</span>
-                        <span className="font-mono text-cyan-300 font-bold">{transferDetails.payoutId}</span>
+                        <span className="font-mono text-cyan-300 font-bold">
+                          {transferDetails.payoutId}
+                        </span>
                       </div>
                       <div>
                         <span className="text-slate-400 block">Transfer Amount:</span>
@@ -1080,7 +1130,9 @@ function ZillionairePayoutsPage({
                       <div>
                         <span className="text-slate-400 block">Route Type:</span>
                         <span className="font-semibold text-slate-200">
-                          {transferDetails.isLocal ? "Local (Nigeria NGN)" : "International (SWIFT USD)"}
+                          {transferDetails.isLocal
+                            ? "Local (Nigeria NGN)"
+                            : "International (SWIFT USD)"}
                         </span>
                       </div>
                     </div>
@@ -1106,7 +1158,13 @@ function ZillionairePayoutsPage({
                             {field.value && (
                               <button
                                 type="button"
-                                onClick={() => copyTransferField(field.key, field.value, transferDetails.payoutId)}
+                                onClick={() =>
+                                  copyTransferField(
+                                    field.key,
+                                    field.value,
+                                    transferDetails.payoutId,
+                                  )
+                                }
                                 className={`px-2.5 py-1 rounded text-[11px] font-semibold flex items-center gap-1 transition shrink-0 ${
                                   copiedKey === field.key
                                     ? "bg-emerald-600 text-white"
@@ -1181,7 +1239,10 @@ function ZillionairePayoutsPage({
                     {reviewDecision === "APPROVE" ? "Approve Payout" : "Reject Payout Request"}
                   </h3>
                 </div>
-                <button onClick={() => setReviewTarget(null)} className="text-slate-400 hover:text-white">
+                <button
+                  onClick={() => setReviewTarget(null)}
+                  className="text-slate-400 hover:text-white"
+                >
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -1241,7 +1302,10 @@ function ZillionairePayoutsPage({
                   <Send className="w-5 h-5 text-cyan-400" />
                   <h3 className="text-base font-bold text-white">Disburse Payout</h3>
                 </div>
-                <button onClick={() => setSettleTarget(null)} className="text-slate-400 hover:text-white">
+                <button
+                  onClick={() => setSettleTarget(null)}
+                  className="text-slate-400 hover:text-white"
+                >
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -1296,7 +1360,8 @@ function ZillionairePayoutsPage({
                 <div className="flex justify-between text-slate-400">
                   <span>Target Bank:</span>
                   <span className="text-slate-200">
-                    {settleTarget.payoutAccount?.bankName} ({settleTarget.payoutAccount?.accountNumber})
+                    {settleTarget.payoutAccount?.bankName} (
+                    {settleTarget.payoutAccount?.accountNumber})
                   </span>
                 </div>
               </div>
@@ -1332,7 +1397,8 @@ function ZillionairePayoutsPage({
                     className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white font-mono"
                   />
                   <p className="text-[10px] text-slate-400 mt-0.5">
-                    This reference will be emailed to the creator and logged in the immutable money ledger.
+                    This reference will be emailed to the creator and logged in the immutable money
+                    ledger.
                   </p>
                 </div>
 
@@ -1366,7 +1432,9 @@ function ZillionairePayoutsPage({
 
                 <div>
                   <label className="block font-semibold text-slate-300 mb-1">
-                    {settleAction === "FAIL" ? "Failure Reason (min 3 chars)" : "Settlement Notes (min 3 chars)"}
+                    {settleAction === "FAIL"
+                      ? "Failure Reason (min 3 chars)"
+                      : "Settlement Notes (min 3 chars)"}
                   </label>
                   <input
                     type="text"
@@ -1392,17 +1460,21 @@ function ZillionairePayoutsPage({
                 </button>
                 <button
                   type="button"
-                  disabled={submitting || settlementRef.trim().length < 4 || settleReason.trim().length < 3}
+                  disabled={
+                    submitting || settlementRef.trim().length < 4 || settleReason.trim().length < 3
+                  }
                   onClick={executeSettle}
                   className={`px-4 py-2 text-white rounded font-bold disabled:opacity-50 ${
                     settleAction === "FAIL"
                       ? "bg-rose-600 hover:bg-rose-500"
                       : settleAction === "PARTIAL"
-                      ? "bg-amber-600 hover:bg-amber-500"
-                      : "bg-cyan-600 hover:bg-cyan-500"
+                        ? "bg-amber-600 hover:bg-amber-500"
+                        : "bg-cyan-600 hover:bg-cyan-500"
                   }`}
                 >
-                  {submitting ? "Processing..." : `Confirm & Mark ${settleAction === "SETTLE" ? "PAID" : settleAction}`}
+                  {submitting
+                    ? "Processing..."
+                    : `Confirm & Mark ${settleAction === "SETTLE" ? "PAID" : settleAction}`}
                 </button>
               </div>
             </div>
@@ -1418,7 +1490,10 @@ function ZillionairePayoutsPage({
                   <RotateCcw className="w-5 h-5 text-rose-400" />
                   <h3 className="text-base font-bold text-white">Reverse Payout Entry</h3>
                 </div>
-                <button onClick={() => setReversalTarget(null)} className="text-slate-400 hover:text-white">
+                <button
+                  onClick={() => setReversalTarget(null)}
+                  className="text-slate-400 hover:text-white"
+                >
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -1429,8 +1504,8 @@ function ZillionairePayoutsPage({
                   Ledger Permanence Rule:
                 </p>
                 <p className="mt-1 text-[11px] text-rose-300">
-                  Payment records are never deleted. Executing this will generate a linked reversal document,
-                  record full timestamps, and update payout status to REVERSED.
+                  Payment records are never deleted. Executing this will generate a linked reversal
+                  document, record full timestamps, and update payout status to REVERSED.
                 </p>
               </div>
 
@@ -1469,7 +1544,9 @@ function ZillionairePayoutsPage({
                 </button>
                 <button
                   type="button"
-                  disabled={submitting || reversalRef.trim().length < 4 || reversalReason.trim().length < 3}
+                  disabled={
+                    submitting || reversalRef.trim().length < 4 || reversalReason.trim().length < 3
+                  }
                   onClick={executeReversal}
                   className="px-4 py-2 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white rounded font-bold"
                 >
@@ -1491,7 +1568,10 @@ function ZillionairePayoutsPage({
                     {holdAction === "HOLD" ? "Place Payout on Hold" : "Resume Payout from Hold"}
                   </h3>
                 </div>
-                <button onClick={() => setHoldTarget(null)} className="text-slate-400 hover:text-white">
+                <button
+                  onClick={() => setHoldTarget(null)}
+                  className="text-slate-400 hover:text-white"
+                >
                   <X className="w-5 h-5" />
                 </button>
               </div>

@@ -188,12 +188,22 @@ export async function sendTestEmail(to: string): Promise<{ success: boolean; mes
         sender: { name: senderName, email: senderEmail },
         to: [{ email: cleanTo }],
         subject: "BQ SQWAD TV — Test Email Delivery",
-        textContent: "This is a test email sent from BQ SQWAD TV Zillionaire Console to verify that your transactional email secrets and delivery pipeline are working correctly.",
-        htmlContent: "<!doctype html><html><body style=\"font-family:Arial,sans-serif;color:#142033\"><h2>BQ SQWAD TV</h2><p>This is a test email sent from your <strong>Zillionaire Console</strong> to verify transactional email delivery.</p><p style=\"color:#059669;font-weight:bold\">Email delivery is working correctly!</p><p>Sender: " + escapeHtml(senderEmail) + " (" + escapeHtml(senderName) + ")</p></body></html>",
+        textContent:
+          "This is a test email sent from BQ SQWAD TV Zillionaire Console to verify that your transactional email secrets and delivery pipeline are working correctly.",
+        htmlContent:
+          '<!doctype html><html><body style="font-family:Arial,sans-serif;color:#142033"><h2>BQ SQWAD TV</h2><p>This is a test email sent from your <strong>Zillionaire Console</strong> to verify transactional email delivery.</p><p style="color:#059669;font-weight:bold">Email delivery is working correctly!</p><p>Sender: ' +
+          escapeHtml(senderEmail) +
+          " (" +
+          escapeHtml(senderName) +
+          ")</p></body></html>",
       }),
     });
   } catch (err) {
-    throw new ApiError(502, "EMAIL_DELIVERY_FAILED", "Brevo email delivery failed: " + (err instanceof Error ? err.message : String(err)));
+    throw new ApiError(
+      502,
+      "EMAIL_DELIVERY_FAILED",
+      "Brevo email delivery failed: " + (err instanceof Error ? err.message : String(err)),
+    );
   }
 
   if (!response.ok) {

@@ -50,7 +50,7 @@ export const Route = createFileRoute("/api/public/v1/kyc/handoff/resolve")({
           if (typeof payload.exp !== "number" || Date.now() / 1000 > payload.exp) {
             return Response.json(
               { error: "Handoff session has expired. Please generate a new code." },
-              { status: 410 }
+              { status: 410 },
             );
           }
 

@@ -112,9 +112,25 @@ export function hasModuleAccess(
   required: ZillionaireModule,
 ): boolean {
   if (activeModules.includes(required)) return true;
-  if (required === "live_approvals" && (activeModules.includes("channels") || activeModules.includes("live_approvals"))) return true;
-  if (required === "rights_review" && (activeModules.includes("content") || activeModules.includes("moderation") || activeModules.includes("rights_review"))) return true;
-  if (required === "sports" && (activeModules.includes("sports") || activeModules.includes("content") || activeModules.includes("channels"))) return true;
+  if (
+    required === "live_approvals" &&
+    (activeModules.includes("channels") || activeModules.includes("live_approvals"))
+  )
+    return true;
+  if (
+    required === "rights_review" &&
+    (activeModules.includes("content") ||
+      activeModules.includes("moderation") ||
+      activeModules.includes("rights_review"))
+  )
+    return true;
+  if (
+    required === "sports" &&
+    (activeModules.includes("sports") ||
+      activeModules.includes("content") ||
+      activeModules.includes("channels"))
+  )
+    return true;
   // Module family aliases: finance covers payments, payouts, wallets; catalog covers content
   if (
     (required === "payments" || required === "payouts" || required === "wallets") &&

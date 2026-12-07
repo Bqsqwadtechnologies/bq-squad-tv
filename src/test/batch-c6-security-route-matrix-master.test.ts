@@ -51,10 +51,12 @@ describe("Batch C6 — Comprehensive Security, Route-Matrix, IDOR & Master Check
           if (fs.statSync(file).isDirectory()) continue;
           const content = fs.readFileSync(file, "utf-8");
           // Ensure "K-Y-B" is never used as an official label, route, or category
-          const matchedLegacyTerms = content.match(new RegExp("\\b" + ["k","y","b"].join("") + "\\b", "gi"));
+          const matchedLegacyTerms = content.match(
+            new RegExp("\\b" + ["k", "y", "b"].join("") + "\\b", "gi"),
+          );
           expect(
             matchedLegacyTerms,
-            `File ${file} contains forbidden ['K', 'Y', 'B'].join('') terminology: always use KYC for all entities.`
+            `File ${file} contains forbidden ['K', 'Y', 'B'].join('') terminology: always use KYC for all entities.`,
           ).toBeNull();
         }
       }
@@ -89,15 +91,16 @@ describe("Batch C6 — Comprehensive Security, Route-Matrix, IDOR & Master Check
         "kycProfiles/approved_user": { uid: "approved_user", kycStatus: "approved" },
       });
 
-      await expect(requireApprovedKyc(mockFs, "approved_user", "producer")).resolves.toBeUndefined();
+      await expect(
+        requireApprovedKyc(mockFs, "approved_user", "producer"),
+      ).resolves.toBeUndefined();
     });
   });
 
   describe("3. IDOR Prevention Across Producers and Providers", () => {
     it("ensures applicant endpoints isolate data strictly by authenticated UID", async () => {
-      const { Route: draftRoute } = await import(
-        "@/routes/api/public/v1/producer/verification/draft"
-      );
+      const { Route: draftRoute } =
+        await import("@/routes/api/public/v1/producer/verification/draft");
 
       // Caller authenticated as User A requesting their draft
       const reqA = new Request("http://localhost/api/public/v1/producer/verification/draft", {
@@ -113,22 +116,24 @@ describe("Batch C6 — Comprehensive Security, Route-Matrix, IDOR & Master Check
     });
 
     it("prevents any client from supplying an arbitrary target UID to read or modify someone else's draft", async () => {
-      const { Route: draftRoute } = await import(
-        "@/routes/api/public/v1/producer/verification/draft"
-      );
+      const { Route: draftRoute } =
+        await import("@/routes/api/public/v1/producer/verification/draft");
 
       // Attempting to inject targetUid in payload to tamper with user B's draft
-      const maliciousReq = new Request("http://localhost/api/public/v1/producer/verification/draft", {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          "x-test-uid": "attacker_user_a",
+      const maliciousReq = new Request(
+        "http://localhost/api/public/v1/producer/verification/draft",
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "x-test-uid": "attacker_user_a",
+          },
+          body: JSON.stringify({
+            targetUid: "victim_user_b",
+            legalName: "Attacker Injected Name",
+          }),
         },
-        body: JSON.stringify({
-          targetUid: "victim_user_b",
-          legalName: "Attacker Injected Name",
-        }),
-      });
+      );
 
       // API uses authenticated user.uid exclusively, ignoring client-provided targetUid
       const res = await (draftRoute as any).options.server.handlers.PUT({
@@ -140,7 +145,8 @@ describe("Batch C6 — Comprehensive Security, Route-Matrix, IDOR & Master Check
 
   describe("4. Non-Public, Short-Lived Vault URLs & Signature Expiry", () => {
     it("strictly requires signed parameters and enforces 60s / short TTL", () => {
-      process.env["KYC_VAULT_SIGNING_SECRET"] = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+      process.env["KYC_VAULT_SIGNING_SECRET"] =
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
       const filePath = "kyc_vault/producer/u123/passport.jpg";
       const reviewerUid = "compliance_officer_1";
 
@@ -157,7 +163,12 @@ describe("Batch C6 — Comprehensive Security, Route-Matrix, IDOR & Master Check
       expect(valid).toBe(true);
 
       // Tampered path fails
-      const tamperedPath = verifyViewerUrlSignature("kyc_vault/victim/file.jpg", reviewerUid, exp, sig);
+      const tamperedPath = verifyViewerUrlSignature(
+        "kyc_vault/victim/file.jpg",
+        reviewerUid,
+        exp,
+        sig,
+      );
       expect(tamperedPath).toBe(false);
 
       // Expired timestamp fails
@@ -175,7 +186,9 @@ describe("Batch C6 — Comprehensive Security, Route-Matrix, IDOR & Master Check
       });
 
       // Mock fetch throwing network connection drop
-      vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("ECONNREFUSED - Provider host unreachable"));
+      vi.spyOn(globalThis, "fetch").mockRejectedValue(
+        new Error("ECONNREFUSED - Provider host unreachable"),
+      );
 
       const result = await adapter.evaluateCase({
         uid: "user_test_ext_error",

@@ -39,7 +39,6 @@ function NotificationsPage() {
   const [prefsSaved, setPrefsSaved] = useState(false);
   const [prefsBusy, setPrefsBusy] = useState(false);
 
-
   useEffect(() => {
     let active = true;
     void (async () => {
@@ -77,7 +76,6 @@ function NotificationsPage() {
             }
           })
           .catch(() => {});
-
       } catch (caught) {
         if (active)
           setError(caught instanceof Error ? caught.message : "Notifications are unavailable.");
@@ -109,7 +107,6 @@ function NotificationsPage() {
       setError(caught instanceof Error ? caught.message : "Could not update this notification.");
     }
   }
-
 
   async function savePreferences(newPrefs: typeof prefs) {
     if (!token) return;
@@ -165,7 +162,9 @@ function NotificationsPage() {
               type="button"
               onClick={() => setActiveTab("inbox")}
               className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
-                activeTab === "inbox" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                activeTab === "inbox"
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               <Bell size={14} />
@@ -175,7 +174,9 @@ function NotificationsPage() {
               type="button"
               onClick={() => setActiveTab("preferences")}
               className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition ${
-                activeTab === "preferences" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                activeTab === "preferences"
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               <Sliders size={14} />
@@ -193,11 +194,31 @@ function NotificationsPage() {
 
                 <div className="space-y-3 divide-y divide-border pt-2">
                   {[
-                    { key: "emailWatchlist", title: "Watchlist Releases & Reminders", desc: "Get notified when new episodes of your saved titles premiere." },
-                    { key: "pushLiveBroadcasts", title: "Live Streams & Events", desc: "Alerts when channels or creators you follow start broadcasting live." },
-                    { key: "watchPartyInvites", title: "Watch Party Invitations", desc: "Invitations to join synced rooms from friends." },
-                    { key: "billingReceipts", title: "Billing & Settlement Receipts", desc: "Receipts for top-ups, watch billing statements, and payouts." },
-                    { key: "marketingUpdates", title: "Promotions & Featured Releases", desc: "Weekly digests and exclusive bundle discounts." },
+                    {
+                      key: "emailWatchlist",
+                      title: "Watchlist Releases & Reminders",
+                      desc: "Get notified when new episodes of your saved titles premiere.",
+                    },
+                    {
+                      key: "pushLiveBroadcasts",
+                      title: "Live Streams & Events",
+                      desc: "Alerts when channels or creators you follow start broadcasting live.",
+                    },
+                    {
+                      key: "watchPartyInvites",
+                      title: "Watch Party Invitations",
+                      desc: "Invitations to join synced rooms from friends.",
+                    },
+                    {
+                      key: "billingReceipts",
+                      title: "Billing & Settlement Receipts",
+                      desc: "Receipts for top-ups, watch billing statements, and payouts.",
+                    },
+                    {
+                      key: "marketingUpdates",
+                      title: "Promotions & Featured Releases",
+                      desc: "Weekly digests and exclusive bundle discounts.",
+                    },
                   ].map((pref) => {
                     const enabled = prefs[pref.key as keyof typeof prefs];
                     return (
@@ -233,82 +254,81 @@ function NotificationsPage() {
             </div>
           ) : (
             <>
-
-          {busy ? (
-            <p className="mt-8 flex items-center justify-center gap-2 text-sm text-muted-foreground">
-              <LoaderCircle className="animate-spin" size={18} /> Loading notifications…
-            </p>
-          ) : null}
-          {error ? (
-            <p
-              role="alert"
-              className="mt-5 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm"
-            >
-              {error}
-            </p>
-          ) : null}
-          {!busy && !token ? (
-            <p className="mt-6 rounded-xl bg-muted p-4 text-sm">
-              Sign in to view your notifications.{" "}
-              <a href="/account" className="font-bold text-primary underline">
-                Sign in
-              </a>
-              .
-            </p>
-          ) : null}
-          {!busy && token && items.length === 0 ? (
-            <div className="mt-8 rounded-2xl border border-dashed border-border p-8 text-center">
-              <CheckCheck className="mx-auto text-primary" size={30} />
-              <h2 className="mt-3 font-bold">All caught up</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                New account updates will appear here.
-              </p>
-            </div>
-          ) : null}
-          <div className="mt-6 grid gap-3">
-            {items.map((item) => (
-              <article
-                key={item.id}
-                className={
-                  "rounded-2xl border p-4 " +
-                  (item.read ? "border-border bg-background" : "border-primary/30 bg-primary/5")
-                }
-              >
-                <button
-                  type="button"
-                  onClick={() => void openNotice(item)}
-                  className="block min-h-11 w-full text-left"
+              {busy ? (
+                <p className="mt-8 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                  <LoaderCircle className="animate-spin" size={18} /> Loading notifications…
+                </p>
+              ) : null}
+              {error ? (
+                <p
+                  role="alert"
+                  className="mt-5 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm"
                 >
-                  <span className="flex items-start justify-between gap-3">
-                    <span className="font-bold">{item.title}</span>
-                    {!item.read ? (
-                      <span
-                        className="mt-1 size-2 shrink-0 rounded-full bg-primary"
-                        aria-label="Unread"
-                      />
-                    ) : null}
-                  </span>
-                  <span className="mt-1 block text-sm leading-6 text-muted-foreground">
-                    {item.body}
-                  </span>
-                  {item.createdAt ? (
-                    <span className="mt-2 block text-xs text-muted-foreground">
-                      {new Date(item.createdAt).toLocaleString()}
-                    </span>
-                  ) : null}
-                </button>
-                {!item.read ? (
-                  <button
-                    type="button"
-                    onClick={() => void markRead(item)}
-                    className="mt-2 min-h-10 text-xs font-bold text-primary underline"
+                  {error}
+                </p>
+              ) : null}
+              {!busy && !token ? (
+                <p className="mt-6 rounded-xl bg-muted p-4 text-sm">
+                  Sign in to view your notifications.{" "}
+                  <a href="/account" className="font-bold text-primary underline">
+                    Sign in
+                  </a>
+                  .
+                </p>
+              ) : null}
+              {!busy && token && items.length === 0 ? (
+                <div className="mt-8 rounded-2xl border border-dashed border-border p-8 text-center">
+                  <CheckCheck className="mx-auto text-primary" size={30} />
+                  <h2 className="mt-3 font-bold">All caught up</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    New account updates will appear here.
+                  </p>
+                </div>
+              ) : null}
+              <div className="mt-6 grid gap-3">
+                {items.map((item) => (
+                  <article
+                    key={item.id}
+                    className={
+                      "rounded-2xl border p-4 " +
+                      (item.read ? "border-border bg-background" : "border-primary/30 bg-primary/5")
+                    }
                   >
-                    Mark as read
-                  </button>
-                ) : null}
-              </article>
-            ))}
-          </div>
+                    <button
+                      type="button"
+                      onClick={() => void openNotice(item)}
+                      className="block min-h-11 w-full text-left"
+                    >
+                      <span className="flex items-start justify-between gap-3">
+                        <span className="font-bold">{item.title}</span>
+                        {!item.read ? (
+                          <span
+                            className="mt-1 size-2 shrink-0 rounded-full bg-primary"
+                            aria-label="Unread"
+                          />
+                        ) : null}
+                      </span>
+                      <span className="mt-1 block text-sm leading-6 text-muted-foreground">
+                        {item.body}
+                      </span>
+                      {item.createdAt ? (
+                        <span className="mt-2 block text-xs text-muted-foreground">
+                          {new Date(item.createdAt).toLocaleString()}
+                        </span>
+                      ) : null}
+                    </button>
+                    {!item.read ? (
+                      <button
+                        type="button"
+                        onClick={() => void markRead(item)}
+                        className="mt-2 min-h-10 text-xs font-bold text-primary underline"
+                      >
+                        Mark as read
+                      </button>
+                    ) : null}
+                  </article>
+                ))}
+              </div>
             </>
           )}
         </section>

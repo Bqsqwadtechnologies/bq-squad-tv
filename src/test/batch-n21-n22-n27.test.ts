@@ -53,11 +53,18 @@ describe("Rule N27: Cryptographic Private Previews & Unbilled Playback Guard", (
     const token = generatePreviewToken(payload, secret);
     const parts = token.slice("prev_".length).split(".");
     const tamperedPayload = Buffer.from(
-      JSON.stringify({ targetType: "asset", targetId: "asset_test_999", exp: 9999999999, isPreview: true })
+      JSON.stringify({
+        targetType: "asset",
+        targetId: "asset_test_999",
+        exp: 9999999999,
+        isPreview: true,
+      }),
     ).toString("base64url");
     const tamperedToken = `prev_${tamperedPayload}.${parts[1]}`;
 
-    expect(() => verifyPreviewToken(tamperedToken, secret)).toThrow(/Invalid preview token signature/);
+    expect(() => verifyPreviewToken(tamperedToken, secret)).toThrow(
+      /Invalid preview token signature/,
+    );
   });
 
   it("rejects expired preview token", () => {

@@ -13,7 +13,11 @@ export async function detectCountryFromRequest(request: Request): Promise<string
   if (trustedCountry) return trustedCountry;
 
   const forwarded = request.headers.get("x-forwarded-for");
-  const forwardedAddresses = forwarded?.split(",").map((part) => part.trim()).filter(Boolean) ?? [];
+  const forwardedAddresses =
+    forwarded
+      ?.split(",")
+      .map((part) => part.trim())
+      .filter(Boolean) ?? [];
   const remoteIp =
     request.headers.get("cf-connecting-ip") ??
     request.headers.get("x-real-ip") ??
@@ -22,14 +26,11 @@ export async function detectCountryFromRequest(request: Request): Promise<string
   if (!remoteIp || !isPublicIpLiteral(remoteIp)) return null;
 
   try {
-    const response = await fetch(
-      `https://ipapi.co/${encodeURIComponent(remoteIp)}/country/`,
-      {
-        headers: { accept: "text/plain" },
-        signal: AbortSignal.timeout(2500),
-        cache: "no-store",
-      },
-    );
+    const response = await fetch(`https://ipapi.co/${encodeURIComponent(remoteIp)}/country/`, {
+      headers: { accept: "text/plain" },
+      signal: AbortSignal.timeout(2500),
+      cache: "no-store",
+    });
     if (!response.ok) return null;
     return normalizeCountryCode((await response.text()).trim());
   } catch {
@@ -54,8 +55,14 @@ function isPublicIpLiteral(value: string): boolean {
   // unique-local and unspecified addresses.
   if (!/^[0-9a-f:]+$/i.test(value) || !value.includes(":")) return false;
   const normalized = value.toLowerCase();
-  return normalized !== "::1" && normalized !== "::" &&
-    !normalized.startsWith("fe8") && !normalized.startsWith("fe9") &&
-    !normalized.startsWith("fea") && !normalized.startsWith("feb") &&
-    !normalized.startsWith("fc") && !normalized.startsWith("fd");
+  return (
+    normalized !== "::1" &&
+    normalized !== "::" &&
+    !normalized.startsWith("fe8") &&
+    !normalized.startsWith("fe9") &&
+    !normalized.startsWith("fea") &&
+    !normalized.startsWith("feb") &&
+    !normalized.startsWith("fc") &&
+    !normalized.startsWith("fd")
+  );
 }

@@ -37,7 +37,11 @@ vi.mock("@/lib/server/firebase-admin", () => {
   }
 
   class MockApiError extends Error {
-    constructor(public status: number, public code: string, message: string) {
+    constructor(
+      public status: number,
+      public code: string,
+      message: string,
+    ) {
       super(message);
     }
   }
@@ -89,13 +93,17 @@ import { Route as PayoutRequestRoute } from "@/routes/api/public/v1/producer/pay
 describe("Batch C4 — Case File, Retention, Legal Hold, and Lifecycle", () => {
   beforeEach(() => {
     mockFirestoreData.clear();
-    process.env["KYC_VAULT_SIGNING_SECRET"] = "super-secret-vault-signing-key-32-bytes-minimum-length!";
+    process.env["KYC_VAULT_SIGNING_SECRET"] =
+      "super-secret-vault-signing-key-32-bytes-minimum-length!";
     process.env["KYC_FIELD_ENCRYPTION_KEY"] = Buffer.alloc(32, 7).toString("base64");
     process.env["ZILLIONAIRE_EMAIL"] = "khabane@bqsqwad.tv";
-    process.env["ZILLIONAIRE_ACCESS_SIGNING_SECRET"] = "super-secret-zillionaire-step-up-signing-secret-32-bytes!";
+    process.env["ZILLIONAIRE_ACCESS_SIGNING_SECRET"] =
+      "super-secret-zillionaire-step-up-signing-secret-32-bytes!";
 
     vi.spyOn(apiModule, "requireUser").mockImplementation(async (req: Request) => {
-      const testUid = req.headers.get("x-test-user-id") || req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+      const testUid =
+        req.headers.get("x-test-user-id") ||
+        req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
       if (!testUid) {
         const { ApiError } = await import("@/lib/server/firebase-admin");
         throw new ApiError(401, "UNAUTHENTICATED", "Sign-in token required.");
@@ -151,7 +159,9 @@ describe("Batch C4 — Case File, Retention, Legal Hold, and Lifecycle", () => {
             legalName: "Producer Near Expiry",
             email: "near@test.internal",
             kycStatus: "approved",
-            idExpiryDate: new Date(Date.now() + 25 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+            idExpiryDate: new Date(Date.now() + 25 * 24 * 60 * 60 * 1000)
+              .toISOString()
+              .slice(0, 10),
           },
           {
             uid: "user_expiring_5d",
@@ -257,18 +267,21 @@ describe("Batch C4 — Case File, Retention, Legal Hold, and Lifecycle", () => {
       const legalHoldHandler = (LegalHoldRoute as any).options.server.handlers.POST;
 
       // 1. Place legal hold
-      const placeReq = new Request("http://localhost/api/public/v1/zillionaire/kyc/retention/legal-hold", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-test-user-id": "compliance_officer",
+      const placeReq = new Request(
+        "http://localhost/api/public/v1/zillionaire/kyc/retention/legal-hold",
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-test-user-id": "compliance_officer",
+          },
+          body: JSON.stringify({
+            uid: "producer_hold_test",
+            action: "place",
+            reason: "Regulatory freeze order case #78192.",
+          }),
         },
-        body: JSON.stringify({
-          uid: "producer_hold_test",
-          action: "place",
-          reason: "Regulatory freeze order case #78192.",
-        }),
-      });
+      );
 
       const placeRes = await legalHoldHandler({ request: placeReq });
       expect(placeRes.status).toBe(200);
@@ -309,18 +322,21 @@ describe("Batch C4 — Case File, Retention, Legal Hold, and Lifecycle", () => {
       expect(payoutErr.code).toBe("ACCOUNT_ON_LEGAL_HOLD");
 
       // 3. Remove legal hold
-      const removeReq = new Request("http://localhost/api/public/v1/zillionaire/kyc/retention/legal-hold", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-test-user-id": "compliance_officer",
+      const removeReq = new Request(
+        "http://localhost/api/public/v1/zillionaire/kyc/retention/legal-hold",
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-test-user-id": "compliance_officer",
+          },
+          body: JSON.stringify({
+            uid: "producer_hold_test",
+            action: "remove",
+            reason: "Regulatory inquiry cleared.",
+          }),
         },
-        body: JSON.stringify({
-          uid: "producer_hold_test",
-          action: "remove",
-          reason: "Regulatory inquiry cleared.",
-        }),
-      });
+      );
 
       const removeRes = await legalHoldHandler({ request: removeReq });
       expect(removeRes.status).toBe(200);
@@ -340,18 +356,21 @@ describe("Batch C4 — Case File, Retention, Legal Hold, and Lifecycle", () => {
       });
 
       const prodNcHandler = (ProducerNameChangeRoute as any).options.server.handlers.POST;
-      const requestChangeReq = new Request("http://localhost/api/public/v1/producer/lifecycle/name-change", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-test-user-id": "producer_nc",
+      const requestChangeReq = new Request(
+        "http://localhost/api/public/v1/producer/lifecycle/name-change",
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-test-user-id": "producer_nc",
+          },
+          body: JSON.stringify({
+            newName: "Jane Smith Married",
+            proofDocumentVaultPath: "producer-verification/producer_nc/marriage_cert.pdf",
+            reason: "Legal marriage certificate registration.",
+          }),
         },
-        body: JSON.stringify({
-          newName: "Jane Smith Married",
-          proofDocumentVaultPath: "producer-verification/producer_nc/marriage_cert.pdf",
-          reason: "Legal marriage certificate registration.",
-        }),
-      });
+      );
 
       const reqRes = await prodNcHandler({ request: requestChangeReq });
       expect(reqRes.status).toBe(200);
@@ -368,18 +387,21 @@ describe("Batch C4 — Case File, Retention, Legal Hold, and Lifecycle", () => {
       });
 
       const zillNcHandler = (ZillionaireNameChangeRoute as any).options.server.handlers.POST;
-      const approveReq = new Request("http://localhost/api/public/v1/zillionaire/kyc/lifecycle/name-change", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-test-user-id": "compliance_officer",
+      const approveReq = new Request(
+        "http://localhost/api/public/v1/zillionaire/kyc/lifecycle/name-change",
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-test-user-id": "compliance_officer",
+          },
+          body: JSON.stringify({
+            uid: "producer_nc",
+            action: "approve",
+            notes: "Marriage certificate verified with official registry.",
+          }),
         },
-        body: JSON.stringify({
-          uid: "producer_nc",
-          action: "approve",
-          notes: "Marriage certificate verified with official registry.",
-        }),
-      });
+      );
 
       const approveRes = await zillNcHandler({ request: approveReq });
       expect(approveRes.status).toBe(200);
@@ -417,34 +439,40 @@ describe("Batch C4 — Case File, Retention, Legal Hold, and Lifecycle", () => {
       const closeHandler = (AccountClosureRoute as any).options.server.handlers.POST;
 
       // 1. Should fail when pending payouts exist
-      const failReq = new Request("http://localhost/api/public/v1/zillionaire/kyc/lifecycle/account-closure", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-test-user-id": "compliance_officer",
+      const failReq = new Request(
+        "http://localhost/api/public/v1/zillionaire/kyc/lifecycle/account-closure",
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-test-user-id": "compliance_officer",
+          },
+          body: JSON.stringify({
+            uid: "user_close_test",
+            reason: "User requested account closure.",
+          }),
         },
-        body: JSON.stringify({
-          uid: "user_close_test",
-          reason: "User requested account closure.",
-        }),
-      });
+      );
 
       const failRes = await closeHandler({ request: failReq });
       expect(failRes.status).toBe(409);
 
       // 2. Clear pending payout and close account
       mockFirestoreData.delete("payoutRequests/payout_pending_1");
-      const successReq = new Request("http://localhost/api/public/v1/zillionaire/kyc/lifecycle/account-closure", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-test-user-id": "compliance_officer",
+      const successReq = new Request(
+        "http://localhost/api/public/v1/zillionaire/kyc/lifecycle/account-closure",
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-test-user-id": "compliance_officer",
+          },
+          body: JSON.stringify({
+            uid: "user_close_test",
+            reason: "User confirmed account closure.",
+          }),
         },
-        body: JSON.stringify({
-          uid: "user_close_test",
-          reason: "User confirmed account closure.",
-        }),
-      });
+      );
 
       const successRes = await closeHandler({ request: successReq });
       expect(successRes.status).toBe(200);
@@ -473,17 +501,20 @@ describe("Batch C4 — Case File, Retention, Legal Hold, and Lifecycle", () => {
       const erasureHandler = (ErasureRequestRoute as any).options.server.handlers.POST;
 
       // 1. Fails when legal hold is active
-      const holdReq = new Request("http://localhost/api/public/v1/zillionaire/kyc/lifecycle/erasure-request", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-test-user-id": "compliance_officer",
+      const holdReq = new Request(
+        "http://localhost/api/public/v1/zillionaire/kyc/lifecycle/erasure-request",
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-test-user-id": "compliance_officer",
+          },
+          body: JSON.stringify({
+            uid: "user_erasure_test",
+            reason: "GDPR Article 17 erasure request.",
+          }),
         },
-        body: JSON.stringify({
-          uid: "user_erasure_test",
-          reason: "GDPR Article 17 erasure request.",
-        }),
-      });
+      );
 
       const holdRes = await erasureHandler({ request: holdReq });
       expect(holdRes.status).toBe(409);
@@ -493,17 +524,20 @@ describe("Batch C4 — Case File, Retention, Legal Hold, and Lifecycle", () => {
       // 2. Remove legal hold, attempt erasure during active 5-year statutory period -> partial statutory redaction
       mockFirestoreData.get("kycProfiles/user_erasure_test").legalHold = false;
 
-      const partialReq = new Request("http://localhost/api/public/v1/zillionaire/kyc/lifecycle/erasure-request", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-test-user-id": "compliance_officer",
+      const partialReq = new Request(
+        "http://localhost/api/public/v1/zillionaire/kyc/lifecycle/erasure-request",
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-test-user-id": "compliance_officer",
+          },
+          body: JSON.stringify({
+            uid: "user_erasure_test",
+            reason: "Data subject right to erasure request.",
+          }),
         },
-        body: JSON.stringify({
-          uid: "user_erasure_test",
-          reason: "Data subject right to erasure request.",
-        }),
-      });
+      );
 
       const partialRes = await erasureHandler({ request: partialReq });
       expect(partialRes.status).toBe(200);
@@ -512,18 +546,21 @@ describe("Batch C4 — Case File, Retention, Legal Hold, and Lifecycle", () => {
       expect(partialBody.financialRecordsPreserved).toBe(true);
 
       // 3. Full statutory erasure (when retention elapsed or forceRedactStatutory) -> redacts PII, preserves financial ledger
-      const fullReq = new Request("http://localhost/api/public/v1/zillionaire/kyc/lifecycle/erasure-request", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-test-user-id": "compliance_officer",
+      const fullReq = new Request(
+        "http://localhost/api/public/v1/zillionaire/kyc/lifecycle/erasure-request",
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-test-user-id": "compliance_officer",
+          },
+          body: JSON.stringify({
+            uid: "user_erasure_test",
+            reason: "Statutory retention expired, final erasure.",
+            forceRedactStatutory: true,
+          }),
         },
-        body: JSON.stringify({
-          uid: "user_erasure_test",
-          reason: "Statutory retention expired, final erasure.",
-          forceRedactStatutory: true,
-        }),
-      });
+      );
 
       const fullRes = await erasureHandler({ request: fullReq });
       expect(fullRes.status).toBe(200);
@@ -568,18 +605,21 @@ describe("Batch C4 — Case File, Retention, Legal Hold, and Lifecycle", () => {
       const exportHandler = (ExportCaseRoute as any).options.server.handlers.POST;
 
       // 1. Missing step-up token -> 401
-      const noStepUpReq = new Request("http://localhost/api/public/v1/zillionaire/kyc/export-case", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-test-user-id": "platform_owner",
+      const noStepUpReq = new Request(
+        "http://localhost/api/public/v1/zillionaire/kyc/export-case",
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-test-user-id": "platform_owner",
+          },
+          body: JSON.stringify({
+            uid: "case_to_export",
+            reason: "Official regulatory submission to EFCC/FIU.",
+            format: "pdf",
+          }),
         },
-        body: JSON.stringify({
-          uid: "case_to_export",
-          reason: "Official regulatory submission to EFCC/FIU.",
-          format: "pdf",
-        }),
-      });
+      );
 
       const noStepUpRes = await exportHandler({ request: noStepUpReq });
       expect(noStepUpRes.status).toBe(428);
@@ -588,19 +628,22 @@ describe("Batch C4 — Case File, Retention, Legal Hold, and Lifecycle", () => {
       const { createStepUpToken } = await import("@/lib/server/zillionaire-access");
       const { token } = createStepUpToken("platform_owner", "kyc_case_export");
 
-      const validExportReq = new Request("http://localhost/api/public/v1/zillionaire/kyc/export-case", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-test-user-id": "platform_owner",
-          "x-zillionaire-step-up": token,
+      const validExportReq = new Request(
+        "http://localhost/api/public/v1/zillionaire/kyc/export-case",
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-test-user-id": "platform_owner",
+            "x-zillionaire-step-up": token,
+          },
+          body: JSON.stringify({
+            uid: "case_to_export",
+            reason: "Official regulatory submission to FIU compliance.",
+            format: "pdf",
+          }),
         },
-        body: JSON.stringify({
-          uid: "case_to_export",
-          reason: "Official regulatory submission to FIU compliance.",
-          format: "pdf",
-        }),
-      });
+      );
 
       const validExportRes = await exportHandler({ request: validExportReq });
       expect(validExportRes.status).toBe(200);

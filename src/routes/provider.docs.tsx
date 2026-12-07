@@ -47,13 +47,15 @@ const DOCS_SECTIONS: DocSection[] = [
       {
         id: "account-types",
         title: "Account Types & Verification",
-        summary: "Partner account registration, commercial verification, and personal creator onboarding.",
+        summary:
+          "Partner account registration, commercial verification, and personal creator onboarding.",
         content: `BQ SQWAD TV supports verified commercial broadcasters and independent channel operators. Verified partner registration requires valid corporate registration documentation or national identification. Upon approval by compliance review, accounts receive full broadcast and settlement portal access.`,
       },
       {
         id: "going-live",
         title: "Going Live & Review SLA",
-        summary: "Channel submission review timeline, status monitoring, and automatic broadcasting.",
+        summary:
+          "Channel submission review timeline, status monitoring, and automatic broadcasting.",
         content: `All newly submitted channels undergo compliance verification and technical manifest validation within 24 to 48 hours. Once approved, channels transition to active status immediately according to configured programming schedules.`,
       },
     ],
@@ -66,13 +68,15 @@ const DOCS_SECTIONS: DocSection[] = [
       {
         id: "channel-details",
         title: "Channel Metadata & Branding",
-        summary: "Display naming, category tags, language definitions, and 16:9 artwork requirements.",
+        summary:
+          "Display naming, category tags, language definitions, and 16:9 artwork requirements.",
         content: `Configure descriptive metadata for viewer discoverability: official display title, primary language, content category, and high-resolution artwork (16:9 landscape backdrop and 1:1 square icon).`,
       },
       {
         id: "stream-source",
         title: "HLS Stream Source Standards",
-        summary: "HTTP Live Streaming manifest requirements, H.264/AAC encoding, and GOP intervals.",
+        summary:
+          "HTTP Live Streaming manifest requirements, H.264/AAC encoding, and GOP intervals.",
         content: `Primary feeds must be delivered via public HTTPS endpoints as standard HLS master playlists (.m3u8). Codec specifications: H.264 video at 1080p/720p with 2.0-second closed GOP cadence, AAC-LC stereo audio at 128 kbps or 192 kbps.`,
       },
       {
@@ -148,7 +152,8 @@ const DOCS_SECTIONS: DocSection[] = [
       {
         id: "trending-promotions",
         title: "Sponsored Trending Placements",
-        summary: "Discoverability packages, home carousel features, and transparent Sponsored badges.",
+        summary:
+          "Discoverability packages, home carousel features, and transparent Sponsored badges.",
         content: `Partners can schedule featured placements on the viewer home screen. All sponsored carousels clearly display a 'Sponsored' badge to preserve viewer trust.`,
       },
     ],
@@ -206,7 +211,8 @@ function ProviderDocsPage() {
               <span>Partner Knowledge Base & Technical Docs</span>
             </h1>
             <p className="text-sm text-muted-foreground">
-              Official reference for stream ingest, technical parameters, child protection rules, and settlement procedures.
+              Official reference for stream ingest, technical parameters, child protection rules,
+              and settlement procedures.
             </p>
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -270,9 +276,7 @@ function ProviderDocsPage() {
                       className="p-5 rounded-xl border border-border/60 bg-card/60 hover:bg-card/90 transition-all space-y-3"
                     >
                       <div className="flex items-center justify-between">
-                        <h3 className="font-semibold text-foreground text-base">
-                          {art.title}
-                        </h3>
+                        <h3 className="font-semibold text-foreground text-base">{art.title}</h3>
                         <button
                           type="button"
                           onClick={() => copyAnchor(art.id)}
@@ -289,9 +293,7 @@ function ProviderDocsPage() {
                           )}
                         </button>
                       </div>
-                      <p className="text-xs text-muted-foreground font-medium">
-                        {art.summary}
-                      </p>
+                      <p className="text-xs text-muted-foreground font-medium">{art.summary}</p>
                       <div className="text-xs text-foreground/80 leading-relaxed pt-2 border-t border-border/40">
                         {art.content}
                       </div>

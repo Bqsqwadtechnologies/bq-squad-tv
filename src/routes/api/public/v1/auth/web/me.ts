@@ -52,14 +52,22 @@ export const Route = createFileRoute("/api/public/v1/auth/web/me")({
             await fs.setDoc("users/" + user.uid, profile, { merge: true });
           } else if (detectedCountry && profile["countryCode"] !== detectedCountry) {
             const now = new Date().toISOString();
-            await fs.setDoc("users/" + user.uid, {
+            await fs.setDoc(
+              "users/" + user.uid,
+              {
+                countryCode: detectedCountry,
+                preferredCurrency: currencyForCountry(detectedCountry),
+                countryDetectionSource: "ip",
+                countryDetectedAt: now,
+                updatedAt: now,
+              },
+              { merge: true },
+            );
+            profile = {
+              ...profile,
               countryCode: detectedCountry,
               preferredCurrency: currencyForCountry(detectedCountry),
-              countryDetectionSource: "ip",
-              countryDetectedAt: now,
-              updatedAt: now,
-            }, { merge: true });
-            profile = { ...profile, countryCode: detectedCountry, preferredCurrency: currencyForCountry(detectedCountry) };
+            };
           }
           // An account that already has a valid date of birth on file (an existing
           // account) or the platform owner must never be sent back through new-user
@@ -99,14 +107,20 @@ export const Route = createFileRoute("/api/public/v1/auth/web/me")({
           if (!wallet) {
             const currency = detectedCountry
               ? currencyForCountry(detectedCountry)
-              : (typeof profile?.["preferredCurrency"] === "string" ? profile["preferredCurrency"] as string : "USD");
-            await fs.setDoc("wallets/" + user.uid, {
-              balanceMinor: 0,
-              currency,
-              dailySpendLimitMinor: null,
-              spentTodayMinor: 0,
-              updatedAt: new Date().toISOString(),
-            }, { merge: true });
+              : typeof profile?.["preferredCurrency"] === "string"
+                ? (profile["preferredCurrency"] as string)
+                : "USD";
+            await fs.setDoc(
+              "wallets/" + user.uid,
+              {
+                balanceMinor: 0,
+                currency,
+                dailySpendLimitMinor: null,
+                spentTodayMinor: 0,
+                updatedAt: new Date().toISOString(),
+              },
+              { merge: true },
+            );
             wallet = await fs.getDoc("wallets/" + user.uid);
           }
           return Response.json(

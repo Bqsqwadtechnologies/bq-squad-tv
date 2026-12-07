@@ -105,7 +105,11 @@ export const Route = createFileRoute("/api/public/v1/catalog/search")({
                 const name = String(p["displayName"] || p["name"] || "").toLowerCase();
                 const slug = String(p["slug"] || "").toLowerCase();
                 const publicId = String(p["publicId"] || "").toLowerCase();
-                return name.includes(queryText) || slug.includes(queryText) || publicId.includes(queryText);
+                return (
+                  name.includes(queryText) ||
+                  slug.includes(queryText) ||
+                  publicId.includes(queryText)
+                );
               })
               .slice(0, 8)
               .map((p) => ({

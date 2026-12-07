@@ -117,37 +117,41 @@ function WalletPage() {
   const [isCustom, setIsCustom] = useState<boolean>(false);
 
   // Unified single-token source with 401 retry
-  const fetchWithAuth = useCallback(async (url: string, init: RequestInit = {}): Promise<Response> => {
-    let token = await getActiveWebIdToken();
-    if (!token) {
-      token = await restoreWebSession();
-    }
-    if (!token) throw new Error("Sign in to continue.");
+  const fetchWithAuth = useCallback(
+    async (url: string, init: RequestInit = {}): Promise<Response> => {
+      let token = await getActiveWebIdToken();
+      if (!token) {
+        token = await restoreWebSession();
+      }
+      if (!token) throw new Error("Sign in to continue.");
 
-    let headers = {
-      ...(await getWebAuthHeaders(token)),
-      ...(init.headers || {}),
-    };
-
-    let response = await fetch(url, { ...init, headers, cache: "no-store" });
-    if (response.status === 401) {
-      // Refresh token once and retry once
-      token = await restoreWebSession();
-      if (!token) throw new Error("Your session expired. Sign in again to continue.");
-      headers = {
+      let headers = {
         ...(await getWebAuthHeaders(token)),
         ...(init.headers || {}),
       };
-      response = await fetch(url, { ...init, headers, cache: "no-store" });
-    }
-    return response;
-  }, []);
+
+      let response = await fetch(url, { ...init, headers, cache: "no-store" });
+      if (response.status === 401) {
+        // Refresh token once and retry once
+        token = await restoreWebSession();
+        if (!token) throw new Error("Your session expired. Sign in again to continue.");
+        headers = {
+          ...(await getWebAuthHeaders(token)),
+          ...(init.headers || {}),
+        };
+        response = await fetch(url, { ...init, headers, cache: "no-store" });
+      }
+      return response;
+    },
+    [],
+  );
 
   const loadWallet = useCallback(async () => {
     try {
       const countryRes = await fetchWithAuth("/api/public/v1/profile/country");
       const countryData = await countryRes.json();
-      if (countryRes.ok && typeof countryData.countryCode === "string") setDetectedCountryCode(countryData.countryCode);
+      if (countryRes.ok && typeof countryData.countryCode === "string")
+        setDetectedCountryCode(countryData.countryCode);
 
       // Country detection may safely initialise an empty wallet's currency.
       // Load the wallet and its offers only after that server-side resolution.
@@ -163,8 +167,10 @@ function WalletPage() {
         topupsRes.json(),
       ]);
 
-      if (!walletRes.ok) throw new Error("Your wallet is temporarily unavailable. Please try again shortly.");
-      if (!ledgerRes.ok) throw new Error("Wallet history is temporarily unavailable. Please try again shortly.");
+      if (!walletRes.ok)
+        throw new Error("Your wallet is temporarily unavailable. Please try again shortly.");
+      if (!ledgerRes.ok)
+        throw new Error("Wallet history is temporarily unavailable. Please try again shortly.");
 
       const loadedWallet = walletData as Wallet;
       setWallet(loadedWallet);
@@ -175,9 +181,7 @@ function WalletPage() {
 
       setLedger((ledgerData.items ?? []) as LedgerItem[]);
 
-      const serverOffers = topupsRes.ok && Array.isArray(topupData)
-        ? (topupData as Topup[])
-        : [];
+      const serverOffers = topupsRes.ok && Array.isArray(topupData) ? (topupData as Topup[]) : [];
       // Never hide the native NGN checkout options because the optional offers
       // endpoint failed or returned an empty list. The initialize endpoint has
       // the same safe NGN defaults and validates the final amount server-side.
@@ -188,7 +192,11 @@ function WalletPage() {
             ? DEFAULT_NGN_PACKAGES
             : [];
       setTopups(effective);
-      if (effective.length > 0 && (!selectedPackageId || !effective.some((offer: Topup) => offer.packageId === selectedPackageId))) {
+      if (
+        effective.length > 0 &&
+        (!selectedPackageId ||
+          !effective.some((offer: Topup) => offer.packageId === selectedPackageId))
+      ) {
         setSelectedPackageId(effective[0]?.packageId ?? "");
       } else if (effective.length === 0) {
         setSelectedPackageId("");
@@ -199,36 +207,44 @@ function WalletPage() {
     }
   }, [fetchWithAuth, selectedPackageId]);
 
-  const verifyPaymentReference = useCallback(async (ref: string) => {
-    setVerifyingPayment(true);
-    setError("");
-    setMessage("");
-    try {
-      const response = await fetchWithAuth("/api/public/v1/payments/paystack/verify", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ reference: ref }),
-      });
-      const result = (await response.json()) as { error?: string; message?: string; credited?: boolean };
-      if (!response.ok) throw new Error(result.message ?? result.error ?? "The payment could not be confirmed.");
-
-      setMessage(
-        result.credited
-          ? "Payment confirmed. Your wallet has been credited."
-          : "This payment was already processed.",
-      );
-      setPendingReference("");
+  const verifyPaymentReference = useCallback(
+    async (ref: string) => {
+      setVerifyingPayment(true);
+      setError("");
+      setMessage("");
       try {
-        sessionStorage.removeItem("bqtv_pending_paystack_ref");
-      } catch {}
-      window.history.replaceState({}, "", "/wallet");
-      await loadWallet();
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not verify payment status.");
-    } finally {
-      setVerifyingPayment(false);
-    }
-  }, [fetchWithAuth, loadWallet]);
+        const response = await fetchWithAuth("/api/public/v1/payments/paystack/verify", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ reference: ref }),
+        });
+        const result = (await response.json()) as {
+          error?: string;
+          message?: string;
+          credited?: boolean;
+        };
+        if (!response.ok)
+          throw new Error(result.message ?? result.error ?? "The payment could not be confirmed.");
+
+        setMessage(
+          result.credited
+            ? "Payment confirmed. Your wallet has been credited."
+            : "This payment was already processed.",
+        );
+        setPendingReference("");
+        try {
+          sessionStorage.removeItem("bqtv_pending_paystack_ref");
+        } catch {}
+        window.history.replaceState({}, "", "/wallet");
+        await loadWallet();
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : "Could not verify payment status.");
+      } finally {
+        setVerifyingPayment(false);
+      }
+    },
+    [fetchWithAuth, loadWallet],
+  );
 
   useEffect(() => {
     let active = true;
@@ -288,7 +304,9 @@ function WalletPage() {
     if (isCustom || pkgId === "custom") {
       const parsed = Number(customAmountNgn);
       if (isNaN(parsed) || parsed < 200) {
-        setError("Enter a valid custom amount in your wallet currency. For currencies without website checkout, use the BQ SQWAD TV app.");
+        setError(
+          "Enter a valid custom amount in your wallet currency. For currencies without website checkout, use the BQ SQWAD TV app.",
+        );
         return;
       }
       customMinor = Math.round(parsed * 100);
@@ -329,7 +347,14 @@ function WalletPage() {
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : "";
       const normalizedMessage = message.toUpperCase();
-      setError(normalizedMessage.includes("CURRENCY") || normalizedMessage.includes("PAYSTACK") || normalizedMessage.includes("TOPUP") || normalizedMessage.includes("FIRESTORE") ? "Paystack cannot complete this website top-up. Please download the BQ SQWAD TV app from Google Play and fund your wallet in the app." : "Website checkout is temporarily unavailable. Please try again shortly.");
+      setError(
+        normalizedMessage.includes("CURRENCY") ||
+          normalizedMessage.includes("PAYSTACK") ||
+          normalizedMessage.includes("TOPUP") ||
+          normalizedMessage.includes("FIRESTORE")
+          ? "Paystack cannot complete this website top-up. Please download the BQ SQWAD TV app from Google Play and fund your wallet in the app."
+          : "Website checkout is temporarily unavailable. Please try again shortly.",
+      );
       setBusyPackage("");
     }
   }
@@ -408,15 +433,26 @@ function WalletPage() {
                   <p className="mt-2 text-4xl font-black tabular-nums">
                     {formatMoney(wallet ? wallet.balanceMinor : 0, wallet?.currency || "USD")}
                   </p>
-                  {email ? <p className="mt-2 break-all text-xs text-blue-100/45">{email}</p> : null}
+                  {email ? (
+                    <p className="mt-2 break-all text-xs text-blue-100/45">{email}</p>
+                  ) : null}
                   {wallet?.accountId ? (
                     <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-cyan-200/80">
-                      Account ID: <span className="font-mono font-bold text-cyan-100">{wallet.accountId}</span>
-                      <button type="button" onClick={() => void navigator.clipboard?.writeText(wallet.accountId || "")} className="underline hover:text-white">Copy</button>
+                      Account ID:{" "}
+                      <span className="font-mono font-bold text-cyan-100">{wallet.accountId}</span>
+                      <button
+                        type="button"
+                        onClick={() => void navigator.clipboard?.writeText(wallet.accountId || "")}
+                        className="underline hover:text-white"
+                      >
+                        Copy
+                      </button>
                     </p>
                   ) : null}
                   {wallet?.countryCode ? (
-                    <p className="mt-1 text-xs text-blue-100/50">Country: {wallet.countryCode} · Wallet currency: {currentCurrency}</p>
+                    <p className="mt-1 text-xs text-blue-100/50">
+                      Country: {wallet.countryCode} · Wallet currency: {currentCurrency}
+                    </p>
                   ) : null}
                 </div>
                 <a
@@ -453,8 +489,23 @@ function WalletPage() {
                 <div id="topups" className="mt-8 scroll-mt-6">
                   <h2 className="text-lg font-bold">Add wallet credits</h2>
                   <div className="mt-3 rounded-xl border border-cyan-300/20 bg-cyan-300/5 p-3 text-sm text-blue-50">
-                    <p className="font-semibold">Detected country: {detectedCountryCode ? new Intl.DisplayNames(["en"], { type: "region" }).of(detectedCountryCode) + " (" + detectedCountryCode + ")" : "Checking your location…"}</p>
-                    <p className="mt-1 text-xs text-blue-100/70">Your wallet is shown in {currentCurrency}. If Paystack does not support that currency, checkout will be converted to USD where available. The payment provider will charge in the currency shown at checkout; your wallet will still receive the displayed local-currency credit.</p>
+                    <p className="font-semibold">
+                      Detected country:{" "}
+                      {detectedCountryCode
+                        ? new Intl.DisplayNames(["en"], { type: "region" }).of(
+                            detectedCountryCode,
+                          ) +
+                          " (" +
+                          detectedCountryCode +
+                          ")"
+                        : "Checking your location…"}
+                    </p>
+                    <p className="mt-1 text-xs text-blue-100/70">
+                      Your wallet is shown in {currentCurrency}. If Paystack does not support that
+                      currency, checkout will be converted to USD where available. The payment
+                      provider will charge in the currency shown at checkout; your wallet will still
+                      receive the displayed local-currency credit.
+                    </p>
                   </div>
                   <p className="mt-1 text-xs text-blue-100/60">
                     Top-up amounts are displayed in your wallet currency ({currentCurrency}).
@@ -477,12 +528,17 @@ function WalletPage() {
                                 setSelectedPackageId(offer.packageId);
                                 setIsCustom(false);
                               }}
-                              className={isSelected
-                                ? "rounded-xl border border-cyan-300 bg-cyan-400/20 p-3 text-center font-bold text-white ring-2 ring-cyan-400/30"
-                                : "rounded-xl border border-white/10 bg-[#030b2a]/60 p-3 text-center text-blue-100/80 hover:border-white/20 hover:bg-white/5"}
+                              className={
+                                isSelected
+                                  ? "rounded-xl border border-cyan-300 bg-cyan-400/20 p-3 text-center font-bold text-white ring-2 ring-cyan-400/30"
+                                  : "rounded-xl border border-white/10 bg-[#030b2a]/60 p-3 text-center text-blue-100/80 hover:border-white/20 hover:bg-white/5"
+                              }
                             >
                               <span className="text-xs font-extrabold sm:text-sm">
-                                {formatChipAmount(offer.displayAmountMinor ?? offer.amountMinor, offer.walletCurrency ?? wallet?.currency ?? offer.currency)}
+                                {formatChipAmount(
+                                  offer.displayAmountMinor ?? offer.amountMinor,
+                                  offer.walletCurrency ?? wallet?.currency ?? offer.currency,
+                                )}
                               </span>
                             </button>
                           );
@@ -490,7 +546,8 @@ function WalletPage() {
                       </div>
                     ) : (
                       <p className="rounded-xl border border-amber-300/20 bg-amber-300/5 p-3 text-sm text-amber-100">
-                        Website checkout is not available for {currentCurrency}. Please download the BQ SQWAD TV app and fund your wallet there.
+                        Website checkout is not available for {currentCurrency}. Please download the
+                        BQ SQWAD TV app and fund your wallet there.
                       </p>
                     )}
                   </div>
@@ -504,12 +561,16 @@ function WalletPage() {
                           onChange={(e) => setIsCustom(e.target.checked)}
                           className="rounded border-white/20 bg-black/40 text-cyan-400 focus:ring-cyan-400"
                         />
-                        <span className="text-sm font-semibold text-white">Enter a custom amount (₦200 minimum)</span>
+                        <span className="text-sm font-semibold text-white">
+                          Enter a custom amount (₦200 minimum)
+                        </span>
                       </label>
                       {isCustom ? (
                         <div className="mt-3 flex flex-wrap items-center gap-3">
                           <div className="relative">
-                            <span className="absolute left-3 top-2.5 text-sm font-bold text-slate-400">₦</span>
+                            <span className="absolute left-3 top-2.5 text-sm font-bold text-slate-400">
+                              ₦
+                            </span>
                             <input
                               type="number"
                               min="200"
@@ -541,7 +602,9 @@ function WalletPage() {
                   {/* Configured Packages List (if any custom from API) */}
                   {topups.length > 0 && (
                     <div className="mt-8 border-t border-white/10 pt-6">
-                      <h3 className="text-sm font-semibold text-blue-100/70 mb-3">Available packages</h3>
+                      <h3 className="text-sm font-semibold text-blue-100/70 mb-3">
+                        Available packages
+                      </h3>
                       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         {topups.map((item) => (
                           <article
@@ -552,14 +615,32 @@ function WalletPage() {
                               {item.packageId}
                             </p>
                             <p className="mt-2 text-xl font-extrabold">
-                              {formatMoney(item.creditMinor, item.walletCurrency ?? wallet?.currency ?? item.currency)} credit
+                              {formatMoney(
+                                item.creditMinor,
+                                item.walletCurrency ?? wallet?.currency ?? item.currency,
+                              )}{" "}
+                              credit
                             </p>
                             <p className="mt-1 text-sm text-blue-100/60">
                               Pay {formatMoney(item.amountMinor, item.currency)}
                             </p>
                             {item.converted ? (
                               <p className="mt-2 text-[11px] leading-5 text-cyan-100/70">
-                                Converted from {item.walletCurrency} to USD for Paystack. Estimated rate: 1 USD = {item.exchangeRate?.toLocaleString(undefined, { maximumFractionDigits: 4 })} {item.walletCurrency}. Rates by <a href="https://www.exchangerate-api.com" target="_blank" rel="noreferrer" className="underline">exchange-rate source</a>.
+                                Converted from {item.walletCurrency} to USD for Paystack. Estimated
+                                rate: 1 USD ={" "}
+                                {item.exchangeRate?.toLocaleString(undefined, {
+                                  maximumFractionDigits: 4,
+                                })}{" "}
+                                {item.walletCurrency}. Rates by{" "}
+                                <a
+                                  href="https://www.exchangerate-api.com"
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="underline"
+                                >
+                                  exchange-rate source
+                                </a>
+                                .
                               </p>
                             ) : null}
                             <button
@@ -656,7 +737,10 @@ function WalletPage() {
                     }
                   >
                     {item.amountMinor >= 0 ? "+" : "−"}
-                    {formatMoney(Math.abs(item.amountMinor), (item as any).currency ?? wallet?.currency ?? "USD")}
+                    {formatMoney(
+                      Math.abs(item.amountMinor),
+                      (item as any).currency ?? wallet?.currency ?? "USD",
+                    )}
                   </p>
                 </div>
               ))}

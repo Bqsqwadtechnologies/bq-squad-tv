@@ -17,20 +17,21 @@ export const Route = createFileRoute("/api/public/v1/provider/dashboard")({
           const publicId = await ensurePublicId(fs, providerId, "provider");
 
           // Fetch provider document and assigned channels
-          const [providerDoc, credentialDoc, providerChannels, platformChannels] = await Promise.all([
-            fs.getDoc(`providers/${providerId}`),
-            fs.getDoc(`providerCredentials/${providerId}`).catch(() => null),
-            fs.query(`channels`, {
-              filters: [{ field: "providerId", op: "EQUAL", value: providerId }],
-              limit: 100,
-            }),
-            user.email
-              ? fs.query(`channels`, {
-                  filters: [{ field: "partnerEmail", op: "EQUAL", value: user.email }],
-                  limit: 100,
-                })
-              : Promise.resolve([]),
-          ]);
+          const [providerDoc, credentialDoc, providerChannels, platformChannels] =
+            await Promise.all([
+              fs.getDoc(`providers/${providerId}`),
+              fs.getDoc(`providerCredentials/${providerId}`).catch(() => null),
+              fs.query(`channels`, {
+                filters: [{ field: "providerId", op: "EQUAL", value: providerId }],
+                limit: 100,
+              }),
+              user.email
+                ? fs.query(`channels`, {
+                    filters: [{ field: "partnerEmail", op: "EQUAL", value: user.email }],
+                    limit: 100,
+                  })
+                : Promise.resolve([]),
+            ]);
 
           // Combine channels and deduplicate
           const channelMap = new Map<string, any>();
@@ -80,13 +81,21 @@ export const Route = createFileRoute("/api/public/v1/provider/dashboard")({
             },
             credentials: credentialDoc
               ? {
-                  keyPrefix: typeof credentialDoc["keyPrefix"] === "string" ? credentialDoc["keyPrefix"] : null,
-                  rotatedAt: typeof credentialDoc["rotatedAt"] === "string" ? credentialDoc["rotatedAt"] : null,
+                  keyPrefix:
+                    typeof credentialDoc["keyPrefix"] === "string"
+                      ? credentialDoc["keyPrefix"]
+                      : null,
+                  rotatedAt:
+                    typeof credentialDoc["rotatedAt"] === "string"
+                      ? credentialDoc["rotatedAt"]
+                      : null,
                 }
               : null,
             metrics: {
               channelsCount: allAssignedChannels.length,
-              connectedChannels: allAssignedChannels.filter((c) => c["connectionStatus"] === "connected").length,
+              connectedChannels: allAssignedChannels.filter(
+                (c) => c["connectionStatus"] === "connected",
+              ).length,
               activeChannels,
               activeIngestStreams: allAssignedChannels.filter((c) => c["isLive"] === true).length,
               // Truthful metrics: no fake 99.98% or hardcoded 14.8 Gbps
@@ -111,7 +120,10 @@ export const Route = createFileRoute("/api/public/v1/provider/dashboard")({
         try {
           const { fs, providerId, user } = await requireApprovedProvider(request);
           await parseBody(request, rotateSchema);
-          await enforceRateLimit(fs, "provider-key-rotate:" + providerId, { limit: 5, windowMs: 3_600_000 });
+          await enforceRateLimit(fs, "provider-key-rotate:" + providerId, {
+            limit: 5,
+            windowMs: 3_600_000,
+          });
           const bytes = crypto.getRandomValues(new Uint8Array(32));
           const secret = btoa(String.fromCharCode(...bytes))
             .replace(/\+/g, "-")
@@ -119,7 +131,9 @@ export const Route = createFileRoute("/api/public/v1/provider/dashboard")({
             .replace(/=+$/, "");
           const apiKey = `bq_prv_live_${secret}`;
           const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(apiKey));
-          const keyHash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+          const keyHash = Array.from(new Uint8Array(digest), (b) =>
+            b.toString(16).padStart(2, "0"),
+          ).join("");
           const rotatedAt = new Date().toISOString();
           const keyPrefix = apiKey.slice(0, 16);
           await fs.setDoc(`providerCredentials/${providerId}`, {

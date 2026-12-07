@@ -57,7 +57,6 @@ type ScheduleItem = {
   synopsis: string;
 };
 
-
 function LiveTvPage() {
   const [channels, setChannels] = useState<LiveChannel[]>([]);
   const [schedule, setSchedule] = useState<ScheduleItem[]>([]);
@@ -98,19 +97,30 @@ function LiveTvPage() {
                 id: String(channel["id"] || ""),
                 name: String(channel["name"] || channel["title"] || "Live Channel"),
                 category: String(channel["category"] || "General"),
-                currentShow: String(channel["currentShow"] || channel["currentProgramme"] || "Live Broadcast"),
-                nextShow: String(channel["nextShow"] || channel["nextProgramme"] || "Upcoming Broadcast"),
-                viewersCount: typeof channel["currentViewers"] === "number"
-                  ? channel["currentViewers"]
-                  : typeof channel["viewersCount"] === "number" ? channel["viewersCount"] : typeof channel["viewerCount"] === "number" ? channel["viewerCount"] : 0,
-                thumbnailUrl: String(channel["thumbnailUrl"] || channel["posterUrl"] || "/brand/og-image.png"),
+                currentShow: String(
+                  channel["currentShow"] || channel["currentProgramme"] || "Live Broadcast",
+                ),
+                nextShow: String(
+                  channel["nextShow"] || channel["nextProgramme"] || "Upcoming Broadcast",
+                ),
+                viewersCount:
+                  typeof channel["currentViewers"] === "number"
+                    ? channel["currentViewers"]
+                    : typeof channel["viewersCount"] === "number"
+                      ? channel["viewersCount"]
+                      : typeof channel["viewerCount"] === "number"
+                        ? channel["viewerCount"]
+                        : 0,
+                thumbnailUrl: String(
+                  channel["thumbnailUrl"] || channel["posterUrl"] || "/brand/og-image.png",
+                ),
                 isLive: channel["isLive"] === true,
               }));
             setChannels(liveChannels);
           }
         }
         if (epgResponse.ok) {
-          const epg = await epgResponse.json() as {
+          const epg = (await epgResponse.json()) as {
             channels?: Array<{
               channelId: string;
               channelName: string;
@@ -403,8 +413,8 @@ function LiveTvPage() {
         </div>
 
         {/* View Mode: Channel Grid */}
-        {viewMode === "grid" && (
-          filteredChannels.length === 0 ? (
+        {viewMode === "grid" &&
+          (filteredChannels.length === 0 ? (
             <div
               data-testid="empty-live-channels"
               className="rounded-3xl border border-white/10 bg-[#07143D]/60 p-12 text-center backdrop-blur-xl shadow-xl space-y-4"
@@ -412,7 +422,9 @@ function LiveTvPage() {
               <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/5 text-slate-400">
                 <Tv2 className="h-8 w-8 text-slate-500" />
               </div>
-              <h3 className="text-base font-bold text-white">No live channels available right now</h3>
+              <h3 className="text-base font-bold text-white">
+                No live channels available right now
+              </h3>
               <p className="max-w-sm mx-auto text-xs text-slate-400 leading-relaxed">
                 Check back soon for upcoming live broadcasts, sports events, and cultural shows.
               </p>
@@ -424,108 +436,107 @@ function LiveTvPage() {
               </Link>
             </div>
           ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filteredChannels.map((channel) => (
-              <div
-                key={channel.id}
-                className="group relative rounded-3xl border border-white/10 bg-[#07143D]/80 p-5 backdrop-blur-xl shadow-lg transition hover:border-cyan-400/50 hover:bg-[#0c1f54]"
-              >
-                <Link
-                  to="/channels/$channelId"
-                  params={{ channelId: channel.id }}
-                  className="block"
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {filteredChannels.map((channel) => (
+                <div
+                  key={channel.id}
+                  className="group relative rounded-3xl border border-white/10 bg-[#07143D]/80 p-5 backdrop-blur-xl shadow-lg transition hover:border-cyan-400/50 hover:bg-[#0c1f54]"
                 >
-                  {/* Channel Header */}
-                  <div className="flex items-start justify-between gap-3 mb-3">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-cyan-400/20 text-cyan-300 border border-cyan-400/30">
-                        <Tv2 className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-white group-hover:text-cyan-300 transition">
-                          {channel.name}
-                        </h3>
-                        <span className="text-[10px] font-medium text-slate-400 uppercase">
-                          {channel.category}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <span className="flex items-center gap-1 rounded-full border border-rose-500/30 bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-300">
-                        <span className="h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse" />
-                        LIVE
-                      </span>
-                      <span className="flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-slate-300">
-                        <Users className="h-3 w-3 text-cyan-400" />
-                        {channel.viewersCount.toLocaleString()}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Programme Guide: Now & Next */}
-                  <div className="space-y-2 rounded-2xl border border-white/5 bg-[#030b2a] p-3 text-xs">
-                    <div className="flex items-start gap-2">
-                      <Clock className="h-3.5 w-3.5 text-cyan-400 mt-0.5 shrink-0" />
-                      <div className="overflow-hidden">
-                        <span className="text-[10px] uppercase font-bold text-cyan-400 block">
-                          Now Showing
-                        </span>
-                        <p className="font-bold text-white truncate text-[11px]">
-                          {channel.currentShow}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="border-t border-white/5 pt-1.5 flex items-start gap-2">
-                      <Calendar className="h-3.5 w-3.5 text-slate-500 mt-0.5 shrink-0" />
-                      <div className="overflow-hidden">
-                        <span className="text-[10px] uppercase font-medium text-slate-400 block">
-                          Up Next
-                        </span>
-                        <p className="text-slate-300 truncate text-[11px]">{channel.nextShow}</p>
-                      </div>
-                    </div>
-                  </div>
-                </Link>
-
-                {/* Card Actions: Remind upcoming & Watch */}
-                <div className="mt-4 flex items-center justify-between border-t border-white/5 pt-3 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => toggleReminder(channel.id, channel.nextShow)}
-                    className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] font-semibold transition ${
-                      reminders[channel.id]
-                        ? "bg-cyan-400/20 text-cyan-300 border border-cyan-400/40"
-                        : "border border-white/10 bg-white/5 text-slate-400 hover:text-white"
-                    }`}
-                  >
-                    {reminders[channel.id] ? (
-                      <>
-                        <BellRing className="h-3.5 w-3.5 text-cyan-400" />
-                        <span>Reminder Set</span>
-                      </>
-                    ) : (
-                      <>
-                        <Bell className="h-3.5 w-3.5" />
-                        <span>Remind Me</span>
-                      </>
-                    )}
-                  </button>
-
                   <Link
                     to="/channels/$channelId"
                     params={{ channelId: channel.id }}
-                    className="flex items-center gap-1 font-bold text-cyan-400 hover:underline"
+                    className="block"
                   >
-                    <span>Tune In</span>
-                    <Play className="h-3.5 w-3.5 fill-current" />
+                    {/* Channel Header */}
+                    <div className="flex items-start justify-between gap-3 mb-3">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-cyan-400/20 text-cyan-300 border border-cyan-400/30">
+                          <Tv2 className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <h3 className="text-sm font-bold text-white group-hover:text-cyan-300 transition">
+                            {channel.name}
+                          </h3>
+                          <span className="text-[10px] font-medium text-slate-400 uppercase">
+                            {channel.category}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <span className="flex items-center gap-1 rounded-full border border-rose-500/30 bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-300">
+                          <span className="h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse" />
+                          LIVE
+                        </span>
+                        <span className="flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-slate-300">
+                          <Users className="h-3 w-3 text-cyan-400" />
+                          {channel.viewersCount.toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Programme Guide: Now & Next */}
+                    <div className="space-y-2 rounded-2xl border border-white/5 bg-[#030b2a] p-3 text-xs">
+                      <div className="flex items-start gap-2">
+                        <Clock className="h-3.5 w-3.5 text-cyan-400 mt-0.5 shrink-0" />
+                        <div className="overflow-hidden">
+                          <span className="text-[10px] uppercase font-bold text-cyan-400 block">
+                            Now Showing
+                          </span>
+                          <p className="font-bold text-white truncate text-[11px]">
+                            {channel.currentShow}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="border-t border-white/5 pt-1.5 flex items-start gap-2">
+                        <Calendar className="h-3.5 w-3.5 text-slate-500 mt-0.5 shrink-0" />
+                        <div className="overflow-hidden">
+                          <span className="text-[10px] uppercase font-medium text-slate-400 block">
+                            Up Next
+                          </span>
+                          <p className="text-slate-300 truncate text-[11px]">{channel.nextShow}</p>
+                        </div>
+                      </div>
+                    </div>
                   </Link>
+
+                  {/* Card Actions: Remind upcoming & Watch */}
+                  <div className="mt-4 flex items-center justify-between border-t border-white/5 pt-3 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => toggleReminder(channel.id, channel.nextShow)}
+                      className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] font-semibold transition ${
+                        reminders[channel.id]
+                          ? "bg-cyan-400/20 text-cyan-300 border border-cyan-400/40"
+                          : "border border-white/10 bg-white/5 text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      {reminders[channel.id] ? (
+                        <>
+                          <BellRing className="h-3.5 w-3.5 text-cyan-400" />
+                          <span>Reminder Set</span>
+                        </>
+                      ) : (
+                        <>
+                          <Bell className="h-3.5 w-3.5" />
+                          <span>Remind Me</span>
+                        </>
+                      )}
+                    </button>
+
+                    <Link
+                      to="/channels/$channelId"
+                      params={{ channelId: channel.id }}
+                      className="flex items-center gap-1 font-bold text-cyan-400 hover:underline"
+                    >
+                      <span>Tune In</span>
+                      <Play className="h-3.5 w-3.5 fill-current" />
+                    </Link>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-          )
-        )}
+              ))}
+            </div>
+          ))}
 
         {/* View Mode: Programme Guide */}
         {viewMode === "guide" && (

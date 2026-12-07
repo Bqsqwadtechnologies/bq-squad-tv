@@ -42,14 +42,28 @@ export const Route = createFileRoute("/api/public/v1/profile/country")({
           if (!wallet) {
             const currency = detectedCountry
               ? currencyForCountry(detectedCountry)
-              : (typeof profile["preferredCurrency"] === "string" ? profile["preferredCurrency"] as string : "USD");
-            await fs.setDoc("wallets/" + user.uid, {
-              balanceMinor: 0, currency, dailySpendLimitMinor: null, spentTodayMinor: 0, updatedAt: new Date().toISOString(),
-            }, { merge: true });
+              : typeof profile["preferredCurrency"] === "string"
+                ? (profile["preferredCurrency"] as string)
+                : "USD";
+            await fs.setDoc(
+              "wallets/" + user.uid,
+              {
+                balanceMinor: 0,
+                currency,
+                dailySpendLimitMinor: null,
+                spentTodayMinor: 0,
+                updatedAt: new Date().toISOString(),
+              },
+              { merge: true },
+            );
             wallet = await fs.getDoc("wallets/" + user.uid);
           }
           const access = await resolvePlatformAccess(
-            fs, user.uid, user.email, user.customClaims, user.emailVerified === true,
+            fs,
+            user.uid,
+            user.email,
+            user.customClaims,
+            user.emailVerified === true,
           );
           // A previously saved/manual country is only a fallback. A fresh server-side
           // IP result must replace it, including an earlier owner test override.
@@ -57,28 +71,50 @@ export const Route = createFileRoute("/api/public/v1/profile/country")({
           if (detectedCountry) {
             countryCode = detectedCountry;
             const detectedCurrency = currencyForCountry(detectedCountry);
-            const storedCurrency = typeof wallet?.["currency"] === "string"
-              ? wallet["currency"] as string
-              : wallet ? "NGN" : null;
+            const storedCurrency =
+              typeof wallet?.["currency"] === "string"
+                ? (wallet["currency"] as string)
+                : wallet
+                  ? "NGN"
+                  : null;
             if (storedCurrency && storedCurrency !== detectedCurrency) {
-              const balance = typeof wallet?.["balanceMinor"] === "number" ? wallet["balanceMinor"] as number : 0;
+              const balance =
+                typeof wallet?.["balanceMinor"] === "number"
+                  ? (wallet["balanceMinor"] as number)
+                  : 0;
               const held = ["heldMinor", "heldBalanceMinor", "holdsMinor"].reduce(
-                (sum, key) => sum + (typeof wallet?.[key] === "number" && Number.isSafeInteger(wallet[key]) ? wallet[key] as number : 0), 0,
+                (sum, key) =>
+                  sum +
+                  (typeof wallet?.[key] === "number" && Number.isSafeInteger(wallet[key])
+                    ? (wallet[key] as number)
+                    : 0),
+                0,
               );
               const activeSessions = await fs.getDoc("activeSessions/" + user.uid);
-              const activeIds = Object.keys(liveSessionLeases(activeSessions?.["sessions"], Date.now()));
+              const activeIds = Object.keys(
+                liveSessionLeases(activeSessions?.["sessions"], Date.now()),
+              );
               if (balance === 0 && held === 0 && activeIds.length === 0) {
-                await fs.patchDoc("wallets/" + user.uid, { currency: detectedCurrency, updatedAt: new Date().toISOString() });
+                await fs.patchDoc("wallets/" + user.uid, {
+                  currency: detectedCurrency,
+                  updatedAt: new Date().toISOString(),
+                });
               }
             }
-            if (normalizeCountryCode(profile?.["countryCode"]) !== detectedCountry ||
-                profile?.["countryDetectionSource"] !== "ip") {
-              await fs.setDoc("users/" + user.uid, {
-                countryCode: detectedCountry,
-                preferredCurrency: detectedCurrency,
-                countryDetectionSource: "ip",
-                countryDetectedAt: new Date().toISOString(),
-              }, { merge: true });
+            if (
+              normalizeCountryCode(profile?.["countryCode"]) !== detectedCountry ||
+              profile?.["countryDetectionSource"] !== "ip"
+            ) {
+              await fs.setDoc(
+                "users/" + user.uid,
+                {
+                  countryCode: detectedCountry,
+                  preferredCurrency: detectedCurrency,
+                  countryDetectionSource: "ip",
+                  countryDetectedAt: new Date().toISOString(),
+                },
+                { merge: true },
+              );
             }
           } else if (!countryCode) {
             countryCode = detectedCountry;
@@ -97,7 +133,13 @@ export const Route = createFileRoute("/api/public/v1/profile/country")({
               ? (refreshedWallet["currency"] as string)
               : currencyForCountry(countryCode);
           return Response.json(
-            { countryCode, currency, walletCurrencyLocked: Boolean(wallet), isZillionaireOwner: access.isZillionaireOwner, countrySource: countryCode ? "account_or_ip" : "unavailable" },
+            {
+              countryCode,
+              currency,
+              walletCurrencyLocked: Boolean(wallet),
+              isZillionaireOwner: access.isZillionaireOwner,
+              countrySource: countryCode ? "account_or_ip" : "unavailable",
+            },
             { headers: { "cache-control": "no-store" } },
           );
         } catch (error) {
@@ -110,34 +152,67 @@ export const Route = createFileRoute("/api/public/v1/profile/country")({
           const body = await parseBody(request, countrySchema);
           const nextCountry = normalizeCountryCode(body.countryCode);
           if (!nextCountry) {
-            throw new ApiError(400, "COUNTRY_CODE_INVALID", "Choose a valid two-letter country code.");
+            throw new ApiError(
+              400,
+              "COUNTRY_CODE_INVALID",
+              "Choose a valid two-letter country code.",
+            );
           }
           const fs = await Firestore.create();
           const access = await resolvePlatformAccess(
-            fs, user.uid, user.email, user.customClaims, user.emailVerified === true,
+            fs,
+            user.uid,
+            user.email,
+            user.customClaims,
+            user.emailVerified === true,
           );
           if (!access.isZillionaireOwner) {
-            throw new ApiError(403, "COUNTRY_AUTO_SELECTED", "Your country is selected automatically from your IP address.");
+            throw new ApiError(
+              403,
+              "COUNTRY_AUTO_SELECTED",
+              "Your country is selected automatically from your IP address.",
+            );
           }
 
           const nextCurrency = currencyForCountry(nextCountry);
           const wallet = await fs.getDoc("wallets/" + user.uid);
           if (wallet) {
-            const currentCurrency = typeof wallet["currency"] === "string" ? wallet["currency"] as string : "NGN";
-            const balance = typeof wallet["balanceMinor"] === "number" ? wallet["balanceMinor"] as number : 0;
+            const currentCurrency =
+              typeof wallet["currency"] === "string" ? (wallet["currency"] as string) : "NGN";
+            const balance =
+              typeof wallet["balanceMinor"] === "number" ? (wallet["balanceMinor"] as number) : 0;
             const held = ["heldMinor", "heldBalanceMinor", "holdsMinor"].reduce(
-              (sum, key) => sum + (typeof wallet[key] === "number" && Number.isSafeInteger(wallet[key]) ? wallet[key] as number : 0), 0,
+              (sum, key) =>
+                sum +
+                (typeof wallet[key] === "number" && Number.isSafeInteger(wallet[key])
+                  ? (wallet[key] as number)
+                  : 0),
+              0,
             );
             const activeSessions = await fs.getDoc("activeSessions/" + user.uid);
-            const activeIds = Object.keys(liveSessionLeases(activeSessions?.["sessions"], Date.now()));
-            if (currentCurrency !== nextCurrency && (balance !== 0 || held !== 0 || activeIds.length > 0)) {
-              throw new ApiError(409, "WALLET_CURRENCY_LOCKED", "The owner test currency can change only when the wallet balance, holds and active sessions are all zero.");
+            const activeIds = Object.keys(
+              liveSessionLeases(activeSessions?.["sessions"], Date.now()),
+            );
+            if (
+              currentCurrency !== nextCurrency &&
+              (balance !== 0 || held !== 0 || activeIds.length > 0)
+            ) {
+              throw new ApiError(
+                409,
+                "WALLET_CURRENCY_LOCKED",
+                "The owner test currency can change only when the wallet balance, holds and active sessions are all zero.",
+              );
             }
             if (currentCurrency !== nextCurrency) {
-              await fs.patchDoc("wallets/" + user.uid, { currency: nextCurrency, updatedAt: new Date().toISOString() });
+              await fs.patchDoc("wallets/" + user.uid, {
+                currency: nextCurrency,
+                updatedAt: new Date().toISOString(),
+              });
             }
           }
-          const previousCountry = normalizeCountryCode((await fs.getDoc("users/" + user.uid))?.["countryCode"]);
+          const previousCountry = normalizeCountryCode(
+            (await fs.getDoc("users/" + user.uid))?.["countryCode"],
+          );
           await fs.patchDoc("users/" + user.uid, {
             countryCode: nextCountry,
             preferredCurrency: nextCurrency,
@@ -150,9 +225,16 @@ export const Route = createFileRoute("/api/public/v1/profile/country")({
             targetType: "user",
             targetId: user.uid,
             reason: "Zillionaire owner changed personal country for testing",
-            metadata: { fromCountry: previousCountry, toCountry: nextCountry, currency: nextCurrency },
+            metadata: {
+              fromCountry: previousCountry,
+              toCountry: nextCountry,
+              currency: nextCurrency,
+            },
           });
-          return Response.json({ countryCode: nextCountry, currency: nextCurrency }, { headers: { "cache-control": "no-store" } });
+          return Response.json(
+            { countryCode: nextCountry, currency: nextCurrency },
+            { headers: { "cache-control": "no-store" } },
+          );
         } catch (error) {
           return errorBody(error);
         }

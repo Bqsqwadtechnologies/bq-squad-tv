@@ -2,7 +2,11 @@ import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Users2, CheckCircle, XCircle, Clock, ShieldCheck, DollarSign } from "lucide-react";
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
-import { ZillionaireEntityConsole, type EntityColumn, type EntityAction } from "@/components/ZillionaireEntityConsole";
+import {
+  ZillionaireEntityConsole,
+  type EntityColumn,
+  type EntityAction,
+} from "@/components/ZillionaireEntityConsole";
 import { ConsoleStatusBadge } from "@/components/ConsoleShell";
 
 export const Route = createFileRoute("/zillionaire/collaborations")({
@@ -26,7 +30,6 @@ interface Collaboration {
   createdAt: string;
 }
 
-
 function CollaborationsOversightRoute() {
   return (
     <ConsolePageGuard requiredRole="zillionaire" requiredModule="finance">
@@ -39,9 +42,21 @@ function CollaborationsContent({ account }: { account: ConsoleAccount }) {
   const [collabs, setCollabs] = useState<Collaboration[]>([]);
 
   const columns: EntityColumn<Collaboration>[] = [
-    { key: "id", header: "Agreement ID", render: (c) => <span className="font-mono text-cyan-400">{c.id}</span> },
-    { key: "asset", header: "Title", render: (c) => <span className="font-semibold text-white">{c.assetTitle}</span> },
-    { key: "partner", header: "Partner Email", render: (c) => <span className="text-slate-300">{c.partnerEmail}</span> },
+    {
+      key: "id",
+      header: "Agreement ID",
+      render: (c) => <span className="font-mono text-cyan-400">{c.id}</span>,
+    },
+    {
+      key: "asset",
+      header: "Title",
+      render: (c) => <span className="font-semibold text-white">{c.assetTitle}</span>,
+    },
+    {
+      key: "partner",
+      header: "Partner Email",
+      render: (c) => <span className="text-slate-300">{c.partnerEmail}</span>,
+    },
     {
       key: "split",
       header: "Split Ratio",
@@ -56,7 +71,13 @@ function CollaborationsContent({ account }: { account: ConsoleAccount }) {
       header: "Status",
       render: (c) => (
         <ConsoleStatusBadge
-          status={c.status === "active" ? "active" : c.status === "pending_approval" ? "pending" : "inactive"}
+          status={
+            c.status === "active"
+              ? "active"
+              : c.status === "pending_approval"
+                ? "pending"
+                : "inactive"
+          }
           label={c.status.replace(/_/g, " ")}
         />
       ),
@@ -87,7 +108,9 @@ function CollaborationsContent({ account }: { account: ConsoleAccount }) {
       icon: XCircle,
       requiresNotes: true,
       onClick: (item) => {
-        setCollabs((prev) => prev.map((c) => (c.id === item.id ? { ...c, status: "suspended" } : c)));
+        setCollabs((prev) =>
+          prev.map((c) => (c.id === item.id ? { ...c, status: "suspended" } : c)),
+        );
       },
     },
   ];
@@ -104,8 +127,16 @@ function CollaborationsContent({ account }: { account: ConsoleAccount }) {
       searchFields={["id", "assetTitle", "partnerEmail", "producerUid"]}
       kpis={[
         { title: "Total Collaborations", value: collabs.length, tone: "cyan" },
-        { title: "Active Agreements", value: collabs.filter((c) => c.status === "active").length, tone: "emerald" },
-        { title: "Pending Approval", value: collabs.filter((c) => c.status === "pending_approval").length, tone: "amber" },
+        {
+          title: "Active Agreements",
+          value: collabs.filter((c) => c.status === "active").length,
+          tone: "emerald",
+        },
+        {
+          title: "Pending Approval",
+          value: collabs.filter((c) => c.status === "pending_approval").length,
+          tone: "amber",
+        },
         {
           title: "Partner Accruals",
           value: `₦${(collabs.reduce((sum, c) => sum + c.accruedPartnerMinor, 0) / 100).toLocaleString()}`,
@@ -115,7 +146,11 @@ function CollaborationsContent({ account }: { account: ConsoleAccount }) {
       tabs={[
         { id: "all", label: "All Agreements", filter: () => true },
         { id: "active", label: "Active", filter: (c) => c.status === "active" },
-        { id: "pending", label: "Pending Approval", filter: (c) => c.status === "pending_approval" },
+        {
+          id: "pending",
+          label: "Pending Approval",
+          filter: (c) => c.status === "pending_approval",
+        },
       ]}
       actions={actions}
       detailFields={[
@@ -123,8 +158,14 @@ function CollaborationsContent({ account }: { account: ConsoleAccount }) {
         { label: "Content Asset", render: (c) => `${c.assetTitle} (${c.assetId})` },
         { label: "Primary Producer UID", render: (c) => c.producerUid },
         { label: "Partner UID & Email", render: (c) => `${c.partnerUid} (${c.partnerEmail})` },
-        { label: "Producer Share", render: (c) => `${c.producerSharePercent}% of net creator earnings` },
-        { label: "Collaborator Share", render: (c) => `${c.partnerSharePercent}% of net creator earnings` },
+        {
+          label: "Producer Share",
+          render: (c) => `${c.producerSharePercent}% of net creator earnings`,
+        },
+        {
+          label: "Collaborator Share",
+          render: (c) => `${c.partnerSharePercent}% of net creator earnings`,
+        },
       ]}
     />
   );

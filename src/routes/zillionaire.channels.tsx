@@ -47,24 +47,56 @@ export const Route = createFileRoute("/zillionaire/channels")({
 });
 
 const REGION_COUNTRY_OPTIONS: Array<{ code: string; name: string }> = [
-  { code: "NG", name: "Nigeria" }, { code: "GH", name: "Ghana" }, { code: "KE", name: "Kenya" },
-  { code: "ZA", name: "South Africa" }, { code: "US", name: "United States" }, { code: "GB", name: "United Kingdom" },
-  { code: "CA", name: "Canada" }, { code: "AU", name: "Australia" }, { code: "NZ", name: "New Zealand" },
-  { code: "DE", name: "Germany" }, { code: "FR", name: "France" }, { code: "ES", name: "Spain" },
-  { code: "IT", name: "Italy" }, { code: "NL", name: "Netherlands" }, { code: "BE", name: "Belgium" },
-  { code: "IE", name: "Ireland" }, { code: "PT", name: "Portugal" }, { code: "CH", name: "Switzerland" },
-  { code: "SE", name: "Sweden" }, { code: "NO", name: "Norway" }, { code: "DK", name: "Denmark" },
-  { code: "IN", name: "India" }, { code: "PK", name: "Pakistan" }, { code: "BD", name: "Bangladesh" },
-  { code: "JP", name: "Japan" }, { code: "KR", name: "South Korea" }, { code: "SG", name: "Singapore" },
-  { code: "MY", name: "Malaysia" }, { code: "ID", name: "Indonesia" }, { code: "PH", name: "Philippines" },
-  { code: "TH", name: "Thailand" }, { code: "AE", name: "United Arab Emirates" }, { code: "SA", name: "Saudi Arabia" },
-  { code: "EG", name: "Egypt" }, { code: "MA", name: "Morocco" }, { code: "TZ", name: "Tanzania" },
-  { code: "UG", name: "Uganda" }, { code: "RW", name: "Rwanda" }, { code: "ZM", name: "Zambia" },
-  { code: "ZW", name: "Zimbabwe" }, { code: "BR", name: "Brazil" }, { code: "MX", name: "Mexico" },
-  { code: "AR", name: "Argentina" }, { code: "CL", name: "Chile" }, { code: "CO", name: "Colombia" },
-  { code: "TR", name: "Türkiye" }, { code: "IL", name: "Israel" }, { code: "QA", name: "Qatar" },
+  { code: "NG", name: "Nigeria" },
+  { code: "GH", name: "Ghana" },
+  { code: "KE", name: "Kenya" },
+  { code: "ZA", name: "South Africa" },
+  { code: "US", name: "United States" },
+  { code: "GB", name: "United Kingdom" },
+  { code: "CA", name: "Canada" },
+  { code: "AU", name: "Australia" },
+  { code: "NZ", name: "New Zealand" },
+  { code: "DE", name: "Germany" },
+  { code: "FR", name: "France" },
+  { code: "ES", name: "Spain" },
+  { code: "IT", name: "Italy" },
+  { code: "NL", name: "Netherlands" },
+  { code: "BE", name: "Belgium" },
+  { code: "IE", name: "Ireland" },
+  { code: "PT", name: "Portugal" },
+  { code: "CH", name: "Switzerland" },
+  { code: "SE", name: "Sweden" },
+  { code: "NO", name: "Norway" },
+  { code: "DK", name: "Denmark" },
+  { code: "IN", name: "India" },
+  { code: "PK", name: "Pakistan" },
+  { code: "BD", name: "Bangladesh" },
+  { code: "JP", name: "Japan" },
+  { code: "KR", name: "South Korea" },
+  { code: "SG", name: "Singapore" },
+  { code: "MY", name: "Malaysia" },
+  { code: "ID", name: "Indonesia" },
+  { code: "PH", name: "Philippines" },
+  { code: "TH", name: "Thailand" },
+  { code: "AE", name: "United Arab Emirates" },
+  { code: "SA", name: "Saudi Arabia" },
+  { code: "EG", name: "Egypt" },
+  { code: "MA", name: "Morocco" },
+  { code: "TZ", name: "Tanzania" },
+  { code: "UG", name: "Uganda" },
+  { code: "RW", name: "Rwanda" },
+  { code: "ZM", name: "Zambia" },
+  { code: "ZW", name: "Zimbabwe" },
+  { code: "BR", name: "Brazil" },
+  { code: "MX", name: "Mexico" },
+  { code: "AR", name: "Argentina" },
+  { code: "CL", name: "Chile" },
+  { code: "CO", name: "Colombia" },
+  { code: "TR", name: "Türkiye" },
+  { code: "IL", name: "Israel" },
+  { code: "QA", name: "Qatar" },
 ];
- 
+
 interface ChannelItem {
   id: string;
   title: string;
@@ -90,7 +122,12 @@ interface ChannelItem {
   deletedAt: string | null;
   suspendedReason: string | null;
   createdAt: string | null;
-  regionAvailability?: { mode: "GLOBAL" | "WHITELIST" | "BLACKLIST"; countries: string[]; availableFrom?: string | null; availableTo?: string | null };
+  regionAvailability?: {
+    mode: "GLOBAL" | "WHITELIST" | "BLACKLIST";
+    countries: string[];
+    availableFrom?: string | null;
+    availableTo?: string | null;
+  };
 }
 
 function ZillionaireChannelsRoute() {
@@ -114,7 +151,13 @@ function ZillionaireChannelsPage({
   onLock,
 }: {
   token: string;
-  account: { uid: string; email?: string | null; roles?: string[]; modules?: string[]; isOwner?: boolean } | null;
+  account: {
+    uid: string;
+    email?: string | null;
+    roles?: string[];
+    modules?: string[];
+    isOwner?: boolean;
+  } | null;
   onLock?: () => void;
 }) {
   const [channels, setChannels] = useState<ChannelItem[]>([]);
@@ -149,7 +192,8 @@ function ZillionaireChannelsPage({
     setWizardError(null);
     try {
       if (!wizardForm.title.trim()) throw new Error("Channel title is required.");
-      if (wizardForm.reason.trim().length < 3) throw new Error("Audit reason must be at least 3 characters.");
+      if (wizardForm.reason.trim().length < 3)
+        throw new Error("Audit reason must be at least 3 characters.");
 
       const authHeaders = await getWebAuthHeaders(token);
       const res = await fetch("/api/public/v1/zillionaire/channels", {
@@ -200,7 +244,9 @@ function ZillionaireChannelsPage({
       setWizardSubmitting(false);
     }
   }
-  const [filterType, setFilterType] = useState<"ALL" | "VERIFIED" | "LIVE" | "SUSPENDED" | "DELETED" | "FEATURED">("ALL");
+  const [filterType, setFilterType] = useState<
+    "ALL" | "VERIFIED" | "LIVE" | "SUSPENDED" | "DELETED" | "FEATURED"
+  >("ALL");
 
   // Transfer Ownership Modal
   const [transferTarget, setTransferTarget] = useState<ChannelItem | null>(null);
@@ -236,7 +282,9 @@ function ZillionaireChannelsPage({
       if (searchQuery) params.set("q", searchQuery);
       if (filterType !== "ALL") params.set("filter", filterType);
 
-      const res = await fetch(`/api/public/v1/zillionaire/channels/?${params.toString()}`, { headers });
+      const res = await fetch(`/api/public/v1/zillionaire/channels/?${params.toString()}`, {
+        headers,
+      });
       if (res.ok) {
         const data = await res.json();
         setChannels(data.channels || []);
@@ -312,7 +360,10 @@ function ZillionaireChannelsPage({
               <CheckCircle2 className="w-4 h-4 text-cyan-400" />
               <span>{actionFeedback}</span>
             </div>
-            <button onClick={() => setActionFeedback(null)} className="text-cyan-400 hover:text-white">
+            <button
+              onClick={() => setActionFeedback(null)}
+              className="text-cyan-400 hover:text-white"
+            >
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -381,17 +432,21 @@ function ZillionaireChannelsPage({
             </div>
 
             <div className="flex gap-2 w-full md:w-auto overflow-x-auto pb-1">
-              {(["ALL", "VERIFIED", "LIVE", "SUSPENDED", "DELETED", "FEATURED"] as const).map((filter) => (
-                <button
-                  key={filter}
-                  onClick={() => setFilterType(filter)}
-                  className={`px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                    filterType === filter ? "bg-cyan-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
-                  }`}
-                >
-                  {filter}
-                </button>
-              ))}
+              {(["ALL", "VERIFIED", "LIVE", "SUSPENDED", "DELETED", "FEATURED"] as const).map(
+                (filter) => (
+                  <button
+                    key={filter}
+                    onClick={() => setFilterType(filter)}
+                    className={`px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+                      filterType === filter
+                        ? "bg-cyan-600 text-white"
+                        : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                    }`}
+                  >
+                    {filter}
+                  </button>
+                ),
+              )}
             </div>
           </div>
         </ConsoleCard>
@@ -427,7 +482,10 @@ function ZillionaireChannelsPage({
                       <div className="font-bold text-white text-xs flex items-center gap-1">
                         <span>{c.title}</span>
                         {c.verified && (
-                          <BadgeCheck className="w-3.5 h-3.5 text-cyan-400 fill-cyan-950 inline" aria-label="Verified Channel" />
+                          <BadgeCheck
+                            className="w-3.5 h-3.5 text-cyan-400 fill-cyan-950 inline"
+                            aria-label="Verified Channel"
+                          />
                         )}
                         {c.featured && (
                           <span className="p-0.5 text-[10px] text-amber-300 bg-amber-950/60 border border-amber-800 rounded font-semibold flex items-center gap-0.5">
@@ -474,7 +532,13 @@ function ZillionaireChannelsPage({
                       )}
                     </div>
                     <ConsoleStatusBadge
-                      status={c.status === "SUSPENDED" ? "error" : c.status === "ACTIVE" ? "active" : "warning"}
+                      status={
+                        c.status === "SUSPENDED"
+                          ? "error"
+                          : c.status === "ACTIVE"
+                            ? "active"
+                            : "warning"
+                      }
                       label={c.status}
                     />
                   </div>
@@ -491,7 +555,9 @@ function ZillionaireChannelsPage({
                       {c.producerSharePercent}% / {100 - c.producerSharePercent}%
                     </span>
                     {c.producerShareBps !== 7000 && (
-                      <div className="text-[10px] text-amber-400 mt-0.5 font-semibold">Override Split</div>
+                      <div className="text-[10px] text-amber-400 mt-0.5 font-semibold">
+                        Override Split
+                      </div>
                     )}
                   </div>
                 ),
@@ -616,7 +682,11 @@ function ZillionaireChannelsPage({
                           ? "bg-emerald-950 border-emerald-800 text-emerald-300"
                           : "bg-slate-800 border-slate-700 text-slate-500"
                       }`}
-                      title={c.liveStreamingAllowed ? "Live Streaming Allowed (Click to disable)" : "Live Streaming Disabled (Click to enable)"}
+                      title={
+                        c.liveStreamingAllowed
+                          ? "Live Streaming Allowed (Click to disable)"
+                          : "Live Streaming Disabled (Click to enable)"
+                      }
                     >
                       <Radio className="w-3.5 h-3.5" />
                     </button>
@@ -657,12 +727,26 @@ function ZillionaireChannelsPage({
             <div className="w-full max-w-2xl space-y-4 rounded-xl border border-slate-700 bg-slate-900 p-6 text-xs shadow-2xl">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-base font-bold text-white">Country availability · {regionTarget.title}</h3>
-                  <p className="mt-1 text-slate-400">Set where this channel and its programmes can be viewed.</p>
+                  <h3 className="text-base font-bold text-white">
+                    Country availability · {regionTarget.title}
+                  </h3>
+                  <p className="mt-1 text-slate-400">
+                    Set where this channel and its programmes can be viewed.
+                  </p>
                 </div>
-                <button type="button" onClick={() => setRegionTarget(null)} className="text-slate-400 hover:text-white"><X className="h-5 w-5" /></button>
+                <button
+                  type="button"
+                  onClick={() => setRegionTarget(null)}
+                  className="text-slate-400 hover:text-white"
+                >
+                  <X className="h-5 w-5" />
+                </button>
               </div>
-              <select value={regionMode} onChange={(e) => setRegionMode(e.target.value as typeof regionMode)} className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+              <select
+                value={regionMode}
+                onChange={(e) => setRegionMode(e.target.value as typeof regionMode)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+              >
                 <option value="GLOBAL">Global — available everywhere</option>
                 <option value="WHITELIST">Whitelist — only ticked countries</option>
                 <option value="BLACKLIST">Blacklist — block ticked countries</option>
@@ -670,15 +754,56 @@ function ZillionaireChannelsPage({
               <div className="grid max-h-64 grid-cols-2 gap-2 overflow-y-auto rounded-lg border border-slate-700 bg-slate-950 p-3 sm:grid-cols-3">
                 {REGION_COUNTRY_OPTIONS.map((country) => (
                   <label key={country.code} className="flex items-center gap-2 text-slate-200">
-                    <input type="checkbox" disabled={regionMode === "GLOBAL"} checked={regionCountries.includes(country.code)} onChange={(e) => setRegionCountries((current) => e.target.checked ? [...current, country.code] : current.filter((code) => code !== country.code))} className="rounded border-slate-600 bg-slate-900 text-cyan-500" />
+                    <input
+                      type="checkbox"
+                      disabled={regionMode === "GLOBAL"}
+                      checked={regionCountries.includes(country.code)}
+                      onChange={(e) =>
+                        setRegionCountries((current) =>
+                          e.target.checked
+                            ? [...current, country.code]
+                            : current.filter((code) => code !== country.code),
+                        )
+                      }
+                      className="rounded border-slate-600 bg-slate-900 text-cyan-500"
+                    />
                     {country.name} <span className="text-slate-500">({country.code})</span>
                   </label>
                 ))}
               </div>
-              <textarea value={regionReason} onChange={(e) => setRegionReason(e.target.value)} rows={2} placeholder="Audit reason (at least 3 characters)" className="w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-white" />
+              <textarea
+                value={regionReason}
+                onChange={(e) => setRegionReason(e.target.value)}
+                rows={2}
+                placeholder="Audit reason (at least 3 characters)"
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-white"
+              />
               <div className="flex justify-end gap-2">
-                <button type="button" onClick={() => setRegionTarget(null)} className="rounded bg-slate-800 px-4 py-2 font-semibold text-slate-300">Cancel</button>
-                <button type="button" disabled={submittingAction || regionReason.trim().length < 3 || (regionMode === "WHITELIST" && regionCountries.length === 0)} onClick={() => void executeAction(regionTarget.id, { action: "set_region_availability", regionAvailability: { mode: regionMode, countries: regionCountries }, reason: regionReason.trim() }).then(() => setRegionTarget(null))} className="rounded bg-cyan-600 px-4 py-2 font-bold text-white disabled:opacity-50">Save country access</button>
+                <button
+                  type="button"
+                  onClick={() => setRegionTarget(null)}
+                  className="rounded bg-slate-800 px-4 py-2 font-semibold text-slate-300"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={
+                    submittingAction ||
+                    regionReason.trim().length < 3 ||
+                    (regionMode === "WHITELIST" && regionCountries.length === 0)
+                  }
+                  onClick={() =>
+                    void executeAction(regionTarget.id, {
+                      action: "set_region_availability",
+                      regionAvailability: { mode: regionMode, countries: regionCountries },
+                      reason: regionReason.trim(),
+                    }).then(() => setRegionTarget(null))
+                  }
+                  className="rounded bg-cyan-600 px-4 py-2 font-bold text-white disabled:opacity-50"
+                >
+                  Save country access
+                </button>
               </div>
             </div>
           </div>
@@ -693,19 +818,24 @@ function ZillionaireChannelsPage({
                   <ArrowRightLeft className="w-5 h-5 text-cyan-400" />
                   <h3 className="text-base font-bold text-white">Transfer Channel Ownership</h3>
                 </div>
-                <button onClick={() => setTransferTarget(null)} className="text-slate-400 hover:text-white">
+                <button
+                  onClick={() => setTransferTarget(null)}
+                  className="text-slate-400 hover:text-white"
+                >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               <p className="text-slate-300">
-                Transferring <strong>{transferTarget.title}</strong> ({transferTarget.handle}). Current owner:{" "}
-                <code className="text-cyan-300">{transferTarget.ownerUid}</code>.
+                Transferring <strong>{transferTarget.title}</strong> ({transferTarget.handle}).
+                Current owner: <code className="text-cyan-300">{transferTarget.ownerUid}</code>.
               </p>
 
               <div className="space-y-3">
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">New Owner / Producer UID</label>
+                  <label className="block font-semibold text-slate-300 mb-1">
+                    New Owner / Producer UID
+                  </label>
                   <input
                     type="text"
                     value={newOwnerUid}
@@ -715,7 +845,9 @@ function ZillionaireChannelsPage({
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">Audit Trail Reason (min 3 chars)</label>
+                  <label className="block font-semibold text-slate-300 mb-1">
+                    Audit Trail Reason (min 3 chars)
+                  </label>
                   <textarea
                     rows={2}
                     value={transferReason}
@@ -736,7 +868,9 @@ function ZillionaireChannelsPage({
                 </button>
                 <button
                   type="button"
-                  disabled={submittingAction || !newOwnerUid.trim() || transferReason.trim().length < 3}
+                  disabled={
+                    submittingAction || !newOwnerUid.trim() || transferReason.trim().length < 3
+                  }
                   onClick={async () => {
                     await executeAction(transferTarget.id, {
                       action: "transfer",
@@ -762,14 +896,19 @@ function ZillionaireChannelsPage({
                   <AtSign className="w-5 h-5 text-cyan-400" />
                   <h3 className="text-base font-bold text-white">Change Channel Handle</h3>
                 </div>
-                <button onClick={() => setHandleTarget(null)} className="text-slate-400 hover:text-white">
+                <button
+                  onClick={() => setHandleTarget(null)}
+                  className="text-slate-400 hover:text-white"
+                >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               <div className="space-y-3">
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">New Handle (without @)</label>
+                  <label className="block font-semibold text-slate-300 mb-1">
+                    New Handle (without @)
+                  </label>
                   <div className="relative">
                     <span className="absolute left-3 top-2 text-slate-400 font-mono">@</span>
                     <input
@@ -781,7 +920,9 @@ function ZillionaireChannelsPage({
                   </div>
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">Audit Reason (min 3 chars)</label>
+                  <label className="block font-semibold text-slate-300 mb-1">
+                    Audit Reason (min 3 chars)
+                  </label>
                   <input
                     type="text"
                     value={handleReason}
@@ -828,17 +969,23 @@ function ZillionaireChannelsPage({
                   <Percent className="w-5 h-5 text-amber-400" />
                   <h3 className="text-base font-bold text-white">Revenue Share Split Override</h3>
                 </div>
-                <button onClick={() => setRevShareTarget(null)} className="text-slate-400 hover:text-white">
+                <button
+                  onClick={() => setRevShareTarget(null)}
+                  className="text-slate-400 hover:text-white"
+                >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               <p className="text-slate-300">
-                Set custom revenue share split for <strong>{revShareTarget.title}</strong>. Default is 70/30 (Producer 70%, Platform 30%).
+                Set custom revenue share split for <strong>{revShareTarget.title}</strong>. Default
+                is 70/30 (Producer 70%, Platform 30%).
               </p>
 
               <div className="space-y-3">
-                <label className="block font-semibold text-slate-300">Select Producer / Platform Split:</label>
+                <label className="block font-semibold text-slate-300">
+                  Select Producer / Platform Split:
+                </label>
                 <div className="grid grid-cols-2 gap-2">
                   {[
                     { label: "70 / 30 (Default)", bps: 7000 },
@@ -863,7 +1010,9 @@ function ZillionaireChannelsPage({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">Reason for override (min 3 chars)</label>
+                  <label className="block font-semibold text-slate-300 mb-1">
+                    Reason for override (min 3 chars)
+                  </label>
                   <input
                     type="text"
                     value={revShareReason}
@@ -910,17 +1059,23 @@ function ZillionaireChannelsPage({
                   <AlertTriangle className="w-5 h-5 text-amber-400" />
                   Confirm {pendingAction.replace(/_/g, " ").toUpperCase()}
                 </h3>
-                <button onClick={() => setPendingAction(null)} className="text-slate-400 hover:text-white">
+                <button
+                  onClick={() => setPendingAction(null)}
+                  className="text-slate-400 hover:text-white"
+                >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               <p className="text-slate-300">
-                You are executing <strong>{pendingAction}</strong> on channel <code>{targetChannelId}</code>.
+                You are executing <strong>{pendingAction}</strong> on channel{" "}
+                <code>{targetChannelId}</code>.
               </p>
 
               <div>
-                <label className="block font-semibold text-slate-300 mb-1">Reason (min 3 chars):</label>
+                <label className="block font-semibold text-slate-300 mb-1">
+                  Reason (min 3 chars):
+                </label>
                 <textarea
                   rows={3}
                   value={actionReason}
@@ -1012,8 +1167,8 @@ function ZillionaireChannelsPage({
                       wizardStep === step
                         ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
                         : wizardStep > step
-                        ? "bg-emerald-500/10 text-emerald-400"
-                        : "text-slate-500 hover:text-slate-300"
+                          ? "bg-emerald-500/10 text-emerald-400"
+                          : "text-slate-500 hover:text-slate-300"
                     }`}
                   >
                     {label}
@@ -1032,7 +1187,9 @@ function ZillionaireChannelsPage({
               {wizardStep === 1 && (
                 <div className="space-y-4">
                   <div>
-                    <label className="block font-semibold text-slate-300 mb-1">Channel Title *</label>
+                    <label className="block font-semibold text-slate-300 mb-1">
+                      Channel Title *
+                    </label>
                     <input
                       type="text"
                       value={wizardForm.title}
@@ -1062,11 +1219,15 @@ function ZillionaireChannelsPage({
                     </div>
 
                     <div>
-                      <label className="block font-semibold text-slate-300 mb-1">Custom Slug (optional)</label>
+                      <label className="block font-semibold text-slate-300 mb-1">
+                        Custom Slug (optional)
+                      </label>
                       <input
                         type="text"
                         value={wizardForm.customSlug}
-                        onChange={(e) => setWizardForm({ ...wizardForm, customSlug: e.target.value })}
+                        onChange={(e) =>
+                          setWizardForm({ ...wizardForm, customSlug: e.target.value })
+                        }
                         placeholder="e.g. action-cinema-tv"
                         className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white font-mono"
                       />
@@ -1074,11 +1235,15 @@ function ZillionaireChannelsPage({
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-300 mb-1">Description / Tagline</label>
+                    <label className="block font-semibold text-slate-300 mb-1">
+                      Description / Tagline
+                    </label>
                     <textarea
                       rows={2}
                       value={wizardForm.description}
-                      onChange={(e) => setWizardForm({ ...wizardForm, description: e.target.value })}
+                      onChange={(e) =>
+                        setWizardForm({ ...wizardForm, description: e.target.value })
+                      }
                       placeholder="Channel programming scope and target audience..."
                       className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white"
                     />
@@ -1086,7 +1251,9 @@ function ZillionaireChannelsPage({
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block font-semibold text-slate-300 mb-1">Age Content Rating</label>
+                      <label className="block font-semibold text-slate-300 mb-1">
+                        Age Content Rating
+                      </label>
                       <select
                         value={wizardForm.contentRating}
                         onChange={(e) =>
@@ -1107,7 +1274,9 @@ function ZillionaireChannelsPage({
                     </div>
 
                     <div>
-                      <label className="block font-semibold text-slate-300 mb-1">Broadcast Language</label>
+                      <label className="block font-semibold text-slate-300 mb-1">
+                        Broadcast Language
+                      </label>
                       <input
                         type="text"
                         value={wizardForm.language}
@@ -1141,27 +1310,36 @@ function ZillionaireChannelsPage({
                       Partner Governance & Domain Enforcement
                     </h4>
                     <p className="text-[11px] text-slate-300">
-                      Free-mail providers (Gmail, Yahoo, Outlook, etc.) are strictly rejected for partner accounts. Use official company domains.
+                      Free-mail providers (Gmail, Yahoo, Outlook, etc.) are strictly rejected for
+                      partner accounts. Use official company domains.
                     </p>
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-300 mb-1">Partner Company Name</label>
+                    <label className="block font-semibold text-slate-300 mb-1">
+                      Partner Company Name
+                    </label>
                     <input
                       type="text"
                       value={wizardForm.partnerCompanyName}
-                      onChange={(e) => setWizardForm({ ...wizardForm, partnerCompanyName: e.target.value })}
+                      onChange={(e) =>
+                        setWizardForm({ ...wizardForm, partnerCompanyName: e.target.value })
+                      }
                       placeholder="e.g. Apex Media Networks Ltd"
                       className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white"
                     />
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-300 mb-1">Partner Company Email *</label>
+                    <label className="block font-semibold text-slate-300 mb-1">
+                      Partner Company Email *
+                    </label>
                     <input
                       type="email"
                       value={wizardForm.partnerEmail}
-                      onChange={(e) => setWizardForm({ ...wizardForm, partnerEmail: e.target.value })}
+                      onChange={(e) =>
+                        setWizardForm({ ...wizardForm, partnerEmail: e.target.value })
+                      }
                       placeholder="e.g. distribution@apexmedia.tv"
                       className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white font-mono"
                     />
@@ -1171,10 +1349,14 @@ function ZillionaireChannelsPage({
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-300 mb-1">Partner Role Assignment</label>
+                    <label className="block font-semibold text-slate-300 mb-1">
+                      Partner Role Assignment
+                    </label>
                     <select
                       value={wizardForm.partnerRole}
-                      onChange={(e) => setWizardForm({ ...wizardForm, partnerRole: e.target.value as any })}
+                      onChange={(e) =>
+                        setWizardForm({ ...wizardForm, partnerRole: e.target.value as any })
+                      }
                       className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white"
                     >
                       <option value="Manager">Manager (Full stream & content management)</option>
@@ -1208,10 +1390,14 @@ function ZillionaireChannelsPage({
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block font-semibold text-slate-300 mb-1">Monetization Mode</label>
+                      <label className="block font-semibold text-slate-300 mb-1">
+                        Monetization Mode
+                      </label>
                       <select
                         value={wizardForm.paid ? "paid" : "free"}
-                        onChange={(e) => setWizardForm({ ...wizardForm, paid: e.target.value === "paid" })}
+                        onChange={(e) =>
+                          setWizardForm({ ...wizardForm, paid: e.target.value === "paid" })
+                        }
                         className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white"
                       >
                         <option value="free">Free Access (Ad-supported / Promo)</option>
@@ -1220,7 +1406,9 @@ function ZillionaireChannelsPage({
                     </div>
 
                     <div>
-                      <label className="block font-semibold text-slate-300 mb-1">Billing Currency</label>
+                      <label className="block font-semibold text-slate-300 mb-1">
+                        Billing Currency
+                      </label>
                       <select
                         value={wizardForm.currency}
                         onChange={(e) => setWizardForm({ ...wizardForm, currency: e.target.value })}
@@ -1247,7 +1435,10 @@ function ZillionaireChannelsPage({
                         min="1"
                         value={wizardForm.ratePerMinuteMinor}
                         onChange={(e) =>
-                          setWizardForm({ ...wizardForm, ratePerMinuteMinor: parseInt(e.target.value) || 0 })
+                          setWizardForm({
+                            ...wizardForm,
+                            ratePerMinuteMinor: parseInt(e.target.value) || 0,
+                          })
                         }
                         className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white font-mono"
                       />
@@ -1267,7 +1458,10 @@ function ZillionaireChannelsPage({
                         onChange={(e) =>
                           setWizardForm({
                             ...wizardForm,
-                            revenueShareBps: Math.min(10000, Math.max(0, (parseFloat(e.target.value) || 0) * 100)),
+                            revenueShareBps: Math.min(
+                              10000,
+                              Math.max(0, (parseFloat(e.target.value) || 0) * 100),
+                            ),
                           })
                         }
                         className="w-24 px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white font-mono text-sm"
@@ -1361,7 +1555,6 @@ function ZillionaireChannelsPage({
             </div>
           </div>
         )}
-
       </div>
     </ConsoleShell>
   );

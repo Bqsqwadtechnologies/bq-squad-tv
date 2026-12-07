@@ -44,7 +44,10 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
-export function normalizeApiPath(urlStr: string): { normalizedUrl: string; hasTrailingSlash: boolean } {
+export function normalizeApiPath(urlStr: string): {
+  normalizedUrl: string;
+  hasTrailingSlash: boolean;
+} {
   const url = new URL(urlStr);
   const hasTrailingSlash = url.pathname.length > 1 && url.pathname.endsWith("/");
   if (url.pathname.startsWith("/api/") && hasTrailingSlash) {

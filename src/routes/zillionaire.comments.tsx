@@ -59,7 +59,9 @@ function CommentsInner({
       });
       if (res.ok) {
         setComments((prev) =>
-          prev.map((c) => (c.id === commentId ? { ...c, status: approved ? "APPROVED" : "REJECTED" } : c))
+          prev.map((c) =>
+            c.id === commentId ? { ...c, status: approved ? "APPROVED" : "REJECTED" } : c,
+          ),
         );
       }
     } catch {
@@ -108,14 +110,42 @@ function CommentsInner({
         {(() => {
           const totalComments = comments.length;
           const pendingReview = comments.filter((c) => c.status === "PENDING" || c.flagged).length;
-          const approved = comments.filter((c) => c.status === "APPROVED" || (!c.status && !c.flagged)).length;
-          const hidden = comments.filter((c) => c.status === "REJECTED" || c.status === "HIDDEN").length;
+          const approved = comments.filter(
+            (c) => c.status === "APPROVED" || (!c.status && !c.flagged),
+          ).length;
+          const hidden = comments.filter(
+            (c) => c.status === "REJECTED" || c.status === "HIDDEN",
+          ).length;
           return (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <ConsoleKpiCard title="Total Comments" value={String(totalComments)} icon={MessageSquare} variant="blue" caption="Moderation queue" />
-              <ConsoleKpiCard title="Pending Review" value={String(pendingReview)} icon={Filter} variant="gold" caption="Flagged or awaiting review" />
-              <ConsoleKpiCard title="Approved" value={String(approved)} icon={CheckCircle2} variant="green" caption="Published to content" />
-              <ConsoleKpiCard title="Hidden / Blocked" value={String(hidden)} icon={EyeOff} variant="purple" caption="Blocked from view" />
+              <ConsoleKpiCard
+                title="Total Comments"
+                value={String(totalComments)}
+                icon={MessageSquare}
+                variant="blue"
+                caption="Moderation queue"
+              />
+              <ConsoleKpiCard
+                title="Pending Review"
+                value={String(pendingReview)}
+                icon={Filter}
+                variant="gold"
+                caption="Flagged or awaiting review"
+              />
+              <ConsoleKpiCard
+                title="Approved"
+                value={String(approved)}
+                icon={CheckCircle2}
+                variant="green"
+                caption="Published to content"
+              />
+              <ConsoleKpiCard
+                title="Hidden / Blocked"
+                value={String(hidden)}
+                icon={EyeOff}
+                variant="purple"
+                caption="Blocked from view"
+              />
             </div>
           );
         })()}
@@ -130,45 +160,53 @@ function CommentsInner({
             <div className="divide-y divide-white/5">
               {comments.length === 0 ? (
                 <div className="py-8 text-center text-xs text-slate-500">
-                  No viewer comments submitted yet. Comments from viewers will appear here for moderation.
+                  No viewer comments submitted yet. Comments from viewers will appear here for
+                  moderation.
                 </div>
               ) : (
                 comments.map((c) => (
-                <div key={c.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
-                  <div className="space-y-1 max-w-xl">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-cyan-300">{c.contentTitle}</span>
-                      <span className="text-[10px] text-slate-400">• {c.authorEmail}</span>
-                      {c.flagged && (
-                        <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">
-                          FLAGGED
+                  <div
+                    key={c.id}
+                    className="flex flex-wrap items-center justify-between gap-4 py-4"
+                  >
+                    <div className="space-y-1 max-w-xl">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-semibold text-cyan-300">
+                          {c.contentTitle}
                         </span>
-                      )}
+                        <span className="text-[10px] text-slate-400">• {c.authorEmail}</span>
+                        {c.flagged && (
+                          <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">
+                            FLAGGED
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-200">{c.text}</p>
+                      <p className="text-[10px] text-slate-400">
+                        Rating: {"★".repeat(c.rating || 5)}
+                      </p>
                     </div>
-                    <p className="text-xs text-slate-200">{c.text}</p>
-                    <p className="text-[10px] text-slate-400">Rating: {"★".repeat(c.rating || 5)}</p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={moderatingId === c.id}
+                        onClick={() => void handleModerate(c.id, true)}
+                        className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50"
+                      >
+                        {c.status === "APPROVED" ? "Approved" : "Approve"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={moderatingId === c.id}
+                        onClick={() => void handleModerate(c.id, false)}
+                        className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 disabled:opacity-50"
+                      >
+                        {c.status === "REJECTED" || c.status === "HIDDEN" ? "Hidden" : "Hide"}
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={moderatingId === c.id}
-                      onClick={() => void handleModerate(c.id, true)}
-                      className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50"
-                    >
-                      {c.status === "APPROVED" ? "Approved" : "Approve"}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={moderatingId === c.id}
-                      onClick={() => void handleModerate(c.id, false)}
-                      className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 disabled:opacity-50"
-                    >
-                      {c.status === "REJECTED" || c.status === "HIDDEN" ? "Hidden" : "Hide"}
-                    </button>
-                  </div>
-                </div>
-              )))
-              }
+                ))
+              )}
             </div>
           )}
         </ConsoleCard>

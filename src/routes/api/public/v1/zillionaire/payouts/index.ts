@@ -38,7 +38,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/payouts/")({
           if (q) {
             filtered = filtered.filter(
               (p) =>
-                String(p.__id || p["id"] || "").toLowerCase().includes(q) ||
+                String(p.__id || p["id"] || "")
+                  .toLowerCase()
+                  .includes(q) ||
                 ((p["uid"] as string) || "").toLowerCase().includes(q) ||
                 ((p["settlementReference"] as string) || "").toLowerCase().includes(q) ||
                 ((p["reversalReference"] as string) || "").toLowerCase().includes(q),
@@ -50,7 +52,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/payouts/")({
               id: p.__id || p["id"],
               uid: p["uid"] || "",
               amountMinor: Number(p["amountMinor"] || 0),
-              paidAmountMinor: p["paidAmountMinor"] !== undefined ? Number(p["paidAmountMinor"]) : undefined,
+              paidAmountMinor:
+                p["paidAmountMinor"] !== undefined ? Number(p["paidAmountMinor"]) : undefined,
               currency: p["currency"] || "NGN",
               status: p["status"] || "REQUESTED",
               payoutAccount: p["payoutAccount"] || null,

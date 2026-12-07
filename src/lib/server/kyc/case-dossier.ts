@@ -12,10 +12,16 @@ export interface CaseDossierInput {
 export function renderKycCaseDossierHtml(input: CaseDossierInput): string {
   const { profile, audits, exportedBy, exportedAt, legalReason } = input;
   const retentionYears = getStatutoryRetentionYears(profile.kycCountry);
-  const retentionExpiry = computeRetentionExpiryDate(profile.kycSubmittedAt || exportedAt, profile.kycCountry);
+  const retentionExpiry = computeRetentionExpiryDate(
+    profile.kycSubmittedAt || exportedAt,
+    profile.kycCountry,
+  );
 
   const viewAudits = audits.filter(
-    (a) => a.action === "kyc.document_viewed" || a.action === "kyc_sensitive_field_revealed" || a.action === "kyc_detail_viewed"
+    (a) =>
+      a.action === "kyc.document_viewed" ||
+      a.action === "kyc_sensitive_field_revealed" ||
+      a.action === "kyc_detail_viewed",
   );
 
   return `<!DOCTYPE html>
@@ -51,8 +57,8 @@ export function renderKycCaseDossierHtml(input: CaseDossierInput): string {
       <div style="font-size: 11px; color: #64748b; margin-top: 2px;">CASE ID: ${profile.uid} • JURISDICTION: ${profile.kycCountry || "N/A"}</div>
     </div>
     <div>
-      <span class="badge ${profile.kycStatus === 'approved' ? 'badge-approved' : ''}">STATUS: ${profile.kycStatus || 'PENDING'}</span>
-      ${profile.legalHold ? '<span class="badge badge-hold" style="margin-left: 4px;">ACTIVE LEGAL HOLD</span>' : ''}
+      <span class="badge ${profile.kycStatus === "approved" ? "badge-approved" : ""}">STATUS: ${profile.kycStatus || "PENDING"}</span>
+      ${profile.legalHold ? '<span class="badge badge-hold" style="margin-left: 4px;">ACTIVE LEGAL HOLD</span>' : ""}
     </div>
   </div>
 
@@ -68,18 +74,18 @@ export function renderKycCaseDossierHtml(input: CaseDossierInput): string {
 
   <div class="section-title">2. Risk Assessment & Dual Reviewer Audit</div>
   <div class="grid">
-    <div><div class="field-label">Risk Level / Score</div><div class="field-value">${(profile.riskLevel || 'low').toUpperCase()} (${profile.riskScore ?? 'N/A'}/100)</div></div>
+    <div><div class="field-label">Risk Level / Score</div><div class="field-value">${(profile.riskLevel || "low").toUpperCase()} (${profile.riskScore ?? "N/A"}/100)</div></div>
     <div><div class="field-label">Payout Tier</div><div class="field-value">TIER ${profile.payoutTier ?? 0}</div></div>
-    <div><div class="field-label">First Reviewer</div><div class="field-value">${profile.firstReviewerEmail || profile.firstReviewerUid || profile.kycReviewedBy || 'N/A'}</div></div>
-    <div><div class="field-label">Second Reviewer (Four-Eyes)</div><div class="field-value">${profile.secondReviewerEmail || profile.secondReviewerUid || 'N/A'}</div></div>
+    <div><div class="field-label">First Reviewer</div><div class="field-value">${profile.firstReviewerEmail || profile.firstReviewerUid || profile.kycReviewedBy || "N/A"}</div></div>
+    <div><div class="field-label">Second Reviewer (Four-Eyes)</div><div class="field-value">${profile.secondReviewerEmail || profile.secondReviewerUid || "N/A"}</div></div>
   </div>
 
   <div class="section-title">3. Statutory Retention & Legal Hold Status</div>
   <div class="grid">
     <div><div class="field-label">Country Retention Period</div><div class="field-value">${retentionYears} Years (Statutory AML)</div></div>
     <div><div class="field-label">Retention Expiry Date</div><div class="field-value">${retentionExpiry}</div></div>
-    <div><div class="field-label">Legal Hold Flag</div><div class="field-value">${profile.legalHold ? `ACTIVE (${profile.legalHoldReason || 'No reason specified'})` : 'NONE'}</div></div>
-    <div><div class="field-label">Next Re-verification Due</div><div class="field-value">${profile.nextReverificationDueAt || 'N/A'}</div></div>
+    <div><div class="field-label">Legal Hold Flag</div><div class="field-value">${profile.legalHold ? `ACTIVE (${profile.legalHoldReason || "No reason specified"})` : "NONE"}</div></div>
+    <div><div class="field-label">Next Re-verification Due</div><div class="field-value">${profile.nextReverificationDueAt || "N/A"}</div></div>
   </div>
 
   <div class="section-title">4. Document Access & Inspection Audit Log (${viewAudits.length} events)</div>
@@ -93,15 +99,19 @@ export function renderKycCaseDossierHtml(input: CaseDossierInput): string {
       </tr>
     </thead>
     <tbody>
-      ${viewAudits.length === 0 ? '<tr><td colspan="4" style="text-align: center; color: #94a3b8;">No document inspections recorded</td></tr>' : ''}
-      ${viewAudits.map((a) => `
+      ${viewAudits.length === 0 ? '<tr><td colspan="4" style="text-align: center; color: #94a3b8;">No document inspections recorded</td></tr>' : ""}
+      ${viewAudits
+        .map(
+          (a) => `
         <tr>
-          <td>${a.createdAt || 'N/A'}</td>
-          <td>${a.actorUid || 'N/A'}</td>
+          <td>${a.createdAt || "N/A"}</td>
+          <td>${a.actorUid || "N/A"}</td>
           <td>${a.action}</td>
-          <td>${a.reason || 'N/A'}</td>
+          <td>${a.reason || "N/A"}</td>
         </tr>
-      `).join('')}
+      `,
+        )
+        .join("")}
     </tbody>
   </table>
 
@@ -116,15 +126,19 @@ export function renderKycCaseDossierHtml(input: CaseDossierInput): string {
       </tr>
     </thead>
     <tbody>
-      ${(!profile.consentLog || profile.consentLog.length === 0) ? '<tr><td colspan="4" style="text-align: center; color: #94a3b8;">Standard digital onboarding consent recorded on profile creation</td></tr>' : ''}
-      ${(profile.consentLog || []).map((c) => `
+      ${!profile.consentLog || profile.consentLog.length === 0 ? '<tr><td colspan="4" style="text-align: center; color: #94a3b8;">Standard digital onboarding consent recorded on profile creation</td></tr>' : ""}
+      ${(profile.consentLog || [])
+        .map(
+          (c) => `
         <tr>
           <td>${c.consentType}</td>
           <td>${c.noticeVersion}</td>
           <td>${c.acceptedAt}</td>
           <td>${c.noticeUrl}</td>
         </tr>
-      `).join('')}
+      `,
+        )
+        .join("")}
     </tbody>
   </table>
 

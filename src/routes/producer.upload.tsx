@@ -1,5 +1,11 @@
 import { useEffect, useState, useRef } from "react";
-import { OFFLINE_MESSAGE, friendlyApiError, friendlyThrownError, friendlyTransferError, isOffline } from "@/lib/friendly-upload-error";
+import {
+  OFFLINE_MESSAGE,
+  friendlyApiError,
+  friendlyThrownError,
+  friendlyTransferError,
+  isOffline,
+} from "@/lib/friendly-upload-error";
 import { computeUploadFingerprint } from "@/lib/media-fingerprint";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
@@ -36,7 +42,10 @@ export const Route = createFileRoute("/producer/upload")({
   head: () => ({
     meta: [
       { title: "Upload Studio | Producer Console | BQ SQWAD TV" },
-      { name: "description", content: "Dedicated Producer Upload Studio for movies, series, and video titles." },
+      {
+        name: "description",
+        content: "Dedicated Producer Upload Studio for movies, series, and video titles.",
+      },
     ],
   }),
 });
@@ -260,7 +269,9 @@ function ProducerUploadInner({
   }
 
   async function handleDiscardDraft() {
-    if (!confirm("Are you sure you want to discard this draft? All typed progress will be cleared.")) {
+    if (
+      !confirm("Are you sure you want to discard this draft? All typed progress will be cleared.")
+    ) {
       return;
     }
     try {
@@ -277,12 +288,19 @@ function ProducerUploadInner({
   }
 
   // Uploads transfer the selected bytes to a short-lived private storage URL, then verify completion server-side.
-  async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>, kind: "video" | "evidence") {
+  async function handleFileSelect(
+    e: React.ChangeEvent<HTMLInputElement>,
+    kind: "video" | "evidence",
+  ) {
     const file = e.target.files?.[0];
     if (!file) return;
     const maxBytes = kind === "video" ? 5_000_000_000 : 25_000_000;
     if (file.size <= 0 || file.size > maxBytes) {
-      setSubmitError(kind === "video" ? "Video files must be 5 GB or smaller." : "Rights evidence must be 25 MB or smaller.");
+      setSubmitError(
+        kind === "video"
+          ? "Video files must be 5 GB or smaller."
+          : "Rights evidence must be 25 MB or smaller.",
+      );
       e.target.value = "";
       return;
     }
@@ -303,23 +321,45 @@ function ProducerUploadInner({
       const sessionRes = await fetch("/api/public/v1/producer/uploads/session", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ filename: file.name, sizeBytes: file.size, mediaKind, contentType: file.type || undefined, ...(fileHash ? { fileHash } : {}) }),
+        body: JSON.stringify({
+          filename: file.name,
+          sizeBytes: file.size,
+          mediaKind,
+          contentType: file.type || undefined,
+          ...(fileHash ? { fileHash } : {}),
+        }),
       });
       const session = await sessionRes.json().catch(() => ({}));
-      if (!sessionRes.ok || typeof session.signedUrl !== "string" || typeof session.uploadSessionId !== "string") {
+      if (
+        !sessionRes.ok ||
+        typeof session.signedUrl !== "string" ||
+        typeof session.uploadSessionId !== "string"
+      ) {
         throw new Error(friendlyApiError(sessionRes.status, session));
       }
       await new Promise<void>((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         xhr.open(session.method || "PUT", session.signedUrl, true);
-        xhr.setRequestHeader("Content-Type", session.contentType || file.type || "application/octet-stream");
+        xhr.setRequestHeader(
+          "Content-Type",
+          session.contentType || file.type || "application/octet-stream",
+        );
         xhr.upload.onprogress = (event) => {
-          if (event.lengthComputable) setUploadProgress(Math.round((event.loaded / event.total) * 95));
+          if (event.lengthComputable)
+            setUploadProgress(Math.round((event.loaded / event.total) * 95));
         };
-        xhr.onerror = () => reject(new Error(isOffline() ? OFFLINE_MESSAGE : "Your connection dropped during the upload. Please check your mobile data or Wi-Fi and try again."));
-        xhr.onload = () => xhr.status >= 200 && xhr.status < 300
-          ? resolve()
-          : reject(new Error(friendlyTransferError(xhr.status)));
+        xhr.onerror = () =>
+          reject(
+            new Error(
+              isOffline()
+                ? OFFLINE_MESSAGE
+                : "Your connection dropped during the upload. Please check your mobile data or Wi-Fi and try again.",
+            ),
+          );
+        xhr.onload = () =>
+          xhr.status >= 200 && xhr.status < 300
+            ? resolve()
+            : reject(new Error(friendlyTransferError(xhr.status)));
         xhr.send(file);
       });
       const completeRes = await fetch("/api/public/v1/producer/uploads/complete", {
@@ -328,7 +368,12 @@ function ProducerUploadInner({
         body: JSON.stringify({ uploadSessionId: session.uploadSessionId }),
       });
       const complete = await completeRes.json().catch(() => ({}));
-      if (!completeRes.ok || !complete.success) throw new Error(completeRes.ok ? "We couldn't confirm your file yet. Please try uploading it again." : friendlyApiError(completeRes.status, complete));
+      if (!completeRes.ok || !complete.success)
+        throw new Error(
+          completeRes.ok
+            ? "We couldn't confirm your file yet. Please try uploading it again."
+            : friendlyApiError(completeRes.status, complete),
+        );
       setUploadProgress(100);
       if (kind === "video") {
         updateForm("mediaStoragePath", complete.storagePath);
@@ -389,9 +434,15 @@ function ProducerUploadInner({
         headers: { ...headers, "content-type": "application/json" },
         body: JSON.stringify({ targetType: "asset", targetId: assetId }),
       });
-      const data = await response.json() as { previewPath?: string; message?: string; error?: string };
+      const data = (await response.json()) as {
+        previewPath?: string;
+        message?: string;
+        error?: string;
+      };
       if (!response.ok || !data.previewPath) {
-        throw new Error(data.message || data.error || "This title is not ready for private preview yet.");
+        throw new Error(
+          data.message || data.error || "This title is not ready for private preview yet.",
+        );
       }
       if (previewWindow) {
         previewWindow.opener = null;
@@ -399,7 +450,9 @@ function ProducerUploadInner({
       }
     } catch (error) {
       previewWindow?.close();
-      setSubmitError(error instanceof Error ? error.message : "The private preview could not be opened.");
+      setSubmitError(
+        error instanceof Error ? error.message : "The private preview could not be opened.",
+      );
     }
   }
 
@@ -416,7 +469,11 @@ function ProducerUploadInner({
       }
       const year = Number(form.productionYear);
       if (!isValidProductionYear(year)) {
-        throw new Error("Please enter the production year as four digits, for example " + new Date().getFullYear() + ".");
+        throw new Error(
+          "Please enter the production year as four digits, for example " +
+            new Date().getFullYear() +
+            ".",
+        );
       }
       if (!form.mediaStoragePath || !form.mediaUploadSessionId) {
         throw new Error("Upload the movie or episode video before submitting.");
@@ -436,7 +493,7 @@ function ProducerUploadInner({
         },
         body: JSON.stringify({
           ...form,
-          seriesTitle: form.contentType === "series" ? (form.seriesTitle || form.title) : undefined,
+          seriesTitle: form.contentType === "series" ? form.seriesTitle || form.title : undefined,
           seasonNumber: Number(form.seasonNumber) || 1,
           episodeNumber: form.episodeNumber ? Number(form.episodeNumber) : undefined,
           productionYear: year,
@@ -445,7 +502,12 @@ function ProducerUploadInner({
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(friendlyApiError(res.status, { ...data, error: typeof data.error === "string" ? data.error : data.error?.message }));
+        throw new Error(
+          friendlyApiError(res.status, {
+            ...data,
+            error: typeof data.error === "string" ? data.error : data.error?.message,
+          }),
+        );
       }
 
       setSubmitSuccess(true);
@@ -552,7 +614,8 @@ function ProducerUploadInner({
                 <Film className="w-12 h-12 mx-auto text-muted-foreground/50 mb-3" />
                 <h3 className="font-semibold text-lg">No titles uploaded yet</h3>
                 <p className="text-sm text-muted-foreground max-w-md mx-auto mt-1 mb-4">
-                  Upload your first movie or series episode. Once approved, it will be published to your producer profile and the catalog.
+                  Upload your first movie or series episode. Once approved, it will be published to
+                  your producer profile and the catalog.
                 </p>
                 <button
                   onClick={() => setActiveTab("upload")}
@@ -583,7 +646,10 @@ function ProducerUploadInner({
                         )}
                       </div>
                       <div className="text-xs text-muted-foreground">
-                        {item.genre} • Submitted {item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "recently"}
+                        {item.genre} • Submitted{" "}
+                        {item.createdAt
+                          ? new Date(item.createdAt).toLocaleDateString()
+                          : "recently"}
                       </div>
                       {item.status === "rejected" && item.rejectionReason && (
                         <div className="mt-2 text-xs p-2.5 rounded bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-start gap-2">
@@ -642,7 +708,8 @@ function ProducerUploadInner({
             </div>
             <h2 className="text-2xl font-bold tracking-tight">Title Submitted for Review!</h2>
             <p className="text-muted-foreground max-w-lg mx-auto text-sm">
-              Your title has been successfully queued for rights and quality verification. You can track its status under My Submissions.
+              Your title has been successfully queued for rights and quality verification. You can
+              track its status under My Submissions.
             </p>
             <div className="flex items-center justify-center gap-4 pt-4">
               <button
@@ -685,8 +752,8 @@ function ProducerUploadInner({
                       step === num
                         ? "border-primary bg-primary/10 text-primary font-bold shadow-sm"
                         : step > num
-                        ? "border-emerald-500/30 text-emerald-500 bg-emerald-500/5"
-                        : "border-border text-muted-foreground hover:bg-muted"
+                          ? "border-emerald-500/30 text-emerald-500 bg-emerald-500/5"
+                          : "border-border text-muted-foreground hover:bg-muted"
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -713,7 +780,8 @@ function ProducerUploadInner({
                 <div>
                   <h3 className="text-lg font-bold">Step 1: Choose Media File</h3>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Upload your high-definition video master file. Resumable uploads support up to 50 GB per file.
+                    Upload your high-definition video master file. Resumable uploads support up to
+                    50 GB per file.
                   </p>
                 </div>
 
@@ -741,7 +809,9 @@ function ProducerUploadInner({
                   <div className="space-y-2 rounded-xl border border-border bg-card p-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-foreground">Video preview</span>
-                      <span className="text-[11px] text-muted-foreground">Private · visible only in your upload workflow</span>
+                      <span className="text-[11px] text-muted-foreground">
+                        Private · visible only in your upload workflow
+                      </span>
                     </div>
                     <video
                       src={mediaPreviewUrl}
@@ -802,7 +872,8 @@ function ProducerUploadInner({
                 <div>
                   <h3 className="text-lg font-bold">Step 2: Title Metadata & Media</h3>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Group series episodes under their title or specify movie details. Everything typed is preserved.
+                    Group series episodes under their title or specify movie details. Everything
+                    typed is preserved.
                   </p>
                 </div>
 
@@ -856,7 +927,9 @@ function ProducerUploadInner({
                           type="number"
                           min="1"
                           value={form.seasonNumber}
-                          onChange={(e) => updateForm("seasonNumber", parseInt(e.target.value) || 1)}
+                          onChange={(e) =>
+                            updateForm("seasonNumber", parseInt(e.target.value) || 1)
+                          }
                           className="w-full mt-1 px-3 py-2 rounded-lg border border-border bg-background text-sm"
                         />
                       </div>
@@ -867,7 +940,10 @@ function ProducerUploadInner({
                           min="1"
                           value={form.episodeNumber ?? ""}
                           onChange={(e) =>
-                            updateForm("episodeNumber", e.target.value ? parseInt(e.target.value) : null)
+                            updateForm(
+                              "episodeNumber",
+                              e.target.value ? parseInt(e.target.value) : null,
+                            )
                           }
                           placeholder="e.g. 1"
                           className="w-full mt-1 px-3 py-2 rounded-lg border border-border bg-background text-sm"
@@ -957,7 +1033,12 @@ function ProducerUploadInner({
                       maxLength={4}
                       placeholder={String(new Date().getFullYear())}
                       value={form.productionYear ? String(form.productionYear) : ""}
-                      onChange={(e) => updateForm("productionYear", Number(e.target.value.replace(/[^0-9]/g, "").slice(0, 4)) || 0)}
+                      onChange={(e) =>
+                        updateForm(
+                          "productionYear",
+                          Number(e.target.value.replace(/[^0-9]/g, "").slice(0, 4)) || 0,
+                        )
+                      }
                       className="w-full mt-1 px-3 py-2 rounded-lg border border-border bg-background text-sm"
                     />
                   </div>
@@ -1050,7 +1131,9 @@ function ProducerUploadInner({
                   </h4>
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="text-xs font-medium">Poster Image URL (2:3 aspect ratio)</label>
+                      <label className="text-xs font-medium">
+                        Poster Image URL (2:3 aspect ratio)
+                      </label>
                       <input
                         type="url"
                         value={form.posterUrl}
@@ -1060,7 +1143,9 @@ function ProducerUploadInner({
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-medium">Backdrop Image URL (16:9 banner)</label>
+                      <label className="text-xs font-medium">
+                        Backdrop Image URL (16:9 banner)
+                      </label>
                       <input
                         type="url"
                         value={form.backdropUrl}
@@ -1070,7 +1155,9 @@ function ProducerUploadInner({
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-medium">Trailer Video URL (optional preview)</label>
+                      <label className="text-xs font-medium">
+                        Trailer Video URL (optional preview)
+                      </label>
                       <input
                         type="url"
                         value={form.trailerUrl}
@@ -1120,13 +1207,16 @@ function ProducerUploadInner({
                     Step 3: Legal Rights Declaration & Evidence
                   </h3>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Every title on BQ SQWAD TV must have verified distribution rights. Proof of rights is legally required before public streaming.
+                    Every title on BQ SQWAD TV must have verified distribution rights. Proof of
+                    rights is legally required before public streaming.
                   </p>
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs font-medium">Copyright Holder / Production Entity</label>
+                    <label className="text-xs font-medium">
+                      Copyright Holder / Production Entity
+                    </label>
                     <input
                       type="text"
                       value={form.copyrightHolderName}
@@ -1156,7 +1246,8 @@ function ProducerUploadInner({
                     Upload Proof of Rights (Contract, Certificate, or Chain-of-Title PDF)
                   </label>
                   <p className="text-xs text-muted-foreground">
-                    Accepts PDF, PNG, JPG up to 20 MB. This document is kept private and used exclusively for compliance verification.
+                    Accepts PDF, PNG, JPG up to 20 MB. This document is kept private and used
+                    exclusively for compliance verification.
                   </p>
                   <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border bg-card text-sm font-medium cursor-pointer hover:bg-muted">
                     <UploadCloud className="w-4 h-4" />
@@ -1186,7 +1277,9 @@ function ProducerUploadInner({
                       className="mt-1 w-4 h-4 rounded border-border text-primary focus:ring-primary"
                     />
                     <span className="text-xs leading-relaxed">
-                      I declare and warrant that I am the sole author, copyright holder, or legally authorized licensee with commercial distribution rights for this title on BQ SQWAD TV across supported territories.
+                      I declare and warrant that I am the sole author, copyright holder, or legally
+                      authorized licensee with commercial distribution rights for this title on BQ
+                      SQWAD TV across supported territories.
                     </span>
                   </label>
 
@@ -1198,7 +1291,9 @@ function ProducerUploadInner({
                       className="mt-1 w-4 h-4 rounded border-border text-primary focus:ring-primary"
                     />
                     <span className="text-xs leading-relaxed">
-                      I confirm this content does not infringe upon any third-party copyrights, trademarks, privacy, or publicity rights, and complies with platform community standards.
+                      I confirm this content does not infringe upon any third-party copyrights,
+                      trademarks, privacy, or publicity rights, and complies with platform community
+                      standards.
                     </span>
                   </label>
                 </div>
@@ -1232,7 +1327,8 @@ function ProducerUploadInner({
                     Step 4: Final Review & Submission
                   </h3>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Please review your submission details. Once submitted, your title will enter review.
+                    Please review your submission details. Once submitted, your title will enter
+                    review.
                   </p>
                 </div>
 
@@ -1265,19 +1361,27 @@ function ProducerUploadInner({
                   </div>
                   <div className="sm:col-span-2">
                     <span className="text-muted-foreground text-xs block">Synopsis</span>
-                    <p className="text-xs mt-1 text-muted-foreground">{form.description || "No synopsis provided."}</p>
+                    <p className="text-xs mt-1 text-muted-foreground">
+                      {form.description || "No synopsis provided."}
+                    </p>
                   </div>
                   <div className="sm:col-span-2 flex flex-wrap gap-4 pt-2 border-t border-border">
                     <div>
                       <span className="text-muted-foreground text-xs block">Video Master</span>
-                      <span className="text-xs font-mono">{form.mediaStoragePath ? "Attached ✓" : "Pending upload"}</span>
+                      <span className="text-xs font-mono">
+                        {form.mediaStoragePath ? "Attached ✓" : "Pending upload"}
+                      </span>
                     </div>
                     <div>
                       <span className="text-muted-foreground text-xs block">Rights Evidence</span>
-                      <span className="text-xs font-mono">{form.rightsEvidencePath ? "Attached ✓" : "Pending upload"}</span>
+                      <span className="text-xs font-mono">
+                        {form.rightsEvidencePath ? "Attached ✓" : "Pending upload"}
+                      </span>
                     </div>
                     <div>
-                      <span className="text-muted-foreground text-xs block">Legal Declarations</span>
+                      <span className="text-muted-foreground text-xs block">
+                        Legal Declarations
+                      </span>
                       <span className="text-xs text-emerald-500 font-semibold">Accepted ✓</span>
                     </div>
                   </div>

@@ -140,7 +140,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/$uid/")({
             },
             wallet: {
               balanceMinor: Number(walletDoc["balanceMinor"] || 0),
-              currency: (walletDoc["currency"] as string) || (userDoc["preferredCurrency"] as string) || currencyForCountry(userDoc["countryCode"] || userDoc["country"]) || "USD",
+              currency:
+                (walletDoc["currency"] as string) ||
+                (userDoc["preferredCurrency"] as string) ||
+                currencyForCountry(userDoc["countryCode"] || userDoc["country"]) ||
+                "USD",
               ledger: ledgerEntries.map((e) => ({
                 id: e.__id || e["id"],
                 kind: e["kind"] || "adjustment",
@@ -328,7 +332,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/$uid/")({
 
           if (body.action === "send_password_reset") {
             const resetEventId = crypto.randomUUID();
-            const targetUserEmail = typeof userDoc["email"] === "string" ? userDoc["email"].trim() : null;
+            const targetUserEmail =
+              typeof userDoc["email"] === "string" ? userDoc["email"].trim() : null;
             let dispatchStatus = "DISPATCHED";
             let dispatchError: string | null = null;
 
@@ -348,7 +353,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/$uid/")({
                   },
                 );
                 if (!resetResp.ok) {
-                  const errJson = (await resetResp.json().catch(() => ({}))) as Record<string, unknown>;
+                  const errJson = (await resetResp.json().catch(() => ({}))) as Record<
+                    string,
+                    unknown
+                  >;
                   dispatchStatus = "FAILED";
                   dispatchError = JSON.stringify(errJson);
                 }

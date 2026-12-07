@@ -57,7 +57,8 @@ export function LegalPageView({ slug }: { slug: string }) {
     fetch("/api/public/v1/pages/" + encodeURIComponent(slug), { cache: "no-store" })
       .then(async (response) => {
         const data = await response.json();
-        if (!response.ok) throw new Error(data.message || data.error || "This document could not be retrieved.");
+        if (!response.ok)
+          throw new Error(data.message || data.error || "This document could not be retrieved.");
         return data as Page;
       })
       .then((data) => {
@@ -96,13 +97,18 @@ export function LegalPageView({ slug }: { slug: string }) {
           {page.published === true && page.status === "published" ? (
             <p className="mb-7 text-xs text-muted-foreground">
               Version {page.version}
-              {page.effectiveAt ? " · Effective " + new Date(page.effectiveAt).toLocaleDateString() : ""}
+              {page.effectiveAt
+                ? " · Effective " + new Date(page.effectiveAt).toLocaleDateString()
+                : ""}
             </p>
           ) : (
             <div className="mb-7 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
-              <p className="text-sm font-bold text-amber-700 dark:text-amber-300">Draft — not yet effective</p>
+              <p className="text-sm font-bold text-amber-700 dark:text-amber-300">
+                Draft — not yet effective
+              </p>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                This document is available for review but has not been formally published. It does not replace an effective policy or agreement.
+                This document is available for review but has not been formally published. It does
+                not replace an effective policy or agreement.
               </p>
             </div>
           )}

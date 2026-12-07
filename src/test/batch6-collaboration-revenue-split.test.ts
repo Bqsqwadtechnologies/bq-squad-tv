@@ -15,13 +15,9 @@ describe("Batch 6 - Collaboration & Automatic Revenue Splitting", () => {
     expect(validateSplits([{ shareBps: 9450n }, { shareBps: 550n }])).toBe(true);
 
     // Three-way split: 50% / 25% / 25%
-    expect(
-      validateSplits([
-        { shareBps: 5000n },
-        { shareBps: 2500n },
-        { shareBps: 2500n },
-      ]),
-    ).toBe(true);
+    expect(validateSplits([{ shareBps: 5000n }, { shareBps: 2500n }, { shareBps: 2500n }])).toBe(
+      true,
+    );
 
     // Invalid sums (less than or greater than 100%)
     expect(validateSplits([{ shareBps: 7000n }, { shareBps: 2900n }])).toBe(false);
@@ -81,7 +77,12 @@ describe("Batch 6 - Collaboration & Automatic Revenue Splitting", () => {
   });
 
   it("enforces versioning and dispute state transitions", () => {
-    type CollabState = "pending_confirmation" | "active" | "disputed" | "revision_required" | "pending_reconfirmation";
+    type CollabState =
+      | "pending_confirmation"
+      | "active"
+      | "disputed"
+      | "revision_required"
+      | "pending_reconfirmation";
 
     // Modifying splits bumps agreement version and requires reconfirmation
     const reviseAgreement = (

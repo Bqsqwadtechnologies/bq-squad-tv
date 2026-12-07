@@ -2,7 +2,11 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Megaphone, Plus, Bell, Eye, CheckCircle, XCircle } from "lucide-react";
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
-import { ZillionaireEntityConsole, type EntityColumn, type EntityAction } from "@/components/ZillionaireEntityConsole";
+import {
+  ZillionaireEntityConsole,
+  type EntityColumn,
+  type EntityAction,
+} from "@/components/ZillionaireEntityConsole";
 import { ConsoleStatusBadge } from "@/components/ConsoleShell";
 
 export const Route = createFileRoute("/zillionaire/announcements")({
@@ -25,7 +29,6 @@ interface Announcement {
   endDate: string;
 }
 
-
 function AnnouncementsRoute() {
   return (
     <ConsolePageGuard requiredRole="zillionaire" requiredModule="pages">
@@ -38,11 +41,40 @@ function AnnouncementsContent({ account }: { account: ConsoleAccount }) {
   const [items, setItems] = useState<Announcement[]>([]);
 
   const columns: EntityColumn<Announcement>[] = [
-    { key: "title", header: "Announcement Title", render: (a) => <span className="font-bold text-white">{a.title}</span> },
-    { key: "audience", header: "Target Audience", render: (a) => <span className="capitalize text-cyan-300">{a.targetAudience}</span> },
-    { key: "type", header: "Type", render: (a) => <span className="capitalize text-slate-300">{a.bannerType}</span> },
-    { key: "status", header: "Status", render: (a) => <ConsoleStatusBadge status={a.active ? "active" : "inactive"} label={a.active ? "Live" : "Draft"} /> },
-    { key: "dates", header: "Window", render: (a) => <span className="text-slate-400">{a.startDate} to {a.endDate}</span> },
+    {
+      key: "title",
+      header: "Announcement Title",
+      render: (a) => <span className="font-bold text-white">{a.title}</span>,
+    },
+    {
+      key: "audience",
+      header: "Target Audience",
+      render: (a) => <span className="capitalize text-cyan-300">{a.targetAudience}</span>,
+    },
+    {
+      key: "type",
+      header: "Type",
+      render: (a) => <span className="capitalize text-slate-300">{a.bannerType}</span>,
+    },
+    {
+      key: "status",
+      header: "Status",
+      render: (a) => (
+        <ConsoleStatusBadge
+          status={a.active ? "active" : "inactive"}
+          label={a.active ? "Live" : "Draft"}
+        />
+      ),
+    },
+    {
+      key: "dates",
+      header: "Window",
+      render: (a) => (
+        <span className="text-slate-400">
+          {a.startDate} to {a.endDate}
+        </span>
+      ),
+    },
   ];
 
   const actions: EntityAction<Announcement>[] = [
@@ -67,7 +99,11 @@ function AnnouncementsContent({ account }: { account: ConsoleAccount }) {
       searchFields={["title", "message", "targetAudience"]}
       kpis={[
         { title: "Total Banners", value: items.length, tone: "cyan" },
-        { title: "Active Live Banners", value: items.filter((a) => a.active).length, tone: "emerald" },
+        {
+          title: "Active Live Banners",
+          value: items.filter((a) => a.active).length,
+          tone: "emerald",
+        },
       ]}
       tabs={[
         { id: "all", label: "All Banners", filter: () => true },
@@ -80,7 +116,10 @@ function AnnouncementsContent({ account }: { account: ConsoleAccount }) {
         { label: "Target Audience", render: (a) => a.targetAudience },
         { label: "Banner Style", render: (a) => a.bannerType },
         { label: "Banner Message", render: (a) => a.message },
-        { label: "Call to Action", render: (a) => a.ctaText ? `${a.ctaText} -> ${a.ctaLink}` : "None" },
+        {
+          label: "Call to Action",
+          render: (a) => (a.ctaText ? `${a.ctaText} -> ${a.ctaLink}` : "None"),
+        },
       ]}
     />
   );

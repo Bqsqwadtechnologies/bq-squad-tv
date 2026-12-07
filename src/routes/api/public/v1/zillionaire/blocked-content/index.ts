@@ -55,7 +55,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/blocked-content
                 contentStatus: a["contentStatus"] || "blocked",
                 blockedAt: a["blockedAt"] || a["updatedAt"] || null,
                 blockedBy: a["blockedBy"] || "operator",
-                blockedReason: a["blockedReason"] || "Violation of platform standards or copyright complaint.",
+                blockedReason:
+                  a["blockedReason"] || "Violation of platform standards or copyright complaint.",
                 takedownNotice: notice,
                 viewsCount: Number(a["viewsCount"] || 0),
                 totalWatchMinutes: Math.round(Number(a["totalWatchSeconds"] || 0) / 60),

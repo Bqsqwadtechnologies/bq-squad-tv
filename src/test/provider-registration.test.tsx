@@ -1,6 +1,9 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
-import { ProviderRegistrationFlow, type SandboxCredentials } from "@/components/ProviderRegistrationFlow";
+import {
+  ProviderRegistrationFlow,
+  type SandboxCredentials,
+} from "@/components/ProviderRegistrationFlow";
 
 describe("Provider Registration & Onboarding Flow (V5-04 Batch 9)", () => {
   it("renders 5-step stepper and navigates through steps", async () => {
@@ -107,7 +110,9 @@ describe("Provider Registration & Onboarding Flow (V5-04 Batch 9)", () => {
     expect(screen.getByText(/Sandbox Ingest Testing Credentials/i)).toBeDefined();
     expect(screen.getByText("rtmp://ingest-sandbox.bqsqwad.tv/live")).toBeDefined();
     expect(screen.getByText("sk_sandbox_prov_777_xyz89")).toBeDefined();
-    expect(screen.getByText("srt://ingest-sandbox.bqsqwad.tv:9998?streamid=sandbox_prov_777")).toBeDefined();
+    expect(
+      screen.getByText("srt://ingest-sandbox.bqsqwad.tv:9998?streamid=sandbox_prov_777"),
+    ).toBeDefined();
 
     // Onboarding checklist items
     expect(screen.getByText(/Partner Onboarding Checklist/i)).toBeDefined();

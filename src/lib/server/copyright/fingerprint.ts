@@ -197,7 +197,7 @@ export async function checkExternalCopyrightService(params: {
   filename?: string;
   sizeBytes?: number;
 }): Promise<ExternalCopyrightResult> {
-  const serviceUrl = process.env['COPYRIGHT_MATCH_SERVICE_URL'];
+  const serviceUrl = process.env["COPYRIGHT_MATCH_SERVICE_URL"];
   if (!serviceUrl) {
     return { matched: false };
   }
@@ -207,8 +207,8 @@ export async function checkExternalCopyrightService(params: {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        ...(process.env['COPYRIGHT_MATCH_API_KEY']
-          ? { Authorization: `Bearer ${process.env['COPYRIGHT_MATCH_API_KEY']}` }
+        ...(process.env["COPYRIGHT_MATCH_API_KEY"]
+          ? { Authorization: `Bearer ${process.env["COPYRIGHT_MATCH_API_KEY"]}` }
           : {}),
       },
       body: JSON.stringify(params),

@@ -70,12 +70,15 @@ describe("Safety Centre Suite (Batch 3)", () => {
   });
 
   it("scrubs sensitive keys from audit log metadata", () => {
-    const sensitiveKey = /(secret|token|password|credential|authorization|private.?key|signed.?url)/i;
+    const sensitiveKey =
+      /(secret|token|password|credential|authorization|private.?key|signed.?url)/i;
     function safeMetadata(value: unknown, depth = 0): unknown {
       if (depth > 4) return "[truncated]";
-      if (Array.isArray(value)) return value.slice(0, 30).map((item) => safeMetadata(item, depth + 1));
+      if (Array.isArray(value))
+        return value.slice(0, 30).map((item) => safeMetadata(item, depth + 1));
       if (!value || typeof value !== "object") {
-        if (typeof value === "string") return value.length > 500 ? value.slice(0, 500) + "…" : value;
+        if (typeof value === "string")
+          return value.length > 500 ? value.slice(0, 500) + "…" : value;
         return value;
       }
       return Object.fromEntries(

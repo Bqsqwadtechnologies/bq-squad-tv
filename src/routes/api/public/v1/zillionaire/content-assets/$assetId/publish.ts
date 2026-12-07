@@ -79,7 +79,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
           const producerUid =
             typeof asset["producerUid"] === "string"
               ? asset["producerUid"]
-              : typeof asset["ownerUid"] === "string" ? asset["ownerUid"] : null;
+              : typeof asset["ownerUid"] === "string"
+                ? asset["ownerUid"]
+                : null;
           if (!wasAlreadyPublished && producerUid) {
             const flags = await getPlatformFlags(fs);
             if (flags.followedProducerReleaseNotifications) {
@@ -90,38 +92,47 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
                 }),
                 fs.getDoc("producers/" + producerUid),
               ]);
-              const producerName = String(producer?.["displayName"] || producer?.["name"] || "A producer you follow");
+              const producerName = String(
+                producer?.["displayName"] || producer?.["name"] || "A producer you follow",
+              );
               const title = String(asset["title"] || "a new title");
               const deepLink = "/content/" + encodeURIComponent(assetId);
-              await Promise.allSettled(followers.map(async (follower) => {
-                const followerUid = String(follower.__id || follower["uid"] || "");
-                if (!followerUid || followerUid === producerUid) return;
-                const [preference, viewer] = await Promise.all([
-                  fs.getDoc("users/" + followerUid + "/settings/notifications"),
-                  fs.getDoc("users/" + followerUid),
-                ]);
-                if (!viewer || preference?.["followedProducerReleases"] === false) return;
-                const markerPath = "contentAssets/" + assetId + "/releaseNotifications/" + followerUid;
-                try {
-                  await fs.setDoc(markerPath, { uid: followerUid, createdAt: now }, { mustNotExist: true });
-                } catch (error) {
-                  if (error instanceof ApiError && error.status === 409) return;
-                  throw error;
-                }
-                await createInAppNotification(fs, followerUid, {
-                  title: "New release from " + producerName,
-                  body: producerName + " just published " + title + ".",
-                  deepLink,
-                  type: "producer_release",
-                });
-                await sendPushNotificationToUser(fs, followerUid, {
-                  notificationId: "producer_release_" + assetId,
-                  title: "New release from " + producerName,
-                  body: producerName + " just published " + title + ".",
-                  deepLink,
-                }).catch(() => undefined);
-                releaseNotificationsCreated += 1;
-              }));
+              await Promise.allSettled(
+                followers.map(async (follower) => {
+                  const followerUid = String(follower.__id || follower["uid"] || "");
+                  if (!followerUid || followerUid === producerUid) return;
+                  const [preference, viewer] = await Promise.all([
+                    fs.getDoc("users/" + followerUid + "/settings/notifications"),
+                    fs.getDoc("users/" + followerUid),
+                  ]);
+                  if (!viewer || preference?.["followedProducerReleases"] === false) return;
+                  const markerPath =
+                    "contentAssets/" + assetId + "/releaseNotifications/" + followerUid;
+                  try {
+                    await fs.setDoc(
+                      markerPath,
+                      { uid: followerUid, createdAt: now },
+                      { mustNotExist: true },
+                    );
+                  } catch (error) {
+                    if (error instanceof ApiError && error.status === 409) return;
+                    throw error;
+                  }
+                  await createInAppNotification(fs, followerUid, {
+                    title: "New release from " + producerName,
+                    body: producerName + " just published " + title + ".",
+                    deepLink,
+                    type: "producer_release",
+                  });
+                  await sendPushNotificationToUser(fs, followerUid, {
+                    notificationId: "producer_release_" + assetId,
+                    title: "New release from " + producerName,
+                    body: producerName + " just published " + title + ".",
+                    deepLink,
+                  }).catch(() => undefined);
+                  releaseNotificationsCreated += 1;
+                }),
+              );
             }
           }
 

@@ -136,16 +136,13 @@ describe("Rule N6: Country-Specific Pricing & Exchange Rates", () => {
   });
 
   it("applies fixed price mode when country rule defines fixedRatePerMinuteMinor", () => {
-    const res = computeCountryRatePerMinute(
-      5,
-      {
-        countryCode: "GH",
-        enabled: true,
-        currency: "GHS",
-        mode: "fixed",
-        fixedRatePerMinuteMinor: 80, // 0.80 GHS
-      },
-    );
+    const res = computeCountryRatePerMinute(5, {
+      countryCode: "GH",
+      enabled: true,
+      currency: "GHS",
+      mode: "fixed",
+      fixedRatePerMinuteMinor: 80, // 0.80 GHS
+    });
 
     expect(res.currency).toBe("GHS");
     expect(res.ratePerMinuteMinor).toBe(80);
@@ -172,19 +169,11 @@ describe("Rule N6: Country-Specific Pricing & Exchange Rates", () => {
 
   it("resolves viewer rate with country-aware fallback to USD", () => {
     const config = getDefaultPricingConfig();
-    const rateUs = resolveViewerCountryRate(
-      "US",
-      {},
-      config,
-    );
+    const rateUs = resolveViewerCountryRate("US", {}, config);
     expect(rateUs.currency).toBe("USD");
     expect(rateUs.ratePerMinuteMinor).toBe(5);
 
-    const rateUnknown = resolveViewerCountryRate(
-      "XX",
-      {},
-      config,
-    );
+    const rateUnknown = resolveViewerCountryRate("XX", {}, config);
     expect(rateUnknown.currency).toBe("USD");
     expect(rateUnknown.ratePerMinuteMinor).toBe(5);
   });

@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  DEFAULT_ROUTE_RATE_LIMITS,
-  scoreChatSpam,
-} from "./abuse-protection";
+import { DEFAULT_ROUTE_RATE_LIMITS, scoreChatSpam } from "./abuse-protection";
 
 describe("Abuse and Rate Limit Protection", () => {
   describe("Default Route Rate Limits", () => {
@@ -54,7 +51,9 @@ describe("Abuse and Rate Limit Protection", () => {
     it("flags aggressive link posting and repeated scam patterns", () => {
       const result = scoreChatSpam("CLAIM FREE TOKENS NOW http://free-crypto-giveaway.xyz/claim");
       expect(result.isSpam).toBe(true);
-      expect(result.reasons.some((r) => r.includes("LINK") || r.includes("SPAM") || r.includes("CAPS"))).toBe(true);
+      expect(
+        result.reasons.some((r) => r.includes("LINK") || r.includes("SPAM") || r.includes("CAPS")),
+      ).toBe(true);
     });
 
     it("flags excessive character elongation and all-caps yelling", () => {

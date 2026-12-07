@@ -16,11 +16,7 @@ import {
   AlertOctagon,
 } from "lucide-react";
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
-import {
-  ConsoleShell,
-  ConsoleCard,
-  ConsoleStatusBadge,
-} from "@/components/ConsoleShell";
+import { ConsoleShell, ConsoleCard, ConsoleStatusBadge } from "@/components/ConsoleShell";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
 
 export const Route = createFileRoute("/producer/collaborations")({
@@ -49,7 +45,8 @@ type Collaboration = {
   leadUid: string;
   leadEmail: string;
   version: number;
-  status: "pending_confirmation" | "active" | "disputed" | "revision_required" | "pending_reconfirmation";
+  status:
+    "pending_confirmation" | "active" | "disputed" | "revision_required" | "pending_reconfirmation";
   splits: SplitEntry[];
   revisionReason?: string;
   disputeReason?: string;
@@ -80,13 +77,7 @@ function ProducerCollaborationsPage() {
   );
 }
 
-function CollaborationsBody({
-  token,
-  account,
-}: {
-  token: string;
-  account: ConsoleAccount;
-}) {
+function CollaborationsBody({ token, account }: { token: string; account: ConsoleAccount }) {
   const [collaborations, setCollaborations] = useState<Collaboration[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -130,7 +121,9 @@ function CollaborationsBody({
 
   const handleCreateAgreement = async () => {
     if (Math.abs(currentTotalPct - 100) > 0.001) {
-      setError(`The split percentages must total exactly 100.00%. Current total: ${currentTotalPct.toFixed(2)}%`);
+      setError(
+        `The split percentages must total exactly 100.00%. Current total: ${currentTotalPct.toFixed(2)}%`,
+      );
       return;
     }
     if (!titleName.trim()) {
@@ -239,7 +232,9 @@ function CollaborationsBody({
           <span>Platform Content Governance Notice</span>
         </div>
         <p className="mt-1 text-xs text-sky-300">
-          Producers cannot delete videos from the platform catalogue once ingested. Deletions and restorations are executed solely by the platform owner to protect viewer rights, contracts, and revenue audit trails.
+          Producers cannot delete videos from the platform catalogue once ingested. Deletions and
+          restorations are executed solely by the platform owner to protect viewer rights,
+          contracts, and revenue audit trails.
         </p>
       </div>
 
@@ -247,7 +242,8 @@ function CollaborationsBody({
         <div>
           <h2 className="text-xl font-bold text-white">Title Collaborations & Splits</h2>
           <p className="text-sm text-slate-400">
-            Split agreements must sum to exactly 100%. All parties must confirm before automated payouts begin.
+            Split agreements must sum to exactly 100%. All parties must confirm before automated
+            payouts begin.
           </p>
         </div>
         <div className="flex gap-2">
@@ -289,15 +285,17 @@ function CollaborationsBody({
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
                     <div>
-                      <span className="text-xs text-slate-400">Agreement v{collab.version} · Created by {collab.leadEmail}</span>
+                      <span className="text-xs text-slate-400">
+                        Agreement v{collab.version} · Created by {collab.leadEmail}
+                      </span>
                     </div>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                         collab.status === "active"
                           ? "bg-emerald-950 text-emerald-300 border border-emerald-800"
                           : collab.status === "disputed"
-                          ? "bg-red-950 text-red-300 border border-red-800"
-                          : "bg-amber-950 text-amber-300 border border-amber-800"
+                            ? "bg-red-950 text-red-300 border border-red-800"
+                            : "bg-amber-950 text-amber-300 border border-amber-800"
                       }`}
                     >
                       {collab.status.replace("_", " ").toUpperCase()}
@@ -311,7 +309,9 @@ function CollaborationsBody({
                         className="rounded-lg border border-slate-800 bg-slate-900/60 p-3"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-semibold text-white">{(s.shareBps / 100).toFixed(2)}%</span>
+                          <span className="font-semibold text-white">
+                            {(s.shareBps / 100).toFixed(2)}%
+                          </span>
                           {s.confirmed ? (
                             <span className="flex items-center gap-1 text-xs text-emerald-400">
                               <CheckCircle2 className="h-3.5 w-3.5" /> Confirmed
@@ -370,7 +370,12 @@ function CollaborationsBody({
           <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0a1435] p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h3 className="font-bold text-white text-sm">Dispute Collaboration Agreement</h3>
-              <button onClick={() => setDisputeCollabId(null)} className="text-blue-200/60 hover:text-white">✕</button>
+              <button
+                onClick={() => setDisputeCollabId(null)}
+                className="text-blue-200/60 hover:text-white"
+              >
+                ✕
+              </button>
             </div>
             <div className="space-y-3">
               <p className="text-xs text-blue-100/70">
@@ -411,7 +416,10 @@ function CollaborationsBody({
           <div className="w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-950 p-6 shadow-2xl">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-bold text-white">Create Co-Production Split</h3>
-              <button onClick={() => setShowCreateModal(false)} className="text-slate-400 hover:text-white">
+              <button
+                onClick={() => setShowCreateModal(false)}
+                className="text-slate-400 hover:text-white"
+              >
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -431,7 +439,13 @@ function CollaborationsBody({
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
                   <span>Collaborators & Percentage Splits</span>
-                  <span className={Math.abs(currentTotalPct - 100) < 0.001 ? "text-emerald-400" : "text-amber-400"}>
+                  <span
+                    className={
+                      Math.abs(currentTotalPct - 100) < 0.001
+                        ? "text-emerald-400"
+                        : "text-amber-400"
+                    }
+                  >
                     Total: {currentTotalPct.toFixed(2)}% / 100.00%
                   </span>
                 </div>

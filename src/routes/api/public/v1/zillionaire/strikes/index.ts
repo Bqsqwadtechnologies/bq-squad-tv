@@ -55,10 +55,12 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/strikes/")({
             accountRole: (s["accountRole"] || "producer") as "producer" | "provider" | "viewer",
             accountEmail: String(s["accountEmail"] || "user@example.com"),
             strikeCount: Number(s["strikeCount"] || 1),
-            strikeType: (s["strikeType"] || "copyright") as "copyright" | "community_guidelines" | "kyc_fraud",
+            strikeType: (s["strikeType"] || "copyright") as
+              "copyright" | "community_guidelines" | "kyc_fraud",
             reason: String(s["reason"] || "Policy violation"),
             penaltiesActive: String(s["penaltiesActive"] || "Monetisation freeze"),
-            appealStatus: (s["appealStatus"] || "none") as "none" | "submitted" | "approved" | "rejected",
+            appealStatus: (s["appealStatus"] || "none") as
+              "none" | "submitted" | "approved" | "rejected",
             appealNotes: s["appealNotes"] || null,
             issuedAt: s["issuedAt"] || new Date().toISOString(),
             expiresAt: s["expiresAt"] || new Date(Date.now() + 90 * 86400000).toISOString(),
@@ -90,10 +92,15 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/strikes/")({
 
           if (body.action === "issue_strike") {
             if (!body.accountUid || !body.accountEmail) {
-              throw new ApiError(400, "MISSING_ACCOUNT", "accountUid and accountEmail are required to issue a strike.");
+              throw new ApiError(
+                400,
+                "MISSING_ACCOUNT",
+                "accountUid and accountEmail are required to issue a strike.",
+              );
             }
 
-            const strikeId = body.strikeId || `str_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
+            const strikeId =
+              body.strikeId || `str_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
             const expiry = new Date(Date.now() + 90 * 86400000).toISOString();
 
             // Look up existing strikes for account
@@ -119,11 +126,13 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/strikes/")({
 
             // Update producer doc if producer
             if (body.accountRole === "producer") {
-              await fs.patchDoc(`producers/${body.accountUid}`, {
-                copyrightStrikes: currentCount,
-                lastStrikeAt: now,
-                ...(currentCount >= 3 ? { accountFlaggedForStrikes: true } : {}),
-              }).catch(() => null);
+              await fs
+                .patchDoc(`producers/${body.accountUid}`, {
+                  copyrightStrikes: currentCount,
+                  lastStrikeAt: now,
+                  ...(currentCount >= 3 ? { accountFlaggedForStrikes: true } : {}),
+                })
+                .catch(() => null);
             }
 
             await writeAuditLog(fs, {
@@ -159,10 +168,12 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/strikes/")({
 
             const accountUid = String(strikeDoc["accountUid"] || "");
             if (accountUid && strikeDoc["accountRole"] === "producer") {
-              await fs.patchDoc(`producers/${accountUid}`, {
-                copyrightStrikes: newCount,
-                accountFlaggedForStrikes: newCount >= 3,
-              }).catch(() => null);
+              await fs
+                .patchDoc(`producers/${accountUid}`, {
+                  copyrightStrikes: newCount,
+                  accountFlaggedForStrikes: newCount >= 3,
+                })
+                .catch(() => null);
             }
 
             await writeAuditLog(fs, {

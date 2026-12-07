@@ -9,7 +9,7 @@ export const PAYOUT_WINDOW_DISCLOSURE =
 
 export type PayoutWindowInfo = {
   cycleStartIso: string; // e.g. 2026-11-30T00:00:00.000Z
-  cycleEndIso: string;   // e.g. 2026-12-01T23:59:59.999Z
+  cycleEndIso: string; // e.g. 2026-12-01T23:59:59.999Z
   nextPayoutDateFormatted: string; // e.g. "Nov 30, 2026 – Dec 1, 2026"
   isWindowActive: boolean;
   disclosure: string;
@@ -43,15 +43,25 @@ export function getNextPayoutWindow(referenceDate: Date = new Date()): PayoutWin
   const startDay = Math.min(30, daysInMonth);
 
   const startUtc = new Date(Date.UTC(targetYear, targetMonth, startDay, 0, 0, 0, 0));
-  
+
   // End date is day 1 of following month
   const nextMonth = (targetMonth + 1) % 12;
   const nextYear = targetMonth === 11 ? targetYear + 1 : targetYear;
   const endUtc = new Date(Date.UTC(nextYear, nextMonth, 1, 23, 59, 59, 999));
 
   const monthNames = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
   ];
 
   const formatted = `${monthNames[startUtc.getUTCMonth()]} ${startUtc.getUTCDate()}, ${startUtc.getUTCFullYear()} – ${monthNames[endUtc.getUTCMonth()]} ${endUtc.getUTCDate()}, ${endUtc.getUTCFullYear()}`;

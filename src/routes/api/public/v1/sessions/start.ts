@@ -278,7 +278,8 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
           // territory, so only the hosting edge's geolocation header is trusted. Titles licensed for
           // every territory ("*") play even when the edge sends no country.
           const edgeCountry = (request.headers.get("cf-ipcountry") ?? "").trim().toUpperCase();
-          const viewerCountry = /^[A-Z]{2}$/.test(edgeCountry) && edgeCountry !== "XX" ? edgeCountry : "";
+          const viewerCountry =
+            /^[A-Z]{2}$/.test(edgeCountry) && edgeCountry !== "XX" ? edgeCountry : "";
           const rights =
             asset["license"] && typeof asset["license"] === "object"
               ? (asset["license"] as Record<string, unknown>)
@@ -476,9 +477,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
             pricing["defaultProducerShareBps"];
           const shareBps = platformOwned
             ? 0
-            : integer(
-                explicitShare ?? (await getPlatformSettings(fs)).defaultProducerShareBps,
-              );
+            : integer(explicitShare ?? (await getPlatformSettings(fs)).defaultProducerShareBps);
           if (shareBps === null || shareBps > 10_000) {
             throw new ApiError(
               503,

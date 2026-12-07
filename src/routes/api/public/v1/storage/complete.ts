@@ -9,7 +9,10 @@ import {
   loadSourceStorageConfiguration,
   inspectStorageObject,
 } from "@/lib/server/storage/transfers";
-import { commitStorageReservation, releaseStorageReservation } from "@/lib/server/storage/reservations";
+import {
+  commitStorageReservation,
+  releaseStorageReservation,
+} from "@/lib/server/storage/reservations";
 import { createStorageProviderAdapter } from "@/lib/server/storage/providers";
 import { resolvePlatformAccess } from "@/lib/server/roles";
 import {
@@ -91,10 +94,20 @@ export const Route = createFileRoute("/api/public/v1/storage/complete")({
               ].includes(code);
               if (!retryable || attempt === 7) throw error;
               // Signed PUT success can precede object visibility at the storage edge.
-              await new Promise((resolve) => setTimeout(resolve, Math.min(350 + attempt * 250, 2_000)));
+              await new Promise((resolve) =>
+                setTimeout(resolve, Math.min(350 + attempt * 250, 2_000)),
+              );
             }
           }
-          if (!inspected) throw lastInspectionError ?? new ApiError(503, "STORAGE_OBJECT_UNAVAILABLE", "The uploaded video could not be verified.");
+          if (!inspected)
+            throw (
+              lastInspectionError ??
+              new ApiError(
+                503,
+                "STORAGE_OBJECT_UNAVAILABLE",
+                "The uploaded video could not be verified.",
+              )
+            );
           const actualSize = inspected.sizeBytes;
           if (actualSize !== expectedSize) {
             throw new ApiError(
@@ -119,14 +132,27 @@ export const Route = createFileRoute("/api/public/v1/storage/complete")({
             excludeAssetId: assetId,
           });
           if (storedCopy) {
-            const access = await resolvePlatformAccess(fs, user.uid, user.email, user.customClaims, user.emailVerified === true);
+            const access = await resolvePlatformAccess(
+              fs,
+              user.uid,
+              user.email,
+              user.customClaims,
+              user.emailVerified === true,
+            );
             const viewer = fileBoxViewer(user.uid, access);
             if (canReuseFileBoxItem(storedCopy, viewer)) {
               await createStorageProviderAdapter(sourceConfiguration)
                 .deleteObject(sourceObjectKey)
-                .catch((error) => console.warn("[storage-complete] Could not remove duplicate copy", String(error).slice(0, 120)));
+                .catch((error) =>
+                  console.warn(
+                    "[storage-complete] Could not remove duplicate copy",
+                    String(error).slice(0, 120),
+                  ),
+                );
               const duplicateReservationId =
-                typeof asset["storageReservationId"] === "string" ? asset["storageReservationId"] : null;
+                typeof asset["storageReservationId"] === "string"
+                  ? asset["storageReservationId"]
+                  : null;
               if (duplicateReservationId) {
                 await releaseStorageReservation(fs, duplicateReservationId).catch(() => undefined);
               }
@@ -258,9 +284,15 @@ export const Route = createFileRoute("/api/public/v1/storage/complete")({
             duplicateOfTitle,
             duplicateType: dupResult.duplicateType,
             reviewQueueFlag,
-            rightsReviewStatus: isDuplicate ? "flagged" : (asset["isPlatformAsset"] === true ? "verified" : "pending"),
+            rightsReviewStatus: isDuplicate
+              ? "flagged"
+              : asset["isPlatformAsset"] === true
+                ? "verified"
+                : "pending",
             ownerReviewRequired: isDuplicate || (asset["isPlatformAsset"] === true ? false : true),
-            ...(asset["isPlatformAsset"] === true && asset["directPublish"] === true && !isDuplicate ? { contentStatus: "published", published: true } : {}),
+            ...(asset["isPlatformAsset"] === true && asset["directPublish"] === true && !isDuplicate
+              ? { contentStatus: "published", published: true }
+              : {}),
             externalCopyrightCheck: externalMatch,
             sourceVerifiedAt: now,
             updatedAt: now,

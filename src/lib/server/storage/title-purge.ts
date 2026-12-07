@@ -35,10 +35,12 @@ export async function purgeTitleStorage(
   // 1. Uploaded source and rights evidence (both live in the source storage).
   const sourceAsset = {
     ...asset,
-    sourceDestinationId: str(asset["sourceDestinationId"]) ?? str(asset["mediaSourceDestinationId"]),
+    sourceDestinationId:
+      str(asset["sourceDestinationId"]) ?? str(asset["mediaSourceDestinationId"]),
     sourceBucket: str(asset["sourceBucket"]) ?? str(asset["mediaSourceBucket"]) ?? undefined,
   };
-  if (!sourceAsset.sourceDestinationId) delete (sourceAsset as Record<string, unknown>)["sourceDestinationId"];
+  if (!sourceAsset.sourceDestinationId)
+    delete (sourceAsset as Record<string, unknown>)["sourceDestinationId"];
   const license =
     asset["license"] && typeof asset["license"] === "object"
       ? (asset["license"] as Record<string, unknown>)
@@ -86,9 +88,7 @@ export async function purgeTitleStorage(
     Boolean(str(asset["streamDestinationId"]));
   if (binding && hasStreamOutput) {
     const prefix = "hls/" + assetId;
-    const destinationIds = [
-      ...new Set([binding.streamDestinationId, ...binding.streamReplicaIds]),
-    ];
+    const destinationIds = [...new Set([binding.streamDestinationId, ...binding.streamReplicaIds])];
     for (const destinationId of destinationIds) {
       try {
         let config: StorageDestinationConfiguration;

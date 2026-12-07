@@ -41,7 +41,7 @@ describe("Batch 6: Auth, Google Sign-In and Email Delivery", () => {
         expect.objectContaining({
           method: "POST",
           headers: expect.objectContaining({ "api-key": "xkeysib-test-mock-key" }),
-        })
+        }),
       );
     } finally {
       global.fetch = originalFetch;

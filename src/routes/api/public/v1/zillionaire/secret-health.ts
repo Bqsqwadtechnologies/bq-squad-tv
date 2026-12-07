@@ -166,18 +166,17 @@ export const SECRET_CATALOG: readonly SecretCatalogEntry[] = [
   {
     name: "BREVO_SENDER_EMAIL",
     category: "Infrastructure & Compute",
-    description: "Sender email address for verification and transactional emails (default: tv@bqsqwad.com)",
+    description:
+      "Sender email address for verification and transactional emails (default: tv@bqsqwad.com)",
     recommendedRotationDays: 365,
-    rotationReminder:
-      "Confirm sender email has DKIM and SPF aligned in Brevo domain settings.",
+    rotationReminder: "Confirm sender email has DKIM and SPF aligned in Brevo domain settings.",
   },
   {
     name: "BREVO_SENDER_NAME",
     category: "Infrastructure & Compute",
     description: "Display name for transactional emails (default: BQ SQWAD TV)",
     recommendedRotationDays: 365,
-    rotationReminder:
-      "Sender branding configuration.",
+    rotationReminder: "Sender branding configuration.",
   },
   {
     name: "CONFIG_BACKUP_KEY",

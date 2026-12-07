@@ -1,7 +1,24 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { LoaderCircle, ShieldCheck, Tag, Film, Tv, Sparkles, History, Package, Globe, Download, Upload } from "lucide-react";
-import { exportCountryPricingRulesCsv, parseCountryPricingRulesCsv, applyBulkCountryAdjustment, type CountryPricingRule } from "@/lib/server/pricing";
+import {
+  LoaderCircle,
+  ShieldCheck,
+  Tag,
+  Film,
+  Tv,
+  Sparkles,
+  History,
+  Package,
+  Globe,
+  Download,
+  Upload,
+} from "lucide-react";
+import {
+  exportCountryPricingRulesCsv,
+  parseCountryPricingRulesCsv,
+  applyBulkCountryAdjustment,
+  type CountryPricingRule,
+} from "@/lib/server/pricing";
 import { getWebAuthHeaders, signInWithEmailPassword } from "@/lib/firebase-web-auth";
 import { ConsolePageGuard } from "@/components/ConsolePageGuard";
 
@@ -80,7 +97,12 @@ type HistoryEntry = {
 
 function AdminPricingPage() {
   return (
-    <ConsolePageGuard role="zillionaire" module="finance" title="Pricing & rules" description="Configure viewing rates, wallet packages, currency pricing, revenue shares and promotional windows.">
+    <ConsolePageGuard
+      role="zillionaire"
+      module="finance"
+      title="Pricing & rules"
+      description="Configure viewing rates, wallet packages, currency pricing, revenue shares and promotional windows."
+    >
       {({ token }) => <AdminPricingContent initialToken={token} />}
     </ConsolePageGuard>
   );
@@ -90,23 +112,25 @@ function AdminPricingContent({ initialToken }: { initialToken: string }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [token, setToken] = useState(initialToken);
-  const [activeTab, setActiveTab] = useState<"defaults" | "content" | "channels" | "categories" | "promos" | "countries" | "history">("defaults");
+  const [activeTab, setActiveTab] = useState<
+    "defaults" | "content" | "channels" | "categories" | "promos" | "countries" | "history"
+  >("defaults");
   const [countryRules, setCountryRules] = useState("{}");
   const [exchangeRates, setExchangeRates] = useState("{}");
   const [bulkMultiplier, setBulkMultiplier] = useState("1.0");
   const [bulkTargetTier, setBulkTargetTier] = useState("all");
   const [csvInput, setCsvInput] = useState("");
-  
+
   const [rate, setRate] = useState("200");
   const [minimum, setMinimum] = useState("0");
   const [share, setShare] = useState("7000");
   const [sessionLimit, setSessionLimit] = useState("2");
-  
+
   const [topups, setTopups] = useState("");
   const [topupsByCurrency, setTopupsByCurrency] = useState("{}");
   const [ratesByCurrency, setRatesByCurrency] = useState("{}");
   const [minimumsByCurrency, setMinimumsByCurrency] = useState("{}");
-  
+
   const [channelRates, setChannelRates] = useState("{}");
   const [liveStreamRates, setLiveStreamRates] = useState("{}");
   const [assetRates, setAssetRates] = useState("{}");
@@ -115,13 +139,13 @@ function AdminPricingContent({ initialToken }: { initialToken: string }) {
   const [categoryRates, setCategoryRates] = useState("{}");
   const [promoWindows, setPromoWindows] = useState("[]");
   const [bundles, setBundles] = useState("[]");
-  
+
   const [channelShares, setChannelShares] = useState("{}");
   const [dailyLimits, setDailyLimits] = useState("{}");
   const [products, setProducts] = useState("");
   const [version, setVersion] = useState<number | null>(null);
   const [historyList, setHistoryList] = useState<HistoryEntry[]>([]);
-  
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -235,9 +259,7 @@ function AdminPricingContent({ initialToken }: { initialToken: string }) {
       const promoPricingWindows = JSON.parse(promoWindows || "[]") as NonNullable<
         PricingConfig["promoPricingWindows"]
       >;
-      const bundlesList = JSON.parse(bundles || "[]") as NonNullable<
-        PricingConfig["bundles"]
-      >;
+      const bundlesList = JSON.parse(bundles || "[]") as NonNullable<PricingConfig["bundles"]>;
       const producerShareBpsByChannel = JSON.parse(channelShares || "{}") as NonNullable<
         PricingConfig["producerShareBpsByChannel"]
       >;
@@ -287,8 +309,10 @@ function AdminPricingContent({ initialToken }: { initialToken: string }) {
       if (!response.ok || !result.saved)
         throw new Error(result.error ?? "Pricing could not be saved.");
       setVersion(result.version ?? null);
-      setMessage("Pricing saved. The platform will use this version for new sessions and purchases.");
-      
+      setMessage(
+        "Pricing saved. The platform will use this version for new sessions and purchases.",
+      );
+
       // Refresh history
       const histRes = await fetch("/api/public/v1/zillionaire/config/pricing?history=true", {
         headers: await getWebAuthHeaders(token),
@@ -324,9 +348,9 @@ function AdminPricingContent({ initialToken }: { initialToken: string }) {
         </p>
         <h1 className="mt-4 text-3xl font-black sm:text-4xl">Platform pricing & schedules.</h1>
         <p className="mt-3 max-w-2xl leading-7 text-blue-100/60">
-          Set price per minute or free (0) for each movie, series, episode, channel, live stream, and
-          category, along with promotional discount windows and bundles. Viewers see price before
-          playback; rates remain completely confidential from producers and providers.
+          Set price per minute or free (0) for each movie, series, episode, channel, live stream,
+          and category, along with promotional discount windows and bundles. Viewers see price
+          before playback; rates remain completely confidential from producers and providers.
         </p>
 
         {!token ? (
@@ -674,7 +698,8 @@ function AdminPricingContent({ initialToken }: { initialToken: string }) {
             {activeTab === "promos" && (
               <div className="space-y-6">
                 <label className="grid gap-2 text-sm text-blue-100/70">
-                  Promotional pricing windows & scheduled events (time-limited discounts or free periods)
+                  Promotional pricing windows & scheduled events (time-limited discounts or free
+                  periods)
                   <textarea
                     rows={7}
                     required
@@ -718,11 +743,16 @@ function AdminPricingContent({ initialToken }: { initialToken: string }) {
                   Pricing Revisions & Audit Log
                 </h3>
                 {historyList.length === 0 ? (
-                  <p className="text-sm text-slate-400">No previous pricing snapshots recorded yet.</p>
+                  <p className="text-sm text-slate-400">
+                    No previous pricing snapshots recorded yet.
+                  </p>
                 ) : (
                   <div className="divide-y divide-white/10 rounded-2xl border border-white/10 bg-[#030b2a]">
                     {historyList.map((h) => (
-                      <div key={h.id || h.version} className="flex items-center justify-between p-4">
+                      <div
+                        key={h.id || h.version}
+                        className="flex items-center justify-between p-4"
+                      >
                         <div>
                           <p className="text-sm font-bold text-white">Version {h.version}</p>
                           <p className="text-xs text-blue-100/60">{h.summary}</p>
@@ -759,7 +789,8 @@ function AdminPricingContent({ initialToken }: { initialToken: string }) {
               disabled={busy}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-300 to-blue-400 px-5 py-3 font-extrabold text-[#031039] disabled:opacity-60"
             >
-              {busy ? <LoaderCircle className="animate-spin" size={17} /> : null} Save price settings
+              {busy ? <LoaderCircle className="animate-spin" size={17} /> : null} Save price
+              settings
             </button>
           </form>
         )}

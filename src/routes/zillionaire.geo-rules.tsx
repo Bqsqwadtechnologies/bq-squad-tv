@@ -3,13 +3,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Globe2, Shield, Check, X, AlertCircle, Edit3, Settings } from "lucide-react";
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
-import { ZillionaireEntityConsole, type EntityColumn, type EntityAction } from "@/components/ZillionaireEntityConsole";
-import { ConsoleStatusBadge } from "@/components/ConsoleShell";
 import {
-  getAllCountryRules,
-  getCountryRule,
-  type KycCountryRule,
-} from "@/lib/kyc-country-rules";
+  ZillionaireEntityConsole,
+  type EntityColumn,
+  type EntityAction,
+} from "@/components/ZillionaireEntityConsole";
+import { ConsoleStatusBadge } from "@/components/ConsoleShell";
+import { getAllCountryRules, getCountryRule, type KycCountryRule } from "@/lib/kyc-country-rules";
 
 export const Route = createFileRoute("/zillionaire/geo-rules")({
   component: GeoRulesRoute,
@@ -28,7 +28,6 @@ interface GeoRule {
   reason: string;
   updatedAt: string;
 }
-
 
 function GeoRulesRoute() {
   return (
@@ -50,7 +49,9 @@ function GeoRulesContent({ account, token }: { account: ConsoleAccount; token: s
     async function loadCountryRules() {
       try {
         setLoadingKyc(true);
-        const res = await fetch("/api/public/v1/zillionaire/kyc/country-rules", { headers: await getWebAuthHeaders(token) });
+        const res = await fetch("/api/public/v1/zillionaire/kyc/country-rules", {
+          headers: await getWebAuthHeaders(token),
+        });
         if (res.ok) {
           const data = await res.json();
           if (data.rules && Array.isArray(data.rules)) {
@@ -69,7 +70,10 @@ function GeoRulesContent({ account, token }: { account: ConsoleAccount; token: s
 
   async function handleUpdateKycRule(rule: KycCountryRule, reason?: string) {
     if (!reason || reason.trim().length < 3) {
-      setNotice({ type: "error", text: "A mandatory reason of at least 3 characters is required to modify KYC rules." });
+      setNotice({
+        type: "error",
+        text: "A mandatory reason of at least 3 characters is required to modify KYC rules.",
+      });
       return;
     }
 
@@ -95,19 +99,32 @@ function GeoRulesContent({ account, token }: { account: ConsoleAccount; token: s
 
       setNotice({ type: "success", text: `KYC rule updated for ${rule.name}.` });
       // Reload
-      const updatedRes = await fetch("/api/public/v1/zillionaire/kyc/country-rules", { headers: await getWebAuthHeaders(token) });
+      const updatedRes = await fetch("/api/public/v1/zillionaire/kyc/country-rules", {
+        headers: await getWebAuthHeaders(token),
+      });
       if (updatedRes.ok) {
         const data = await updatedRes.json();
         setKycRules(data.rules);
       }
     } catch (err: unknown) {
-      setNotice({ type: "error", text: err instanceof Error ? err.message : "Error updating country rule." });
+      setNotice({
+        type: "error",
+        text: err instanceof Error ? err.message : "Error updating country rule.",
+      });
     }
   }
 
   const geoColumns: EntityColumn<GeoRule>[] = [
-    { key: "title", header: "Content Title", render: (g) => <span className="font-bold text-white">{g.targetTitle}</span> },
-    { key: "type", header: "Asset Type", render: (g) => <span className="capitalize text-cyan-300">{g.targetType}</span> },
+    {
+      key: "title",
+      header: "Content Title",
+      render: (g) => <span className="font-bold text-white">{g.targetTitle}</span>,
+    },
+    {
+      key: "type",
+      header: "Asset Type",
+      render: (g) => <span className="capitalize text-cyan-300">{g.targetType}</span>,
+    },
     {
       key: "mode",
       header: "Distribution Scope",
@@ -127,7 +144,11 @@ function GeoRulesContent({ account, token }: { account: ConsoleAccount; token: s
         </span>
       ),
     },
-    { key: "updated", header: "Last Modified", render: (g) => <span className="text-slate-400">{g.updatedAt}</span> },
+    {
+      key: "updated",
+      header: "Last Modified",
+      render: (g) => <span className="text-slate-400">{g.updatedAt}</span>,
+    },
   ];
 
   const kycColumns: EntityColumn<KycCountryRule>[] = [
@@ -139,7 +160,9 @@ function GeoRulesContent({ account, token }: { account: ConsoleAccount; token: s
           <span className="text-xl">{r.flag}</span>
           <div>
             <div className="font-bold text-white">{r.name}</div>
-            <div className="font-mono text-xs text-slate-400">{r.code} • Dial {r.dialCode}</div>
+            <div className="font-mono text-xs text-slate-400">
+              {r.code} • Dial {r.dialCode}
+            </div>
           </div>
         </div>
       ),
@@ -168,7 +191,9 @@ function GeoRulesContent({ account, token }: { account: ConsoleAccount; token: s
       header: "Tax & Bank System",
       render: (r) => (
         <div className="text-xs">
-          <div className="text-cyan-300 font-mono">{r.defaultCurrency} • {r.bankCodeSystem.toUpperCase()}</div>
+          <div className="text-cyan-300 font-mono">
+            {r.defaultCurrency} • {r.bankCodeSystem.toUpperCase()}
+          </div>
           <div className="text-slate-400">{r.taxId.label}</div>
         </div>
       ),
@@ -190,9 +215,13 @@ function GeoRulesContent({ account, token }: { account: ConsoleAccount; token: s
   return (
     <div className="space-y-6">
       {notice && (
-        <div className={`fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-xl shadow-2xl text-xs font-semibold animate-in fade-in flex items-center gap-2 ${notice.type === "error" ? "bg-rose-600 text-white" : "bg-emerald-600 text-white"}`}>
+        <div
+          className={`fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-xl shadow-2xl text-xs font-semibold animate-in fade-in flex items-center gap-2 ${notice.type === "error" ? "bg-rose-600 text-white" : "bg-emerald-600 text-white"}`}
+        >
           <span>{notice.text}</span>
-          <button onClick={() => setNotice(null)} className="ml-2 hover:opacity-80">✕</button>
+          <button onClick={() => setNotice(null)} className="ml-2 hover:opacity-80">
+            ✕
+          </button>
         </div>
       )}
       {/* View Switcher Bar */}
@@ -236,18 +265,33 @@ function GeoRulesContent({ account, token }: { account: ConsoleAccount; token: s
           searchFields={["targetTitle", "targetId", "reason"]}
           kpis={[
             { title: "Total Geo Policies", value: geoRules.length, tone: "cyan" },
-            { title: "Worldwide Titles", value: geoRules.filter((g) => g.mode === "worldwide").length, tone: "emerald" },
-            { title: "Geo-Restricted", value: geoRules.filter((g) => g.mode !== "worldwide").length, tone: "amber" },
+            {
+              title: "Worldwide Titles",
+              value: geoRules.filter((g) => g.mode === "worldwide").length,
+              tone: "emerald",
+            },
+            {
+              title: "Geo-Restricted",
+              value: geoRules.filter((g) => g.mode !== "worldwide").length,
+              tone: "amber",
+            },
           ]}
           tabs={[
             { id: "all", label: "All Rules", filter: () => true },
             { id: "worldwide", label: "Worldwide", filter: (g) => g.mode === "worldwide" },
-            { id: "restricted", label: "Restricted Territories", filter: (g) => g.mode !== "worldwide" },
+            {
+              id: "restricted",
+              label: "Restricted Territories",
+              filter: (g) => g.mode !== "worldwide",
+            },
           ]}
           detailFields={[
             { label: "Asset Title & ID", render: (g) => `${g.targetTitle} (${g.targetId})` },
             { label: "Rule Mode", render: (g) => g.mode },
-            { label: "Territory List (ISO-2)", render: (g) => g.countries.length ? g.countries.join(", ") : "Worldwide" },
+            {
+              label: "Territory List (ISO-2)",
+              render: (g) => (g.countries.length ? g.countries.join(", ") : "Worldwide"),
+            },
             { label: "Legal / Compliance Rationale", render: (g) => g.reason },
           ]}
         />
@@ -264,9 +308,21 @@ function GeoRulesContent({ account, token }: { account: ConsoleAccount; token: s
           searchFields={["name", "code", "dialCode", "defaultCurrency"]}
           kpis={[
             { title: "Total Sovereign States", value: kycRules.length, tone: "cyan" },
-            { title: "Tailored Country Profiles", value: kycRules.filter((r) => !r.isGeneric).length, tone: "emerald" },
-            { title: "Generic Fallback Profiles", value: kycRules.filter((r) => r.isGeneric).length, tone: "amber" },
-            { title: "Customized Overrides", value: Object.keys(customOverrides).length, tone: "cyan" },
+            {
+              title: "Tailored Country Profiles",
+              value: kycRules.filter((r) => !r.isGeneric).length,
+              tone: "emerald",
+            },
+            {
+              title: "Generic Fallback Profiles",
+              value: kycRules.filter((r) => r.isGeneric).length,
+              tone: "amber",
+            },
+            {
+              title: "Customized Overrides",
+              value: Object.keys(customOverrides).length,
+              tone: "cyan",
+            },
           ]}
           tabs={[
             { id: "all", label: "All 193 Countries", filter: () => true },
@@ -277,10 +333,29 @@ function GeoRulesContent({ account, token }: { account: ConsoleAccount; token: s
             { label: "Country Name & Code", render: (r) => `${r.flag} ${r.name} (${r.code})` },
             { label: "Calling Dial Code", render: (r) => r.dialCode },
             { label: "Primary Currency", render: (r) => r.defaultCurrency },
-            { label: "Banking & Settlement Standard", render: (r) => r.bankCodeSystem.toUpperCase() },
-            { label: "Tax Identifier Specification", render: (r) => `${r.taxId.label} (Required for payout: ${!r.taxId.optional ? "Yes" : "No"})` },
-            { label: "Accepted Personal Identity Types", render: (r) => r.acceptedPersonalIdTypes.map((t) => `${t.label} (${t.formatDescription || "Official ID"})`).join(" • ") },
-            { label: "Corporate Registry Configuration", render: (r) => r.companyRegistry ? `${r.companyRegistry.name} (${r.companyRegistry.label})` : "Standard Commercial Registry" },
+            {
+              label: "Banking & Settlement Standard",
+              render: (r) => r.bankCodeSystem.toUpperCase(),
+            },
+            {
+              label: "Tax Identifier Specification",
+              render: (r) =>
+                `${r.taxId.label} (Required for payout: ${!r.taxId.optional ? "Yes" : "No"})`,
+            },
+            {
+              label: "Accepted Personal Identity Types",
+              render: (r) =>
+                r.acceptedPersonalIdTypes
+                  .map((t) => `${t.label} (${t.formatDescription || "Official ID"})`)
+                  .join(" • "),
+            },
+            {
+              label: "Corporate Registry Configuration",
+              render: (r) =>
+                r.companyRegistry
+                  ? `${r.companyRegistry.name} (${r.companyRegistry.label})`
+                  : "Standard Commercial Registry",
+            },
           ]}
         />
       )}

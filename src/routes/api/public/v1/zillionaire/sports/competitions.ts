@@ -16,7 +16,11 @@ const sponsorSchema = z.object({
 });
 
 const competitionSchema = z.object({
-  id: z.string().min(1).max(80).regex(/^[a-z0-9_-]+$/i),
+  id: z
+    .string()
+    .min(1)
+    .max(80)
+    .regex(/^[a-z0-9_-]+$/i),
   name: z.string().min(1).max(150),
   sport: z.enum([
     "Football",
@@ -90,7 +94,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/sports/competit
               ...sponsor,
               ...(websiteUrl !== undefined ? { websiteUrl } : {}),
             })),
-            createdAt: existing && typeof existing["createdAt"] === "string" ? existing["createdAt"] : now,
+            createdAt:
+              existing && typeof existing["createdAt"] === "string" ? existing["createdAt"] : now,
             updatedAt: now,
           };
 

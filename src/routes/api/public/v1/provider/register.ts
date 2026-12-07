@@ -33,7 +33,8 @@ export const Route = createFileRoute("/api/public/v1/provider/register")({
         return Response.json(
           {
             error: "REGISTRATION_RESTRICTED",
-            message: "Channels are created by us for approved partners. To partner with us, contact tv@bqsqwad.com.",
+            message:
+              "Channels are created by us for approved partners. To partner with us, contact tv@bqsqwad.com.",
           },
           { status: 403, headers: { "cache-control": "no-store" } },
         );

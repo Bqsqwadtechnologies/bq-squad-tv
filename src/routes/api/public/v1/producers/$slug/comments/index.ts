@@ -6,7 +6,11 @@ import { resolveProducerBySlugOrId } from "@/lib/server/producer-profile";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 
 const commentSchema = z.object({
-  body: z.string().trim().min(2, "Comment must be at least 2 characters").max(500, "Comment cannot exceed 500 characters"),
+  body: z
+    .string()
+    .trim()
+    .min(2, "Comment must be at least 2 characters")
+    .max(500, "Comment cannot exceed 500 characters"),
 });
 
 export const Route = createFileRoute("/api/public/v1/producers/$slug/comments/")({
@@ -58,7 +62,8 @@ export const Route = createFileRoute("/api/public/v1/producers/$slug/comments/")
           });
 
           const userDoc = await fs.getDoc(`users/${user.uid}`);
-          const authorName = (userDoc?.["displayName"] as string) || (userDoc?.["name"] as string) || "Viewer";
+          const authorName =
+            (userDoc?.["displayName"] as string) || (userDoc?.["name"] as string) || "Viewer";
           const authorAvatar = (userDoc?.["photoURL"] as string) || null;
 
           const commentId = `comment_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -77,7 +82,14 @@ export const Route = createFileRoute("/api/public/v1/producers/$slug/comments/")
 
           await fs.setDoc(`producers/${producerUid}/comments/${commentId}`, commentDoc);
 
-          return Response.json({ success: true, status: "pending_review", message: "Your comment was submitted for review." }, { status: 201 });
+          return Response.json(
+            {
+              success: true,
+              status: "pending_review",
+              message: "Your comment was submitted for review.",
+            },
+            { status: 201 },
+          );
         } catch (error) {
           return errorBody(error);
         }

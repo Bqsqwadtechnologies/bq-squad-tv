@@ -44,7 +44,9 @@ describe("Security Test Suite (V5-03 Batch 10)", () => {
     expect(ownAccess.providerId).toBe("provider_alpha");
 
     // Accessing another provider ID fails with 403
-    await expect(requireProviderAccess(mockFs, providerA, "provider_beta")).rejects.toThrow(ApiError);
+    await expect(requireProviderAccess(mockFs, providerA, "provider_beta")).rejects.toThrow(
+      ApiError,
+    );
   });
 
   it("applies strict security headers across public responses", () => {

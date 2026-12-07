@@ -41,7 +41,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/bulk-action
             );
 
           if (!hasAccess) {
-            throw new ApiError(403, "FORBIDDEN", "Only compliance and platform owners can perform bulk KYC actions.");
+            throw new ApiError(
+              403,
+              "FORBIDDEN",
+              "Only compliance and platform owners can perform bulk KYC actions.",
+            );
           }
 
           const body = await parseBody(request, bulkSchema);
@@ -54,11 +58,21 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/bulk-action
 
           let effectiveRejectionReason = body.reason || "";
           if (body.cannedReasonCode && body.cannedReasonCode in CANNED_REJECTION_REASONS) {
-            effectiveRejectionReason = CANNED_REJECTION_REASONS[body.cannedReasonCode as keyof typeof CANNED_REJECTION_REASONS];
+            effectiveRejectionReason =
+              CANNED_REJECTION_REASONS[
+                body.cannedReasonCode as keyof typeof CANNED_REJECTION_REASONS
+              ];
           }
 
-          if (body.action === "reject" && (!effectiveRejectionReason || effectiveRejectionReason.trim().length < 3)) {
-            throw new ApiError(400, "REJECTION_REASON_REQUIRED", "A rejection reason or valid cannedReasonCode is required for bulk rejections.");
+          if (
+            body.action === "reject" &&
+            (!effectiveRejectionReason || effectiveRejectionReason.trim().length < 3)
+          ) {
+            throw new ApiError(
+              400,
+              "REJECTION_REASON_REQUIRED",
+              "A rejection reason or valid cannedReasonCode is required for bulk rejections.",
+            );
           }
 
           for (const uid of body.uids) {
@@ -69,7 +83,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/bulk-action
             }
 
             if (body.action === "approve") {
-              const isHighRisk = profile.requiresFourEyes || profile.riskLevel === "high" || (profile.riskScore && profile.riskScore >= 70);
+              const isHighRisk =
+                profile.requiresFourEyes ||
+                profile.riskLevel === "high" ||
+                (profile.riskScore && profile.riskScore >= 70);
               if (isHighRisk) {
                 // Bulk action cannot bypass four-eyes dual reviewer requirement
                 skippedHighRisk.push(uid);
@@ -94,7 +111,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/bulk-action
               processedCount++;
             } else if (body.action === "assign") {
               const assignedUid = body.assignedReviewerUid || user.uid;
-              const assignedEmail = body.assignedReviewerUid ? "" : (user.email || "");
+              const assignedEmail = body.assignedReviewerUid ? "" : user.email || "";
               const slaDueAt = computeSlaDueTime(24);
 
               await fs.patchDoc(`kycProfiles/${uid}`, {
@@ -107,7 +124,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/bulk-action
               processedCount++;
             } else if (body.action === "escalate") {
               const targetEscalation = body.escalatedTo || "senior_compliance";
-              const escalationReason = body.escalationReason || body.reason || "Bulk escalated for senior compliance review";
+              const escalationReason =
+                body.escalationReason ||
+                body.reason ||
+                "Bulk escalated for senior compliance review";
 
               await fs.patchDoc(`kycProfiles/${uid}`, {
                 escalatedTo: targetEscalation,
@@ -120,17 +140,27 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/bulk-action
           }
 
           // Record reviewer daily stats
-          if (processedCount > 0 && (body.action === "approve" || body.action === "reject" || body.action === "escalate")) {
+          if (
+            processedCount > 0 &&
+            (body.action === "approve" || body.action === "reject" || body.action === "escalate")
+          ) {
             const statsPath = `reviewerDailyStats/${user.uid}_${todayDate}`;
             const currentStats = await fs.getDoc(statsPath).catch(() => null);
             await fs.setDoc(statsPath, {
               reviewerUid: user.uid,
               reviewerEmail: user.email || "",
               date: todayDate,
-              reviewsCompleted: ((currentStats?.["reviewsCompleted"] as number) || 0) + processedCount,
-              approvals: ((currentStats?.["approvals"] as number) || 0) + (body.action === "approve" ? processedCount : 0),
-              rejections: ((currentStats?.["rejections"] as number) || 0) + (body.action === "reject" ? processedCount : 0),
-              escalations: ((currentStats?.["escalations"] as number) || 0) + (body.action === "escalate" ? processedCount : 0),
+              reviewsCompleted:
+                ((currentStats?.["reviewsCompleted"] as number) || 0) + processedCount,
+              approvals:
+                ((currentStats?.["approvals"] as number) || 0) +
+                (body.action === "approve" ? processedCount : 0),
+              rejections:
+                ((currentStats?.["rejections"] as number) || 0) +
+                (body.action === "reject" ? processedCount : 0),
+              escalations:
+                ((currentStats?.["escalations"] as number) || 0) +
+                (body.action === "escalate" ? processedCount : 0),
               lastActiveAt: now,
             });
           }
@@ -142,7 +172,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/bulk-action
             actorEmail: user.email || "",
             targetType: "kyc_batch",
             targetId: `batch_${Date.now()}`,
-            reason: body.notes || body.reason || `Bulk ${body.action} performed on ${processedCount} cases`,
+            reason:
+              body.notes ||
+              body.reason ||
+              `Bulk ${body.action} performed on ${processedCount} cases`,
             metadata: {
               totalRequested: body.uids.length,
               processedCount,

@@ -16,13 +16,18 @@ export const Route = createFileRoute("/api/public/v1/sports/matches")({
           // Check published competitions
           const compDocs = await fs.query("sports_competitions", { limit: 100 });
           const publishedCompIds = new Set(
-            compDocs.filter((c) => c["status"] === "published").map((c) => String(c["id"] || c.__id)),
+            compDocs
+              .filter((c) => c["status"] === "published")
+              .map((c) => String(c["id"] || c.__id)),
           );
 
           if (matchId) {
             const fixDoc = await fs.getDoc(`sports_fixtures/${matchId}`);
             if (!fixDoc || !publishedCompIds.has(String(fixDoc["competitionId"] || ""))) {
-              return Response.json({ error: "Match not found or competition not published" }, { status: 404 });
+              return Response.json(
+                { error: "Match not found or competition not published" },
+                { status: 404 },
+              );
             }
 
             const match: SportsFixture = {
@@ -36,11 +41,21 @@ export const Route = createFileRoute("/api/public/v1/sports/matches")({
               kickoffIso: String(fixDoc["kickoffIso"] || ""),
               venue: String(fixDoc["venue"] || ""),
               status: fixDoc["status"] as any,
-              ...(typeof fixDoc["homeScore"] === "number" ? { homeScore: fixDoc["homeScore"] } : {}),
-              ...(typeof fixDoc["awayScore"] === "number" ? { awayScore: fixDoc["awayScore"] } : {}),
-              ...(fixDoc["liveStreamChannelId"] ? { liveStreamChannelId: String(fixDoc["liveStreamChannelId"]) } : {}),
-              ...(fixDoc["liveStreamUrl"] ? { liveStreamUrl: String(fixDoc["liveStreamUrl"]) } : {}),
-              ...(fixDoc["highlightsAssetId"] ? { highlightsAssetId: String(fixDoc["highlightsAssetId"]) } : {}),
+              ...(typeof fixDoc["homeScore"] === "number"
+                ? { homeScore: fixDoc["homeScore"] }
+                : {}),
+              ...(typeof fixDoc["awayScore"] === "number"
+                ? { awayScore: fixDoc["awayScore"] }
+                : {}),
+              ...(fixDoc["liveStreamChannelId"]
+                ? { liveStreamChannelId: String(fixDoc["liveStreamChannelId"]) }
+                : {}),
+              ...(fixDoc["liveStreamUrl"]
+                ? { liveStreamUrl: String(fixDoc["liveStreamUrl"]) }
+                : {}),
+              ...(fixDoc["highlightsAssetId"]
+                ? { highlightsAssetId: String(fixDoc["highlightsAssetId"]) }
+                : {}),
             };
 
             return Response.json({ match });
@@ -63,9 +78,13 @@ export const Route = createFileRoute("/api/public/v1/sports/matches")({
               status: f["status"] as any,
               ...(typeof f["homeScore"] === "number" ? { homeScore: f["homeScore"] } : {}),
               ...(typeof f["awayScore"] === "number" ? { awayScore: f["awayScore"] } : {}),
-              ...(f["liveStreamChannelId"] ? { liveStreamChannelId: String(f["liveStreamChannelId"]) } : {}),
+              ...(f["liveStreamChannelId"]
+                ? { liveStreamChannelId: String(f["liveStreamChannelId"]) }
+                : {}),
               ...(f["liveStreamUrl"] ? { liveStreamUrl: String(f["liveStreamUrl"]) } : {}),
-              ...(f["highlightsAssetId"] ? { highlightsAssetId: String(f["highlightsAssetId"]) } : {}),
+              ...(f["highlightsAssetId"]
+                ? { highlightsAssetId: String(f["highlightsAssetId"]) }
+                : {}),
             }));
 
           if (filterStatus) {

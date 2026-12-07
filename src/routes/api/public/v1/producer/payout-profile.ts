@@ -3,9 +3,17 @@ import { z } from "zod";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { requirePlatformRole } from "@/lib/server/roles";
-import { getBanksForCountry, validateIban, validateNuban } from "@/lib/server/payouts/bank-directory";
+import {
+  getBanksForCountry,
+  validateIban,
+  validateNuban,
+} from "@/lib/server/payouts/bank-directory";
 import { encryptSensitiveField } from "@/lib/server/kyc/types";
-import { PURPOSE_OF_PAYMENT_OPTIONS, type PayoutAccountChecks, type PayoutProfileRecord } from "@/lib/server/payouts/types";
+import {
+  PURPOSE_OF_PAYMENT_OPTIONS,
+  type PayoutAccountChecks,
+  type PayoutProfileRecord,
+} from "@/lib/server/payouts/types";
 import { fuzzyNameMatch } from "@/lib/kyc-country-rules";
 
 const postSchema = z.object({
@@ -14,7 +22,8 @@ const postSchema = z.object({
   bankCountry: z.string().trim().length(2).toUpperCase().optional(),
   bankAddress: z.string().trim().min(2).max(250),
   accountNumber: z.string().trim().min(5).max(34),
-  accountNumberConfirm: z.string().trim().min(5).max(34).optional(), confirmAccountNumber: z.string().trim().min(5).max(34).optional(),
+  accountNumberConfirm: z.string().trim().min(5).max(34).optional(),
+  confirmAccountNumber: z.string().trim().min(5).max(34).optional(),
   iban: z.string().trim().max(34).optional().nullable(),
   accountType: z.enum(["checking", "savings", "current"]).default("checking"),
   swiftBic: z.string().trim().min(8).max(11),
@@ -43,7 +52,11 @@ export const Route = createFileRoute("/api/public/v1/producer/payout-profile")({
           const kycCountry = String(kycDoc?.["kycCountry"] || "NG").toUpperCase();
           const kycStatus = String(kycDoc?.["kycStatus"] || "unsubmitted");
           const beneficiaryName = String(
-            kycDoc?.["fullName"] || kycDoc?.["companyName"] || kycDoc?.["directorFullName"] || kycDoc?.["legalName"] || "",
+            kycDoc?.["fullName"] ||
+              kycDoc?.["companyName"] ||
+              kycDoc?.["directorFullName"] ||
+              kycDoc?.["legalName"] ||
+              "",
           );
           const beneficiaryAddress = String(
             kycDoc?.["residentialAddress"] || kycDoc?.["registeredAddress"] || "",
@@ -104,7 +117,8 @@ export const Route = createFileRoute("/api/public/v1/producer/payout-profile")({
 
           // Enforce TIN requirement before payout setup
           const existingTaxId =
-            (typeof kycDoc?.["maskedTaxNumber"] === "string" && kycDoc["maskedTaxNumber"].trim().length > 0) ||
+            (typeof kycDoc?.["maskedTaxNumber"] === "string" &&
+              kycDoc["maskedTaxNumber"].trim().length > 0) ||
             (typeof kycDoc?.["taxId"] === "string" && kycDoc["taxId"].trim().length > 0);
 
           const submittedTaxId = body.taxId?.trim();
@@ -122,10 +136,12 @@ export const Route = createFileRoute("/api/public/v1/producer/payout-profile")({
               submittedTaxId.length > 4
                 ? "*".repeat(Math.min(6, submittedTaxId.length - 4)) + submittedTaxId.slice(-4)
                 : "****";
-            await fs.patchDoc(`kycProfiles/${user.uid}`, {
-              encryptedTaxNumber: encryptedTax,
-              maskedTaxNumber: maskedTax,
-            }).catch(() => {});
+            await fs
+              .patchDoc(`kycProfiles/${user.uid}`, {
+                encryptedTaxNumber: encryptedTax,
+                maskedTaxNumber: maskedTax,
+              })
+              .catch(() => {});
           }
 
           const targetCountry = (body.bankCountry || kycCountry).toUpperCase();
@@ -140,7 +156,11 @@ export const Route = createFileRoute("/api/public/v1/producer/payout-profile")({
           // 2. Account number confirmation match
           const confirmation = body.accountNumberConfirm || body.confirmAccountNumber;
           if (body.accountNumber !== confirmation) {
-            throw new ApiError(400, "ACCOUNT_CONFIRMATION_MISMATCH", "Account numbers do not match.");
+            throw new ApiError(
+              400,
+              "ACCOUNT_CONFIRMATION_MISMATCH",
+              "Account numbers do not match.",
+            );
           }
 
           // 3. Country-specific validation
@@ -149,7 +169,11 @@ export const Route = createFileRoute("/api/public/v1/producer/payout-profile")({
             const nubanCheck = validateNuban(body.accountNumber);
             if (!nubanCheck.valid) {
               formatValid = false;
-              throw new ApiError(400, "INVALID_NUBAN", nubanCheck.error || "Invalid 10-digit account number.");
+              throw new ApiError(
+                400,
+                "INVALID_NUBAN",
+                nubanCheck.error || "Invalid 10-digit account number.",
+              );
             }
           }
 
@@ -163,7 +187,11 @@ export const Route = createFileRoute("/api/public/v1/producer/payout-profile")({
 
           // 4. Beneficiary details pre-filled from verified KYC
           const beneficiaryName = String(
-            kycDoc?.["fullName"] || kycDoc?.["companyName"] || kycDoc?.["directorFullName"] || kycDoc?.["legalName"] || "",
+            kycDoc?.["fullName"] ||
+              kycDoc?.["companyName"] ||
+              kycDoc?.["directorFullName"] ||
+              kycDoc?.["legalName"] ||
+              "",
           );
           const beneficiaryAddress = String(
             kycDoc?.["residentialAddress"] || kycDoc?.["registeredAddress"] || "",
@@ -183,16 +211,22 @@ export const Route = createFileRoute("/api/public/v1/producer/payout-profile")({
           // 6. Automated checks: name match, country match, format, duplicate across users
           const nameMatch = beneficiaryName.length > 0;
           const countryMatch = (body.bankCountry || kycCountry).toUpperCase() === kycCountry;
-          const currencyValid = (kycCountry === "NG" && currency === "NGN") || (kycCountry !== "NG" && currency === "USD");
+          const currencyValid =
+            (kycCountry === "NG" && currency === "NGN") ||
+            (kycCountry !== "NG" && currency === "USD");
 
           // Duplicate account check
           let duplicateDetected = false;
           const otherProfiles = await fs.query("payoutProfiles", { limit: 250 });
           for (const other of otherProfiles) {
             if (other["uid"] === user.uid) continue;
-            const sameBank = String(other["bankName"] || "").toLowerCase() === body.bankName.toLowerCase();
+            const sameBank =
+              String(other["bankName"] || "").toLowerCase() === body.bankName.toLowerCase();
             const sameMasked = other["accountNumberMasked"] === masked;
-            const sameIban = body.iban && typeof other["iban"] === "string" && other["iban"].toLowerCase() === body.iban.toLowerCase();
+            const sameIban =
+              body.iban &&
+              typeof other["iban"] === "string" &&
+              other["iban"].toLowerCase() === body.iban.toLowerCase();
             if ((sameBank && sameMasked) || sameIban) {
               duplicateDetected = true;
               break;
@@ -212,7 +246,11 @@ export const Route = createFileRoute("/api/public/v1/producer/payout-profile")({
           if (body.proofDocumentPath) {
             const expectedPrefix = `kyc-vault/payout-proof/${user.uid}/`;
             if (!body.proofDocumentPath.startsWith(expectedPrefix)) {
-              throw new ApiError(400, "INVALID_PROOF_PATH", "Proof document path must belong to your account.");
+              throw new ApiError(
+                400,
+                "INVALID_PROOF_PATH",
+                "Proof document path must belong to your account.",
+              );
             }
           }
 
@@ -240,15 +278,28 @@ export const Route = createFileRoute("/api/public/v1/producer/payout-profile")({
             routingCode: body.routingCode || null,
             purposeOfPayment: body.purposeOfPayment,
             taxResidency: kycCountry,
-            taxIdMasked: typeof kycDoc?.["maskedTaxNumber"] === "string" ? kycDoc["maskedTaxNumber"] : null,
+            taxIdMasked:
+              typeof kycDoc?.["maskedTaxNumber"] === "string" ? kycDoc["maskedTaxNumber"] : null,
             isManualBank: body.isManualBank,
             status: body.isManualBank ? "flagged_for_review" : "active",
             verificationStatus,
             isLocked,
             payoutsPaused,
-            proofDocumentPath: body.proofDocumentPath || (typeof existing?.["proofDocumentPath"] === "string" ? existing["proofDocumentPath"] : null),
-            proofDocumentFileName: body.proofDocumentFileName || (typeof existing?.["proofDocumentFileName"] === "string" ? existing["proofDocumentFileName"] : null),
-            proofDocumentUploadedAt: body.proofDocumentPath ? now : (typeof existing?.["proofDocumentUploadedAt"] === "string" ? existing["proofDocumentUploadedAt"] : null),
+            proofDocumentPath:
+              body.proofDocumentPath ||
+              (typeof existing?.["proofDocumentPath"] === "string"
+                ? existing["proofDocumentPath"]
+                : null),
+            proofDocumentFileName:
+              body.proofDocumentFileName ||
+              (typeof existing?.["proofDocumentFileName"] === "string"
+                ? existing["proofDocumentFileName"]
+                : null),
+            proofDocumentUploadedAt: body.proofDocumentPath
+              ? now
+              : typeof existing?.["proofDocumentUploadedAt"] === "string"
+                ? existing["proofDocumentUploadedAt"]
+                : null,
             checks,
             createdAt: typeof existing?.["createdAt"] === "string" ? existing["createdAt"] : now,
             updatedAt: now,

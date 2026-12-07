@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { ApiError, type Firestore } from "@/lib/server/firebase-admin";
-import { creditPaystackPayment, getPaystackTopup, getPaystackCheckoutTopup } from "@/lib/server/paystack";
+import {
+  creditPaystackPayment,
+  getPaystackTopup,
+  getPaystackCheckoutTopup,
+} from "@/lib/server/paystack";
 
 function fakeFirestore(
   documents: Record<string, Record<string, unknown> | null>,
@@ -152,7 +156,6 @@ describe("Paystack wallet credit validation", () => {
     });
   });
 
-
   it("uses USD checkout for unsupported wallet currencies while retaining local credit", () => {
     const offer = getPaystackCheckoutTopup({}, "ngn_500", "EUR");
     expect(offer.currency).toBe("USD");
@@ -170,10 +173,15 @@ describe("Paystack wallet credit validation", () => {
     expect(offer.converted).toBe(false);
   });
 
-
   it("credits an EUR wallet from a verified USD Paystack payment without changing wallet currency", async () => {
     const capture = { writes: [] as unknown[] };
-    const convertedInput = { ...input, amountMinor: 33, creditMinor: 30, currency: "USD", walletCurrency: "EUR" };
+    const convertedInput = {
+      ...input,
+      amountMinor: 33,
+      creditMinor: 30,
+      currency: "USD",
+      walletCurrency: "EUR",
+    };
     const fs = fakeFirestore(
       {
         ["payments/paystack_" + input.reference]: {

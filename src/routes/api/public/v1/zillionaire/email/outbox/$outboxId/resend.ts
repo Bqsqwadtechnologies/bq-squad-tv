@@ -38,7 +38,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/email/outbox/$o
           // Execute delivery attempt
           const result = await executeOutboxDelivery(fs, outboxId);
 
-          const updatedDoc = (await fs.getDoc(`email_outbox/${outboxId}`)) as unknown as DurableOutboxRecord;
+          const updatedDoc = (await fs.getDoc(
+            `email_outbox/${outboxId}`,
+          )) as unknown as DurableOutboxRecord;
 
           await writeAuditLog(fs, {
             actorUid: user.uid,

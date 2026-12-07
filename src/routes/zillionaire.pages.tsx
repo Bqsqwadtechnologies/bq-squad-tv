@@ -81,18 +81,30 @@ const STANDARD_PLACEHOLDERS = [
   { key: "effective_date", label: "Effective Date", defaultVal: "To be confirmed" },
   { key: "last_updated", label: "Last Updated", defaultVal: "To be confirmed" },
   { key: "minimum_age", label: "Minimum Age", defaultVal: "To be confirmed" },
-  { key: "viewing_history_retention", label: "Viewing History Retention", defaultVal: "To be confirmed" },
+  {
+    key: "viewing_history_retention",
+    label: "Viewing History Retention",
+    defaultVal: "To be confirmed",
+  },
   { key: "evidence_retention", label: "Evidence Retention", defaultVal: "To be confirmed" },
   { key: "security_log_retention", label: "Security Log Retention", defaultVal: "To be confirmed" },
   { key: "dispute_window_days", label: "Dispute Window (Days)", defaultVal: "To be confirmed" },
   { key: "wallet_refund_rule", label: "Wallet Refund Rule", defaultVal: "To be confirmed" },
   { key: "closure_balance_rule", label: "Closure Balance Rule", defaultVal: "To be confirmed" },
-  { key: "liability_period_months", label: "Liability Period (Months)", defaultVal: "To be confirmed" },
+  {
+    key: "liability_period_months",
+    label: "Liability Period (Months)",
+    defaultVal: "To be confirmed",
+  },
   { key: "governing_law", label: "Governing Law", defaultVal: "To be confirmed" },
   { key: "jurisdiction", label: "Jurisdiction", defaultVal: "To be confirmed" },
   { key: "postal_address_if_required", label: "Postal Address", defaultVal: "To be confirmed" },
   { key: "revenue_basis", label: "Revenue Basis", defaultVal: "To be confirmed" },
-  { key: "revenue_change_notice_days", label: "Revenue Change Notice (Days)", defaultVal: "To be confirmed" },
+  {
+    key: "revenue_change_notice_days",
+    label: "Revenue Change Notice (Days)",
+    defaultVal: "To be confirmed",
+  },
   { key: "minimum_payout", label: "Minimum Payout", defaultVal: "To be confirmed" },
   { key: "contact_email", label: "Contact Email", defaultVal: "tv@bqsqwad.com" },
   { key: "legal_email", label: "Legal Email", defaultVal: "tv@bqsqwad.com" },
@@ -172,10 +184,14 @@ function DocumentsHubDashboard({ token, account }: { token: string; account: Con
       setChangeSummary("");
       setEffectiveAt(activePage.effectiveAt ? activePage.effectiveAt.slice(0, 10) : "");
       setPublishedAt(activePage.publishedAt ? activePage.publishedAt.slice(0, 16) : "");
-      setScheduledPublishAt(activePage.scheduledPublishAt ? activePage.scheduledPublishAt.slice(0, 16) : "");
+      setScheduledPublishAt(
+        activePage.scheduledPublishAt ? activePage.scheduledPublishAt.slice(0, 16) : "",
+      );
       setRequiresReacceptance(activePage.requiresReacceptance);
       if (activePage.versions.length > 0) {
-        setSelectedHistoryVersion(activePage.versions[activePage.versions.length - 1]?.version ?? null);
+        setSelectedHistoryVersion(
+          activePage.versions[activePage.versions.length - 1]?.version ?? null,
+        );
       } else {
         setSelectedHistoryVersion(null);
       }
@@ -229,7 +245,9 @@ function DocumentsHubDashboard({ token, account }: { token: string; account: Con
           changeSummary: changeSummary.trim() || "Saved document draft",
           effectiveAt: effectiveAt ? new Date(effectiveAt).toISOString() : null,
           publishedAt: publishedAt ? new Date(publishedAt).toISOString() : null,
-          scheduledPublishAt: scheduledPublishAt ? new Date(scheduledPublishAt).toISOString() : null,
+          scheduledPublishAt: scheduledPublishAt
+            ? new Date(scheduledPublishAt).toISOString()
+            : null,
           requiresReacceptance,
           reason: "Owner updated document metadata and content in Documents Hub",
         }),
@@ -262,13 +280,16 @@ function DocumentsHubDashboard({ token, account }: { token: string; account: Con
           category: getDocCategory(activePage),
           changeSummary: changeSummary.trim() || "Pre-publish update",
           effectiveAt: effectiveAt ? new Date(effectiveAt).toISOString() : new Date().toISOString(),
-          scheduledPublishAt: scheduledPublishAt ? new Date(scheduledPublishAt).toISOString() : null,
+          scheduledPublishAt: scheduledPublishAt
+            ? new Date(scheduledPublishAt).toISOString()
+            : null,
           requiresReacceptance,
           reason: "Owner prepared draft before publication",
         }),
       });
       const draftData = await draftResponse.json();
-      if (!draftResponse.ok) throw new Error(draftData.error || "Could not save the edited document.");
+      if (!draftResponse.ok)
+        throw new Error(draftData.error || "Could not save the edited document.");
 
       const nowIso = new Date().toISOString();
       const res = await fetch("/api/public/v1/zillionaire/pages/publish", {
@@ -277,7 +298,9 @@ function DocumentsHubDashboard({ token, account }: { token: string; account: Con
         body: JSON.stringify({
           slug: activePage.slug,
           effectiveAt: effectiveAt ? new Date(effectiveAt).toISOString() : nowIso,
-          scheduledPublishAt: scheduledPublishAt ? new Date(scheduledPublishAt).toISOString() : null,
+          scheduledPublishAt: scheduledPublishAt
+            ? new Date(scheduledPublishAt).toISOString()
+            : null,
           changeSummary: changeSummary.trim() || "Published updated document version",
           reason: "Owner published document in Documents Hub",
           requiresReacceptance,
@@ -288,7 +311,7 @@ function DocumentsHubDashboard({ token, account }: { token: string; account: Con
       setStatusMessage(
         data.scheduled
           ? `Document scheduled to publish on ${new Date(scheduledPublishAt).toLocaleString()}`
-          : `Document published live as Version ${data.version}!`
+          : `Document published live as Version ${data.version}!`,
       );
       await loadPages();
     } catch (err) {
@@ -339,9 +362,7 @@ function DocumentsHubDashboard({ token, account }: { token: string; account: Con
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to publish defaults.");
-      setStatusMessage(
-        `All ${data.pages?.length || 19} standard documents published live!`
-      );
+      setStatusMessage(`All ${data.pages?.length || 19} standard documents published live!`);
       await loadPages();
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Failed to publish defaults.");
@@ -367,7 +388,9 @@ function DocumentsHubDashboard({ token, account }: { token: string; account: Con
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to rollback.");
-      setStatusMessage(`Restored Version ${versionNumber} as new published Version ${data.version}.`);
+      setStatusMessage(
+        `Restored Version ${versionNumber} as new published Version ${data.version}.`,
+      );
       await loadPages();
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Rollback failed.");
@@ -389,7 +412,12 @@ function DocumentsHubDashboard({ token, account }: { token: string; account: Con
   }, [activePage, selectedHistoryVersion]);
 
   return (
-    <ConsoleShell consoleType="zillionaire" title="Documents Hub" account={account} activePath="/zillionaire/pages">
+    <ConsoleShell
+      consoleType="zillionaire"
+      title="Documents Hub"
+      account={account}
+      activePath="/zillionaire/pages"
+    >
       <div className="space-y-6 p-6">
         <ConsoleWelcomeBanner
           title="Documents Hub"
@@ -465,10 +493,26 @@ function DocumentsHubDashboard({ token, account }: { token: string; account: Con
           <div className="flex flex-wrap gap-2">
             {[
               { id: "all", label: "All Documents", count: pages.length },
-              { id: "legal", label: "Legal Policies", count: pages.filter((p) => getDocCategory(p) === "legal").length },
-              { id: "producer", label: "Producer Documents", count: pages.filter((p) => getDocCategory(p) === "producer").length },
-              { id: "provider", label: "Provider Documents", count: pages.filter((p) => getDocCategory(p) === "provider").length },
-              { id: "help", label: "Help & Data Protection", count: pages.filter((p) => getDocCategory(p) === "help").length },
+              {
+                id: "legal",
+                label: "Legal Policies",
+                count: pages.filter((p) => getDocCategory(p) === "legal").length,
+              },
+              {
+                id: "producer",
+                label: "Producer Documents",
+                count: pages.filter((p) => getDocCategory(p) === "producer").length,
+              },
+              {
+                id: "provider",
+                label: "Provider Documents",
+                count: pages.filter((p) => getDocCategory(p) === "provider").length,
+              },
+              {
+                id: "help",
+                label: "Help & Data Protection",
+                count: pages.filter((p) => getDocCategory(p) === "help").length,
+              },
             ].map((cat) => (
               <button
                 key={cat.id}
@@ -481,9 +525,13 @@ function DocumentsHubDashboard({ token, account }: { token: string; account: Con
                 }`}
               >
                 <span>{cat.label}</span>
-                <span className={`rounded-full px-2 py-0.5 text-[10px] font-mono ${
-                  selectedCategory === cat.id ? "bg-black/20 text-white" : "bg-muted text-foreground"
-                }`}>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-mono ${
+                    selectedCategory === cat.id
+                      ? "bg-black/20 text-white"
+                      : "bg-muted text-foreground"
+                  }`}
+                >
                   {cat.count}
                 </span>
               </button>
@@ -543,19 +591,27 @@ function DocumentsHubDashboard({ token, account }: { token: string; account: Con
                         <div>
                           <span className="text-foreground/60">Effective:</span>{" "}
                           <span className="text-foreground/90 font-medium">
-                            {p.effectiveAt ? new Date(p.effectiveAt).toLocaleDateString() : "Pending"}
+                            {p.effectiveAt
+                              ? new Date(p.effectiveAt).toLocaleDateString()
+                              : "Pending"}
                           </span>
                         </div>
                         <div>
                           <span className="text-foreground/60">Published:</span>{" "}
                           <span className="text-foreground/90 font-medium">
-                            {p.publishedAt ? new Date(p.publishedAt).toLocaleDateString() : (p.status === "published" ? "Live" : "Draft")}
+                            {p.publishedAt
+                              ? new Date(p.publishedAt).toLocaleDateString()
+                              : p.status === "published"
+                                ? "Live"
+                                : "Draft"}
                           </span>
                         </div>
                         {p.scheduledPublishAt && (
                           <div className="col-span-2 text-amber-400 font-medium flex items-center gap-1">
                             <Clock className="h-3 w-3 shrink-0" />
-                            <span>Next Publish: {new Date(p.scheduledPublishAt).toLocaleString()}</span>
+                            <span>
+                              Next Publish: {new Date(p.scheduledPublishAt).toLocaleString()}
+                            </span>
                           </div>
                         )}
                       </div>
@@ -612,8 +668,8 @@ function DocumentsHubDashboard({ token, account }: { token: string; account: Con
                       {isPublishing
                         ? "Publishing…"
                         : scheduledPublishAt
-                        ? "Schedule Release"
-                        : "Publish Live"}
+                          ? "Schedule Release"
+                          : "Publish Live"}
                     </button>
                   </div>
                 }
@@ -814,8 +870,12 @@ Content..."
                           onChange={(e) => setRequiresReacceptance(e.target.checked)}
                           className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
                         />
-                        <label htmlFor="reacceptance" className="text-xs font-semibold text-foreground cursor-pointer">
-                          Require user re-acceptance on next sign-in (affected role must accept this version before accessing platform)
+                        <label
+                          htmlFor="reacceptance"
+                          className="text-xs font-semibold text-foreground cursor-pointer"
+                        >
+                          Require user re-acceptance on next sign-in (affected role must accept this
+                          version before accessing platform)
                         </label>
                       </div>
                     </div>

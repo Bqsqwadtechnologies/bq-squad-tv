@@ -7,7 +7,11 @@ import { writeAuditLog } from "@/lib/server/audit";
 import { type SportsTeam } from "@/lib/server/sports";
 
 const teamSchema = z.object({
-  id: z.string().min(1).max(80).regex(/^[a-z0-9_-]+$/i),
+  id: z
+    .string()
+    .min(1)
+    .max(80)
+    .regex(/^[a-z0-9_-]+$/i),
   competitionId: z.string().min(1).max(80),
   name: z.string().min(1).max(100),
   shortCode: z.string().min(1).max(10).toUpperCase(),

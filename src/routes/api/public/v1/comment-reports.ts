@@ -37,11 +37,13 @@ export const Route = createFileRoute("/api/public/v1/comment-reports")({
           const commentKey = `content_comments/${body.commentId}`;
           const commentDoc = await fs.getDoc(commentKey).catch(() => null);
           if (commentDoc) {
-            const currentFlags = typeof commentDoc["flagCount"] === "number" ? commentDoc["flagCount"] : 0;
+            const currentFlags =
+              typeof commentDoc["flagCount"] === "number" ? commentDoc["flagCount"] : 0;
             await fs.patchDoc(commentKey, {
               flagCount: currentFlags + 1,
               lastFlaggedAt: now,
-              moderationStatus: currentFlags + 1 >= 3 ? "flagged" : commentDoc["moderationStatus"] || "approved",
+              moderationStatus:
+                currentFlags + 1 >= 3 ? "flagged" : commentDoc["moderationStatus"] || "approved",
             });
           }
 

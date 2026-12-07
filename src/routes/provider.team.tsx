@@ -24,7 +24,12 @@ import {
   Briefcase,
 } from "lucide-react";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
-import { PROVIDER_SCOPES, PARTNER_ROLES, type ProviderScope, type PartnerRole } from "@/lib/team-types";
+import {
+  PROVIDER_SCOPES,
+  PARTNER_ROLES,
+  type ProviderScope,
+  type PartnerRole,
+} from "@/lib/team-types";
 
 export const Route = createFileRoute("/provider/team")({
   component: ProviderTeamRoute,
@@ -278,7 +283,7 @@ function ProviderTeamContent({
             value={kpis.total}
             subtitle="Partner team operators"
             icon={Users}
-              variant="blue"
+            variant="blue"
           />
           <ConsoleKpiCard
             title="Active"
@@ -385,7 +390,12 @@ function ProviderTeamContent({
             <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#0a1435] p-5 shadow-2xl space-y-4">
               <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
                 <h3 className="font-bold text-rose-400 text-sm">Remove Team Member</h3>
-                <button onClick={() => setMemberToRemove(null)} className="text-blue-200/60 hover:text-white">✕</button>
+                <button
+                  onClick={() => setMemberToRemove(null)}
+                  className="text-blue-200/60 hover:text-white"
+                >
+                  ✕
+                </button>
               </div>
               <p className="text-xs text-blue-100/70 leading-relaxed">
                 Remove <strong>{memberToRemove.email}</strong> from your provider organization team?
@@ -434,7 +444,9 @@ function ProviderTeamContent({
 
               <form onSubmit={handleAddMember} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1">Email Address *</label>
+                  <label className="block text-xs font-medium text-zinc-300 mb-1">
+                    Email Address *
+                  </label>
                   <input
                     type="email"
                     required
@@ -446,7 +458,9 @@ function ProviderTeamContent({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1">Full Name (Optional)</label>
+                  <label className="block text-xs font-medium text-zinc-300 mb-1">
+                    Full Name (Optional)
+                  </label>
                   <input
                     type="text"
                     value={name}
@@ -457,15 +471,25 @@ function ProviderTeamContent({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1">Partner Role *</label>
+                  <label className="block text-xs font-medium text-zinc-300 mb-1">
+                    Partner Role *
+                  </label>
                   <select
                     value={role}
-                    onChange={(e) => handleRoleChange(e.target.value as "Manager" | "Editor" | "Viewer")}
+                    onChange={(e) =>
+                      handleRoleChange(e.target.value as "Manager" | "Editor" | "Viewer")
+                    }
                     className="w-full bg-zinc-950 border border-zinc-800 focus:border-cyan-500 rounded-lg px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:ring-1 focus:ring-cyan-500"
                   >
-                    <option value="Manager">Manager — Channels, EPG schedules, statements & team access</option>
-                    <option value="Editor">Editor — Channels, live streams & broadcast schedules</option>
-                    <option value="Viewer">Viewer — Read-only statements and feed monitoring</option>
+                    <option value="Manager">
+                      Manager — Channels, EPG schedules, statements & team access
+                    </option>
+                    <option value="Editor">
+                      Editor — Channels, live streams & broadcast schedules
+                    </option>
+                    <option value="Viewer">
+                      Viewer — Read-only statements and feed monitoring
+                    </option>
                   </select>
                   <p className="text-[11px] text-zinc-400 mt-1">
                     Roles follow the company governance structure: Manager, Editor, or Viewer.
@@ -496,7 +520,9 @@ function ProviderTeamContent({
                           />
                           <div>
                             <div className="text-xs font-semibold">{scope.label}</div>
-                            <div className="text-[11px] text-zinc-400 mt-0.5">{scope.description}</div>
+                            <div className="text-[11px] text-zinc-400 mt-0.5">
+                              {scope.description}
+                            </div>
                           </div>
                         </label>
                       );

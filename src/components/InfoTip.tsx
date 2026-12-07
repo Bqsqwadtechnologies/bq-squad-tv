@@ -9,18 +9,19 @@ export interface InfoTipProps {
   className?: string;
 }
 
-export function InfoTip({
-  featureId,
-  scope = "provider",
-  className = "",
-}: InfoTipProps) {
-  const tip = (tipsData as Record<string, {
-    title: string;
-    description: string;
-    example?: string;
-    docsSlug: string;
-    anchor: string;
-  }>)[featureId];
+export function InfoTip({ featureId, scope = "provider", className = "" }: InfoTipProps) {
+  const tip = (
+    tipsData as Record<
+      string,
+      {
+        title: string;
+        description: string;
+        example?: string;
+        docsSlug: string;
+        anchor: string;
+      }
+    >
+  )[featureId];
 
   if (!tip) {
     return null;

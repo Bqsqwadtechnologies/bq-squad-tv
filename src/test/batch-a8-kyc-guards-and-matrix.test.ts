@@ -112,7 +112,8 @@ describe("Batch A8 — KYC Guards, Country Matrix & End-to-End Checklist", () =>
 
   describe("Document Vault Protection & Signature Verification", () => {
     it("denies access to signed URLs with invalid or tampered signatures and verifies authentic ones", () => {
-      process.env["KYC_VAULT_SIGNING_SECRET"] = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+      process.env["KYC_VAULT_SIGNING_SECRET"] =
+        "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
       const validPath = "kyc_vault/producer/u1/id.jpg";
       const reviewer = "owner_1";
 
@@ -127,13 +128,22 @@ describe("Batch A8 — KYC Guards, Country Matrix & End-to-End Checklist", () =>
       expect(verifyViewerUrlSignature(validPath, reviewer, exp, sig)).toBe(true);
 
       // Tampered path
-      expect(verifyViewerUrlSignature("kyc_vault/another_user/doc.jpg", reviewer, exp, sig)).toBe(false);
+      expect(verifyViewerUrlSignature("kyc_vault/another_user/doc.jpg", reviewer, exp, sig)).toBe(
+        false,
+      );
 
       // Tampered reviewer
       expect(verifyViewerUrlSignature(validPath, "different_reviewer", exp, sig)).toBe(false);
 
       // Tampered signature
-      expect(verifyViewerUrlSignature(validPath, reviewer, exp, "bad_hex_sig_0000000000000000000000000000000000000000000000000000000000000000")).toBe(false);
+      expect(
+        verifyViewerUrlSignature(
+          validPath,
+          reviewer,
+          exp,
+          "bad_hex_sig_0000000000000000000000000000000000000000000000000000000000000000",
+        ),
+      ).toBe(false);
     });
   });
 });

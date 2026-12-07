@@ -2,11 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, requireUser } from "@/lib/server/api";
-import {
-  saveKycDraft,
-  getKycDraft,
-  deleteKycDraft,
-} from "@/lib/server/kyc/persistence";
+import { saveKycDraft, getKycDraft, deleteKycDraft } from "@/lib/server/kyc/persistence";
 
 const draftSchema = z.object({
   step: z.number().int().min(1).max(6).optional(),

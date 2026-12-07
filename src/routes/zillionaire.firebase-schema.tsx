@@ -95,7 +95,9 @@ function FirebaseSchemaContent({
               </span>
               <div>
                 <p className="text-sm font-semibold text-white">Firebase project structure</p>
-                <p className="mt-1 text-xs text-slate-400">Read-only · collection names and field types only</p>
+                <p className="mt-1 text-xs text-slate-400">
+                  Read-only · collection names and field types only
+                </p>
               </div>
             </div>
             <Button type="button" onClick={() => void inspectSchema()} disabled={busy}>
@@ -103,11 +105,20 @@ function FirebaseSchemaContent({
               {busy ? "Inspecting…" : report ? "Refresh structure" : "Inspect structure"}
             </Button>
           </div>
-          {error && <p role="alert" className="mt-4 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
+          {error && (
+            <p
+              role="alert"
+              className="mt-4 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+            >
+              {error}
+            </p>
+          )}
         </ConsoleCard>
         {report && (
           <ConsoleCard title="Collections and fields" subtitle={report.projectId}>
-            <div className="mb-4 text-xs text-slate-400">{report.collections.length} collections discovered</div>
+            <div className="mb-4 text-xs text-slate-400">
+              {report.collections.length} collections discovered
+            </div>
             {report.collections.length === 0 ? (
               <p className="py-8 text-sm text-slate-400">No collections were found.</p>
             ) : (
@@ -120,7 +131,10 @@ function FirebaseSchemaContent({
                     ) : (
                       <dl className="mt-3 grid gap-x-8 gap-y-2 sm:grid-cols-2">
                         {Object.entries(collection.fields).map(([field, type]) => (
-                          <div key={field} className="flex min-w-0 justify-between gap-3 border-b border-slate-800 py-1.5 text-sm">
+                          <div
+                            key={field}
+                            className="flex min-w-0 justify-between gap-3 border-b border-slate-800 py-1.5 text-sm"
+                          >
                             <dt className="truncate text-slate-400">{field}</dt>
                             <dd className="shrink-0 font-mono text-xs text-slate-200">{type}</dd>
                           </div>

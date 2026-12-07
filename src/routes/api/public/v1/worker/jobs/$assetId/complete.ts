@@ -432,8 +432,8 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/$assetId/comple
                     approvedDuringProcessing && typeof completedAsset?.["reviewedBy"] === "string"
                       ? completedAsset["reviewedBy"]
                       : typeof completedAsset?.["ownerUid"] === "string"
-                      ? completedAsset["ownerUid"]
-                      : "platform",
+                        ? completedAsset["ownerUid"]
+                        : "platform",
                 }
               : {}),
             transcodeJobStatus: "completed",

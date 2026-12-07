@@ -9,11 +9,7 @@ import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, requireUser, parseBody } from "@/lib/server/api";
 import { resolvePlatformAccess } from "@/lib/server/roles";
 import { writeAuditLog } from "@/lib/server/audit";
-import {
-  getKycProfile,
-  reviewKycProfile,
-  saveKycProfile,
-} from "@/lib/server/kyc/persistence";
+import { getKycProfile, reviewKycProfile, saveKycProfile } from "@/lib/server/kyc/persistence";
 import { generateShortLivedViewerUrl } from "@/lib/server/kyc/storage";
 import {
   getCountryRule,
@@ -61,7 +57,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/detail")({
           const hasAccess =
             access.isZillionaireOwner ||
             access.zillionaireModules.some((m) =>
-              ["security", "compliance", "finance", "producers", "providers", "overview"].includes(m),
+              ["security", "compliance", "finance", "producers", "providers", "overview"].includes(
+                m,
+              ),
             );
 
           if (!hasAccess) {
@@ -71,12 +69,20 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/detail")({
           const url = new URL(request.url);
           const uid = (url.searchParams.get("uid") || "").trim();
           if (!uid) {
-            throw new ApiError(400, "UID_REQUIRED", "The applicant uid query parameter is required.");
+            throw new ApiError(
+              400,
+              "UID_REQUIRED",
+              "The applicant uid query parameter is required.",
+            );
           }
 
           const profile = await getKycProfile(fs, uid);
           if (!profile) {
-            throw new ApiError(404, "PROFILE_NOT_FOUND", "KYC profile not found for this applicant.");
+            throw new ApiError(
+              404,
+              "PROFILE_NOT_FOUND",
+              "KYC profile not found for this applicant.",
+            );
           }
 
           // Build signed document viewer links
@@ -121,7 +127,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/detail")({
             if (profile.maskedTaxNumber && other["maskedTaxNumber"] === profile.maskedTaxNumber) {
               duplicateTaxWarning = true;
             }
-            if (profile.maskedAccountNumber && other["maskedAccountNumber"] === profile.maskedAccountNumber) {
+            if (
+              profile.maskedAccountNumber &&
+              other["maskedAccountNumber"] === profile.maskedAccountNumber
+            ) {
               duplicateBankWarning = true;
             }
           }
@@ -162,8 +171,12 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/detail")({
                 duplicateBankDetected: duplicateBankWarning,
                 sanctionsCleared: false, // requires manual clearance in reviewer UI
                 riskScore: profile.riskScore ?? 0,
-                riskLevel: profile.riskLevel ?? ((profile.riskScore && profile.riskScore >= 70) ? "high" : "low"),
-                requiresFourEyes: profile.requiresFourEyes ?? ((profile.riskScore && profile.riskScore >= 70) ? true : false),
+                riskLevel:
+                  profile.riskLevel ??
+                  (profile.riskScore && profile.riskScore >= 70 ? "high" : "low"),
+                requiresFourEyes:
+                  profile.requiresFourEyes ??
+                  (profile.riskScore && profile.riskScore >= 70 ? true : false),
                 riskFactors: profile.riskFactors ?? [],
                 firstReviewerUid: profile.firstReviewerUid ?? null,
                 firstReviewerEmail: profile.firstReviewerEmail ?? null,
@@ -204,7 +217,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/detail")({
             );
 
           if (!hasAccess) {
-            throw new ApiError(403, "FORBIDDEN", "Only compliance and platform owners can decide KYC applications.");
+            throw new ApiError(
+              403,
+              "FORBIDDEN",
+              "Only compliance and platform owners can decide KYC applications.",
+            );
           }
 
           const body = await parseBody(request, actionSchema);
@@ -218,16 +235,26 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/detail")({
           // Resolve canned rejection reason if supplied
           let effectiveRejectionReason = body.reason || "";
           if (body.cannedReasonCode && body.cannedReasonCode in CANNED_REJECTION_REASONS) {
-            effectiveRejectionReason = CANNED_REJECTION_REASONS[body.cannedReasonCode as keyof typeof CANNED_REJECTION_REASONS];
+            effectiveRejectionReason =
+              CANNED_REJECTION_REASONS[
+                body.cannedReasonCode as keyof typeof CANNED_REJECTION_REASONS
+              ];
           }
 
-          if (body.action === "reject" && (!effectiveRejectionReason || effectiveRejectionReason.trim().length < 3)) {
-            throw new ApiError(400, "REJECTION_REASON_REQUIRED", "A rejection reason of at least 3 characters or valid cannedReasonCode is required.");
+          if (
+            body.action === "reject" &&
+            (!effectiveRejectionReason || effectiveRejectionReason.trim().length < 3)
+          ) {
+            throw new ApiError(
+              400,
+              "REJECTION_REASON_REQUIRED",
+              "A rejection reason of at least 3 characters or valid cannedReasonCode is required.",
+            );
           }
 
           if (body.action === "assign") {
             const assignedUid = body.assignedReviewerUid || user.uid;
-            const assignedEmail = body.assignedReviewerUid ? "" : (user.email || "");
+            const assignedEmail = body.assignedReviewerUid ? "" : user.email || "";
             const slaDueAt = computeSlaDueTime(24);
 
             await fs.patchDoc(`kycProfiles/${body.uid}`, {
@@ -261,7 +288,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/detail")({
             if (!body.notes || body.notes.trim().length < 2) {
               throw new ApiError(400, "NOTE_REQUIRED", "Reviewer note text is required.");
             }
-            const existingNotes = Array.isArray(existingProfile.internalNotes) ? existingProfile.internalNotes : [];
+            const existingNotes = Array.isArray(existingProfile.internalNotes)
+              ? existingProfile.internalNotes
+              : [];
             const newNote = {
               note: body.notes.trim(),
               authorUid: user.uid,
@@ -293,7 +322,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/detail")({
 
           if (body.action === "escalate") {
             const targetEscalation = body.escalatedTo || "senior_compliance";
-            const escalationReason = body.escalationReason || body.reason || "Escalated for senior compliance review";
+            const escalationReason =
+              body.escalationReason || body.reason || "Escalated for senior compliance review";
 
             await fs.patchDoc(`kycProfiles/${body.uid}`, {
               escalatedTo: targetEscalation,
@@ -335,8 +365,6 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/detail")({
             });
           }
 
-
-
           let newStatus = existingProfile.kycStatus;
           if (body.action === "approve") newStatus = "approved";
           else if (body.action === "reject") newStatus = "rejected";
@@ -344,7 +372,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/detail")({
           else if (body.action === "force_rekyc") newStatus = "unsubmitted";
 
           if (body.action === "approve") {
-            const isHighRisk = existingProfile.requiresFourEyes === true || existingProfile.riskLevel === "high" || (existingProfile.riskScore && existingProfile.riskScore >= 70);
+            const isHighRisk =
+              existingProfile.requiresFourEyes === true ||
+              existingProfile.riskLevel === "high" ||
+              (existingProfile.riskScore && existingProfile.riskScore >= 70);
 
             if (isHighRisk) {
               if (!existingProfile.firstReviewerUid) {
@@ -363,13 +394,16 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/detail")({
                   actorEmail: user.email || "",
                   targetType: "user",
                   targetId: body.uid,
-                  reason: body.notes || "First compliance approval recorded for high-risk KYC case under four-eyes policy.",
+                  reason:
+                    body.notes ||
+                    "First compliance approval recorded for high-risk KYC case under four-eyes policy.",
                 });
                 return Response.json({
                   ok: true,
                   partialApproval: true,
                   requiresFourEyes: true,
-                  message: "First reviewer approval recorded. High-risk cases require a second different reviewer (four-eyes) to finalize approval.",
+                  message:
+                    "First reviewer approval recorded. High-risk cases require a second different reviewer (four-eyes) to finalize approval.",
                   profile: {
                     ...existingProfile,
                     firstReviewerUid: user.uid,
@@ -408,7 +442,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/detail")({
                   actorEmail: user.email || "",
                   targetType: "user",
                   targetId: body.uid,
-                  reason: body.notes || "Second compliance approval finalized under four-eyes policy.",
+                  reason:
+                    body.notes || "Second compliance approval finalized under four-eyes policy.",
                 });
               }
             } else {
@@ -429,7 +464,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/detail")({
               notes: body.notes,
             });
           } else if (body.action === "force_rekyc") {
-            const rekycReason = body.reason || body.notes || "Periodic regulatory identity re-verification mandated.";
+            const rekycReason =
+              body.reason || body.notes || "Periodic regulatory identity re-verification mandated.";
             await fs.patchDoc(`kycProfiles/${body.uid}`, {
               kycStatus: "rekyc_required",
               forceRekycReason: rekycReason,
@@ -440,15 +476,19 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/detail")({
             });
 
             if (existingProfile.role === "producer") {
-              await fs.patchDoc(`producers/${body.uid}`, {
-                kycStatus: "rekyc_required",
-                verificationStatus: "UNVERIFIED",
-              }).catch(() => {});
+              await fs
+                .patchDoc(`producers/${body.uid}`, {
+                  kycStatus: "rekyc_required",
+                  verificationStatus: "UNVERIFIED",
+                })
+                .catch(() => {});
             } else if (existingProfile.role === "provider") {
-              await fs.patchDoc(`providers/${body.uid}`, {
-                kycStatus: "rekyc_required",
-                verificationStatus: "UNVERIFIED",
-              }).catch(() => {});
+              await fs
+                .patchDoc(`providers/${body.uid}`, {
+                  kycStatus: "rekyc_required",
+                  verificationStatus: "UNVERIFIED",
+                })
+                .catch(() => {});
             }
 
             await writeAuditLog(fs, {
@@ -484,8 +524,12 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/detail")({
               reviewerEmail: user.email || "",
               date: todayDate,
               reviewsCompleted: ((currentStats?.["reviewsCompleted"] as number) || 0) + 1,
-              approvals: ((currentStats?.["approvals"] as number) || 0) + (body.action === "approve" ? 1 : 0),
-              rejections: ((currentStats?.["rejections"] as number) || 0) + (body.action === "reject" ? 1 : 0),
+              approvals:
+                ((currentStats?.["approvals"] as number) || 0) +
+                (body.action === "approve" ? 1 : 0),
+              rejections:
+                ((currentStats?.["rejections"] as number) || 0) +
+                (body.action === "reject" ? 1 : 0),
               escalations: (currentStats?.["escalations"] as number) || 0,
               lastActiveAt: now,
             });

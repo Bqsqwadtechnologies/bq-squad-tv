@@ -4,7 +4,9 @@ import { describe, it, expect, vi } from "vitest";
 vi.mock("@/lib/firebase-web-auth", () => ({
   getActiveWebIdToken: vi.fn().mockResolvedValue("mock-token"),
   restoreWebSession: vi.fn().mockResolvedValue("mock-token"),
-  getWebAccount: vi.fn().mockResolvedValue({ uid: "test-user", email: "user@example.com", emailVerified: true }),
+  getWebAccount: vi
+    .fn()
+    .mockResolvedValue({ uid: "test-user", email: "user@example.com", emailVerified: true }),
   getWebAuthHeaders: vi.fn().mockResolvedValue({ authorization: "Bearer mock-token" }),
   signOutWeb: vi.fn().mockResolvedValue(undefined),
   signInWithEmailPassword: vi.fn().mockResolvedValue({ user: { uid: "test" } }),

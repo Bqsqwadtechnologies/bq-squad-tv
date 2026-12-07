@@ -5,8 +5,9 @@ import { createRoleIsolationStore } from "@/test/role-isolation-harness";
 import { Route as DashboardRoute } from "@/routes/api/public/v1/provider/dashboard";
 
 type Handler = (ctx: { request: Request; params: Record<string, string> }) => Promise<Response>;
-const handlers = (DashboardRoute as unknown as { options: { server: { handlers: Record<string, Handler> } } })
-  .options.server.handlers;
+const handlers = (
+  DashboardRoute as unknown as { options: { server: { handlers: Record<string, Handler> } } }
+).options.server.handlers;
 
 async function sha256(value: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));

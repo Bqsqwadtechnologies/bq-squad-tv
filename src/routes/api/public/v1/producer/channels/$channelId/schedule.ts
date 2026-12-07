@@ -17,10 +17,12 @@ export const Route = createFileRoute("/api/public/v1/producer/channels/$channelI
             throw new ApiError(400, "CHANNEL_ID_INVALID", "The channel id is invalid.");
           const fs = await Firestore.create();
           await requireChannelPermission(fs, channelId, user.uid, "channel.read");
-          const scheduleList = await fs.query(`channels/${channelId}/schedule`, {
-            orderByField: "startsAt",
-            limit: 100,
-          }).catch(() => []);
+          const scheduleList = await fs
+            .query(`channels/${channelId}/schedule`, {
+              orderByField: "startsAt",
+              limit: 100,
+            })
+            .catch(() => []);
           return Response.json({ items: scheduleList });
         } catch (error) {
           return errorBody(error);

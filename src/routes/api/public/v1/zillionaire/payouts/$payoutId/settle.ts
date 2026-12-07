@@ -51,18 +51,30 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/payouts/$payout
           const currentStatus = String(currentPayoutDoc["status"] || "");
           const currency = String(currentPayoutDoc["currency"] || "NGN");
           const totalAmountMinor = Number(currentPayoutDoc["amountMinor"] || 0);
-          const recipientUid = String(currentPayoutDoc["uid"] || currentPayoutDoc["producerUid"] || currentPayoutDoc["providerUid"] || "");
+          const recipientUid = String(
+            currentPayoutDoc["uid"] ||
+              currentPayoutDoc["producerUid"] ||
+              currentPayoutDoc["providerUid"] ||
+              "",
+          );
           const targetRole = currentPayoutDoc["providerUid"] ? "provider" : "producer";
           const targetCol = targetRole === "producer" ? "producers" : "providers";
           const targetDoc = await fs.getDoc(`${targetCol}/${recipientUid}`);
-          const reservedMap = (targetDoc?.["payoutReservedByCurrency"] || {}) as Record<string, number>;
+          const reservedMap = (targetDoc?.["payoutReservedByCurrency"] || {}) as Record<
+            string,
+            number
+          >;
           const currentReserved = Number(reservedMap[currency] || 0);
           const effectivePaymentDate = body.paymentDate || new Date().toISOString();
 
           // 1. REVERSE WORKFLOW: Records are never deleted. Create reversal entry.
           if (action === "REVERSE") {
             if (currentStatus !== "SETTLED" && currentStatus !== "PARTIALLY_SETTLED") {
-              throw new ApiError(409, "INVALID_STATE", "Only settled or partially settled payouts can be reversed.");
+              throw new ApiError(
+                409,
+                "INVALID_STATE",
+                "Only settled or partially settled payouts can be reversed.",
+              );
             }
 
             const reversalId = `rev_${crypto.randomUUID().replace(/-/g, "")}`;
@@ -227,13 +239,21 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/payouts/$payout
           }
 
           // 3. SETTLE / PAID / PARTIAL WORKFLOW
-          if (currentStatus !== "APPROVED" && currentStatus !== "PARTIALLY_SETTLED" && currentStatus !== "REQUESTED") {
+          if (
+            currentStatus !== "APPROVED" &&
+            currentStatus !== "PARTIALLY_SETTLED" &&
+            currentStatus !== "REQUESTED"
+          ) {
             throw new ApiError(409, "INVALID_STATE", "Payout must be approved before settlement.");
           }
 
           const paidMinor = body.paidAmountMinor ?? totalAmountMinor;
           if (paidMinor > totalAmountMinor) {
-            throw new ApiError(400, "OVERPAYMENT", "Paid amount cannot exceed total payout request amount.");
+            throw new ApiError(
+              400,
+              "OVERPAYMENT",
+              "Paid amount cannot exceed total payout request amount.",
+            );
           }
 
           const isPartial = paidMinor < totalAmountMinor || action === "PARTIAL";

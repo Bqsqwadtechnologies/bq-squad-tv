@@ -1,10 +1,25 @@
 import React, { useState } from "react";
-import { CheckCircle2, Clock, AlertTriangle, ShieldCheck, Mail, HelpCircle, ArrowRight } from "lucide-react";
+import {
+  CheckCircle2,
+  Clock,
+  AlertTriangle,
+  ShieldCheck,
+  Mail,
+  HelpCircle,
+  ArrowRight,
+} from "lucide-react";
 import { getKycString } from "@/lib/kyc-strings";
 import { KycSupportModal } from "@/components/kyc/KycSupportModal";
 
 export interface KycStatusTimelineProps {
-  currentStatus: "unsubmitted" | "pending" | "needs_changes" | "approved" | "rejected" | "rekyc_required" | "expired";
+  currentStatus:
+    | "unsubmitted"
+    | "pending"
+    | "needs_changes"
+    | "approved"
+    | "rejected"
+    | "rekyc_required"
+    | "expired";
   submittedAt?: string | null;
   reviewedAt?: string | null;
   expiresAt?: string | null;
@@ -43,29 +58,36 @@ export function KycStatusTimeline({
       title: "2. Compliance Review",
       desc: "Standard regulatory and anti-fraud verification checks are performed.",
       emailNotice: "Email sent: Review In Progress Notice",
-      isComplete: ["approved", "needs_changes", "rejected", "rekyc_required", "expired"].includes(currentStatus),
+      isComplete: ["approved", "needs_changes", "rejected", "rekyc_required", "expired"].includes(
+        currentStatus,
+      ),
       isActive: currentStatus === "pending",
       date: currentStatus === "pending" ? submittedAt : null,
     },
     {
       id: "decision",
-      title: currentStatus === "needs_changes" ? "3. Additional Information Required" : "3. Verification Decision",
+      title:
+        currentStatus === "needs_changes"
+          ? "3. Additional Information Required"
+          : "3. Verification Decision",
       desc:
         currentStatus === "approved"
           ? "Identity successfully approved. Creator settlements and payouts are active."
           : currentStatus === "needs_changes"
-          ? needsChangesReason || "Please update specific documents or details to complete approval."
-          : currentStatus === "rejected"
-          ? rejectionReason || "Verification could not be completed with the provided credentials."
-          : "Final compliance confirmation and payout activation.",
+            ? needsChangesReason ||
+              "Please update specific documents or details to complete approval."
+            : currentStatus === "rejected"
+              ? rejectionReason ||
+                "Verification could not be completed with the provided credentials."
+              : "Final compliance confirmation and payout activation.",
       emailNotice:
         currentStatus === "approved"
           ? "Email sent: Verification Approved & Settlement Activated"
           : currentStatus === "needs_changes"
-          ? "Email sent: Information Update Request"
-          : currentStatus === "rejected"
-          ? "Email sent: Verification Status Update"
-          : "Email sent upon completion",
+            ? "Email sent: Information Update Request"
+            : currentStatus === "rejected"
+              ? "Email sent: Verification Status Update"
+              : "Email sent upon completion",
       isComplete: ["approved", "rejected"].includes(currentStatus),
       isActive: ["needs_changes", "approved", "rejected"].includes(currentStatus),
       date: reviewedAt,
@@ -102,10 +124,10 @@ export function KycStatusTimeline({
                 st.error
                   ? "bg-amber-500 text-black font-bold"
                   : st.isComplete
-                  ? "bg-emerald-500 text-black font-bold"
-                  : st.isActive
-                  ? "bg-cyan-500 text-black font-bold animate-pulse"
-                  : "bg-slate-800 text-slate-400"
+                    ? "bg-emerald-500 text-black font-bold"
+                    : st.isActive
+                      ? "bg-cyan-500 text-black font-bold animate-pulse"
+                      : "bg-slate-800 text-slate-400"
               }`}
             >
               {st.error ? (
@@ -118,7 +140,9 @@ export function KycStatusTimeline({
             </div>
 
             <div className="flex items-center justify-between gap-2">
-              <span className={`text-xs font-bold ${st.isActive ? "text-cyan-300" : "text-slate-200"}`}>
+              <span
+                className={`text-xs font-bold ${st.isActive ? "text-cyan-300" : "text-slate-200"}`}
+              >
                 {st.title}
               </span>
               {st.date && (
@@ -144,7 +168,9 @@ export function KycStatusTimeline({
         <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200 flex items-center justify-between gap-3">
           <div>
             <strong className="block text-white">Periodic Re-Verification Due</strong>
-            <span>Your identity document has expired or regulatory re-verification is required.</span>
+            <span>
+              Your identity document has expired or regulatory re-verification is required.
+            </span>
           </div>
           {onStartReverification && (
             <button

@@ -21,7 +21,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/receipts/$recei
 
           const record: ReceiptRecord = {
             id: receiptId,
-            receiptNumber: (receiptDoc["receiptNumber"] as string) || `BQ-REC-${receiptId.substring(0, 6)}`,
+            receiptNumber:
+              (receiptDoc["receiptNumber"] as string) || `BQ-REC-${receiptId.substring(0, 6)}`,
             uid: (receiptDoc["uid"] as string) || "",
             customerEmail: (receiptDoc["customerEmail"] as string) || "",
             customerName: (receiptDoc["customerName"] as string) || "Viewer",

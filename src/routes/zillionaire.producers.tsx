@@ -96,7 +96,11 @@ function ZillionaireProducersRoute() {
   return (
     <ConsolePageGuard role="zillionaire" module="producers">
       {({ token, account, onLock }) => (
-        <ZillionaireProducersContent token={token} account={account} {...(onLock ? { onLock } : {})} />
+        <ZillionaireProducersContent
+          token={token}
+          account={account}
+          {...(onLock ? { onLock } : {})}
+        />
       )}
     </ConsolePageGuard>
   );
@@ -120,7 +124,9 @@ function ZillionaireProducersContent({
 
   // Verification Review modal
   const [selectedProducer, setSelectedProducer] = useState<ProducerItem | null>(null);
-  const [reviewAction, setReviewAction] = useState<"approve" | "reject" | "request_evidence">("approve");
+  const [reviewAction, setReviewAction] = useState<"approve" | "reject" | "request_evidence">(
+    "approve",
+  );
   const [reviewReason, setReviewReason] = useState("");
   const [reviewBusy, setReviewBusy] = useState(false);
   const [reviewError, setReviewError] = useState("");
@@ -130,7 +136,10 @@ function ZillionaireProducersContent({
   const [detailLoading, setDetailLoading] = useState(false);
 
   // Suspend / Unsuspend modal
-  const [suspendModal, setSuspendModal] = useState<{ producer: ProducerItem; action: "suspend" | "unsuspend" } | null>(null);
+  const [suspendModal, setSuspendModal] = useState<{
+    producer: ProducerItem;
+    action: "suspend" | "unsuspend";
+  } | null>(null);
   const [suspendReason, setSuspendReason] = useState("");
   const [suspendBusy, setSuspendBusy] = useState(false);
 
@@ -160,7 +169,9 @@ function ZillionaireProducersContent({
       if (statusFilter !== "ALL") params.set("status", statusFilter);
       if (searchQuery.trim()) params.set("q", searchQuery.trim());
 
-      const res = await fetch(`/api/public/v1/zillionaire/producers?${params.toString()}`, { headers });
+      const res = await fetch(`/api/public/v1/zillionaire/producers?${params.toString()}`, {
+        headers,
+      });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to load producers");
       setProducers(data.producers || []);
@@ -180,15 +191,26 @@ function ZillionaireProducersContent({
     void (async () => {
       try {
         const headers = await getWebAuthHeaders(token);
-        const response = await fetch("/api/public/v1/zillionaire/config/producer-blue-tick", { headers, cache: "no-store" });
-        const data = await response.json() as { config?: { enabled?: boolean; monthlyPriceMinor?: number; currency?: string }; error?: string };
-        if (!response.ok || !data.config) throw new Error(data.error || "Could not load public verification pricing.");
+        const response = await fetch("/api/public/v1/zillionaire/config/producer-blue-tick", {
+          headers,
+          cache: "no-store",
+        });
+        const data = (await response.json()) as {
+          config?: { enabled?: boolean; monthlyPriceMinor?: number; currency?: string };
+          error?: string;
+        };
+        if (!response.ok || !data.config)
+          throw new Error(data.error || "Could not load public verification pricing.");
         const currency = data.config.currency || "NGN";
         setBlueTickEnabled(data.config.enabled === true);
         setBlueTickCurrency(currency);
-        setBlueTickPriceMajor(String((Number(data.config.monthlyPriceMinor) || 0) / (currency === "XOF" ? 1 : 100)));
+        setBlueTickPriceMajor(
+          String((Number(data.config.monthlyPriceMinor) || 0) / (currency === "XOF" ? 1 : 100)),
+        );
       } catch (caught) {
-        setBlueTickConfigError(caught instanceof Error ? caught.message : "Could not load public verification pricing.");
+        setBlueTickConfigError(
+          caught instanceof Error ? caught.message : "Could not load public verification pricing.",
+        );
       }
     })();
   }, [token, account.isOwner]);
@@ -219,12 +241,17 @@ function ZillionaireProducersContent({
           reason: blueTickReason.trim(),
         }),
       });
-      const data = await response.json() as { saved?: boolean; error?: string; message?: string };
-      if (!response.ok || !data.saved) throw new Error(data.message || data.error || "Could not save public verification pricing.");
+      const data = (await response.json()) as { saved?: boolean; error?: string; message?: string };
+      if (!response.ok || !data.saved)
+        throw new Error(
+          data.message || data.error || "Could not save public verification pricing.",
+        );
       setBlueTickConfigNotice("Monthly public verification pricing saved.");
       setBlueTickReason("");
     } catch (caught) {
-      setBlueTickConfigError(caught instanceof Error ? caught.message : "Could not save public verification pricing.");
+      setBlueTickConfigError(
+        caught instanceof Error ? caught.message : "Could not save public verification pricing.",
+      );
     } finally {
       setBlueTickSaving(false);
     }
@@ -301,18 +328,23 @@ function ZillionaireProducersContent({
     try {
       const headers = await getWebAuthHeaders(token);
       headers["Content-Type"] = "application/json";
-      const res = await fetch(`/api/public/v1/zillionaire/producers/${suspendModal.producer.id}/actions`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          action: suspendModal.action,
-          reason: suspendReason.trim(),
-        }),
-      });
+      const res = await fetch(
+        `/api/public/v1/zillionaire/producers/${suspendModal.producer.id}/actions`,
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            action: suspendModal.action,
+            reason: suspendReason.trim(),
+          }),
+        },
+      );
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || `Failed to ${suspendModal.action} producer`);
 
-      setSuccessMessage(`Producer ${suspendModal.producer.displayName} has been ${suspendModal.action}ed.`);
+      setSuccessMessage(
+        `Producer ${suspendModal.producer.displayName} has been ${suspendModal.action}ed.`,
+      );
       setSuspendModal(null);
       setSuspendReason("");
       void fetchProducers();
@@ -336,7 +368,12 @@ function ZillionaireProducersContent({
 
   const handleSavePayoutAccount = async () => {
     if (!payoutModal) return;
-    if (!payoutBankName.trim() || !payoutAccountNumber.trim() || !payoutAccountName.trim() || !payoutReason.trim()) {
+    if (
+      !payoutBankName.trim() ||
+      !payoutAccountNumber.trim() ||
+      !payoutAccountName.trim() ||
+      !payoutReason.trim()
+    ) {
       alert("Please fill in bank name, account number, account name, and an audit reason.");
       return;
     }
@@ -455,26 +492,69 @@ function ZillionaireProducersContent({
           <div className="grid gap-4 md:grid-cols-[1fr_180px_auto] md:items-end">
             <label className="grid gap-1.5 text-xs font-semibold">
               Monthly price ({blueTickCurrency})
-              <input type="number" min="0.01" step={blueTickCurrency === "XOF" ? "1" : "0.01"} value={blueTickPriceMajor} onChange={(event) => setBlueTickPriceMajor(event.target.value)} className="rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground" />
-              <span className="font-normal text-muted-foreground">Charged every 30 days. NGN amounts are converted to kobo automatically.</span>
+              <input
+                type="number"
+                min="0.01"
+                step={blueTickCurrency === "XOF" ? "1" : "0.01"}
+                value={blueTickPriceMajor}
+                onChange={(event) => setBlueTickPriceMajor(event.target.value)}
+                className="rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground"
+              />
+              <span className="font-normal text-muted-foreground">
+                Charged every 30 days. NGN amounts are converted to kobo automatically.
+              </span>
             </label>
             <label className="grid gap-1.5 text-xs font-semibold">
               Currency
-              <select value={blueTickCurrency} onChange={(event) => setBlueTickCurrency(event.target.value)} className="rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground">
-                {["NGN", "USD", "GHS", "ZAR", "KES", "XOF"].map((currency) => <option key={currency} value={currency}>{currency}</option>)}
+              <select
+                value={blueTickCurrency}
+                onChange={(event) => setBlueTickCurrency(event.target.value)}
+                className="rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground"
+              >
+                {["NGN", "USD", "GHS", "ZAR", "KES", "XOF"].map((currency) => (
+                  <option key={currency} value={currency}>
+                    {currency}
+                  </option>
+                ))}
               </select>
             </label>
-            <button type="button" onClick={() => setBlueTickEnabled((value) => !value)} aria-pressed={blueTickEnabled} className={`rounded-xl border px-4 py-2.5 text-xs font-bold ${blueTickEnabled ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-600" : "border-border bg-muted text-muted-foreground"}`}>
+            <button
+              type="button"
+              onClick={() => setBlueTickEnabled((value) => !value)}
+              aria-pressed={blueTickEnabled}
+              className={`rounded-xl border px-4 py-2.5 text-xs font-bold ${blueTickEnabled ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-600" : "border-border bg-muted text-muted-foreground"}`}
+            >
               {blueTickEnabled ? "Enabled" : "Disabled"}
             </button>
           </div>
           <label className="mt-4 grid gap-1.5 text-xs font-semibold">
             Audit reason
-            <input value={blueTickReason} onChange={(event) => setBlueTickReason(event.target.value)} maxLength={1000} placeholder="Why are you changing public verification pricing?" className="rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground" />
+            <input
+              value={blueTickReason}
+              onChange={(event) => setBlueTickReason(event.target.value)}
+              maxLength={1000}
+              placeholder="Why are you changing public verification pricing?"
+              className="rounded-xl border border-input bg-background px-3 py-2.5 text-sm text-foreground"
+            />
           </label>
-          {blueTickConfigError && <p role="alert" className="mt-3 text-xs text-rose-500">{blueTickConfigError}</p>}
-          {blueTickConfigNotice && <p role="status" className="mt-3 text-xs text-emerald-600">{blueTickConfigNotice}</p>}
-          <button type="button" onClick={() => void saveBlueTickConfig()} disabled={blueTickSaving || !blueTickReason.trim()} className="mt-4 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground disabled:opacity-50">{blueTickSaving ? "Saving…" : "Save monthly pricing"}</button>
+          {blueTickConfigError && (
+            <p role="alert" className="mt-3 text-xs text-rose-500">
+              {blueTickConfigError}
+            </p>
+          )}
+          {blueTickConfigNotice && (
+            <p role="status" className="mt-3 text-xs text-emerald-600">
+              {blueTickConfigNotice}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => void saveBlueTickConfig()}
+            disabled={blueTickSaving || !blueTickReason.trim()}
+            className="mt-4 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground disabled:opacity-50"
+          >
+            {blueTickSaving ? "Saving…" : "Save monthly pricing"}
+          </button>
         </ConsoleCard>
       )}
 
@@ -539,11 +619,15 @@ function ZillionaireProducersContent({
                         <span className="text-[11px] text-slate-400">
                           {p.companyName ? p.companyName : "Independent"} ({p.countryCode})
                         </span>
-                        {p.username && <span className="text-[10px] font-mono text-cyan-300">@{p.username}</span>}
+                        {p.username && (
+                          <span className="text-[10px] font-mono text-cyan-300">@{p.username}</span>
+                        )}
                         <span className="text-[10px] text-slate-500 font-mono">{p.id}</span>
                       </div>
                     </td>
-                    <td className="py-3 px-3 capitalize text-slate-300">{p.entityType.replace("_", " ")}</td>
+                    <td className="py-3 px-3 capitalize text-slate-300">
+                      {p.entityType.replace("_", " ")}
+                    </td>
                     <td className="py-3 px-3">
                       <ConsoleStatusBadge
                         status={
@@ -559,9 +643,12 @@ function ZillionaireProducersContent({
                     <td className="py-3 px-3">
                       {p.payoutAccount ? (
                         <div className="flex flex-col text-[11px]">
-                          <span className="font-semibold text-white">{p.payoutAccount.bankName}</span>
+                          <span className="font-semibold text-white">
+                            {p.payoutAccount.bankName}
+                          </span>
                           <span className="font-mono text-slate-400">
-                            •••• {p.payoutAccount.accountNumber?.slice(-4)} ({p.payoutAccount.currency})
+                            •••• {p.payoutAccount.accountNumber?.slice(-4)} (
+                            {p.payoutAccount.currency})
                           </span>
                         </div>
                       ) : (
@@ -664,7 +751,9 @@ function ZillionaireProducersContent({
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Entity Type:</span>
-                  <span className="text-slate-300 capitalize">{selectedProducer.entityType.replace("_", " ")}</span>
+                  <span className="text-slate-300 capitalize">
+                    {selectedProducer.entityType.replace("_", " ")}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Current Status:</span>
@@ -902,7 +991,9 @@ function ZillionaireProducersContent({
 
             <div className="space-y-3 text-xs">
               <div>
-                <label className="block text-slate-400 mb-1 font-semibold">Audit Justification *</label>
+                <label className="block text-slate-400 mb-1 font-semibold">
+                  Audit Justification *
+                </label>
                 <textarea
                   rows={3}
                   placeholder={`Reason for ${suspendModal.action}...`}
@@ -957,7 +1048,9 @@ function ZillionaireProducersContent({
 
             <div className="space-y-3 text-xs">
               <p className="text-slate-400 text-[11px]">
-                Modifying bank details for <strong className="text-white">{payoutModal.displayName}</strong> requires an explicit audit log trail.
+                Modifying bank details for{" "}
+                <strong className="text-white">{payoutModal.displayName}</strong> requires an
+                explicit audit log trail.
               </p>
 
               <div>
@@ -1019,7 +1112,9 @@ function ZillionaireProducersContent({
               </div>
 
               <div>
-                <label className="block text-slate-400 mb-1 font-semibold">Audit Justification *</label>
+                <label className="block text-slate-400 mb-1 font-semibold">
+                  Audit Justification *
+                </label>
                 <textarea
                   rows={2}
                   placeholder="Reason for modifying verified payout account..."

@@ -60,8 +60,7 @@ export const Route = createFileRoute("/api/public/v1/producer/collaborations/")(
             const splits = Array.isArray(c["splits"]) ? c["splits"] : [];
             return splits.some(
               (s: any) =>
-                (s.email && s.email.toLowerCase() === userEmail) ||
-                (s.uid && s.uid === user.uid),
+                (s.email && s.email.toLowerCase() === userEmail) || (s.uid && s.uid === user.uid),
             );
           });
 
@@ -129,10 +128,15 @@ export const Route = createFileRoute("/api/public/v1/producer/collaborations/")(
 
           if (body.action === "CONFIRM_AGREEMENT") {
             const collab = await fs.getDoc(`collaborations/${body.collaborationId}`);
-            if (!collab) throw new ApiError(404, "COLLABORATION_NOT_FOUND", "Collaboration not found.");
+            if (!collab)
+              throw new ApiError(404, "COLLABORATION_NOT_FOUND", "Collaboration not found.");
 
             if (collab["version"] !== body.version) {
-              throw new ApiError(409, "VERSION_MISMATCH", "Agreement has been updated. Please review and confirm the latest version.");
+              throw new ApiError(
+                409,
+                "VERSION_MISMATCH",
+                "Agreement has been updated. Please review and confirm the latest version.",
+              );
             }
 
             const splits = Array.isArray(collab["splits"]) ? collab["splits"] : [];
@@ -161,9 +165,14 @@ export const Route = createFileRoute("/api/public/v1/producer/collaborations/")(
 
           if (body.action === "UPDATE_SPLIT") {
             const collab = await fs.getDoc(`collaborations/${body.collaborationId}`);
-            if (!collab) throw new ApiError(404, "COLLABORATION_NOT_FOUND", "Collaboration not found.");
+            if (!collab)
+              throw new ApiError(404, "COLLABORATION_NOT_FOUND", "Collaboration not found.");
             if (collab["leadUid"] !== user.uid) {
-              throw new ApiError(403, "FORBIDDEN", "Only the lead producer can propose revised splits.");
+              throw new ApiError(
+                403,
+                "FORBIDDEN",
+                "Only the lead producer can propose revised splits.",
+              );
             }
 
             const totalBps = body.splits.reduce((acc, s) => acc + s.shareBps, 0);
@@ -198,7 +207,8 @@ export const Route = createFileRoute("/api/public/v1/producer/collaborations/")(
 
           if (body.action === "DISPUTE") {
             const collab = await fs.getDoc(`collaborations/${body.collaborationId}`);
-            if (!collab) throw new ApiError(404, "COLLABORATION_NOT_FOUND", "Collaboration not found.");
+            if (!collab)
+              throw new ApiError(404, "COLLABORATION_NOT_FOUND", "Collaboration not found.");
 
             const updated = {
               ...collab,
@@ -223,7 +233,8 @@ export const Route = createFileRoute("/api/public/v1/producer/collaborations/")(
 
           if (body.action === "LEAVE") {
             const collab = await fs.getDoc(`collaborations/${body.collaborationId}`);
-            if (!collab) throw new ApiError(404, "COLLABORATION_NOT_FOUND", "Collaboration not found.");
+            if (!collab)
+              throw new ApiError(404, "COLLABORATION_NOT_FOUND", "Collaboration not found.");
 
             const updated = {
               ...collab,

@@ -164,7 +164,9 @@ export function splitRevenueExact(
   splits: readonly CollaboratorSplit[],
 ): SplitResult[] {
   if (!validateSplits(splits)) {
-    throw new Error("Invalid splits: total basis points must equal 10,000 and all shares must be positive.");
+    throw new Error(
+      "Invalid splits: total basis points must equal 10,000 and all shares must be positive.",
+    );
   }
   if (totalProducerMinor <= 0n) {
     return splits.map((s) => ({ uid: s.uid, shareBps: s.shareBps, allocatedMinor: 0n }));
@@ -182,8 +184,10 @@ export function splitRevenueExact(
   // Allocate any rounding remainder (no lost minor units) to the primary / largest collaborator
   const remainder = totalProducerMinor - totalAllocated;
   if (remainder > 0n && results.length > 0) {
-    const largest = results.reduce<SplitResult | undefined>((max, result) =>
-      !max || result.shareBps > max.shareBps ? result : max, undefined);
+    const largest = results.reduce<SplitResult | undefined>(
+      (max, result) => (!max || result.shareBps > max.shareBps ? result : max),
+      undefined,
+    );
     if (largest) largest.allocatedMinor += remainder;
   }
 

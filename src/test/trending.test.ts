@@ -137,8 +137,8 @@ describe("Trending Scoring Algorithm", () => {
         category: "News",
         score: 50,
         rank: 0,
-      posterUrl: null,
-      viewerCount: 0,
+        posterUrl: null,
+        viewerCount: 0,
       },
     ];
 

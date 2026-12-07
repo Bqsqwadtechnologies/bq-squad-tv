@@ -32,10 +32,7 @@ type Lab = {
 export const Route = createFileRoute("/zillionaire/test-lab")({
   component: RoutePage,
   head: () => ({
-    meta: [
-      { title: "Test Lab | BQ SQWAD TV" },
-      { name: "robots", content: "noindex,nofollow" },
-    ],
+    meta: [{ title: "Test Lab | BQ SQWAD TV" }, { name: "robots", content: "noindex,nofollow" }],
   }),
 });
 
@@ -139,8 +136,8 @@ function LabPanel({ token }: { token: string }) {
               <div className="rounded-xl border border-amber-700/60 bg-amber-950/30 p-4 text-sm text-amber-100">
                 <p className="font-semibold">Test-only wallet display</p>
                 <p className="mt-1">
-                  {lab.currency || "NGN"} {((lab.testWalletMinor || 0) / 100).toFixed(2)} virtual balance.
-                  It is not connected to payment or viewer billing.
+                  {lab.currency || "NGN"} {((lab.testWalletMinor || 0) / 100).toFixed(2)} virtual
+                  balance. It is not connected to payment or viewer billing.
                 </p>
                 <p className="mt-2 text-amber-200/80">
                   This wallet is a sandbox balance only; it cannot fund real playback sessions.
@@ -180,9 +177,7 @@ function LabPanel({ token }: { token: string }) {
                     disabled={busy}
                     onClick={() => {
                       if (
-                        confirm(
-                          "Remove the unpublished test-only channel and its test records?",
-                        )
+                        confirm("Remove the unpublished test-only channel and its test records?")
                       ) {
                         void act({ action: "CLEANUP", confirmation: true });
                       }
@@ -195,14 +190,17 @@ function LabPanel({ token }: { token: string }) {
                 </>
               )}
             </div>
-            {error ? <p role="alert" className="text-sm text-rose-300">{error}</p> : null}
+            {error ? (
+              <p role="alert" className="text-sm text-rose-300">
+                {error}
+              </p>
+            ) : null}
           </div>
         </ConsoleCard>
         <ConsoleCard title="Seven-step verification guide">
           <div className="divide-y divide-slate-800 p-5">
             {steps.map((step, index) => {
-              const current =
-                lab.steps?.find((s) => s.id === step.id)?.status || "pending";
+              const current = lab.steps?.find((s) => s.id === step.id)?.status || "pending";
               return (
                 <div key={step.id} className="flex items-center gap-3 py-3">
                   <span className="grid h-7 w-7 place-items-center rounded-full bg-slate-800 text-xs text-slate-300">
@@ -242,7 +240,9 @@ function LabPanel({ token }: { token: string }) {
       </div>
       <div className="rounded-xl border border-amber-800/60 bg-amber-950/20 p-4 text-sm text-amber-100">
         <ShieldCheck className="mr-2 inline h-4 w-4" />
-        The checklist tracks owner verification only. Test media upload, fake-balance playback charging and measured end-to-end results are not connected yet; the interface will not report those steps as automatically verified.
+        The checklist tracks owner verification only. Test media upload, fake-balance playback
+        charging and measured end-to-end results are not connected yet; the interface will not
+        report those steps as automatically verified.
         <button
           onClick={() => void load()}
           className="ml-3 inline-flex items-center gap-1 text-cyan-300"

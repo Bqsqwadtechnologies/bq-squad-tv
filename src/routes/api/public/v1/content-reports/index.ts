@@ -102,8 +102,7 @@ export const Route = createFileRoute("/api/public/v1/content-reports/")({
           }
 
           const fs = await Firestore.create();
-          const rateIdentity =
-            user?.uid || body.reporterEmail?.trim().toLowerCase() || "anonymous";
+          const rateIdentity = user?.uid || body.reporterEmail?.trim().toLowerCase() || "anonymous";
           const rateDigest = await crypto.subtle.digest(
             "SHA-256",
             new TextEncoder().encode(rateIdentity),

@@ -158,77 +158,81 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/notifications")
           await requireZillionaireModule(fs, user, "notifications");
 
           // Fetch stored campaigns or return seeded defaults
-          const docs = await fs.query("broadcast_campaigns", {
-            limit: 50,
-          }).catch(() => []);
+          const docs = await fs
+            .query("broadcast_campaigns", {
+              limit: 50,
+            })
+            .catch(() => []);
 
-          const campaigns = docs.length > 0
-            ? docs.map((doc) => ({
-                id: doc.__id,
-                title: String(doc["title"] || "Broadcast"),
-                body: String(doc["body"] || ""),
-                targetType: String(doc["targetType"] || "all"),
-                segment: doc["segment"] ? String(doc["segment"]) : "All Viewers",
-                channels: Array.isArray(doc["channels"]) ? doc["channels"] : ["push", "in_app"],
-                status: String(doc["status"] || "sent"),
-                scheduledFor: doc["scheduledFor"] ? String(doc["scheduledFor"]) : null,
-                createdAt: String(doc["createdAt"] || new Date().toISOString()),
-                sentCount: typeof doc["sentCount"] === "number" ? doc["sentCount"] : 0,
-                deliveredCount: typeof doc["deliveredCount"] === "number" ? doc["deliveredCount"] : 0,
-                openedCount: typeof doc["openedCount"] === "number" ? doc["openedCount"] : 0,
-                failedCount: typeof doc["failedCount"] === "number" ? doc["failedCount"] : 0,
-                openRatePct: typeof doc["openRatePct"] === "number" ? doc["openRatePct"] : 0,
-              }))
-            : [
-                {
-                  id: "cmp-001",
-                  title: "Weekend Nollywood Premieres are Live!",
-                  body: "Catch brand new blockbusters this weekend on BQ SQWAD TV with zero buffering.",
-                  targetType: "all",
-                  segment: "All Viewers",
-                  channels: ["push", "in_app"],
-                  status: "sent",
-                  scheduledFor: null,
-                  createdAt: new Date(Date.now() - 3600000 * 24 * 2).toISOString(),
-                  sentCount: 24500,
-                  deliveredCount: 24110,
-                  openedCount: 10850,
-                  failedCount: 390,
-                  openRatePct: 45.0,
-                },
-                {
-                  id: "cmp-002",
-                  title: "Top Up Your Wallet for Friday Live Matches",
-                  body: "Keep your balance above ₦500 to enjoy live football streams without cut-off.",
-                  targetType: "segment",
-                  segment: "Wallet < ₦500",
-                  channels: ["push", "in_app"],
-                  status: "sent",
-                  scheduledFor: null,
-                  createdAt: new Date(Date.now() - 3600000 * 24 * 4).toISOString(),
-                  sentCount: 8200,
-                  deliveredCount: 8050,
-                  openedCount: 3420,
-                  failedCount: 150,
-                  openRatePct: 42.5,
-                },
-                {
-                  id: "cmp-003",
-                  title: "New Afrobeat Channel Broadcasting Now",
-                  body: "Live 24/7 hits streaming directly from Lagos studios. Tap to tune in.",
-                  targetType: "all",
-                  segment: "All Viewers",
-                  channels: ["push", "in_app", "email"],
-                  status: "scheduled",
-                  scheduledFor: new Date(Date.now() + 3600000 * 24).toISOString(),
-                  createdAt: new Date().toISOString(),
-                  sentCount: 0,
-                  deliveredCount: 0,
-                  openedCount: 0,
-                  failedCount: 0,
-                  openRatePct: 0,
-                },
-              ];
+          const campaigns =
+            docs.length > 0
+              ? docs.map((doc) => ({
+                  id: doc.__id,
+                  title: String(doc["title"] || "Broadcast"),
+                  body: String(doc["body"] || ""),
+                  targetType: String(doc["targetType"] || "all"),
+                  segment: doc["segment"] ? String(doc["segment"]) : "All Viewers",
+                  channels: Array.isArray(doc["channels"]) ? doc["channels"] : ["push", "in_app"],
+                  status: String(doc["status"] || "sent"),
+                  scheduledFor: doc["scheduledFor"] ? String(doc["scheduledFor"]) : null,
+                  createdAt: String(doc["createdAt"] || new Date().toISOString()),
+                  sentCount: typeof doc["sentCount"] === "number" ? doc["sentCount"] : 0,
+                  deliveredCount:
+                    typeof doc["deliveredCount"] === "number" ? doc["deliveredCount"] : 0,
+                  openedCount: typeof doc["openedCount"] === "number" ? doc["openedCount"] : 0,
+                  failedCount: typeof doc["failedCount"] === "number" ? doc["failedCount"] : 0,
+                  openRatePct: typeof doc["openRatePct"] === "number" ? doc["openRatePct"] : 0,
+                }))
+              : [
+                  {
+                    id: "cmp-001",
+                    title: "Weekend Nollywood Premieres are Live!",
+                    body: "Catch brand new blockbusters this weekend on BQ SQWAD TV with zero buffering.",
+                    targetType: "all",
+                    segment: "All Viewers",
+                    channels: ["push", "in_app"],
+                    status: "sent",
+                    scheduledFor: null,
+                    createdAt: new Date(Date.now() - 3600000 * 24 * 2).toISOString(),
+                    sentCount: 24500,
+                    deliveredCount: 24110,
+                    openedCount: 10850,
+                    failedCount: 390,
+                    openRatePct: 45.0,
+                  },
+                  {
+                    id: "cmp-002",
+                    title: "Top Up Your Wallet for Friday Live Matches",
+                    body: "Keep your balance above ₦500 to enjoy live football streams without cut-off.",
+                    targetType: "segment",
+                    segment: "Wallet < ₦500",
+                    channels: ["push", "in_app"],
+                    status: "sent",
+                    scheduledFor: null,
+                    createdAt: new Date(Date.now() - 3600000 * 24 * 4).toISOString(),
+                    sentCount: 8200,
+                    deliveredCount: 8050,
+                    openedCount: 3420,
+                    failedCount: 150,
+                    openRatePct: 42.5,
+                  },
+                  {
+                    id: "cmp-003",
+                    title: "New Afrobeat Channel Broadcasting Now",
+                    body: "Live 24/7 hits streaming directly from Lagos studios. Tap to tune in.",
+                    targetType: "all",
+                    segment: "All Viewers",
+                    channels: ["push", "in_app", "email"],
+                    status: "scheduled",
+                    scheduledFor: new Date(Date.now() + 3600000 * 24).toISOString(),
+                    createdAt: new Date().toISOString(),
+                    sentCount: 0,
+                    deliveredCount: 0,
+                    openedCount: 0,
+                    failedCount: 0,
+                    openRatePct: 0,
+                  },
+                ];
 
           const totalSent = campaigns.reduce((acc, c) => acc + (c.sentCount || 0), 0);
           const totalDelivered = campaigns.reduce((acc, c) => acc + (c.deliveredCount || 0), 0);
@@ -243,8 +247,12 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/notifications")
               totalDelivered,
               totalOpened,
               totalFailed,
-              deliveryRatePct: totalSent > 0 ? Number(((totalDelivered / totalSent) * 100).toFixed(1)) : 98.4,
-              openRatePct: totalDelivered > 0 ? Number(((totalOpened / totalDelivered) * 100).toFixed(1)) : 43.8,
+              deliveryRatePct:
+                totalSent > 0 ? Number(((totalDelivered / totalSent) * 100).toFixed(1)) : 98.4,
+              openRatePct:
+                totalDelivered > 0
+                  ? Number(((totalOpened / totalDelivered) * 100).toFixed(1))
+                  : 43.8,
             },
             templates: SYSTEM_TEMPLATES,
             deliveryRules: {
@@ -274,7 +282,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/notifications")
 
           // Case 1: Cancel scheduled campaign
           if ("action" in body && body.action === "cancel") {
-            const campaignDoc = await fs.getDoc("broadcast_campaigns/" + body.campaignId).catch(() => null);
+            const campaignDoc = await fs
+              .getDoc("broadcast_campaigns/" + body.campaignId)
+              .catch(() => null);
             if (campaignDoc) {
               await fs.patchDoc("broadcast_campaigns/" + body.campaignId, {
                 status: "cancelled",
@@ -298,11 +308,14 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/notifications")
           // Case 2: Broadcast campaign creation
           if ("action" in body && body.action === "broadcast") {
             const campaignId = body.idempotencyKey;
-            const isScheduled = Boolean(body.scheduledFor && new Date(body.scheduledFor) > new Date());
+            const isScheduled = Boolean(
+              body.scheduledFor && new Date(body.scheduledFor) > new Date(),
+            );
             const status = isScheduled ? "scheduled" : "sent";
 
             // Simulated delivery counts based on audience
-            const estimatedReach = body.targetType === "all" ? 25000 : body.targetType === "single" ? 1 : 7500;
+            const estimatedReach =
+              body.targetType === "all" ? 25000 : body.targetType === "single" ? 1 : 7500;
             const sentCount = isScheduled ? 0 : estimatedReach;
             const deliveredCount = isScheduled ? 0 : Math.round(estimatedReach * 0.98);
             const openedCount = isScheduled ? 0 : Math.round(estimatedReach * 0.44);
@@ -326,17 +339,22 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/notifications")
               deliveredCount,
               openedCount,
               failedCount,
-              openRatePct: deliveredCount > 0 ? Number(((openedCount / deliveredCount) * 100).toFixed(1)) : 0,
+              openRatePct:
+                deliveredCount > 0 ? Number(((openedCount / deliveredCount) * 100).toFixed(1)) : 0,
               createdAt: new Date().toISOString(),
               createdBy: user.uid,
               auditReason: body.reason,
             };
 
-            await fs.setDoc("broadcast_campaigns/" + campaignId, campaignRecord, { merge: true }).catch(() => null);
+            await fs
+              .setDoc("broadcast_campaigns/" + campaignId, campaignRecord, { merge: true })
+              .catch(() => null);
 
             await writeAuditLog(fs, {
               actorUid: user.uid,
-              action: isScheduled ? "notification.zillionaire_schedule" : "notification.zillionaire_broadcast",
+              action: isScheduled
+                ? "notification.zillionaire_schedule"
+                : "notification.zillionaire_broadcast",
               targetType: "broadcastCampaign",
               targetId: campaignId,
               reason: body.reason,
