@@ -145,8 +145,9 @@ export async function requestZillionaireStepUp(
         headers.set("x-zillionaire-step-up", data.token);
         cleanup();
         resolve(headers);
-      } catch (err: any) {
-        errorBox.textContent = err.message || "Step-up verification failed.";
+      } catch (err: unknown) {
+        errorBox.textContent =
+          (err instanceof Error ? err.message : "") || "Step-up verification failed.";
         errorBox.classList.remove("hidden");
         submitBtn.disabled = false;
         submitBtn.textContent = "Authorize Step-Up";

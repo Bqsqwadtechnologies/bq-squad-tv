@@ -89,8 +89,11 @@ export function KycPhoneVerification({
       setDeliveryMethod(data.method === "email" ? "email" : "sms");
       setStep("code_sent");
       setResendCooldown(data.resendDelaySeconds || 60);
-    } catch (err: any) {
-      setError(err.message || "Could not send verification code. Please try again.");
+    } catch (err: unknown) {
+      setError(
+        (err instanceof Error ? err.message : "") ||
+          "Could not send verification code. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -133,8 +136,8 @@ export function KycPhoneVerification({
       if (onVerified) {
         onVerified(fullE164Phone);
       }
-    } catch (err: any) {
-      setError(err.message || "Invalid code. Please try again.");
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : "") || "Invalid code. Please try again.");
     } finally {
       setLoading(false);
     }

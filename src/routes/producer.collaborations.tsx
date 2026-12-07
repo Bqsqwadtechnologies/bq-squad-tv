@@ -104,8 +104,8 @@ function CollaborationsBody({ token, account }: { token: string; account: Consol
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setCollaborations(data.collaborations || []);
-    } catch (e: any) {
-      setError(e.message || "Could not load collaborations.");
+    } catch (e: unknown) {
+      setError((e instanceof Error ? e.message : "") || "Could not load collaborations.");
     } finally {
       setLoading(false);
     }
@@ -161,8 +161,10 @@ function CollaborationsBody({ token, account }: { token: string; account: Consol
       setTitleName("");
       setTitleId("");
       await loadCollabs();
-    } catch (e: any) {
-      setError(e.message || "Failed to create collaboration agreement.");
+    } catch (e: unknown) {
+      setError(
+        (e instanceof Error ? e.message : "") || "Failed to create collaboration agreement.",
+      );
     } finally {
       setBusy(false);
     }
@@ -185,8 +187,8 @@ function CollaborationsBody({ token, account }: { token: string; account: Consol
       });
       if (!res.ok) throw new Error("Could not confirm agreement.");
       await loadCollabs();
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "");
     } finally {
       setBusy(false);
     }
@@ -216,8 +218,8 @@ function CollaborationsBody({ token, account }: { token: string; account: Consol
       if (!res.ok) throw new Error("Could not submit dispute.");
       setDisputeCollabId(null);
       await loadCollabs();
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "");
     } finally {
       setBusy(false);
     }

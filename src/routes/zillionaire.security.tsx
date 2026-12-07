@@ -1465,8 +1465,8 @@ function AbuseFraudDefensePanel({ token, isOwner }: { token: string; isOwner: bo
       const data = await res.json();
       if (res.ok) setLimits(data.limits);
       else throw new Error(data.error || "Failed to load limits");
-    } catch (e: any) {
-      setActionError(e.message || "Could not load rate limits.");
+    } catch (e: unknown) {
+      setActionError((e instanceof Error ? e.message : "") || "Could not load rate limits.");
     } finally {
       setLoading(false);
     }
@@ -1482,8 +1482,8 @@ function AbuseFraudDefensePanel({ token, isOwner }: { token: string; isOwner: bo
       const data = await res.json();
       if (res.ok) setReputationEntries(data.entries || []);
       else throw new Error(data.error || "Failed to load reputation list");
-    } catch (e: any) {
-      setActionError(e.message || "Could not load reputation entries.");
+    } catch (e: unknown) {
+      setActionError((e instanceof Error ? e.message : "") || "Could not load reputation entries.");
     } finally {
       setLoading(false);
     }
@@ -1499,8 +1499,8 @@ function AbuseFraudDefensePanel({ token, isOwner }: { token: string; isOwner: bo
       const data = await res.json();
       if (res.ok) setHolds(data.holds || []);
       else throw new Error(data.error || "Failed to load holds");
-    } catch (e: any) {
-      setActionError(e.message || "Could not load security holds.");
+    } catch (e: unknown) {
+      setActionError((e instanceof Error ? e.message : "") || "Could not load security holds.");
     } finally {
       setLoading(false);
     }
@@ -1538,8 +1538,8 @@ function AbuseFraudDefensePanel({ token, isOwner }: { token: string; isOwner: bo
       setEditingRoute(null);
       setEditReason("");
       void loadLimits();
-    } catch (err: any) {
-      setActionError(err.message || "Update failed.");
+    } catch (err: unknown) {
+      setActionError((err instanceof Error ? err.message : "") || "Update failed.");
     } finally {
       setSavingLimit(false);
     }
@@ -1572,8 +1572,8 @@ function AbuseFraudDefensePanel({ token, isOwner }: { token: string; isOwner: bo
       setNewTargetValue("");
       setNewReason("");
       void loadReputation();
-    } catch (err: any) {
-      setActionError(err.message || "Failed to add entry.");
+    } catch (err: unknown) {
+      setActionError((err instanceof Error ? err.message : "") || "Failed to add entry.");
     } finally {
       setAddingReputation(false);
     }
@@ -1598,8 +1598,8 @@ function AbuseFraudDefensePanel({ token, isOwner }: { token: string; isOwner: bo
       }
       setActionSuccess("Reputation entry removed.");
       void loadReputation();
-    } catch (err: any) {
-      setActionError(err.message || "Failed to remove entry.");
+    } catch (err: unknown) {
+      setActionError((err instanceof Error ? err.message : "") || "Failed to remove entry.");
     }
   };
 
@@ -1624,8 +1624,8 @@ function AbuseFraudDefensePanel({ token, isOwner }: { token: string; isOwner: bo
       if (!res.ok) throw new Error(data.error || "Failed to resolve hold.");
       setActionSuccess(`Hold resolved: ${action}.`);
       void loadHolds();
-    } catch (err: any) {
-      setActionError(err.message || "Resolution failed.");
+    } catch (err: unknown) {
+      setActionError((err instanceof Error ? err.message : "") || "Resolution failed.");
     }
   };
 

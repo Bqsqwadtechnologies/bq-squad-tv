@@ -510,7 +510,7 @@ export async function executeOutboxDelivery(
       });
       return { outboxId, status, error: errText };
     }
-  } catch (err: any) {
+  } catch (err: unknown) {
     const isFinal = newAttempts >= record.maxAttempts;
     const nextAttempt = isFinal
       ? null
@@ -525,6 +525,6 @@ export async function executeOutboxDelivery(
       lastError: err instanceof Error ? err.message : String(err),
       updatedAt: now.toISOString(),
     });
-    return { outboxId, status, error: err.message };
+    return { outboxId, status, error: err instanceof Error ? err.message : String(err) };
   }
 }

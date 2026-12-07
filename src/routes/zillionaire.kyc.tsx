@@ -200,8 +200,8 @@ function KycReviewBody({ token, isOwner }: { token: string; isOwner?: boolean })
       const data = await res.json();
       setItems(data.items || []);
       if (data.counters) setCounters(data.counters);
-    } catch (err: any) {
-      setError(err.message || "Failed to load KYC queue");
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : "") || "Failed to load KYC queue");
     } finally {
       setLoading(false);
     }
@@ -217,7 +217,7 @@ function KycReviewBody({ token, isOwner }: { token: string; isOwner?: boolean })
       const data = await res.json();
       setPayoutItems(data.items || []);
       if (data.counters) setPayoutCounters(data.counters);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Failed to load payout accounts", err);
     } finally {
       setPayoutLoading(false);
@@ -251,8 +251,11 @@ function KycReviewBody({ token, isOwner }: { token: string; isOwner?: boolean })
       if (!res.ok) throw new Error("Failed to load applicant detail");
       const data = await res.json();
       setDetailProfile(data.profile);
-    } catch (err: any) {
-      setKycNotice({ type: "error", text: err.message || "Failed to load details" });
+    } catch (err: unknown) {
+      setKycNotice({
+        type: "error",
+        text: (err instanceof Error ? err.message : "") || "Failed to load details",
+      });
     } finally {
       setDetailLoading(false);
     }
@@ -288,8 +291,11 @@ function KycReviewBody({ token, isOwner }: { token: string; isOwner?: boolean })
       const data = await res.json();
       setRevealedFields((prev) => ({ ...prev, [revealModalField]: data.plaintext }));
       setRevealModalField(null);
-    } catch (e: any) {
-      setKycNotice({ type: "error", text: e.message || "Could not decrypt field" });
+    } catch (e: unknown) {
+      setKycNotice({
+        type: "error",
+        text: (e instanceof Error ? e.message : "") || "Could not decrypt field",
+      });
     }
   };
 
@@ -332,8 +338,11 @@ function KycReviewBody({ token, isOwner }: { token: string; isOwner?: boolean })
       setKycActionConfirm(null);
       setSelectedUid(null);
       fetchQueue();
-    } catch (err: any) {
-      setKycNotice({ type: "error", text: err.message || "Action failed" });
+    } catch (err: unknown) {
+      setKycNotice({
+        type: "error",
+        text: (err instanceof Error ? err.message : "") || "Action failed",
+      });
     } finally {
       setActionBusy(false);
     }
@@ -377,8 +386,11 @@ function KycReviewBody({ token, isOwner }: { token: string; isOwner?: boolean })
       });
       setPayoutConfirmModal(null);
       fetchPayoutAccounts();
-    } catch (err: any) {
-      setKycNotice({ type: "error", text: err.message || "Payout action failed" });
+    } catch (err: unknown) {
+      setKycNotice({
+        type: "error",
+        text: (err instanceof Error ? err.message : "") || "Payout action failed",
+      });
     }
   };
 

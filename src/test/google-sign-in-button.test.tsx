@@ -62,14 +62,12 @@ describe("Google sign-in button", () => {
   it("reports a Google script load failure", async () => {
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn()
-        .mockResolvedValue(
-          configResponse({
-            googleClientId: "id.apps.googleusercontent.com",
-            googleConfigured: true,
-          }),
-        ),
+      vi.fn().mockResolvedValue(
+        configResponse({
+          googleClientId: "id.apps.googleusercontent.com",
+          googleConfigured: true,
+        }),
+      ),
     );
     const GoogleSignInButton = await loadButton();
     render(<GoogleSignInButton onCredential={vi.fn()} />);
@@ -88,14 +86,12 @@ describe("Google sign-in button", () => {
     window.google = { accounts: { id: { initialize: vi.fn(), renderButton, prompt: vi.fn() } } };
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn()
-        .mockResolvedValue(
-          configResponse({
-            googleClientId: "id.apps.googleusercontent.com",
-            googleConfigured: true,
-          }),
-        ),
+      vi.fn().mockResolvedValue(
+        configResponse({
+          googleClientId: "id.apps.googleusercontent.com",
+          googleConfigured: true,
+        }),
+      ),
     );
     const GoogleSignInButton = await loadButton();
     const { container } = render(<GoogleSignInButton onCredential={vi.fn()} />);

@@ -69,8 +69,10 @@ export function KycStringsEditor({ token }: KycStringsEditorProps) {
       setStatusMessage("KYC copy strings updated successfully and recorded in audit log.");
       setReason("");
       setTimeout(() => setStatusMessage(null), 5000);
-    } catch (err: any) {
-      setError(err.message || "An error occurred while saving strings.");
+    } catch (err: unknown) {
+      setError(
+        (err instanceof Error ? err.message : "") || "An error occurred while saving strings.",
+      );
     } finally {
       setSaving(false);
     }

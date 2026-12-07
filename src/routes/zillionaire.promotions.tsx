@@ -93,8 +93,8 @@ function PromotionsInner({
         setPromotions((prev) => [data.promotion, ...prev]);
       }
       resetForm();
-    } catch (err: any) {
-      setFormError(err.message || "Failed to create campaign");
+    } catch (err: unknown) {
+      setFormError((err instanceof Error ? err.message : "") || "Failed to create campaign");
     } finally {
       setSubmitting(false);
     }

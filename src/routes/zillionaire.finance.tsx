@@ -194,8 +194,8 @@ export function FinanceBody({
       }
       const json = await res.json();
       setData(json);
-    } catch (e: any) {
-      setError(e.message || "Failed to load financial data");
+    } catch (e: unknown) {
+      setError((e instanceof Error ? e.message : "") || "Failed to load financial data");
     } finally {
       setLoading(false);
     }
@@ -270,8 +270,8 @@ export function FinanceBody({
       setModalReason("");
       setModalInput("");
       await fetchData();
-    } catch (e: any) {
-      setError(e.message || "Failed to execute action");
+    } catch (e: unknown) {
+      setError((e instanceof Error ? e.message : "") || "Failed to execute action");
     } finally {
       setSubmitting(false);
     }

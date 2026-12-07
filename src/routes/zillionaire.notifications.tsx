@@ -266,8 +266,11 @@ function NotificationsDashboard({ token, onLock }: { token: string; onLock?: () 
       } else {
         setFeedbackMessage({ text: data.message || "Resend failed", type: "error" });
       }
-    } catch (err: any) {
-      setFeedbackMessage({ text: err.message || "Resend failed", type: "error" });
+    } catch (err: unknown) {
+      setFeedbackMessage({
+        text: (err instanceof Error ? err.message : "") || "Resend failed",
+        type: "error",
+      });
     } finally {
       setResending(false);
     }

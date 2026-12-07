@@ -207,8 +207,8 @@ function SupportBody({ token, account }: { token: string; account: ConsoleAccoun
       if (json.tickets[0] && !selectedTicketId) {
         setSelectedTicketId(json.tickets[0].id);
       }
-    } catch (e: any) {
-      setError(e.message || "Failed to load support desk data");
+    } catch (e: unknown) {
+      setError((e instanceof Error ? e.message : "") || "Failed to load support desk data");
     } finally {
       setLoading(false);
     }
@@ -257,8 +257,8 @@ function SupportBody({ token, account }: { token: string; account: ConsoleAccoun
       setModalTarget(null);
       setModalReason("");
       await fetchData();
-    } catch (e: any) {
-      setError(e.message || "Action failed");
+    } catch (e: unknown) {
+      setError((e instanceof Error ? e.message : "") || "Action failed");
     } finally {
       setSubmitting(false);
     }

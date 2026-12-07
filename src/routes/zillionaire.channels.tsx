@@ -238,8 +238,8 @@ function ZillionaireChannelsPage({
         reason: "",
       });
       await fetchChannels();
-    } catch (err: any) {
-      setWizardError(err.message || "Channel creation failed.");
+    } catch (err: unknown) {
+      setWizardError((err instanceof Error ? err.message : "") || "Channel creation failed.");
     } finally {
       setWizardSubmitting(false);
     }

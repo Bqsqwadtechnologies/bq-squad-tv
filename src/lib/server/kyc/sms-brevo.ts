@@ -100,7 +100,7 @@ export async function sendKycOtpCode(input: SendSmsOtpInput): Promise<SendSmsOtp
       messageId: String(resData.messageId || resData.reference || `sms_${Date.now()}`),
       fallbackUsed: false,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     if (err instanceof ApiError) throw err;
 
     if (userEmail) {
@@ -125,7 +125,7 @@ export async function sendKycOtpCode(input: SendSmsOtpInput): Promise<SendSmsOtp
     throw new ApiError(
       502,
       "SMS_DELIVERY_FAILED",
-      `SMS delivery failed: ${err.message || String(err)}`,
+      `SMS delivery failed: ${(err instanceof Error ? err.message : "") || String(err)}`,
     );
   }
 }

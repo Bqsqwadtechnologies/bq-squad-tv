@@ -126,8 +126,8 @@ function PublicProducerProfilePage() {
       setIsFollowing(data.isFollowing || false);
       setIsSelf(data.isSelf || false);
       setFollowerCount(data.producer?.followerCount || 0);
-    } catch (err: any) {
-      setError(err.message || "Failed to load producer profile.");
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : "") || "Failed to load producer profile.");
     } finally {
       setLoading(false);
     }

@@ -309,11 +309,11 @@ export class ExternalKycVerifierAdapter implements KycVerifier {
           ? { ownerNotice: "Automated check flagged anomalies for review." }
           : {}),
       };
-    } catch (err: any) {
+    } catch (err: unknown) {
       // Automatic fallback to manual review on external provider failure
       console.warn(
         "[KYC Verifier] External provider call failed, falling back to manual review:",
-        err?.message || err,
+        (err instanceof Error ? err.message : "") || err,
       );
 
       return {
@@ -326,7 +326,7 @@ export class ExternalKycVerifierAdapter implements KycVerifier {
         checks: {},
         performedAt,
         fallbackToManual: true,
-        fallbackReason: `automatic check unavailable (${err?.message || "provider timeout/error"})`,
+        fallbackReason: `automatic check unavailable (${(err instanceof Error ? err.message : "") || "provider timeout/error"})`,
         manualReviewRequired: true,
         ownerNotice: "automatic check unavailable",
       };
