@@ -9,6 +9,48 @@ data class ChannelSummary(
     val isLive: Boolean = false,
     val currentProgramme: String? = null,
     val language: String? = null,
+    /** Set by the channel endpoint: the channel has a live source (provider link or OBS ingest). */
+    val playable: Boolean = false,
+    val paid: Boolean = false,
+    /** Trending rows mix channels and titles; titles carry "movie" and their carrier channel. */
+    val targetType: String? = null,
+    val channelId: String? = null,
+)
+
+/** True for trending rows that point at an uploaded title rather than a channel. */
+fun ChannelSummary.isTitle(): Boolean = targetType.equals("movie", ignoreCase = true) && !channelId.isNullOrBlank()
+
+/** A published movie, episode or video uploaded from the website or app consoles. */
+data class FeaturedTitle(
+    val id: String,
+    val channelId: String,
+    val channelTitle: String = "BQ SQWAD TV",
+    val title: String = "Untitled",
+    val category: String = "Movie",
+    val genre: String = "",
+    val posterUrl: String? = null,
+    val averageStars: Double = 0.0,
+    val ratingCount: Int = 0,
+) {
+    fun toSummary() =
+        ChannelSummary(
+            id = id,
+            title = title,
+            category = category,
+            posterUrl = posterUrl,
+            currentProgramme = genre.ifBlank { null },
+            targetType = "movie",
+            channelId = channelId,
+        )
+}
+
+/** Returned when a viewer presses play on a live channel. */
+data class LivePlaybackResponse(
+    val playbackUrl: String,
+    val protocol: String = "hls",
+    val failoverUrl: String? = null,
+    val expiresAt: String? = null,
+    val isLive: Boolean = true,
 )
 
 data class Programme(
@@ -26,6 +68,7 @@ data class CatalogHomeResponse(
     val replays: List<ChannelSummary> = emptyList(),
     val continueWatching: List<ChannelSummary> = emptyList(),
     val trending: List<ChannelSummary> = emptyList(),
+    val featuredContent: List<FeaturedTitle> = emptyList(),
 )
 
 data class ChannelDetailResponse(
@@ -85,6 +128,12 @@ interface CatalogApi {
         @Header("Authorization") bearer: String,
         @Path("channelId") channelId: String,
     ): ChannelDetailResponse
+
+    @POST("v1/channels/{channelId}")
+    suspend fun startLive(
+        @Header("Authorization") bearer: String,
+        @Path("channelId") channelId: String,
+    ): LivePlaybackResponse
 
     @GET("v1/content-assets/{assetId}/comments")
     suspend fun comments(

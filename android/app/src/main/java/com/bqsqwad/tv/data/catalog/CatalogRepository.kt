@@ -13,6 +13,9 @@ import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import java.util.concurrent.TimeUnit
+import java.io.IOException
+import org.json.JSONObject
+import retrofit2.HttpException
 
 class CatalogRepository(
     context: Context,
@@ -106,6 +109,24 @@ class CatalogRepository(
 
     suspend fun channel(id: String) = api.channel(bearer(), id)
 
+    /** Asks the server for a viewer-only live link. Failures carry friendly copy for the screen. */
+    suspend fun startLive(id: String): LivePlaybackResponse {
+        val auth = bearer()
+        if (auth.isBlank()) throw LivePlaybackException("UNAUTHENTICATED", 401)
+        return try {
+            api.startLive(auth, id)
+        } catch (error: HttpException) {
+            val code =
+                runCatching {
+                    val raw = error.response()?.errorBody()?.string().orEmpty()
+                    JSONObject(raw).optString("code").ifBlank { null }
+                }.getOrNull()
+            throw LivePlaybackException(code, error.code())
+        } catch (error: IOException) {
+            throw LivePlaybackException("NETWORK", null)
+        }
+    }
+
     suspend fun liveChat(id: String) = api.liveChat(bearer(), id)
 
     suspend fun sendLiveChat(id: String, body: String) = api.liveChatAction(bearer(), id, LiveChatRequest("SEND", body = body))
@@ -120,3 +141,8 @@ class CatalogRepository(
     suspend fun submitRating(assetId: String, stars: Int) =
         api.submitRating(bearer(), assetId, SubmitRatingRequest(stars))
 }
+
+class LivePlaybackException(
+    val code: String?,
+    val httpStatus: Int?,
+) : Exception("Live playback unavailable: " + (code ?: httpStatus ?: "unknown"))

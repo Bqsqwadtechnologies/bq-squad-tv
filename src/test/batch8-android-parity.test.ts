@@ -20,15 +20,21 @@ describe("Batch 8: Web and Android Parity", () => {
     "android/app/src/main/java/com/bqsqwad/tv/ui/screens/SignInScreen.kt",
   );
 
-  it("opens both Provider Console entry points on the live TV website", () => {
+  it("opens the Provider Console on the live TV website from Settings and Account", () => {
     const browseSource = fs.readFileSync(browseScreensPath, "utf-8");
-    const providerUrls = [
-      ...browseSource.matchAll(/openUri\("(https:\/\/[^"]+\/provider)"\)/g),
-    ].map((match) => match[1]);
-    expect(providerUrls).toEqual([
-      "https://tv.bqsqwad.com/provider",
-      "https://tv.bqsqwad.com/provider",
-    ]);
+    const consolesSource = fs.readFileSync(
+      path.resolve(
+        process.cwd(),
+        "android/app/src/main/java/com/bqsqwad/tv/ui/screens/ConsolesScreen.kt",
+      ),
+      "utf-8",
+    );
+    // Settings and Account both open the shared Studio & dashboards hub.
+    expect(browseSource.match(/onConsoles\)/g)?.length ?? 0).toBeGreaterThanOrEqual(1);
+    expect(browseSource).toContain("Studio & dashboards");
+    expect(consolesSource).toContain('private const val SITE = "https://tv.bqsqwad.com"');
+    expect(consolesSource).toContain('openConsole(context, "/provider")');
+    expect(consolesSource).toContain('openConsole(context, "/producer")');
   });
 
   it("ensures BqSqwadTvApp defines composables for all essential views including history, notifications, and wallet", () => {

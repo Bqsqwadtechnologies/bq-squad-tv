@@ -24,9 +24,14 @@ class ProducerRepository {
             .create(ProducerApi::class.java)
     }
 
-    suspend fun summary(): ProducerSummary {
+    private suspend fun bearer(): String {
         val user = FirebaseAuth.getInstance().currentUser ?: error("Sign in required")
         val token = user.getIdToken(false).awaitResult().token ?: error("Authentication expired")
-        return api.summary("Bearer " + token)
+        return "Bearer " + token
     }
+
+    /** Fails with HTTP 403 when the account is not a producer. */
+    suspend fun summary(): ProducerSummary = api.summary(bearer())
+
+    suspend fun access(): AccountAccess = api.access(bearer())
 }

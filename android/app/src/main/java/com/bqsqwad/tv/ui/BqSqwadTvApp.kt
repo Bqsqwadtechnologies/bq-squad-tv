@@ -37,6 +37,9 @@ import androidx.navigation.navDeepLink
 import com.bqsqwad.tv.data.auth.AuthRepository
 import com.bqsqwad.tv.BuildConfig
 import com.bqsqwad.tv.ui.player.PlayerScreen
+import com.bqsqwad.tv.ui.player.LivePlayerScreen
+import com.bqsqwad.tv.data.catalog.isTitle
+import android.net.Uri
 import com.bqsqwad.tv.ui.screens.*
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.delay
@@ -232,16 +235,24 @@ fun BqSqwadTvApp(
                         onChannel = { nav.navigate("channel/$it") },
                         onWallet = { nav.navigate("wallet") },
                         onProfile = { nav.navigate("account") },
-                        onProducer = { nav.navigate("producer") },
+                        onProducer = { nav.navigate("consoles") },
                         onLive = { nav.navigate("live") },
                         onLibrary = { nav.navigate("library") },
+                        onTitle = { channelId, assetId -> nav.navigate("title/$channelId/$assetId") },
                     )
                 }
                 composable("live") {
                     LiveTvScreen(onChannel = { nav.navigate("channel/$it") })
                 }
                 composable("library") {
-                    LibraryScreen(onChannel = { nav.navigate("channel/$it") })
+                    LibraryScreen(onItem = { item ->
+                        val carrier = item.channelId
+                        if (item.isTitle() && carrier != null) {
+                            nav.navigate("title/$carrier/${item.id}")
+                        } else {
+                            nav.navigate("channel/${item.id}")
+                        }
+                    })
                 }
                 composable("downloads") {
                     DownloadsScreen(
@@ -259,6 +270,7 @@ fun BqSqwadTvApp(
                             scope.launch { runCatching { auth.saveThemePreference(next) } }
                         },
                         onNotifications = { nav.navigate("notifications") },
+                        onConsoles = { nav.navigate("consoles") },
                     )
                 }
                 composable("account") {
@@ -268,6 +280,7 @@ fun BqSqwadTvApp(
                         onSettings = { nav.navigate("settings") },
                         onHistory = { nav.navigate("history") },
                         onNotifications = { nav.navigate("notifications") },
+                        onConsoles = { nav.navigate("consoles") },
                         onSignOut = {
                             FirebaseAuth.getInstance().signOut()
                             nav.navigate("signin") { popUpTo(0) }
@@ -282,6 +295,38 @@ fun BqSqwadTvApp(
                         entry.arguments?.getString("id").orEmpty(),
                         onBack = { nav.popBackStack() },
                         onPlay = { nav.navigate("player/$it") },
+                        onWatchLive = { id, title -> nav.navigate("live-player/$id?title=" + Uri.encode(title)) },
+                    )
+                }
+                composable(
+                    "live-player/{id}?title={title}",
+                    arguments = listOf(
+                        navArgument("id") { type = NavType.StringType },
+                        navArgument("title") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                    ),
+                ) { entry ->
+                    LivePlayerScreen(
+                        channelId = entry.arguments?.getString("id").orEmpty(),
+                        title = entry.arguments?.getString("title"),
+                        onExit = { nav.popBackStack() },
+                    )
+                }
+                composable(
+                    "title/{channelId}/{assetId}",
+                    arguments = listOf(
+                        navArgument("channelId") { type = NavType.StringType },
+                        navArgument("assetId") { type = NavType.StringType },
+                    ),
+                ) { entry ->
+                    PlayerScreen(
+                        entry.arguments?.getString("channelId").orEmpty(),
+                        onExit = { nav.popBackStack() },
+                        onTopUp = { nav.navigate("wallet") },
+                        contentAssetId = entry.arguments?.getString("assetId"),
                     )
                 }
                 composable(
@@ -316,6 +361,12 @@ fun BqSqwadTvApp(
                 composable("notifications") { NotificationsScreen(onBack = { nav.popBackStack() }) }
                 composable("wallet") { WalletScreen(onBack = { nav.popBackStack() }) }
                 composable("producer") { ProducerScreen(onBack = { nav.popBackStack() }) }
+                composable("consoles") {
+                    ConsolesScreen(
+                        onBack = { nav.popBackStack() },
+                        onProducerSummary = { nav.navigate("producer") },
+                    )
+                }
             }
         }
     }

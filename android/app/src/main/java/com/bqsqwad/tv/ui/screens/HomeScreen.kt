@@ -41,6 +41,7 @@ import coil.compose.AsyncImage
 import com.bqsqwad.tv.data.catalog.CatalogHomeResponse
 import com.bqsqwad.tv.data.catalog.CatalogRepository
 import com.bqsqwad.tv.data.catalog.ChannelSummary
+import com.bqsqwad.tv.data.catalog.isTitle
 import kotlinx.coroutines.launch
 import com.google.firebase.auth.FirebaseAuth
 
@@ -53,7 +54,13 @@ fun HomeScreen(
     onProducer: () -> Unit = {},
     onLive: () -> Unit = {},
     onLibrary: () -> Unit = {},
+    onTitle: (channelId: String, assetId: String) -> Unit = { channelId, _ -> onChannel(channelId) },
 ) {
+    // Trending mixes channels and uploaded titles; titles open the title player.
+    val openItem: (ChannelSummary) -> Unit = { item ->
+        val carrier = item.channelId
+        if (item.isTitle() && carrier != null) onTitle(carrier, item.id) else onChannel(item.id)
+    }
     val context = LocalContext.current
     val repo = remember(context) { CatalogRepository(context) }
     val scope = rememberCoroutineScope()
@@ -231,13 +238,15 @@ fun HomeScreen(
                     TextButton(onClick = { refresh() }) { Text("Retry") }
                 }
             catalog != null -> {
-                CatalogRail("Live now", catalog!!.liveNow, onChannel)
-                CatalogRail("Trending now", catalog!!.trending, onChannel)
-                CatalogRail("Starting soon", catalog!!.startingSoon, onChannel)
-                CatalogRail("Channels", catalog!!.channels, onChannel)
-                CatalogRail("Continue watching", catalog!!.continueWatching, onChannel)
-                CatalogRail("Replays", catalog!!.replays, onChannel)
+                CatalogRail("Live now", catalog!!.liveNow, openItem)
+                CatalogRail("Movies & shows", catalog!!.featuredContent.map { it.toSummary() }, openItem)
+                CatalogRail("Trending now", catalog!!.trending, openItem)
+                CatalogRail("Starting soon", catalog!!.startingSoon, openItem)
+                CatalogRail("Channels", catalog!!.channels, openItem)
+                CatalogRail("Continue watching", catalog!!.continueWatching, openItem)
+                CatalogRail("Replays", catalog!!.replays, openItem)
                 if (
+                    catalog!!.featuredContent.isEmpty() &&
                     catalog!!.liveNow.isEmpty() &&
                     catalog!!.startingSoon.isEmpty() &&
                     catalog!!.channels.isEmpty() &&
@@ -265,7 +274,7 @@ fun HomeScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             OutlinedButton(onClick = onWallet, modifier = Modifier.weight(1f)) { Text("My wallet") }
-            OutlinedButton(onClick = onProducer, modifier = Modifier.weight(1f)) { Text("Producer studio") }
+            OutlinedButton(onClick = onProducer, modifier = Modifier.weight(1f)) { Text("Studio & dashboards") }
         }
         }
     }
@@ -298,7 +307,7 @@ private fun QuickAccessCard(
 private fun CatalogRail(
     title: String,
     items: List<ChannelSummary>,
-    onChannel: (String) -> Unit,
+    onItem: (ChannelSummary) -> Unit,
 ) {
     if (items.isEmpty()) return
     Column(Modifier.padding(top = 22.dp)) {
@@ -314,7 +323,7 @@ private fun CatalogRail(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(items, key = { it.id }) { item ->
-                Column(Modifier.width(148.dp).clickable { onChannel(item.id) }) {
+                Column(Modifier.width(148.dp).clickable { onItem(item) }) {
                     if (!item.posterUrl.isNullOrBlank()) {
                         AsyncImage(
                             model = item.posterUrl,

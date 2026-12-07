@@ -41,6 +41,8 @@ import com.bqsqwad.tv.data.security.DeviceSecurity
 import com.bqsqwad.tv.data.session.SessionRepository
 import com.bqsqwad.tv.data.session.SessionSnapshot
 import com.bqsqwad.tv.domain.billing.DisplayMeter
+import com.bqsqwad.tv.domain.live.StreamFormat
+import com.bqsqwad.tv.domain.live.StreamKind
 import com.google.android.gms.cast.framework.CastButtonFactory
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -56,6 +58,7 @@ fun PlayerScreen(
     channelId: String,
     onExit: () -> Unit,
     onTopUp: () -> Unit = {},
+    contentAssetId: String? = null,
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
@@ -96,7 +99,13 @@ fun PlayerScreen(
         val url = session?.playbackUrl ?: return@LaunchedEffect
         val resumeAt = player.currentPosition.coerceAtLeast(0L)
         val resumePlayback = if (player.mediaItemCount == 0) true else player.playWhenReady
-        val mime = if (url.contains(".mpd", true))MimeTypes.APPLICATION_MPD else MimeTypes.APPLICATION_M3U8
+        // Uploaded titles are often plain MP4 files; forcing HLS on them made playback fail.
+        val mime =
+            when (StreamFormat.kindFor(url)) {
+                StreamKind.DASH -> MimeTypes.APPLICATION_MPD
+                StreamKind.PROGRESSIVE -> MimeTypes.VIDEO_MP4
+                StreamKind.HLS -> MimeTypes.APPLICATION_M3U8
+            }
         player.setMediaItem(
             MediaItem
                 .Builder()
@@ -109,7 +118,8 @@ fun PlayerScreen(
         player.playWhenReady = resumePlayback
     }
     LaunchedEffect(channelId, session?.sessionId) {
-        if (session == null) return@LaunchedEffect
+        // Movies and episodes have no live chat; only poll for channel playback.
+        if (session == null || contentAssetId != null) return@LaunchedEffect
         while (isActive) {
             runCatching { chatRepo.liveChat(channelId) }.onSuccess { result ->
                 chatEnabled = result.enabled
@@ -119,8 +129,8 @@ fun PlayerScreen(
             delay(15_000)
         }
     }
-    LaunchedEffect(channelId, retryCount) {
-        runCatching { repo.start(context, channelId) }
+    LaunchedEffect(channelId, contentAssetId, retryCount) {
+        runCatching { repo.start(context, channelId, contentAssetId) }
             .onSuccess {
                 session = it
                 error = null

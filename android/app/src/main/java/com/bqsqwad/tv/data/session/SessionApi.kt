@@ -11,6 +11,8 @@ data class StartSessionRequest(
     val integrityNonce: String,
     val idempotencyKey: String,
     val clientPlatform: String = "android",
+    /** Set when playing an uploaded title; Moshi omits it when null so channel playback is unchanged. */
+    val contentAssetId: String? = null,
 )
 
 data class SessionSnapshot(

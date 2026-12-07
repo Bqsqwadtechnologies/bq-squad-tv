@@ -46,6 +46,7 @@ class SessionRepository {
     suspend fun start(
         context: Context,
         channelId: String,
+        contentAssetId: String? = null,
     ): SessionSnapshot {
         val auth = bearer()
         val nonce = api.integrityChallenge(auth).nonce
@@ -55,7 +56,7 @@ class SessionRepository {
                 .requestIntegrityToken(IntegrityTokenRequest.builder().setNonce(nonce).build())
                 .awaitResult()
                 .token()
-        val session = api.start(auth, StartSessionRequest(channelId, integrity, nonce, UUID.randomUUID().toString(), "android"))
+        val session = api.start(auth, StartSessionRequest(channelId, integrity, nonce, UUID.randomUUID().toString(), "android", contentAssetId))
         leaseTokens[session.sessionId] = requireNotNull(session.leaseToken) {
             "The playback service did not return a secure session lease."
         }

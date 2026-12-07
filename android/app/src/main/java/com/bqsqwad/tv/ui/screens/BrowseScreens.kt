@@ -73,7 +73,7 @@ fun LiveTvScreen(onChannel: (String) -> Unit) {
 }
 
 @Composable
-fun LibraryScreen(onChannel: (String) -> Unit = {}) {
+fun LibraryScreen(onItem: (ChannelSummary) -> Unit = {}) {
     val context = LocalContext.current
     val repository = remember(context) { CatalogRepository(context) }
     var selected by remember { mutableStateOf("All") }
@@ -85,7 +85,9 @@ fun LibraryScreen(onChannel: (String) -> Unit = {}) {
     LaunchedEffect(Unit) {
         runCatching { repository.home() }
             .onSuccess { response ->
-                val combinedChannels = response.channels + response.trending + response.replays
+                // Uploaded movies, episodes and videos first, then channels.
+                val titles = response.featuredContent.map { it.toSummary() }
+                val combinedChannels = titles + response.channels + response.trending + response.replays
                 channels = combinedChannels.distinctBy { it.id }
             }.onFailure {
                 error = ErrorMessages.TRY_AGAIN
@@ -97,12 +99,13 @@ fun LibraryScreen(onChannel: (String) -> Unit = {}) {
         channels.filter { channel ->
             selected == "All" ||
                 channel.category.equals(selected, ignoreCase = true) ||
-                (selected == "Movies" && channel.category.contains("movie", ignoreCase = true))
+                (selected == "Movies" && channel.category.contains("movie", ignoreCase = true)) ||
+                (selected == "Series" && (channel.category.contains("series", ignoreCase = true) || channel.category.contains("episode", ignoreCase = true)))
         }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 80.dp)) {
+    Column(Modifier.fillMaxSize().padding(start = 18.dp, end = 18.dp, top = 18.dp)) {
         Text("Library", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
-        Text("Browse published channels and available programmes.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Browse movies, shows and published channels.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(16.dp))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             categories.forEach { category ->
@@ -125,20 +128,20 @@ fun LibraryScreen(onChannel: (String) -> Unit = {}) {
             visibleChannels.isEmpty() ->
                 EmptyPanel(
                     symbol = if (selected == "Series") "▤" else "▣",
-                    title = if (selected == "All") "No published channels yet" else "No $selected channels yet",
-                    message = "Published channels appear here after their distribution rights are verified.",
+                    title = if (selected == "All") "Nothing published yet" else "No $selected yet",
+                    message = "Movies, shows and channels appear here as soon as they are approved and published.",
                 )
             else ->
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
                     modifier = Modifier.weight(1f).fillMaxWidth(),
-                    contentPadding = PaddingValues(bottom = 20.dp),
+                    contentPadding = PaddingValues(bottom = 80.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     gridItems(visibleChannels, key = { channel -> channel.id }) { channel ->
                         Card(
-                            modifier = Modifier.fillMaxWidth().clickable { onChannel(channel.id) },
+                            modifier = Modifier.fillMaxWidth().clickable { onItem(channel) },
                             shape = RoundedCornerShape(18.dp),
                         ) {
                             Column {
@@ -177,10 +180,11 @@ fun SettingsScreen(
     themeMode: String = "system",
     onThemeModeChange: (String) -> Unit = {},
     onNotifications: () -> Unit = {},
+    onConsoles: () -> Unit = {},
 ) {
     val uriHandler = LocalUriHandler.current
     var quality by remember { mutableStateOf("Auto") }
-    Column(Modifier.fillMaxSize().padding(18.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 80.dp)) {
         Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
         Spacer(Modifier.height(18.dp))
         Text("Appearance", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -234,14 +238,9 @@ fun SettingsScreen(
             modifier = Modifier.clickable(onClick = onProfile),
         )
         ListItem(
-            headlineContent = { Text("Producer Console") },
-            supportingContent = { Text("Content management and channel uploads") },
-            modifier = Modifier.clickable { uriHandler.openUri("https://tv.bqsqwad.com/producer") },
-        )
-        ListItem(
-            headlineContent = { Text("Provider Console") },
-            supportingContent = { Text("Manage approved provider channels and schedules") },
-            modifier = Modifier.clickable { uriHandler.openUri("https://tv.bqsqwad.com/provider") },
+            headlineContent = { Text("Studio & dashboards") },
+            supportingContent = { Text("Zillionaire Dashboard, Producer Console and Provider Console") },
+            modifier = Modifier.clickable(onClick = onConsoles),
         )
         ListItem(
             headlineContent = { Text("Account deletion") },
@@ -289,6 +288,7 @@ fun AccountScreen(
     onSignOut: () -> Unit,
     onHistory: () -> Unit = {},
     onNotifications: () -> Unit = {},
+    onConsoles: () -> Unit = {},
 ) {
     val user = FirebaseAuth.getInstance().currentUser
     val uriHandler = LocalUriHandler.current
@@ -316,8 +316,8 @@ fun AccountScreen(
         ProfileAction("My purchases", "Wallet transactions", onWallet)
         ProfileAction("Watch history", "Recent viewing sessions", onHistory)
         ProfileAction("Notifications", "Account and programme updates", onNotifications)
-        ProfileAction("Producer Console", "Content management and channel uploads", { uriHandler.openUri("https://tv.bqsqwad.com/producer") })
-        ProfileAction("Provider Console", "Manage approved provider channels and schedules", { uriHandler.openUri("https://tv.bqsqwad.com/provider") })
+        ProfileAction("Studio & dashboards", "Zillionaire Dashboard, Producer and Provider consoles", onConsoles)
+        ProfileAction("Producer summary", "Your channels and earnings", onProducer)
         ProfileAction("Terms of service", "Platform terms and conditions", { uriHandler.openUri("https://tv.bqsqwad.com/legal/terms") })
         ProfileAction("Privacy notice", "Privacy policy and personal data notice", { uriHandler.openUri("https://tv.bqsqwad.com/legal/privacy-policy") })
         ProfileAction("Account deletion", "Permanently delete account and data", { uriHandler.openUri("https://tv.bqsqwad.com/account-deletion") })
