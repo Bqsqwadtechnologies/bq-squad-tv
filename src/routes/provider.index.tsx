@@ -1,31 +1,8 @@
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
 import { ConsoleShell, ConsoleKpiCard } from "@/components/ConsoleShell";
-import { useEffect, useState, type FormEvent } from "react";
+import {useEffect, useState} from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  Activity,
-  AlertCircle,
-  ArrowRight,
-  CheckCircle2,
-  Clock,
-  Copy,
-  DollarSign,
-  Gauge,
-  KeyRound,
-  Network,
-  Plus,
-  Radio,
-  RefreshCw,
-  Server,
-  Settings,
-  ShieldCheck,
-  Tv2,
-  Users,
-  Video,
-  Wifi,
-  X,
-  Zap,
-} from "lucide-react";
+import {ArrowRight, CheckCircle2, Copy, Gauge, KeyRound, Network, Plus, Radio, RefreshCw, Settings, ShieldCheck, Tv2, Video, X, Zap} from "lucide-react";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
 import { ProviderRegistrationFlow, type SandboxCredentials } from "@/components/ProviderRegistrationFlow";
 
@@ -113,12 +90,16 @@ function ProviderDashboardInner({
   const [message, setMessage] = useState("");
 
   // Modals state
-  const [isAddStreamOpen, setIsAddStreamOpen] = useState(false);
   const [isTestLatencyOpen, setIsTestLatencyOpen] = useState(false);
   const [isRotateCredsOpen, setIsRotateCredsOpen] = useState(false);
   const [latencyResults, setLatencyResults] = useState<Array<{ region: string; pingMs: number; status: string }>>([]);
   const [testingLatency, setTestingLatency] = useState(false);
   const [newKeyGenerated, setNewKeyGenerated] = useState<string | null>(null);
+  const [rotatingKey, setRotatingKey] = useState(false);
+  const [credentialInfo, setCredentialInfo] = useState<{
+    keyPrefix: string | null;
+    rotatedAt: string | null;
+  } | null>(null);
   const [copiedId, setCopiedId] = useState(false);
 
   function copyProviderId(id: string) {
@@ -127,9 +108,6 @@ function ProviderDashboardInner({
     setTimeout(() => setCopiedId(false), 2500);
   }
 
-  // New stream form state
-  const [streamName, setStreamName] = useState("");
-  const [streamResolution, setStreamResolution] = useState("1080p60");
   const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
   const [sandboxCreds, setSandboxCreds] = useState<SandboxCredentials | null>(null);
   const [partnerStatus, setPartnerStatus] = useState<string>("active");
@@ -147,9 +125,14 @@ function ProviderDashboardInner({
         return;
       }
       if (!res.ok) throw new Error("Failed to load provider metrics");
-      const data = (await res.json()) as { provider: ProviderInfo; metrics: ProviderMetrics };
+      const data = (await res.json()) as {
+        provider: ProviderInfo;
+        metrics: ProviderMetrics;
+        credentials?: { keyPrefix: string | null; rotatedAt: string | null } | null;
+      };
       setProvider(data.provider);
       setMetrics(data.metrics);
+      setCredentialInfo(data.credentials ?? null);
 
       // Load partner registration status and sandbox credentials
       try {
@@ -199,34 +182,32 @@ function ProviderDashboardInner({
     }
   }
 
-  function rotateCredentials() {
-    const randomHex = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-    const key = `bq_prv_${provider?.id || "partner"}_live_${randomHex}`;
-    setNewKeyGenerated(key);
-    setMessage("Provider credentials rotated successfully.");
-  }
-
-  function addStream(e: FormEvent) {
-    e.preventDefault();
-    if (!streamName || !metrics) return;
-    const newMonitor: StreamMonitor = {
-      id: `stream_${Date.now()}`,
-      channelName: streamName,
-      status: "Healthy",
-      bitrateMbps: 6.0,
-      fps: 60,
-      latencySec: 1.2,
-      resolution: streamResolution,
-      previewUrl: "/brand/bq-sqwad-tv-logo.png",
-    };
-    setMetrics({
-      ...metrics,
-      activeIngestStreams: metrics.activeIngestStreams + 1,
-      streamMonitors: [newMonitor, ...metrics.streamMonitors],
-    });
-    setIsAddStreamOpen(false);
-    setStreamName("");
-    setMessage(`Ingest stream "${streamName}" provisioned.`);
+  async function rotateCredentials() {
+    setRotatingKey(true);
+    setError("");
+    try {
+      const headers = await getWebAuthHeaders(token);
+      const res = await fetch("/api/public/v1/provider/dashboard", {
+        method: "POST",
+        headers: { ...headers, "content-type": "application/json" },
+        body: JSON.stringify({ action: "rotate_credentials" }),
+        cache: "no-store",
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        apiKey?: string;
+        keyPrefix?: string;
+        rotatedAt?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.apiKey) throw new Error(data.error || "Could not rotate credentials.");
+      setNewKeyGenerated(data.apiKey);
+      setCredentialInfo({ keyPrefix: data.keyPrefix ?? null, rotatedAt: data.rotatedAt ?? null });
+      setMessage("New API key issued. Copy it now: it will not be shown again.");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Could not rotate credentials.");
+    } finally {
+      setRotatingKey(false);
+    }
   }
 
   return (
@@ -266,13 +247,13 @@ function ProviderDashboardInner({
               <CheckCircle2 className="h-4 w-4 text-cyan-400" />
               <span>{isOnboardingOpen ? "Hide Onboarding" : "Onboarding & Sandbox"}</span>
             </button>
-            <button
-              onClick={() => setIsAddStreamOpen(true)}
+            <a
+              href="/provider/channels"
               className="flex items-center gap-2 rounded-xl bg-cyan-400 px-4 py-2 text-xs font-bold text-[#030e28] transition hover:brightness-110 shadow-lg shadow-cyan-400/20"
             >
               <Plus className="h-4 w-4" />
-              <span>Add stream</span>
-            </button>
+              <span>Add channel</span>
+            </a>
             <button
               onClick={() => {
                 setIsTestLatencyOpen(true);
@@ -551,68 +532,6 @@ function ProviderDashboardInner({
           </div>
         )}
 
-        {/* MODAL: ADD STREAM */}
-        {isAddStreamOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-            <div className="w-full max-w-md rounded-3xl border border-white/15 bg-[#07143d] p-6 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                <h3 className="text-base font-bold text-white">Provision New Ingest Stream</h3>
-                <button
-                  onClick={() => setIsAddStreamOpen(false)}
-                  className="rounded-lg p-1 text-slate-400 hover:text-white"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              <form onSubmit={addStream} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-300 uppercase mb-1">
-                    Stream Name / Channel Feed
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={streamName}
-                    onChange={(e) => setStreamName(e.target.value)}
-                    placeholder="e.g. Apex 4K Event Ingest"
-                    className="w-full rounded-xl border border-white/10 bg-[#030b2a] px-3.5 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-300 uppercase mb-1">
-                    Target Resolution
-                  </label>
-                  <select
-                    value={streamResolution}
-                    onChange={(e) => setStreamResolution(e.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-[#030b2a] px-3.5 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
-                  >
-                    <option value="1080p60">1080p60 (Full HD)</option>
-                    <option value="4K60">4K60 (Ultra HD)</option>
-                    <option value="720p60">720p60 (High Definition)</option>
-                  </select>
-                </div>
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsAddStreamOpen(false)}
-                    className="rounded-xl border border-white/10 px-4 py-2 text-xs font-bold text-slate-400 hover:text-white"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="rounded-xl bg-cyan-400 px-5 py-2 text-xs font-bold text-[#030e28] hover:brightness-110"
-                  >
-                    Provision Stream
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
-
         {/* MODAL: TEST LATENCY */}
         {isTestLatencyOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
@@ -692,13 +611,23 @@ function ProviderDashboardInner({
               </div>
 
               <p className="text-xs text-slate-300">
-                Rotating your provider credentials will invalidate previous ingest keys. Any encoders
-                must be updated with the new key.
+                Issuing a new API key replaces your previous key straight away. The key is shown once
+                and BQ SQWAD TV keeps only a fingerprint of it.
               </p>
+              {credentialInfo?.keyPrefix ? (
+                <p className="text-[11px] text-slate-400">
+                  Current key: <span className="font-mono">{credentialInfo.keyPrefix}…</span>
+                  {credentialInfo.rotatedAt
+                    ? ` · issued ${new Date(credentialInfo.rotatedAt).toLocaleString()}`
+                    : ""}
+                </p>
+              ) : (
+                <p className="text-[11px] text-slate-400">No API key has been issued yet.</p>
+              )}
 
               {newKeyGenerated ? (
                 <div className="space-y-3 rounded-2xl border border-emerald-500/30 bg-emerald-950/20 p-4 text-xs">
-                  <p className="font-bold text-emerald-300">New Secret Key Generated:</p>
+                  <p className="font-bold text-emerald-300">New API key (shown once):</p>
                   <div className="flex items-center gap-2">
                     <input
                       type="text"
@@ -730,10 +659,11 @@ function ProviderDashboardInner({
                   Cancel
                 </button>
                 <button
-                  onClick={rotateCredentials}
-                  className="rounded-xl bg-amber-400 px-5 py-2 text-xs font-bold text-[#030e28] hover:brightness-110"
+                  onClick={() => void rotateCredentials()}
+                  disabled={rotatingKey}
+                  className="rounded-xl bg-amber-400 px-5 py-2 text-xs font-bold text-[#030e28] hover:brightness-110 disabled:opacity-60"
                 >
-                  Generate New Key
+                  {rotatingKey ? "Issuing…" : "Generate New Key"}
                 </button>
               </div>
             </div>

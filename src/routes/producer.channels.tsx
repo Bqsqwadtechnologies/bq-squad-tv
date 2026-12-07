@@ -1,29 +1,8 @@
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
 import { ConsoleShell } from "@/components/ConsoleShell";
-import { useEffect, useState, useRef, useMemo, type FormEvent, type ChangeEvent } from "react";
+import {useEffect, useState, useMemo, type FormEvent, type ChangeEvent} from "react";
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
-import {
-  Calendar as CalendarIcon,
-  Check,
-  ChevronDown,
-  Clock,
-  Copy,
-  Eye,
-  EyeOff,
-  Film,
-  KeyRound,
-  List,
-  LoaderCircle,
-  Plus,
-  Radio,
-  RadioTower,
-  ShieldAlert,
-  ShieldCheck,
-  Tv,
-  UploadCloud,
-  X,
-  AlertTriangle,
-} from "lucide-react";
+import {Calendar as CalendarIcon, Clock, Eye, Film, List, Plus, Radio, ShieldAlert, Tv, UploadCloud, X, AlertTriangle} from "lucide-react";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
 import { OFFLINE_MESSAGE, friendlyApiError, friendlyThrownError, friendlyTransferError, isOffline } from "@/lib/friendly-upload-error";
 import { computeUploadFingerprint } from "@/lib/media-fingerprint";
@@ -206,9 +185,6 @@ function ProducerChannelsInner({
   const [isDragging, setIsDragging] = useState(false);
 
   // Live stream setup state
-  const [streamKeyRevealed, setStreamKeyRevealed] = useState(false);
-  const [copiedKey, setCopiedKey] = useState(false);
-  const [copiedUrl, setCopiedUrl] = useState(false);
 
   // New program modal state
   const [isNewProgramOpen, setIsNewProgramOpen] = useState(false);
@@ -584,19 +560,6 @@ function ProducerChannelsInner({
   const activeChannel = channels.find((c) => c.id === selectedChannelId) || channels[0];
   const channelSwitcherOptions = channels.map((c) => ({ id: c.id, name: c.title }));
 
-  const streamIngestUrl = "rtmp://ingest.bqsqwad.tv/live";
-  const streamKey = `live_${selectedChannelId || "ch_default"}_${account?.email?.split("@")[0] || "producer"}_sec9401`;
-
-  const copyToClipboard = (text: string, isKey = false) => {
-    navigator.clipboard.writeText(text);
-    if (isKey) {
-      setCopiedKey(true);
-      setTimeout(() => setCopiedKey(false), 2000);
-    } else {
-      setCopiedUrl(true);
-      setTimeout(() => setCopiedUrl(false), 2000);
-    }
-  };
 
   return (
     <ConsoleShell
@@ -1190,67 +1153,18 @@ function ProducerChannelsInner({
                 </p>
               </div>
 
-              {/* Status indicator */}
-              <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#030b2a] p-4">
-                <div className="h-3 w-3 rounded-full bg-amber-400 animate-pulse" />
+              {/* Live ingest is not connected yet: no fake ingest URL or stream key is shown. */}
+              <div className="flex items-start gap-3 rounded-2xl border border-amber-400/30 bg-amber-950/20 p-4">
+                <div className="mt-1 h-3 w-3 shrink-0 rounded-full bg-amber-400" />
                 <div>
-                  <p className="text-xs font-bold text-white">Stream Status: Ready for Ingest</p>
-                  <p className="text-[11px] text-slate-400">
-                    Awaiting live RTMP signal from primary encoder.
+                  <p className="text-xs font-bold text-white">Live broadcasting is not open yet</p>
+                  <p className="text-[11px] text-slate-300">
+                    BQ SQWAD TV will issue your private ingest address and stream key here once live
+                    broadcasting opens for producers. Until then, upload your titles from the Content
+                    Library tab.
                   </p>
                 </div>
               </div>
-
-              {/* Ingest URL */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-                  Server URL / RTMP Ingest Endpoint
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    readOnly
-                    value={streamIngestUrl}
-                    className="w-full rounded-xl border border-white/10 bg-[#030b2a] px-3.5 py-2.5 font-mono text-xs text-white focus:outline-none"
-                  />
-                  <button
-                    onClick={() => copyToClipboard(streamIngestUrl, false)}
-                    className="flex items-center gap-1.5 rounded-xl border border-cyan-400/30 bg-cyan-400/10 px-4 py-2.5 text-xs font-bold text-cyan-300 hover:bg-cyan-400/20 transition shrink-0"
-                  >
-                    {copiedUrl ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                    <span>{copiedUrl ? "Copied" : "Copy"}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Stream Key */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-                  Stream Key (Keep Secret)
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type={streamKeyRevealed ? "text" : "password"}
-                    readOnly
-                    value={streamKey}
-                    className="w-full rounded-xl border border-white/10 bg-[#030b2a] px-3.5 py-2.5 font-mono text-xs text-white focus:outline-none"
-                  />
-                  <button
-                    onClick={() => setStreamKeyRevealed(!streamKeyRevealed)}
-                    className="rounded-xl border border-white/10 bg-[#030b2a] px-3 py-2.5 text-slate-400 hover:text-white"
-                  >
-                    {streamKeyRevealed ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                  <button
-                    onClick={() => copyToClipboard(streamKey, true)}
-                    className="flex items-center gap-1.5 rounded-xl bg-cyan-400 px-4 py-2.5 text-xs font-bold text-[#030e28] hover:brightness-110 transition shrink-0 shadow-md shadow-cyan-400/20"
-                  >
-                    {copiedKey ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                    <span>{copiedKey ? "Copied" : "Copy"}</span>
-                  </button>
-                </div>
-              </div>
-
               {/* Instructions */}
               <div className="rounded-2xl border border-white/5 bg-[#030b2a] p-5 space-y-3 text-xs">
                 <p className="font-bold text-white">Recommended OBS Encoder Settings:</p>

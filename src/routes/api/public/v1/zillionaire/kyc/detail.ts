@@ -340,7 +340,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/detail")({
           let newStatus = existingProfile.kycStatus;
           if (body.action === "approve") newStatus = "approved";
           else if (body.action === "reject") newStatus = "rejected";
-          else if (body.action === "request_changes") (newStatus as any) = "needs_changes";
+          else if (body.action === "request_changes") (newStatus as unknown) = "needs_changes";
           else if (body.action === "force_rekyc") newStatus = "unsubmitted";
 
           if (body.action === "approve") {

@@ -31,7 +31,7 @@ describe("Batch 6: Auth, Google Sign-In and Email Delivery", () => {
       global.fetch = vi.fn().mockResolvedValue({
         ok: true,
         json: async () => ({ messageId: "<test-msg-123@brevo.com>" }),
-      } as any);
+      } as unknown);
 
       const result = await sendTestEmail("owner@bqsqwad.com");
       expect(result.success).toBe(true);

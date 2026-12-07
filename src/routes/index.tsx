@@ -1,30 +1,9 @@
-import { useEffect, useState, useMemo } from "react";
+import {useEffect, useState} from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ViewerBottomNav } from "@/components/ViewerBottomNav";
 import { ProfileAccountHub } from "@/components/ProfileAccountHub";
-import {
-  Bell,
-  Check,
-  ChevronRight,
-  Clapperboard,
-  Clock,
-  Copy,
-  CreditCard,
-  Film,
-  Gift,
-  Play,
-  RotateCw,
-  Search,
-  Share2,
-  Smile,
-  Sparkles,
-  Star,
-  Tv2,
-  Users,
-  Wallet,
-  X,
-} from "lucide-react";
+import {Bell, Clapperboard, Clock, Film, Play, Search, Smile, Sparkles, Tv2, Wallet} from "lucide-react";
 import { restoreWebSession, getWebAuthHeaders } from "@/lib/firebase-web-auth";
 
 export const Route = createFileRoute("/")({
@@ -71,13 +50,8 @@ function HomePage() {
   const navigate = useNavigate();
   const [catalogState, setCatalogState] = useState<"loading" | "ready" | "error">("loading");
   const [currencySymbol, setCurrencySymbol] = useState("₦");
-  const [referralModalOpen, setReferralModalOpen] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
   const [balance, setBalance] = useState("0.00");
   const [watchTimeHours, setWatchTimeHours] = useState("0.0");
-  const [rewardPoints, setRewardPoints] = useState("0");
-  const [referralCount, setReferralCount] = useState(0);
-  const [userReferralCode, setUserReferralCode] = useState<string>("BQS-TV-BONUS");
 
   // Content items loaded from catalog or real continue-watching storage
   const [continueWatchingItems, setContinueWatchingItems] = useState<ContentItem[]>([]);
@@ -87,8 +61,6 @@ function HomePage() {
     Array<{ id: string; title: string; timestamp: string; points: string }>
   >([]);
 
-  const referralCode = userReferralCode;
-  const referralLink = `https://bqsqwad.tv/register?ref=${referralCode}`;
 
   useEffect(() => {
     let active = true;
@@ -192,29 +164,6 @@ function HomePage() {
     };
   }, []);
 
-  function handleCopyReferral() {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard.writeText(referralLink).then(() => {
-        setCopiedLink(true);
-        setTimeout(() => setCopiedLink(false), 2500);
-      });
-    }
-  }
-
-  function handleShareReferral() {
-    if (typeof navigator !== "undefined" && navigator.share) {
-      navigator
-        .share({
-          title: "Join BQ SQWAD TV",
-          text: "Stream movies and hit series on BQ SQWAD TV. Use my referral code to get started!",
-          url: referralLink,
-        })
-        .catch(() => {});
-    } else {
-      handleCopyReferral();
-    }
-  }
-
   return (
     <div className="legacy-light-surface min-h-screen bg-[#F8FAFC] text-slate-900 pb-24 md:pb-16">
       {/* Top Header Bar */}
@@ -294,13 +243,6 @@ function HomePage() {
               >
                 <Play size={16} fill="currentColor" /> Start Watching
               </Link>
-              <button
-                type="button"
-                onClick={() => setReferralModalOpen(true)}
-                className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur-md transition hover:bg-white/20 active:scale-95"
-              >
-                <Gift size={16} className="text-yellow-300" /> Refer Friends
-              </button>
             </div>
           </div>
 
@@ -310,9 +252,9 @@ function HomePage() {
           </div>
         </section>
 
-        {/* 4 Light KPI Cards */}
+        {/* KPI Cards */}
         <section
-          className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4"
+          className="mt-6 grid grid-cols-2 gap-3 sm:gap-5"
           aria-label="Viewer Overview Metrics"
         >
           {/* Watch Time */}
@@ -362,61 +304,6 @@ function HomePage() {
             </div>
           </Link>
 
-          {/* Rewards */}
-          <div
-            onClick={() => setReferralModalOpen(true)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") setReferralModalOpen(true);
-            }}
-            className="group relative cursor-pointer overflow-hidden rounded-2xl border border-emerald-100 bg-white p-4 sm:p-5 shadow-sm transition hover:border-emerald-300 hover:shadow-md"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 sm:text-sm">
-                Rewards
-              </span>
-              <div className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
-                <Star size={18} fill="currentColor" />
-              </div>
-            </div>
-            <div className="mt-3">
-              <span className="text-xl font-black tracking-tight sm:text-3xl tabular-nums text-slate-900">
-                {rewardPoints} pts
-              </span>
-              <div className="mt-1 flex items-center gap-1 text-xs text-slate-500">
-                <span className="text-[11px] font-normal">Reward points</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Referrals */}
-          <div
-            onClick={() => setReferralModalOpen(true)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") setReferralModalOpen(true);
-            }}
-            className="group relative cursor-pointer overflow-hidden rounded-2xl border border-amber-100 bg-white p-4 sm:p-5 shadow-sm transition hover:border-amber-300 hover:shadow-md"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 sm:text-sm">
-                Referrals
-              </span>
-              <div className="grid h-9 w-9 place-items-center rounded-xl bg-amber-50 text-amber-600">
-                <Users size={18} />
-              </div>
-            </div>
-            <div className="mt-3">
-              <span className="text-xl font-black tracking-tight sm:text-3xl tabular-nums text-slate-900">
-                {referralCount}
-              </span>
-              <div className="mt-1 flex items-center gap-1 text-xs text-slate-500">
-                <span className="text-[11px] font-normal">Friends referred</span>
-              </div>
-            </div>
-          </div>
         </section>
 
         {/* Quick Access Tiles */}
@@ -618,7 +505,7 @@ function HomePage() {
         </section>
 
         {/* Activity and Refer Friends Dual Cards */}
-        <section className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <section className="mt-10 grid grid-cols-1 gap-5">
           {/* Your Activity Card */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
@@ -660,96 +547,10 @@ function HomePage() {
             </div>
           </div>
 
-          {/* Refer Friends Card */}
-          <div className="relative overflow-hidden rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-orange-50 to-white p-5 sm:p-6 shadow-sm">
-            <div className="relative z-10">
-              <span className="inline-block rounded-full bg-amber-100 border border-amber-200 px-3 py-1 text-[11px] font-bold text-amber-800">
-                Referral Program
-              </span>
-              <h2 className="mt-3 text-lg font-black text-slate-900 sm:text-xl">
-                Refer Friends &amp; Earn Rewards
-              </h2>
-              <p className="mt-1 text-xs text-slate-600 sm:text-sm leading-relaxed">
-                Share your referral link with family and friends. Earn 250 bonus points every time
-                someone joins and watches.
-              </p>
-              <div className="mt-5 flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setReferralModalOpen(true)}
-                  className="rounded-xl bg-amber-500 hover:bg-amber-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition active:scale-95 sm:text-sm"
-                >
-                  Refer Now
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCopyReferral}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 active:scale-95 sm:text-sm"
-                >
-                  {copiedLink ? (
-                    <Check size={14} className="text-emerald-600" />
-                  ) : (
-                    <Copy size={14} />
-                  )}
-                  <span>{copiedLink ? "Copied" : "Copy Code"}</span>
-                </button>
-              </div>
-            </div>
-          </div>
         </section>
       </main>
 
       {/* Refer Friends Modal */}
-      {referralModalOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="relative w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-2xl">
-            <button
-              type="button"
-              onClick={() => setReferralModalOpen(false)}
-              className="absolute right-4 top-4 text-slate-400 hover:text-slate-700"
-              aria-label="Close"
-            >
-              <X size={20} />
-            </button>
-            <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-amber-50 text-amber-600 border border-amber-200">
-              <Gift size={28} />
-            </div>
-            <h3 className="mt-4 text-xl font-black text-slate-900">Refer Friends</h3>
-            <p className="mt-1 text-xs text-slate-600">
-              Give your friends access to premium entertainment and earn rewards together.
-            </p>
-
-            <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Your Referral Code
-              </label>
-              <div className="mt-1 text-2xl font-black tracking-widest text-blue-600">
-                {referralCode}
-              </div>
-              <p className="mt-2 text-[11px] text-slate-500 truncate">{referralLink}</p>
-            </div>
-
-            <div className="mt-6 grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={handleCopyReferral}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 py-3 text-xs font-bold text-slate-700 hover:bg-slate-100 active:scale-95"
-              >
-                {copiedLink ? <Check size={16} className="text-emerald-600" /> : <Copy size={16} />}
-                <span>{copiedLink ? "Link Copied!" : "Copy Link"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleShareReferral}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 text-xs font-bold text-white shadow-sm hover:bg-blue-700 active:scale-95"
-              >
-                <Share2 size={16} />
-                <span>Share</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
 
       {/* Shared Mobile Bottom Navigation */}
       <ViewerBottomNav activeTab="home" />

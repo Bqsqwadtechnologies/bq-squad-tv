@@ -37,7 +37,7 @@ describe("Viewer Home Dashboard (V5-05 Batch 2 / V5-06 Batch 2)", () => {
     expect(screen.getByRole("link", { name: /Start Watching/i })).toBeDefined();
   });
 
-  it("renders the 4 KPI cards with truthful initial metrics", () => {
+  it("renders the KPI cards with truthful initial metrics", () => {
     render(<HomeComponent />);
 
     expect(screen.getByText(/Watch Time/i)).toBeDefined();
@@ -46,11 +46,10 @@ describe("Viewer Home Dashboard (V5-05 Batch 2 / V5-06 Batch 2)", () => {
     expect(screen.getByText(/Available Balance/i)).toBeDefined();
     expect(screen.getByText(/0\.00/i)).toBeDefined();
 
-    expect(screen.getAllByText(/^Rewards$/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/0 pts/i)).toBeDefined();
-
-    expect(screen.getByText(/Referrals/i)).toBeDefined();
-    expect(screen.getByText("0")).toBeDefined();
+    // No rewards or referral programme exists yet, so no made-up points or codes are shown.
+    expect(screen.queryByText(/^Rewards$/i)).toBeNull();
+    expect(screen.queryByText(/0 pts/i)).toBeNull();
+    expect(screen.queryByText(/BQS-TV-BONUS/)).toBeNull();
   });
 
   it("renders quick access navigation tiles for Live TV, Movies, Series, and Kids", () => {
@@ -62,22 +61,13 @@ describe("Viewer Home Dashboard (V5-05 Batch 2 / V5-06 Batch 2)", () => {
     expect(screen.getAllByRole("link", { name: /Kids/i }).length).toBeGreaterThan(0);
   });
 
-  it("renders live now, trending, activity, and referral sections", () => {
+  it("renders live now, trending and activity sections", () => {
     render(<HomeComponent />);
 
     expect(screen.getByText(/Live Now/i)).toBeDefined();
     expect(screen.getByText(/Trending Now/i)).toBeDefined();
     expect(screen.getByText(/For You/i)).toBeDefined();
     expect(screen.getByText(/Your Activity/i)).toBeDefined();
-    expect(screen.getByText(/Refer Friends & Earn Rewards/i)).toBeDefined();
-  });
-
-  it("opens referral modal with referral code when clicking Refer Now button", () => {
-    render(<HomeComponent />);
-
-    const referButton = screen.getByRole("button", { name: /Refer Now/i });
-    fireEvent.click(referButton);
-
-    expect(screen.getByText(/Your Referral Code/i)).toBeDefined();
+    expect(screen.queryByText(/Refer Friends & Earn Rewards/i)).toBeNull();
   });
 });

@@ -21,7 +21,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/email/outbox/")
           const limit = Math.min(100, Math.max(1, Number(url.searchParams.get("limit") || 50)));
 
           // Query email_outbox collection
-          const filters: Array<{ field: string; op: "EQUAL"; value: any }> = [];
+          const filters: Array<{ field: string; op: "EQUAL"; value: unknown }> = [];
           if (statusFilter) {
             filters.push({ field: "status", op: "EQUAL", value: statusFilter });
           }

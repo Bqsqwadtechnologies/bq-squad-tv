@@ -117,24 +117,17 @@ describe("Producer Working Tools (V5-04 Batch 4)", () => {
     expect(screen.getByText("Time Window")).toBeDefined();
   });
 
-  it("handles live stream setup with ingest URL, masked stream key, and copy actions", async () => {
+  it("shows no fake ingest URL or stream key while live broadcasting is not open", async () => {
     const Component = Route.options.component!;
     render(<Component />);
 
-    // Open Live stream tab
     const liveTab = await screen.findByText("Live-Stream Setup");
     fireEvent.click(liveTab);
 
     expect(screen.getByText("Live Stream Broadcast Setup")).toBeDefined();
-    expect(screen.getByDisplayValue("rtmp://ingest.bqsqwad.tv/live")).toBeDefined();
-
-    // Copy actions
-    const copyButtons = screen.getAllByText("Copy");
-    expect(copyButtons.length).toBeGreaterThanOrEqual(2);
-    const firstButton = copyButtons[0];
-    if (!firstButton) throw new Error("Expected an actionable button");
-    fireEvent.click(firstButton);
-    expect(navigator.clipboard.writeText).toHaveBeenCalled();
+    expect(screen.getByText("Live broadcasting is not open yet")).toBeDefined();
+    expect(screen.queryByDisplayValue("rtmp://ingest.bqsqwad.tv/live")).toBeNull();
+    expect(screen.queryByText("Stream Key (Keep Secret)")).toBeNull();
   });
 
   it("groups all episodes in one place under their movie/series title with zero fragmentation and removes channel creation", async () => {

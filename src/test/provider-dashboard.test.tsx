@@ -17,7 +17,19 @@ vi.mock("@/components/ConsolePageGuard", () => ({
       : children,
 }));
 
-global.fetch = vi.fn((url: any) => {
+global.fetch = vi.fn((url: any, init?: RequestInit) => {
+  if (url.includes("/api/public/v1/provider/dashboard") && init?.method === "POST") {
+    return Promise.resolve({
+      ok: true,
+      status: 200,
+      json: () =>
+        Promise.resolve({
+          apiKey: "bq_prv_live_server_issued_key",
+          keyPrefix: "bq_prv_live_serv",
+          rotatedAt: "2026-12-07T05:00:00.000Z",
+        }),
+    });
+  }
   if (url.includes("/api/public/v1/provider/dashboard")) {
     return Promise.resolve({
       ok: true,
@@ -89,7 +101,7 @@ describe("Provider Dashboard (V5-04 Batch 5)", () => {
     render(<Component />);
 
     // Quick actions
-    expect(await screen.findByText("Add stream")).toBeDefined();
+    expect(await screen.findByText("Add channel")).toBeDefined();
     expect(screen.getByText("Test latency")).toBeDefined();
     expect(screen.getByText("Provider settings")).toBeDefined();
     expect(screen.getByText("Rotate credentials")).toBeDefined();
@@ -129,6 +141,12 @@ describe("Provider Dashboard (V5-04 Batch 5)", () => {
 
     expect(screen.getByText("Rotate Provider Ingest Credentials")).toBeDefined();
     fireEvent.click(screen.getByText("Generate New Key"));
-    expect(await screen.findByText("New Secret Key Generated:")).toBeDefined();
+    expect(await screen.findByText("New API key (shown once):")).toBeDefined();
+    // The key comes from the server, not from the browser.
+    expect(screen.getByDisplayValue("bq_prv_live_server_issued_key")).toBeDefined();
+    expect(global.fetch).toHaveBeenCalledWith(
+      "/api/public/v1/provider/dashboard",
+      expect.objectContaining({ method: "POST" }),
+    );
   });
 });

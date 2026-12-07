@@ -159,7 +159,7 @@ export interface KycProfile {
   escalatedTo?: string;
   escalationReason?: string;
   escalatedAt?: string;
-  internalNotes?: any;
+  internalNotes?: unknown;
   createdAt?: string;
 }
 

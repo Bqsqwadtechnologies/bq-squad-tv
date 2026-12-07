@@ -1,5 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { errorBody } from "@/lib/server/api";
+import { z } from "zod";
+import { errorBody, parseBody } from "@/lib/server/api";
+import { writeAuditLog } from "@/lib/server/audit";
+import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { requireApprovedProvider } from "@/lib/server/access";
 import { ensurePublicId } from "@/lib/server/universal-ids";
 
@@ -14,8 +17,9 @@ export const Route = createFileRoute("/api/public/v1/provider/dashboard")({
           const publicId = await ensurePublicId(fs, providerId, "provider");
 
           // Fetch provider document and assigned channels
-          const [providerDoc, providerChannels, platformChannels] = await Promise.all([
+          const [providerDoc, credentialDoc, providerChannels, platformChannels] = await Promise.all([
             fs.getDoc(`providers/${providerId}`),
+            fs.getDoc(`providerCredentials/${providerId}`).catch(() => null),
             fs.query(`channels`, {
               filters: [{ field: "providerId", op: "EQUAL", value: providerId }],
               limit: 100,
@@ -74,6 +78,12 @@ export const Route = createFileRoute("/api/public/v1/provider/dashboard")({
               name: providerDoc?.["name"] || providerDoc?.["companyName"] || "Channel Partner",
               settlementCurrency,
             },
+            credentials: credentialDoc
+              ? {
+                  keyPrefix: typeof credentialDoc["keyPrefix"] === "string" ? credentialDoc["keyPrefix"] : null,
+                  rotatedAt: typeof credentialDoc["rotatedAt"] === "string" ? credentialDoc["rotatedAt"] : null,
+                }
+              : null,
             metrics: {
               channelsCount: allAssignedChannels.length,
               connectedChannels: allAssignedChannels.filter((c) => c["connectionStatus"] === "connected").length,
@@ -95,6 +105,49 @@ export const Route = createFileRoute("/api/public/v1/provider/dashboard")({
           return errorBody(err);
         }
       },
+      // Issues a new provider API key. Only a SHA-256 hash is stored; the key is shown once.
+      // Issuing a new key replaces (invalidates) the previous one.
+      POST: async ({ request }) => {
+        try {
+          const { fs, providerId, user } = await requireApprovedProvider(request);
+          await parseBody(request, rotateSchema);
+          await enforceRateLimit(fs, "provider-key-rotate:" + providerId, { limit: 5, windowMs: 3_600_000 });
+          const bytes = crypto.getRandomValues(new Uint8Array(32));
+          const secret = btoa(String.fromCharCode(...bytes))
+            .replace(/\+/g, "-")
+            .replace(/\//g, "_")
+            .replace(/=+$/, "");
+          const apiKey = `bq_prv_live_${secret}`;
+          const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(apiKey));
+          const keyHash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+          const rotatedAt = new Date().toISOString();
+          const keyPrefix = apiKey.slice(0, 16);
+          await fs.setDoc(`providerCredentials/${providerId}`, {
+            providerId,
+            keyHash,
+            keyPrefix,
+            rotatedAt,
+            rotatedBy: user.uid,
+            status: "active",
+          });
+          await writeAuditLog(fs, {
+            actorUid: user.uid,
+            action: "provider.credentials_rotated",
+            targetType: "provider",
+            targetId: providerId,
+            reason: "Provider rotated API credentials from the provider console.",
+            metadata: { keyPrefix },
+          });
+          return Response.json(
+            { apiKey, keyPrefix, rotatedAt },
+            { headers: { "cache-control": "no-store" } },
+          );
+        } catch (err: unknown) {
+          return errorBody(err);
+        }
+      },
     },
   },
 });
+
+const rotateSchema = z.object({ action: z.literal("rotate_credentials") }).strict();
