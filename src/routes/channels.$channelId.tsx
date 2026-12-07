@@ -159,6 +159,8 @@ function ChannelPage() {
   // Player state
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackUrl, setPlaybackUrl] = useState("");
+  const [playbackIsHls, setPlaybackIsHls] = useState(true);
+  const [failoverUrl, setFailoverUrl] = useState<string | null>(null);
   const [playError, setPlayError] = useState("");
   const [starting, setStarting] = useState(false);
   const [needsSignIn, setNeedsSignIn] = useState(false);
@@ -181,12 +183,16 @@ function ChannelPage() {
       });
       const data = (await response.json().catch(() => ({}))) as {
         playbackUrl?: string;
+        protocol?: string;
+        failoverUrl?: string | null;
         message?: string;
         error?: string;
       };
       if (!response.ok || !data.playbackUrl) {
         throw new Error(data.message ?? data.error ?? "This channel cannot be played right now.");
       }
+      setPlaybackIsHls(data.protocol !== "progressive");
+      setFailoverUrl(data.failoverUrl ?? null);
       setPlaybackUrl(data.playbackUrl);
     } catch (caught) {
       setPlayError(
@@ -425,7 +431,14 @@ function ChannelPage() {
                   className="absolute inset-0 z-20 h-full w-full bg-black"
                   onPlay={() => setIsPlaying(true)}
                   onPause={() => setIsPlaying(false)}
+                  forceHls={playbackIsHls}
                   onStreamError={(text) => {
+                    // Switch to the provider's backup feed once before giving up.
+                    if (failoverUrl && failoverUrl !== playbackUrl) {
+                      setPlaybackUrl(failoverUrl);
+                      setFailoverUrl(null);
+                      return;
+                    }
                     setPlayError(text);
                     setPlaybackUrl("");
                     setIsPlaying(false);

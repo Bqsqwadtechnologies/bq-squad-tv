@@ -9,6 +9,7 @@ import {
   ConsoleStatusBadge,
 } from "@/components/ConsoleShell";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
+import { checkProviderStreamUrl } from "@/lib/live-stream-url";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -42,6 +43,7 @@ type LiveChannel = {
   streamUrl: string;
   failoverStreamUrl: string;
   liveSource?: "cloudflare" | "external_hls";
+  hasIngest?: boolean;
   category: string;
   language: string;
   ageRating: string;
@@ -94,10 +96,12 @@ type NewChannel = {
   paid: boolean;
   ratePerMinuteMinor: number;
   expiryDate: string;
+  goLiveNow: boolean;
 };
 
 const EMPTY_FORM: NewChannel = {
-  source: "cloudflare",
+  source: "external_hls",
+  goLiveNow: true,
   name: "",
   handle: "",
   description: "",
@@ -157,6 +161,12 @@ function LiveTvPage({
   const [programmeDrafts, setProgrammeDrafts] = useState<Record<string, string>>({});
   const [ingest, setIngest] = useState<IngestDetails | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [cloudflareConfigured, setCloudflareConfigured] = useState(true);
+  const [streamEdit, setStreamEdit] = useState<{
+    channelId: string;
+    streamUrl: string;
+    failoverStreamUrl: string;
+  } | null>(null);
 
   const copyValue = async (label: string, value: string | null) => {
     if (!value) return;
@@ -206,6 +216,7 @@ function LiveTvPage({
         if (!response.ok) throw new Error("Live channel data could not be loaded.");
         const data = await response.json();
         setChannels(data.channels || []);
+        setCloudflareConfigured(data.cloudflareConfigured !== false);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Live channel data could not be loaded.");
       } finally {
@@ -247,8 +258,14 @@ function LiveTvPage({
         headers: { ...headers, "content-type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "The action could not be completed.");
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const firstIssue =
+          Array.isArray(data.issues) && typeof data.issues[0] === "string"
+            ? data.issues[0].replace(/^[\w.]+: /, "")
+            : undefined;
+        throw new Error(firstIssue || data.message || "The action could not be completed.");
+      }
       setFeedback("Live TV settings saved.");
       await loadChannels(true);
       return data;
@@ -263,15 +280,33 @@ function LiveTvPage({
   const createChannel = async (event: React.FormEvent) => {
     event.preventDefault();
     const name = form.name.trim();
-    if (!name || (form.source === "external_hls" && !form.streamUrl.trim())) return;
+    if (!name) {
+      setFeedback("Give the channel a name.");
+      return;
+    }
+    if (form.source === "external_hls") {
+      const check = checkProviderStreamUrl(form.streamUrl);
+      if (!check.ok) {
+        setFeedback(check.message);
+        return;
+      }
+      if (form.failoverStreamUrl.trim()) {
+        const backup = checkProviderStreamUrl(form.failoverStreamUrl);
+        if (!backup.ok) {
+          setFeedback("Backup link: " + backup.message);
+          return;
+        }
+      }
+    }
     const data = await act({
       action: "CREATE_LIVE_CHANNEL",
       ...form,
-      streamUrl: form.source === "external_hls" ? form.streamUrl : undefined,
+      streamUrl: form.source === "external_hls" ? form.streamUrl.trim() : undefined,
       failoverStreamUrl:
-        form.source === "external_hls" && form.failoverStreamUrl
-          ? form.failoverStreamUrl
+        form.source === "external_hls" && form.failoverStreamUrl.trim()
+          ? form.failoverStreamUrl.trim()
           : undefined,
+      goLiveNow: form.source === "external_hls" ? form.goLiveNow : undefined,
       name,
       handle: form.handle || undefined,
       logoUrl: undefined,
@@ -283,6 +318,51 @@ function LiveTvPage({
       setForm(EMPTY_FORM);
       if (data.ingest) setIngest({ channelId: data.channelId, ...data.ingest });
     }
+  };
+
+  const saveStreamLink = async () => {
+    if (!streamEdit) return;
+    const check = checkProviderStreamUrl(streamEdit.streamUrl);
+    if (!check.ok) {
+      setFeedback(check.message);
+      return;
+    }
+    if (streamEdit.failoverStreamUrl.trim()) {
+      const backup = checkProviderStreamUrl(streamEdit.failoverStreamUrl);
+      if (!backup.ok) {
+        setFeedback("Backup link: " + backup.message);
+        return;
+      }
+    }
+    const data = await act({
+      action: "UPDATE_STREAM_SOURCE",
+      channelId: streamEdit.channelId,
+      source: "external_hls",
+      streamUrl: streamEdit.streamUrl.trim(),
+      failoverStreamUrl: streamEdit.failoverStreamUrl.trim(),
+      goLiveNow: true,
+      reason: "Owner changed the provider stream link",
+    });
+    if (data?.success) {
+      setStreamEdit(null);
+      setFeedback("Stream link saved. The channel is live with the new link.");
+    }
+  };
+
+  const switchToBroadcast = async (channel: LiveChannel) => {
+    if (
+      !window.confirm(
+        `Switch “${channel.title}” to broadcasting from OBS? The provider link stops playing and you'll get a new stream key.`,
+      )
+    )
+      return;
+    const data = await act({
+      action: "UPDATE_STREAM_SOURCE",
+      channelId: channel.id,
+      source: "cloudflare",
+      reason: "Owner switched channel to OBS broadcasting",
+    });
+    if (data?.ingest) setIngest({ channelId: channel.id, ...data.ingest });
   };
 
   const toggleLive = async (channel: LiveChannel) => {
@@ -510,7 +590,7 @@ function LiveTvPage({
                     <p className="text-sm text-slate-400">
                       {channel.description || "No channel description provided."}
                     </p>
-                    {channel.liveSource === "cloudflare" ? (
+                    {channel.liveSource === "cloudflare" && streamEdit?.channelId !== channel.id ? (
                       <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs">
                         <span className="mr-auto text-slate-300">
                           BQ live ingest · goes live automatically when your encoder connects
@@ -529,21 +609,104 @@ function LiveTvPage({
                         >
                           New stream key
                         </button>
+                        <button
+                          onClick={() =>
+                            setStreamEdit({
+                              channelId: channel.id,
+                              streamUrl: channel.streamUrl || "",
+                              failoverStreamUrl: channel.failoverStreamUrl || "",
+                            })
+                          }
+                          disabled={busy || channel.approvalStatus === "suspended"}
+                          className="rounded-lg border border-slate-700 px-3 py-1.5 font-semibold text-slate-300 disabled:opacity-50"
+                        >
+                          Use a provider link instead
+                        </button>
+                      </div>
+                    ) : streamEdit?.channelId === channel.id ? (
+                      <div className="space-y-2 rounded-lg border border-cyan-800 bg-slate-950/60 p-3 text-xs">
+                        <label className="block text-slate-300">
+                          Provider stream link
+                          <input
+                            type="url"
+                            inputMode="url"
+                            autoFocus
+                            value={streamEdit.streamUrl}
+                            onChange={(e) =>
+                              setStreamEdit({ ...streamEdit, streamUrl: e.target.value })
+                            }
+                            placeholder="https://provider.example/live/index.m3u8"
+                            className="mt-1 w-full rounded-lg border border-input bg-background p-2 text-foreground"
+                          />
+                        </label>
+                        <label className="block text-slate-300">
+                          Backup link (optional)
+                          <input
+                            type="url"
+                            inputMode="url"
+                            value={streamEdit.failoverStreamUrl}
+                            onChange={(e) =>
+                              setStreamEdit({ ...streamEdit, failoverStreamUrl: e.target.value })
+                            }
+                            placeholder="Used automatically if the main link fails"
+                            className="mt-1 w-full rounded-lg border border-input bg-background p-2 text-foreground"
+                          />
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            onClick={() => void saveStreamLink()}
+                            disabled={busy}
+                            className="rounded-lg bg-emerald-700 px-3 py-1.5 font-semibold text-white disabled:opacity-50"
+                          >
+                            {busy && (
+                              <LoaderCircle className="mr-1 inline h-3.5 w-3.5 animate-spin" />
+                            )}
+                            Save and go live
+                          </button>
+                          <button
+                            onClick={() => setStreamEdit(null)}
+                            className="rounded-lg border border-slate-700 px-3 py-1.5 font-semibold text-slate-300"
+                          >
+                            Cancel
+                          </button>
+                        </div>
                       </div>
                     ) : (
-                      <div className="grid gap-2 rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs sm:grid-cols-2">
-                        <p className="truncate">
-                          <span className="text-slate-500">Primary HLS:</span>{" "}
-                          <span className="text-slate-300">
-                            {channel.streamUrl || "Not configured"}
-                          </span>
-                        </p>
-                        <p className="truncate">
-                          <span className="text-slate-500">Failover HLS:</span>{" "}
-                          <span className="text-slate-300">
-                            {channel.failoverStreamUrl || "Not configured"}
-                          </span>
-                        </p>
+                      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs">
+                        <div className="mr-auto min-w-0 space-y-1">
+                          <p className="truncate">
+                            <span className="text-slate-500">Provider link:</span>{" "}
+                            <span className="text-slate-300">{channel.streamUrl || "Not set"}</span>
+                          </p>
+                          <p className="truncate">
+                            <span className="text-slate-500">Backup link:</span>{" "}
+                            <span className="text-slate-300">
+                              {channel.failoverStreamUrl || "None"}
+                            </span>
+                          </p>
+                        </div>
+                        <button
+                          onClick={() =>
+                            setStreamEdit({
+                              channelId: channel.id,
+                              streamUrl: channel.streamUrl || "",
+                              failoverStreamUrl: channel.failoverStreamUrl || "",
+                            })
+                          }
+                          disabled={busy || channel.approvalStatus === "suspended"}
+                          className="rounded-lg border border-cyan-700 px-3 py-1.5 font-semibold text-cyan-200 disabled:opacity-50"
+                        >
+                          Change link
+                        </button>
+                        {cloudflareConfigured && (
+                          <button
+                            onClick={() => void switchToBroadcast(channel)}
+                            disabled={busy || channel.approvalStatus === "suspended"}
+                            className="rounded-lg border border-slate-700 px-3 py-1.5 font-semibold text-slate-300 disabled:opacity-50"
+                          >
+                            Broadcast from OBS instead
+                          </button>
+                        )}
                       </div>
                     )}
                     <div className="flex flex-wrap items-center gap-3 text-xs">
@@ -806,11 +969,14 @@ function LiveTvPage({
                       name="source"
                       className="mr-2"
                       checked={form.source === "cloudflare"}
+                      disabled={!cloudflareConfigured}
                       onChange={() => setForm({ ...form, source: "cloudflare" })}
                     />
                     Broadcast from OBS or an encoder
                     <span className="mt-1 block text-xs text-muted-foreground">
-                      We create a private RTMPS/SRT ingest point and stream key.
+                      {cloudflareConfigured
+                        ? "We create a private RTMPS/SRT ingest point and stream key."
+                        : "Not switched on yet: needs the Cloudflare Stream settings."}
                     </span>
                   </label>
                   <label
@@ -823,9 +989,10 @@ function LiveTvPage({
                       checked={form.source === "external_hls"}
                       onChange={() => setForm({ ...form, source: "external_hls" })}
                     />
-                    Partner HLS link
+                    Paste a provider stream link
                     <span className="mt-1 block text-xs text-muted-foreground">
-                      Use a partner's existing HTTPS .m3u8 stream.
+                      Paste the provider's https:// playback link (usually .m3u8). Plays straight
+                      away.
                     </span>
                   </label>
                 </div>
@@ -833,10 +1000,11 @@ function LiveTvPage({
               {form.source === "external_hls" && (
                 <>
                   <label className="text-sm text-slate-300 sm:col-span-2">
-                    Primary HLS stream URL
+                    Provider stream link
                     <input
                       required
                       type="url"
+                      inputMode="url"
                       value={form.streamUrl}
                       onChange={(e) => setForm({ ...form, streamUrl: e.target.value })}
                       placeholder="https://…/index.m3u8"
@@ -844,14 +1012,23 @@ function LiveTvPage({
                     />
                   </label>
                   <label className="text-sm text-slate-300 sm:col-span-2">
-                    Failover HLS stream URL
+                    Backup link (optional)
                     <input
                       type="url"
+                      inputMode="url"
                       value={form.failoverStreamUrl}
                       onChange={(e) => setForm({ ...form, failoverStreamUrl: e.target.value })}
-                      placeholder="Optional backup stream"
+                      placeholder="Used automatically if the main link fails"
                       className="mt-1 w-full rounded-lg border border-input bg-background p-2.5 text-foreground"
                     />
+                  </label>
+                  <label className="flex items-center gap-2 text-sm text-slate-300 sm:col-span-2">
+                    <input
+                      type="checkbox"
+                      checked={form.goLiveNow}
+                      onChange={(e) => setForm({ ...form, goLiveNow: e.target.checked })}
+                    />
+                    Go live as soon as the channel is created
                   </label>
                 </>
               )}

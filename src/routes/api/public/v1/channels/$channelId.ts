@@ -210,10 +210,16 @@ export const Route = createFileRoute("/api/public/v1/channels/$channelId")({
                 "This channel is not broadcasting right now.",
               );
             }
+            const failover =
+              typeof channel["failoverStreamUrl"] === "string" &&
+              channel["failoverStreamUrl"].startsWith("https://")
+                ? channel["failoverStreamUrl"]
+                : null;
             return Response.json(
               {
                 playbackUrl: String(channel["streamUrl"]),
-                protocol: "hls",
+                protocol: channel["streamFormat"] === "mp4" ? "progressive" : "hls",
+                failoverUrl: failover,
                 expiresAt: null,
                 isLive: true,
               },

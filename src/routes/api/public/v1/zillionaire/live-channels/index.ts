@@ -9,8 +9,10 @@ import {
   deleteLiveInput,
   disableLiveInput,
   isCloudflareLiveChannel,
+  isCloudflareStreamConfigured,
   refreshCloudflareLiveStatus,
 } from "@/lib/server/cloudflare-stream";
+import { checkProviderStreamUrl } from "@/lib/live-stream-url";
 
 const INGEST_PATH = (channelId: string) => `liveIngestCredentials/${channelId}`;
 
@@ -55,6 +57,26 @@ function isLiveChannel(channel: Record<string, unknown>): boolean {
   );
 }
 
+/** A pasted provider playback link; the message explains exactly what to fix. */
+const providerStreamUrl = z
+  .string()
+  .trim()
+  .max(2048)
+  .superRefine((value, ctx) => {
+    const check = checkProviderStreamUrl(value);
+    if (!check.ok) ctx.addIssue({ code: z.ZodIssueCode.custom, message: check.message });
+  })
+  .transform((value) => {
+    const check = checkProviderStreamUrl(value);
+    return check.ok ? check.url : value;
+  });
+
+function streamFormatOf(url: string | null | undefined): "hls" | "mp4" | null {
+  if (!url) return null;
+  const check = checkProviderStreamUrl(url);
+  return check.ok ? check.format : null;
+}
+
 const actionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("CREATE_LIVE_CHANNEL"),
@@ -71,24 +93,10 @@ const actionSchema = z.discriminatedUnion("action", [
     // "cloudflare" provisions a BQ ingest point (RTMPS/SRT) on Cloudflare Stream.
     // "external_hls" relays a partner's own HTTPS HLS playlist.
     source: z.enum(["cloudflare", "external_hls"]).optional(),
-    streamUrl: z
-      .string()
-      .trim()
-      .url()
-      .refine(
-        (url) => url.startsWith("https://") && /\.m3u8(?:$|[?#])/i.test(url),
-        "Use a secure HTTPS HLS playlist URL ending in .m3u8.",
-      )
-      .optional(),
-    failoverStreamUrl: z
-      .string()
-      .trim()
-      .url()
-      .refine(
-        (url) => url.startsWith("https://") && /\.m3u8(?:$|[?#])/i.test(url),
-        "Use a secure HTTPS HLS playlist URL ending in .m3u8.",
-      )
-      .optional(),
+    streamUrl: providerStreamUrl.optional(),
+    failoverStreamUrl: providerStreamUrl.optional(),
+    // Provider links start playing as soon as the channel is created unless this is false.
+    goLiveNow: z.boolean().default(true),
     category: z.string().trim().min(2).max(60).default("Entertainment"),
     language: z.string().trim().min(2).max(20).default("en"),
     ageRating: z.enum(["G", "PG", "13+", "16+", "18+"]).default("PG"),
@@ -100,6 +108,16 @@ const actionSchema = z.discriminatedUnion("action", [
       .default("NGN"),
     expiryDate: z.string().optional(),
     programmes: z.array(programmeSchema).optional(),
+    reason: z.string().trim().min(3).max(1000),
+  }),
+  z.object({
+    // Paste a new provider link (plays straight away), or switch the channel to OBS broadcasting.
+    action: z.literal("UPDATE_STREAM_SOURCE"),
+    channelId: z.string().trim().min(1).max(80),
+    source: z.enum(["cloudflare", "external_hls"]),
+    streamUrl: providerStreamUrl.optional(),
+    failoverStreamUrl: z.union([providerStreamUrl, z.literal("")]).optional(),
+    goLiveNow: z.boolean().default(true),
     reason: z.string().trim().min(3).max(1000),
   }),
   z.object({
@@ -224,6 +242,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/live-channels/"
               streamUrl: ch["streamUrl"] || "",
               failoverStreamUrl: ch["failoverStreamUrl"] || "",
               liveSource: ch["liveSource"] === "cloudflare" ? "cloudflare" : "external_hls",
+              hasIngest: typeof ch["cloudflareLiveInputId"] === "string",
               category: ch["category"] || "General",
               language: ch["language"] || "en",
               ageRating: ch["ageRating"] || ch["contentRating"] || "G",
@@ -258,6 +277,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/live-channels/"
 
           return Response.json({
             success: true,
+            cloudflareConfigured: isCloudflareStreamConfigured(),
             channels: items,
             stats: {
               totalLive: items.filter((i) => i.isLive).length,
@@ -328,6 +348,14 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/live-channels/"
                 "Enter the partner's HTTPS HLS playlist URL.",
               );
             }
+            if (source === "cloudflare" && !isCloudflareStreamConfigured()) {
+              throw new ApiError(
+                503,
+                "LIVE_STREAMING_NOT_CONFIGURED",
+                "Live streaming is not set up yet for OBS. Paste a provider stream link instead, or add the live video account settings.",
+              );
+            }
+            const startsLive = source === "external_hls" && body.goLiveNow;
             const channelId = `ch_live_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
             const ingest =
               source === "cloudflare"
@@ -362,8 +390,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/live-channels/"
               submittedBy: user.uid,
               status: "ACTIVE",
               published: true,
-              isLive: false,
-              streamStatus: "OFFLINE",
+              streamFormat: ingest ? "hls" : streamFormatOf(body.streamUrl),
+              isLive: startsLive,
+              streamStatus: startsLive ? "LIVE" : "OFFLINE",
+              approvalStatus: startsLive ? "live" : "approved",
+              liveStartedAt: startsLive ? now : null,
               submissionStatus: "APPROVED",
               playbackHealth: null,
               createdAt: now,
@@ -397,6 +428,132 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/live-channels/"
               { success: true, channelId, channel: channelDoc, ...(ingest ? { ingest } : {}) },
               { status: 201, headers: { "cache-control": "no-store" } },
             );
+          }
+
+          if (body.action === "UPDATE_STREAM_SOURCE") {
+            const existing = await fs.getDoc(`channels/${body.channelId}`);
+            if (!existing) throw new ApiError(404, "CHANNEL_NOT_FOUND", "Live channel not found.");
+            if (!isLiveChannel(existing))
+              throw new ApiError(
+                409,
+                "NOT_A_LIVE_CHANNEL",
+                "This action is only available for live channels.",
+              );
+            if (
+              existing["streamStatus"] === "SUSPENDED" ||
+              existing["approvalStatus"] === "suspended"
+            ) {
+              throw new ApiError(
+                409,
+                "CHANNEL_SUSPENDED",
+                "This channel is suspended. Lift the suspension before changing its stream.",
+              );
+            }
+            const wasCloudflare = isCloudflareLiveChannel(existing);
+            if (body.source === "external_hls") {
+              if (!body.streamUrl) {
+                throw new ApiError(400, "STREAM_URL_REQUIRED", "Paste the provider's stream link.");
+              }
+              const live = body.goLiveNow;
+              await fs.patchDoc(`channels/${body.channelId}`, {
+                liveSource: "external_hls",
+                streamUrl: body.streamUrl,
+                failoverStreamUrl:
+                  body.failoverStreamUrl === undefined
+                    ? (existing["failoverStreamUrl"] ?? null)
+                    : body.failoverStreamUrl || null,
+                streamFormat: streamFormatOf(body.streamUrl),
+                isLive: live,
+                streamStatus: live ? "LIVE" : "OFFLINE",
+                approvalStatus: live ? "live" : "approved",
+                ...(live ? { liveStartedAt: now } : { liveEndedAt: now }),
+                liveCheckedAt: null,
+                updatedAt: now,
+              });
+              // Stop any OBS broadcast so only the provider feed reaches viewers.
+              if (wasCloudflare) {
+                await disableLiveInput(String(existing["cloudflareLiveInputId"])).catch(
+                  () => undefined,
+                );
+              }
+            } else {
+              if (!isCloudflareStreamConfigured()) {
+                throw new ApiError(
+                  503,
+                  "LIVE_STREAMING_NOT_CONFIGURED",
+                  "Live streaming is not set up yet for OBS. Add the live video account settings first.",
+                );
+              }
+              // Always issue a fresh ingest point: switching to a provider link disabled the old one.
+              const fresh = await createLiveInput({
+                channelId: body.channelId,
+                name: String(existing["title"] ?? body.channelId),
+              });
+              const oldInputId =
+                typeof existing["cloudflareLiveInputId"] === "string"
+                  ? existing["cloudflareLiveInputId"]
+                  : null;
+              await fs.patchDoc(`channels/${body.channelId}`, {
+                liveSource: "cloudflare",
+                cloudflareLiveInputId: fresh.liveInputId,
+                streamFormat: "hls",
+                isLive: false,
+                streamStatus: "OFFLINE",
+                approvalStatus: "approved",
+                liveCheckedAt: null,
+                updatedAt: now,
+              });
+              await fs.setDoc(INGEST_PATH(body.channelId), {
+                ...fresh,
+                channelId: body.channelId,
+                createdAt: now,
+                updatedAt: now,
+              });
+              if (oldInputId) await deleteLiveInput(oldInputId).catch(() => undefined);
+              await writeAuditLog(fs, {
+                actorUid: user.uid,
+                action: "live_channel.source_changed",
+                targetType: "channel",
+                targetId: body.channelId,
+                reason: body.reason,
+                metadata: { source: "cloudflare" },
+              });
+              return Response.json(
+                {
+                  success: true,
+                  channelId: body.channelId,
+                  source: "cloudflare",
+                  ingest: {
+                    rtmpsUrl: fresh.rtmpsUrl,
+                    streamKey: fresh.streamKey,
+                    srtUrl: fresh.srtUrl,
+                    srtStreamId: fresh.srtStreamId,
+                    srtPassphrase: fresh.srtPassphrase,
+                  },
+                },
+                { headers: { "cache-control": "no-store" } },
+              );
+            }
+            await writeAuditLog(fs, {
+              actorUid: user.uid,
+              action: "live_channel.source_changed",
+              targetType: "channel",
+              targetId: body.channelId,
+              reason: body.reason,
+              metadata: {
+                source: "external_hls",
+                streamUrl: body.streamUrl,
+                previousStreamUrl: existing["streamUrl"] ?? null,
+                goLiveNow: body.goLiveNow,
+              },
+            });
+            return Response.json({
+              success: true,
+              channelId: body.channelId,
+              source: "external_hls",
+              isLive: body.goLiveNow,
+              streamStatus: body.goLiveNow ? "LIVE" : "OFFLINE",
+            });
           }
 
           if (body.action === "GET_INGEST" || body.action === "ROTATE_INGEST") {

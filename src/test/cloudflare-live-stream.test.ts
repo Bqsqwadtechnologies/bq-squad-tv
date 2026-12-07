@@ -269,4 +269,95 @@ describe("Cloudflare live broadcasting: ingest to playback", () => {
     expect(body.code).toBe("LIVE_STREAMING_NOT_CONFIGURED");
     expect(body.message).toContain("Live streaming is not set up yet");
   });
+
+  it("plays a pasted provider link straight away, including links without .m3u8", async () => {
+    const created = await manage({
+      action: "CREATE_LIVE_CHANNEL",
+      name: "Partner TV",
+      source: "external_hls",
+      streamUrl: "  https://cdn.partner.example/live/channel1?token=abc  ",
+      failoverStreamUrl: "https://backup.partner.example/live/index.m3u8",
+      reason: "partner feed",
+    });
+    expect(created.status).toBe(201);
+    const { channelId } = (await created.json()) as { channelId: string };
+    const doc = memory.docs[`channels/${channelId}`]!;
+    expect(doc["isLive"]).toBe(true);
+    expect(doc["streamStatus"]).toBe("LIVE");
+    expect(doc["streamUrl"]).toBe("https://cdn.partner.example/live/channel1?token=abc");
+    expect(cf.calls).toHaveLength(0);
+
+    const live = await watch(channelId);
+    expect(live.status).toBe(200);
+    const body = await live.json();
+    expect(body.playbackUrl).toBe("https://cdn.partner.example/live/channel1?token=abc");
+    expect(body.protocol).toBe("hls");
+    expect(body.failoverUrl).toBe("https://backup.partner.example/live/index.m3u8");
+  });
+
+  it("explains bad provider links in plain words", async () => {
+    const response = await manage({
+      action: "CREATE_LIVE_CHANNEL",
+      name: "Partner TV",
+      source: "external_hls",
+      streamUrl: "http://insecure.example/live.m3u8",
+      reason: "partner feed",
+    });
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.issues[0]).toContain("https://");
+  });
+
+  it("changes the provider link from the dashboard and keeps the channel live", async () => {
+    const created = await manage({
+      action: "CREATE_LIVE_CHANNEL",
+      name: "Partner TV",
+      source: "external_hls",
+      streamUrl: "https://cdn.partner.example/old.m3u8",
+      reason: "partner feed",
+    });
+    const { channelId } = (await created.json()) as { channelId: string };
+    const update = await manage({
+      action: "UPDATE_STREAM_SOURCE",
+      channelId,
+      source: "external_hls",
+      streamUrl: "https://cdn.partner.example/new.m3u8",
+      reason: "provider changed link",
+    });
+    expect(update.status).toBe(200);
+    expect(memory.docs[`channels/${channelId}`]?.["streamUrl"]).toBe(
+      "https://cdn.partner.example/new.m3u8",
+    );
+    const body = await (await watch(channelId)).json();
+    expect(body.playbackUrl).toBe("https://cdn.partner.example/new.m3u8");
+  });
+
+  it("switches between OBS broadcasting and a provider link", async () => {
+    const { channelId } = await createChannel();
+    const toProvider = await manage({
+      action: "UPDATE_STREAM_SOURCE",
+      channelId,
+      source: "external_hls",
+      streamUrl: "https://cdn.partner.example/live.m3u8",
+      reason: "use partner feed",
+    });
+    expect(toProvider.status).toBe(200);
+    expect(cf.calls).toContain(`PUT /stream/live_inputs/${INPUT_ID}`);
+    expect(memory.docs[`channels/${channelId}`]?.["liveSource"]).toBe("external_hls");
+    expect((await (await watch(channelId)).json()).playbackUrl).toBe(
+      "https://cdn.partner.example/live.m3u8",
+    );
+
+    const toObs = await manage({
+      action: "UPDATE_STREAM_SOURCE",
+      channelId,
+      source: "cloudflare",
+      reason: "back to studio",
+    });
+    expect(toObs.status).toBe(200);
+    const obs = await toObs.json();
+    expect(obs.ingest.streamKey).toBe("secret-key-" + SECOND_INPUT_ID);
+    expect(memory.docs[`channels/${channelId}`]?.["cloudflareLiveInputId"]).toBe(SECOND_INPUT_ID);
+    expect(memory.docs[`channels/${channelId}`]?.["isLive"]).toBe(false);
+  });
 });

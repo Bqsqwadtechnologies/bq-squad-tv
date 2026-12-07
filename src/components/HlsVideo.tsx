@@ -10,6 +10,8 @@ type HlsVideoProps = Omit<VideoHTMLAttributes<HTMLVideoElement>, "src"> & {
   src: string;
   /** Called when the stream cannot be loaded or recovered. */
   onStreamError?: (message: string) => void;
+  /** Treat the source as HLS even when the link has no .m3u8 ending (provider links). */
+  forceHls?: boolean;
 };
 
 function isHlsSource(src: string): boolean {
@@ -27,7 +29,7 @@ function isHlsSource(src: string): boolean {
  * when required so it never runs during server rendering.
  */
 export const HlsVideo = forwardRef<HTMLVideoElement, HlsVideoProps>(function HlsVideo(
-  { src, onStreamError, ...videoProps },
+  { src, onStreamError, forceHls = false, ...videoProps },
   forwardedRef,
 ) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -39,9 +41,16 @@ export const HlsVideo = forwardRef<HTMLVideoElement, HlsVideoProps>(function Hls
     const video = videoRef.current;
     if (!video || !src) return;
     const nativeHls = video.canPlayType("application/vnd.apple.mpegurl") !== "";
-    if (!isHlsSource(src) || nativeHls) {
+    if (!(forceHls || isHlsSource(src)) || nativeHls) {
+      const onNativeError = () => {
+        errorRef.current?.(
+          "The stream could not be played. It may be offline right now. Try again shortly.",
+        );
+      };
+      video.addEventListener("error", onNativeError);
       video.src = src;
       return () => {
+        video.removeEventListener("error", onNativeError);
         video.removeAttribute("src");
         video.load();
       };
@@ -82,7 +91,7 @@ export const HlsVideo = forwardRef<HTMLVideoElement, HlsVideoProps>(function Hls
       destroyed = true;
       instance?.destroy();
     };
-  }, [src]);
+  }, [src, forceHls]);
 
   return <video ref={videoRef} {...videoProps} />;
 });
