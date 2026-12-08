@@ -60,6 +60,20 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
             limit: 500,
           });
           const now = new Date();
+          // Matches the Modal transcode container limit. Never hand out more work than there are
+          // free slots, or a spawned job could wait in Modal until its lease lapses.
+          const maxActive = Math.max(
+            1,
+            Math.min(50, Number(process.env["VIDEO_WORKER_MAX_ACTIVE"] ?? "10") || 10),
+          );
+          const activeCount = processing.filter(
+            (row) =>
+              typeof row["leaseExpiresAt"] === "string" &&
+              Date.parse(row["leaseExpiresAt"]) > now.getTime(),
+          ).length;
+          if (activeCount >= maxActive) {
+            return Response.json({ job: null, atCapacity: true, active: activeCount });
+          }
           const candidates = [
             ...queued.filter((row) => videoWorkerRetryIsDue(row["nextAttemptAt"], now.getTime())),
             ...processing.filter(

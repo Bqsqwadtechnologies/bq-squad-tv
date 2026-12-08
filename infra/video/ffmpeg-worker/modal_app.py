@@ -19,7 +19,7 @@ SECRET_NAME = "bq-sqwad-tv-worker"
 # Keep all compute sizing in one place so resource changes are reviewable.
 MODAL_RESOURCE_CONFIG = {
     "poll": {"cpu": 0.25, "memory": 512, "timeout": 90, "max_containers": 1},
-    "standard": {"cpu": 2, "memory": 4096, "timeout": 10_800, "max_containers": 2},
+    "standard": {"cpu": 4, "memory": 8192, "timeout": 10_800, "max_containers": 10},
     "copy": {"cpu": 0.5, "memory": 1024, "timeout": 3600, "max_containers": 1},
     "maintenance": {"cpu": 0.5, "memory": 512, "timeout": 1800, "max_containers": 1},
     "wake": {"timeout": 30, "max_containers": 1},
@@ -54,12 +54,14 @@ def poll_firestore_queue() -> None:
         # The next poll retries the idempotent expiry scheduler.
         print("Wallet hold expiry sweep could not be scheduled.", flush=True)
 
-    # Start up to two queued titles per poll (the transcode function allows two at once),
-    # so a queue of small uploads never waits one poll per title.
-    for _ in range(2):
+    # Fill every free transcode slot on each poll. The server refuses claims once all slots
+    # are busy, so a spawned job never waits in Modal long enough for its lease to lapse.
+    for _ in range(int(MODAL_RESOURCE_CONFIG["standard"]["max_containers"])):
         response = runner.signed_request("POST", "/api/public/v1/worker/jobs/claim", {})
         job = response.get("job")
         if not job:
+            if response.get("atCapacity"):
+                print("All transcode slots are busy; waiting for one to finish.", flush=True)
             if response.get("paused"):
                 print("Video queue paused:", response.get("reason"), flush=True)
             skipped = response.get("skipped") or []
@@ -107,6 +109,8 @@ def transcode_claimed_job(job: dict) -> None:
     asset_id = str(job.get("assetId", "unknown"))
     job["modalCores"] = float(MODAL_RESOURCE_CONFIG["standard"]["cpu"])
     job["modalMemoryGiB"] = float(MODAL_RESOURCE_CONFIG["standard"]["memory"]) / 1024
+    # Use every core this container has; the encode finishes proportionally faster.
+    os.environ.setdefault("FFMPEG_THREADS", str(int(MODAL_RESOURCE_CONFIG["standard"]["cpu"])))
     try:
         runner.process_job(job)
     except Exception:

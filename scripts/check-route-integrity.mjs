@@ -15,7 +15,13 @@ function visit(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const file = path.join(dir, entry.name);
     if (entry.isDirectory()) visit(file);
-    else if (/\.(ts|tsx)$/.test(entry.name) && !entry.name.endsWith(".test.ts") && !entry.name.endsWith(".test.tsx") && !entry.name.startsWith("-")) files.push(file);
+    else if (
+      /\.(ts|tsx)$/.test(entry.name) &&
+      !entry.name.endsWith(".test.ts") &&
+      !entry.name.endsWith(".test.tsx") &&
+      !entry.name.startsWith("-")
+    )
+      files.push(file);
   }
 }
 visit(routesDir);
@@ -28,9 +34,13 @@ for (const file of files) {
   if (!match) continue;
   checked += 1;
   const routePath = match[1];
-  const relative = path.relative(routesDir, file).replace(/\\/g, "/").replace(/\.(tsx?|jsx?)$/, "");
+  const relative = path
+    .relative(routesDir, file)
+    .replace(/\\/g, "/")
+    .replace(/\.(tsx?|jsx?)$/, "");
   const importPath = `./routes/${relative}`;
-  if (!routeTree.includes(importPath) || !routeTree.includes(routePath)) missing.push(`${relative}: ${routePath}`);
+  if (!routeTree.includes(importPath) || !routeTree.includes(routePath))
+    missing.push(`${relative}: ${routePath}`);
   const previous = seen.get(routePath);
   if (previous) missing.push(`duplicate route ${routePath}: ${previous}, ${relative}`);
   else seen.set(routePath, relative);
@@ -40,4 +50,6 @@ if (missing.length) {
   for (const issue of missing) console.error(`- ${issue}`);
   process.exit(1);
 }
-console.log(`Route integrity passed: ${checked} route files are represented in src/routeTree.gen.ts with no duplicate route paths.`);
+console.log(
+  `Route integrity passed: ${checked} route files are represented in src/routeTree.gen.ts with no duplicate route paths.`,
+);

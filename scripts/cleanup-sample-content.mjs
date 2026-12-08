@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Standalone, idempotent cleanup script for BQ SQWAD TV sample content.
- * 
+ *
  * Usage:
  *   node scripts/cleanup-sample-content.mjs --dry-run
  *   node scripts/cleanup-sample-content.mjs --confirm=DELETE_SAMPLE_CONTENT --reason="Purging sample fixtures"
@@ -10,14 +10,18 @@
 import { Firestore } from "../src/lib/server/firebase-admin.ts";
 
 const args = process.argv.slice(2);
-const isDryRun = args.includes("--dry-run") || !args.some(a => a.startsWith("--confirm="));
-const confirmArg = args.find(a => a.startsWith("--confirm="))?.split("=")[1];
-const reasonArg = args.find(a => a.startsWith("--reason="))?.split("=")[1] || "Manual script execution: purge sample content";
+const isDryRun = args.includes("--dry-run") || !args.some((a) => a.startsWith("--confirm="));
+const confirmArg = args.find((a) => a.startsWith("--confirm="))?.split("=")[1];
+const reasonArg =
+  args.find((a) => a.startsWith("--reason="))?.split("=")[1] ||
+  "Manual script execution: purge sample content";
 
 console.log("==================================================");
 console.log("   BQ SQWAD TV — Sample Content Cleanup Tool      ");
 console.log("==================================================");
-console.log(`Mode: ${isDryRun ? "DRY RUN (no records will be modified)" : "LIVE EXECUTION (PERMANENT DELETION)"}`);
+console.log(
+  `Mode: ${isDryRun ? "DRY RUN (no records will be modified)" : "LIVE EXECUTION (PERMANENT DELETION)"}`,
+);
 console.log(`Reason: ${reasonArg}`);
 
 if (!isDryRun && confirmArg !== "DELETE_SAMPLE_CONTENT") {
@@ -30,12 +34,48 @@ async function run() {
     const fs = await Firestore.create();
 
     const collections = [
-      { name: "channels", idMatch: /^(demo|sample-)/, demoCheck: (row) => row.isDemo || row.seed || row.sample || /demo channel|bq sqwad sports hd/i.test(row.name || row.title || "") },
-      { name: "contentAssets", idMatch: /^(demo|sample-)/, demoCheck: (row) => row.isDemo || row.seed || row.sample || row.uploaderUid === "system_seed" || (/lagos nights|abidjan hustle|golden savannah|super eagles: african kings/i.test(row.title || "") && (row.uploaderUid === "system" || !row.uploaderUid)) },
-      { name: "series", idMatch: /^(demo|sample-)/, demoCheck: (row) => row.isDemo || row.seed || row.sample },
-      { name: "episodes", idMatch: /^(demo|sample-)/, demoCheck: (row) => row.isDemo || row.seed || row.sample },
-      { name: "storageDestinations", idMatch: /^(demo|sample-)/, demoCheck: (row) => row.isDemo || row.seed },
-      { name: "storageObjects", idMatch: /^(demo|sample-)/, demoCheck: (row) => row.isDemo || row.seed || row.sample },
+      {
+        name: "channels",
+        idMatch: /^(demo|sample-)/,
+        demoCheck: (row) =>
+          row.isDemo ||
+          row.seed ||
+          row.sample ||
+          /demo channel|bq sqwad sports hd/i.test(row.name || row.title || ""),
+      },
+      {
+        name: "contentAssets",
+        idMatch: /^(demo|sample-)/,
+        demoCheck: (row) =>
+          row.isDemo ||
+          row.seed ||
+          row.sample ||
+          row.uploaderUid === "system_seed" ||
+          (/lagos nights|abidjan hustle|golden savannah|super eagles: african kings/i.test(
+            row.title || "",
+          ) &&
+            (row.uploaderUid === "system" || !row.uploaderUid)),
+      },
+      {
+        name: "series",
+        idMatch: /^(demo|sample-)/,
+        demoCheck: (row) => row.isDemo || row.seed || row.sample,
+      },
+      {
+        name: "episodes",
+        idMatch: /^(demo|sample-)/,
+        demoCheck: (row) => row.isDemo || row.seed || row.sample,
+      },
+      {
+        name: "storageDestinations",
+        idMatch: /^(demo|sample-)/,
+        demoCheck: (row) => row.isDemo || row.seed,
+      },
+      {
+        name: "storageObjects",
+        idMatch: /^(demo|sample-)/,
+        demoCheck: (row) => row.isDemo || row.seed || row.sample,
+      },
     ];
 
     let totalFound = 0;
@@ -81,25 +121,29 @@ async function run() {
     }
 
     const reportId = `script_cleanup_${Date.now()}`;
-    await fs.set(`sampleCleanupReports/${reportId}`, {
-      reportId,
-      executedBy: "cli_script",
-      reason: reasonArg,
-      executedAt: new Date().toISOString(),
-      totalRecordsDeleted: totalFound,
-      estimatedBytesFreed: totalBytes,
-      deletedItems: findings,
-    }).catch(() => {});
+    await fs
+      .set(`sampleCleanupReports/${reportId}`, {
+        reportId,
+        executedBy: "cli_script",
+        reason: reasonArg,
+        executedAt: new Date().toISOString(),
+        totalRecordsDeleted: totalFound,
+        estimatedBytesFreed: totalBytes,
+        deletedItems: findings,
+      })
+      .catch(() => {});
 
-    await fs.set(`auditLog/audit_${Date.now()}`, {
-      action: "CLEANUP_SAMPLE_CONTENT",
-      actorUid: "cli_script",
-      targetType: "system",
-      targetId: reportId,
-      reason: reasonArg,
-      metadata: { totalRecordsDeleted: totalFound, estimatedBytesFreed: totalBytes },
-      createdAt: new Date().toISOString(),
-    }).catch(() => {});
+    await fs
+      .set(`auditLog/audit_${Date.now()}`, {
+        action: "CLEANUP_SAMPLE_CONTENT",
+        actorUid: "cli_script",
+        targetType: "system",
+        targetId: reportId,
+        reason: reasonArg,
+        metadata: { totalRecordsDeleted: totalFound, estimatedBytesFreed: totalBytes },
+        createdAt: new Date().toISOString(),
+      })
+      .catch(() => {});
 
     console.log(`\n[SUCCESS] Purged ${totalFound} sample records. Report committed (${reportId}).`);
   } catch (err) {

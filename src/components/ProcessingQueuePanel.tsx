@@ -93,14 +93,64 @@ export function ProcessingQueuePanel({ token }: { token: string }) {
     };
   }, [token]);
 
-  const active = (jobs ?? []).filter((job) => job.status !== "completed").slice(0, 12);
   const now = Date.now();
+  const inFlight = (jobs ?? []).filter((job) => job.status !== "completed");
+  const isScheduled = (job: Job) =>
+    Boolean(job.scheduledPublishAt && Date.parse(job.scheduledPublishAt) > now);
+  // Two lines in the queue: titles that go live as soon as they finish, and scheduled titles.
+  const active = [
+    ...inFlight.filter((job) => !isScheduled(job)),
+    ...inFlight.filter(isScheduled),
+  ].slice(0, 24);
   const scheduled = (jobs ?? []).filter(
     (job) =>
       job.status === "completed" &&
       job.scheduledPublishAt &&
       Date.parse(job.scheduledPublishAt) > now,
   );
+
+  const renderJob = (job: Job) => {
+    const failed = job.status === "failed" || job.assetStatus === "transcode_failed";
+    const percent = Math.max(0, Math.min(100, Math.round(job.progress)));
+    const stalled =
+      !failed &&
+      job.status === "queued" &&
+      Number.isFinite(Date.parse(job.updatedAt ?? "")) &&
+      now - Date.parse(job.updatedAt ?? "") > 15 * 60_000;
+    return (
+      <li key={job.assetId} className="rounded-xl border border-border/60 p-2.5">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="font-semibold truncate">{job.title}</span>
+          <span className={failed ? "text-red-300" : "text-muted-foreground"}>
+            {failed ? "Failed" : `${percent}%`}
+          </span>
+        </div>
+        <div className="mt-1.5 h-1.5 rounded-full bg-white/10 overflow-hidden">
+          <div
+            className={failed ? "h-full bg-red-400" : "h-full bg-cyan-300 transition-all"}
+            style={{ width: `${failed ? 100 : percent}%` }}
+          />
+        </div>
+        <p className="mt-1 text-[10px] text-muted-foreground">
+          {failed
+            ? `Processing failed${job.lastErrorCode ? ` (${job.lastErrorCode})` : ""}. Retry it from Approvals.`
+            : job.status === "queued" && job.lastErrorCode
+              ? `Retrying: ${describeCode(job.lastErrorCode)}`
+              : stalled
+                ? "Still waiting for a worker after 15 minutes. Check Workers in the dashboard."
+                : `${STAGE_LABEL[job.stage ?? job.status] ?? job.stage ?? job.status}${
+                    job.queuePosition ? ` · #${job.queuePosition} in line` : ""
+                  }`}
+          {job.scheduledPublishAt ? ` · Goes live ${describeSchedule(job.scheduledPublishAt)}` : ""}
+        </p>
+        {stalled && (
+          <p className="mt-1 text-[10px] text-amber-300 flex items-center gap-1">
+            <AlertTriangle className="h-3 w-3" /> Not started yet
+          </p>
+        )}
+      </li>
+    );
+  };
 
   return (
     <section className="rounded-2xl border border-border bg-card/60 p-4 space-y-3">
@@ -126,51 +176,19 @@ export function ProcessingQueuePanel({ token }: { token: string }) {
           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> Nothing processing right now.
         </p>
       )}
+      {active.some((job) => !isScheduled(job)) && (
+        <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          Goes live when ready
+        </h3>
+      )}
+      <ul className="space-y-2">{active.filter((job) => !isScheduled(job)).map(renderJob)}</ul>
+      {(active.some(isScheduled) || scheduled.length > 0) && (
+        <h3 className="text-[11px] font-semibold uppercase tracking-wide text-amber-300">
+          Scheduled
+        </h3>
+      )}
       <ul className="space-y-2">
-        {active.map((job) => {
-          const failed = job.status === "failed" || job.assetStatus === "transcode_failed";
-          const percent = Math.max(0, Math.min(100, Math.round(job.progress)));
-          const stalled =
-            !failed &&
-            job.status === "queued" &&
-            Number.isFinite(Date.parse(job.updatedAt ?? "")) &&
-            now - Date.parse(job.updatedAt ?? "") > 15 * 60_000;
-          return (
-            <li key={job.assetId} className="rounded-xl border border-border/60 p-2.5">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-semibold truncate">{job.title}</span>
-                <span className={failed ? "text-red-300" : "text-muted-foreground"}>
-                  {failed ? "Failed" : `${percent}%`}
-                </span>
-              </div>
-              <div className="mt-1.5 h-1.5 rounded-full bg-white/10 overflow-hidden">
-                <div
-                  className={failed ? "h-full bg-red-400" : "h-full bg-cyan-300 transition-all"}
-                  style={{ width: `${failed ? 100 : percent}%` }}
-                />
-              </div>
-              <p className="mt-1 text-[10px] text-muted-foreground">
-                {failed
-                  ? `Processing failed${job.lastErrorCode ? ` (${job.lastErrorCode})` : ""}. Retry it from Approvals.`
-                  : job.status === "queued" && job.lastErrorCode
-                    ? `Retrying: ${describeCode(job.lastErrorCode)}`
-                    : stalled
-                      ? "Still waiting for a worker after 15 minutes. Check Workers in the dashboard."
-                      : `${STAGE_LABEL[job.stage ?? job.status] ?? job.stage ?? job.status}${
-                          job.queuePosition ? ` · #${job.queuePosition} in line` : ""
-                        }`}
-                {job.scheduledPublishAt
-                  ? ` · Goes live ${describeSchedule(job.scheduledPublishAt)}`
-                  : ""}
-              </p>
-              {stalled && (
-                <p className="mt-1 text-[10px] text-amber-300 flex items-center gap-1">
-                  <AlertTriangle className="h-3 w-3" /> Not started yet
-                </p>
-              )}
-            </li>
-          );
-        })}
+        {active.filter(isScheduled).map(renderJob)}
         {scheduled.map((job) => (
           <li
             key={job.assetId}

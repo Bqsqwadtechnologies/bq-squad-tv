@@ -4,23 +4,29 @@ import path from "node:path";
 
 const root = process.cwd();
 
-const targetDirs = [
-  "src/routes",
-  "src/components",
-  "android/app/src/main",
-];
+const targetDirs = ["src/routes", "src/components", "android/app/src/main"];
 
-const ignoredDirs = new Set(["node_modules", ".git", "build", "dist", ".gradle", "test", "__tests__"]);
+const ignoredDirs = new Set([
+  "node_modules",
+  ".git",
+  "build",
+  "dist",
+  ".gradle",
+  "test",
+  "__tests__",
+]);
 
 const forbiddenPatterns = [
   {
     name: "hardcoded-change-trend",
-    pattern: /\b(?:change|subtitle|changePercent)\s*[:=]\s*(?:\{\s*value:\s*)?["'][+↑↗▲]\s*\d+(?:\.\d+)?%["']/i,
+    pattern:
+      /\b(?:change|subtitle|changePercent)\s*[:=]\s*(?:\{\s*value:\s*)?["'][+↑↗▲]\s*\d+(?:\.\d+)?%["']/i,
     description: "Hardcoded positive/negative percentage trend in prop",
   },
   {
     name: "hardcoded-kpi-trend-text",
-    pattern: /["'][+↑↗▲]\s*\d+(?:\.\d+)?%\s*(?:this month|vs last month|reach|growth|indexed|increase)["']/i,
+    pattern:
+      /["'][+↑↗▲]\s*\d+(?:\.\d+)?%\s*(?:this month|vs last month|reach|growth|indexed|increase)["']/i,
     description: "Hardcoded trend percentage string in display copy",
   },
   {
@@ -91,12 +97,16 @@ for (const dir of targetDirs) {
 }
 
 if (findings.length > 0) {
-  process.stderr.write(`\x1b[31mFake numbers scan found ${findings.length} violation(s):\x1b[0m\n\n`);
+  process.stderr.write(
+    `\x1b[31mFake numbers scan found ${findings.length} violation(s):\x1b[0m\n\n`,
+  );
   for (const f of findings) {
     process.stderr.write(`  ${f.file}:${f.line} - [${f.rule}] ${f.description}\n`);
     process.stderr.write(`    > ${f.text}\n\n`);
   }
   process.exitCode = 1;
 } else {
-  process.stdout.write("\x1b[32mFake-numbers scan passed:\x1b[0m No fabricated metrics, mock trends, or synthetic sine wave numbers found.\n");
+  process.stdout.write(
+    "\x1b[32mFake-numbers scan passed:\x1b[0m No fabricated metrics, mock trends, or synthetic sine wave numbers found.\n",
+  );
 }

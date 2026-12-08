@@ -45,7 +45,9 @@ for (const req of requiredIndexes) {
 }
 
 if (missing > 0) {
-  console.error(`Failed: ${missing} required composite indexes are missing from firestore.indexes.json`);
+  console.error(
+    `Failed: ${missing} required composite indexes are missing from firestore.indexes.json`,
+  );
   process.exit(1);
 }
 

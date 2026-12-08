@@ -152,7 +152,11 @@ export function classifyRoute(filePath, content) {
   }
 
   // Check Provider
-  if (content.includes("requireProvider") || content.includes("providerUsers/") || content.includes("requireApprovedProvider")) {
+  if (
+    content.includes("requireProvider") ||
+    content.includes("providerUsers/") ||
+    content.includes("requireApprovedProvider")
+  ) {
     return {
       type: "provider",
       guard: "requireProvider",
@@ -189,7 +193,9 @@ export function buildMatrix() {
       if (rel.startsWith("api/")) return false;
       const name = path.basename(f);
       return (
-        name.startsWith("zillionaire") || name.startsWith("producer.") || name.startsWith("provider.")
+        name.startsWith("zillionaire") ||
+        name.startsWith("producer.") ||
+        name.startsWith("provider.")
       );
     }),
   ];

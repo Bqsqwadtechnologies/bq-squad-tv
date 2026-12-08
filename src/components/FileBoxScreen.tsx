@@ -45,15 +45,23 @@ function formatBytes(bytes: number | null): string {
   return (bytes / 1_000_000).toFixed(1) + " MB";
 }
 
+/** Technical reasons (storage, worker codes) are for Zillionaire operators only. */
+function pipelineMessage(
+  pipeline: NonNullable<FileBoxItem["pipeline"]>,
+  consoleType: "zillionaire" | "producer",
+): string {
+  if (consoleType === "zillionaire") return pipeline.message;
+  if (pipeline.phase === "processing") return pipeline.message;
+  if (pipeline.phase === "live") return "Live";
+  if (pipeline.phase === "failed" || pipeline.phase === "no_source")
+    return "Processing didn't finish. Our team has been notified.";
+  return "Waiting to start processing.";
+}
+
 function statusLabel(item: FileBoxItem): string {
   if (item.inRecovery) return "In deleted content";
   if (item.pipeline?.phase === "live") return "Live";
   if (item.pipeline?.phase === "failed") return "Processing failed";
-  if (
-    item.pipeline?.phase === "waiting_for_storage" ||
-    (item.pipeline?.phase === "queued" && item.pipeline.errorCode)
-  )
-    return `Preparing stream · ${item.pipeline.message}`;
   if (item.pipeline && ACTIVE_PHASES.has(item.pipeline.phase))
     return `Preparing stream · ${item.pipeline.percent}%`;
   const status = item.status.toLowerCase();
@@ -432,7 +440,9 @@ export function FileBoxScreen({
                             }}
                           />
                         </div>
-                        <p className="mt-1 text-[11px] text-slate-300">{item.pipeline.message}</p>
+                        <p className="mt-1 text-[11px] text-slate-300">
+                          {pipelineMessage(item.pipeline, consoleType)}
+                        </p>
                       </div>
                     ) : null}
                   </div>

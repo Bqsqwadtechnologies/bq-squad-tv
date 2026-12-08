@@ -201,7 +201,6 @@ function AdminPricingContent({ initialToken }: { initialToken: string }) {
       setError(caught instanceof Error ? caught.message : "Could not load pricing settings.");
     });
     // loadConfig is intentionally invoked once when the authenticated guard supplies a token.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialToken]);
 
   async function login(event: FormEvent<HTMLFormElement>) {
