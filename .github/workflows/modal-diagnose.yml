@@ -1,0 +1,46 @@
+name: Diagnose Modal video worker
+run-name: Diagnose BQ SQWAD TV video worker
+
+'on':
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "modal==1.6.4" fastapi
+      - name: Deployed apps and secret names (no values)
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          modal app list || true
+          modal secret list || true
+      - name: Run one queue poll on the deployed worker
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          python - <<'PY' || true
+          import modal, traceback
+          try:
+              fn = modal.Function.from_name("bq-sqwad-tv-video-worker", "poll_firestore_queue")
+              fn.remote()
+              print("POLL_OK")
+          except Exception as error:
+              print("POLL_FAILED:", type(error).__name__, str(error)[:500])
+              traceback.print_exc()
+          PY
+      - name: Recent worker logs
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: timeout 45 modal app logs bq-sqwad-tv-video-worker || true
