@@ -9,7 +9,11 @@ import {
   queueTranscodeForApprovedTitle,
   rescueApprovedTitles,
 } from "@/lib/server/published-titles";
-import { createInAppNotification } from "@/lib/server/notifications";
+import {
+  createInAppNotification,
+  notificationDeliveryStatus,
+  sendPushNotificationToUser,
+} from "@/lib/server/notifications";
 import { createFileRoute } from "@tanstack/react-router";
 import { Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, requireUser } from "@/lib/server/api";
@@ -1457,20 +1461,24 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                       : body.action === "reject"
                         ? "rejected"
                         : "returned for revisions";
-                  const displayType = type.replace("_", " ");
+                  const displayType = type.replace(/_/g, " ");
                   const notificationTitle = `Your ${displayType} "${itemTitle}" was ${actionVerb}`;
+                  const notificationBody =
+                    notes || `Your submission has been ${actionVerb}. Tap to review details.`;
+                  const deepLink =
+                    type === "video" || type === "episode" || type === "artwork"
+                      ? "/producer/channels"
+                      : type === "live_stream"
+                        ? "/producer/channels"
+                        : "/account";
 
+                  // 1. In-app notification document (read by the bell + unread badge).
                   await fs
                     .setDoc(`users/${recipientUid}/notifications/${notificationId}`, {
                       notificationId,
                       title: notificationTitle,
-                      body: notes,
-                      deepLink:
-                        type === "video" || type === "episode" || type === "artwork"
-                          ? "/producer/channels"
-                          : type === "live_stream"
-                            ? "/producer/channels"
-                            : null,
+                      body: notificationBody,
+                      deepLink,
                       read: false,
                       deliveryStatus: "queued",
                       createdAt: now,
@@ -1478,6 +1486,20 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                       targetType: type,
                       targetId: rawId,
                       action: body.action,
+                    })
+                    .catch(() => null);
+
+                  // 2. Push notification to the recipient's active devices, so rejections
+                  // and approvals actually reach the phone instead of only sitting in-app.
+                  const delivery = await sendPushNotificationToUser(fs, recipientUid, {
+                    notificationId,
+                    title: notificationTitle,
+                    body: notificationBody,
+                    deepLink,
+                  }).catch(() => null);
+                  await fs
+                    .patchDoc(`users/${recipientUid}/notifications/${notificationId}`, {
+                      deliveryStatus: delivery ? notificationDeliveryStatus(delivery) : "failed",
                     })
                     .catch(() => null);
                 }

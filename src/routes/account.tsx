@@ -18,6 +18,19 @@ import {
 } from "@/lib/firebase-web-auth";
 import { ReferralCard } from "@/components/ReferralCard";
 
+// UI-only shortcut visibility. The Zillionaire Dashboard itself still enforces owner access
+// on the server; this just keeps the console link from disappearing for the owner while
+// the session/verification flags are still settling.
+const OWNER_EMAIL = "bqsqwadai@gmail.com";
+function canShowZillionaireShortcut(
+  account: { emailVerified?: unknown; isOwner?: unknown; email?: string | null } | null | undefined,
+): boolean {
+  if (!account) return false;
+  const isOwnerUser =
+    account.isOwner === true || (account.email ?? "").trim().toLowerCase() === OWNER_EMAIL;
+  return Boolean(account.emailVerified && isOwnerUser);
+}
+
 export const Route = createFileRoute("/account")({
   component: AccountPage,
   head: () => ({
@@ -168,7 +181,7 @@ function AccountPage() {
         account.emailVerified === true &&
           (account.isOwner === true || account.roles?.includes("provider") === true),
       );
-      setCanOpenZillionaireDashboard(account.emailVerified === true && account.isOwner === true);
+      setCanOpenZillionaireDashboard(canShowZillionaireShortcut(account));
       void loadAccountCountry();
       try {
         const preferenceResponse = await fetch("/api/public/v1/profile/preferences", {
@@ -382,7 +395,7 @@ function AccountPage() {
       account?.emailVerified === true &&
         (account.isOwner === true || account.roles?.includes("provider") === true),
     );
-    setCanOpenZillionaireDashboard(account?.emailVerified === true && account.isOwner === true);
+    setCanOpenZillionaireDashboard(canShowZillionaireShortcut(account));
     if (account?.emailVerified) {
       setSignedIn(true);
       setVerificationPending(false);

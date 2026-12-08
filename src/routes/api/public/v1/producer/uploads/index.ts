@@ -84,9 +84,21 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/")({
             fs.getDoc("producers/" + user.uid),
           ]);
 
-          // Deleted and removed titles disappear from the producer's lists right away.
+          // Deleted and removed titles disappear from the producer's lists right away, but
+          // rejected titles stay visible (even after their files were cleaned up) so the
+          // producer can read the red "Rejected" card and the reviewer's reason.
           const titles = ownedAssets
-            .filter((a) => !isRemovedTitle(a))
+            .filter((a) => {
+              const status = String(a["status"] ?? "").toLowerCase();
+              const isRejected =
+                status === "rejected" ||
+                String(a["contentStatus"] ?? "").toLowerCase() === "rejected" ||
+                a["filesRemovedReason"] === "rejected";
+              if (["deleted", "duplicate_removed", "hard_deleted"].includes(status)) return false;
+              if (a["hardDeleted"] === true || a["deletedAt"]) return false;
+              if (isRejected) return true;
+              return !isRemovedTitle(a);
+            })
             .map((a) => {
               const rawStatus = a["status"] || a["contentStatus"] || "pending";
               let displayStatus: "draft" | "pending" | "approved" | "rejected" = "pending";
@@ -121,7 +133,8 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/")({
                 subtitlesUrl: a["subtitlesUrl"] || null,
                 status: displayStatus,
                 rawStatus,
-                rejectionReason: a["rejectionMessage"] || a["rejectionReasonLabel"] || null,
+                rejectionReason:
+                  a["rejectionMessage"] || a["rejectionReasonLabel"] || a["reviewNotes"] || null,
                 // Grouped series info
                 seriesTitle: a["seriesTitle"] || null,
                 seasonNumber: typeof a["seasonNumber"] === "number" ? a["seasonNumber"] : 1,

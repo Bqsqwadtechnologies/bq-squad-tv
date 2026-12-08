@@ -356,7 +356,7 @@ function ProducerUploadInner({
             new Error(
               isOffline()
                 ? OFFLINE_MESSAGE
-                : "Your connection dropped during the upload. Please check your mobile data or Wi-Fi and try again.",
+                : "Upload failed. The storage server rejected the transfer or storage CORS/preflight failed. Check your network or try again.",
             ),
           );
         xhr.onload = () =>
@@ -663,7 +663,7 @@ function ProducerUploadInner({
                           : "recently"}
                       </div>
                       {item.status === "rejected" && item.rejectionReason && (
-                        <div className="mt-2 text-xs p-2.5 rounded bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-start gap-2">
+                        <div className="error-callout mt-2 rounded-xl p-3 text-xs flex items-start gap-2">
                           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                           <div>
                             <strong>Review Feedback:</strong> {item.rejectionReason}
@@ -777,7 +777,10 @@ function ProducerUploadInner({
 
             {/* Error Notification */}
             {submitError && (
-              <div className="p-4 rounded-xl border border-rose-500/20 bg-rose-500/10 text-rose-400 text-sm flex items-start gap-3">
+              <div
+                className="error-callout p-4 rounded-xl text-sm flex items-start gap-3"
+                role="alert"
+              >
                 <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
                 <div>
                   <strong>Submission Error:</strong> {submitError}

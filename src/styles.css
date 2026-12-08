@@ -88,8 +88,9 @@
   --muted-foreground: oklch(0.72 0.035 250);
   --accent: oklch(0.78 0.13 205);
   --accent-foreground: oklch(0.12 0.055 265);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
+  /* Bright luminous red on the default deep-navy theme. */
+  --destructive: oklch(0.68 0.22 25);
+  --destructive-foreground: oklch(0.99 0.005 0);
   --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 12%);
   --ring: oklch(0.704 0.04 256.788);
@@ -125,8 +126,9 @@
   --muted-foreground: oklch(0.43 0.035 260);
   --accent: oklch(0.92 0.045 215);
   --accent-foreground: oklch(0.2 0.035 265);
-  --destructive: oklch(0.52 0.2 27);
-  --destructive-foreground: oklch(0.99 0.004 250);
+  /* Vivid crimson that stays high-contrast on white backgrounds. */
+  --destructive: oklch(0.55 0.22 25);
+  --destructive-foreground: oklch(0.99 0.005 0);
   --border: oklch(0.89 0.015 255);
   --input: oklch(0.89 0.015 255);
   --ring: oklch(0.48 0.17 250);
@@ -160,8 +162,9 @@
   --muted-foreground: oklch(0.704 0.04 256.788);
   --accent: oklch(0.78 0.13 205);
   --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
+  /* Bright luminous red on deep navy / black backgrounds. */
+  --destructive: oklch(0.68 0.22 25);
+  --destructive-foreground: oklch(0.99 0.005 0);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.551 0.027 264.364);
@@ -458,4 +461,44 @@
 .light :not([class*="bg-black"] *, [class*="from-black"] *, video ~ *)[class~="text-slate-500"],
 .light :not([class*="bg-black"] *, [class*="from-black"] *, video ~ *)[class~="text-slate-600"] {
   color: var(--muted-foreground) !important;
+}
+
+/* High-contrast error callouts. Light mode uses the .light class (the default theme is dark
+   navy), so these are written against .light rather than Tailwind's dark: variant. */
+.error-callout {
+  border: 1px solid rgb(239 68 68 / 0.5);
+  background-color: rgb(69 10 10 / 0.6);
+  color: rgb(252 165 165);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+.light .error-callout {
+  border-color: rgb(239 68 68 / 0.5);
+  background-color: rgb(254 226 226);
+  color: rgb(185 28 28);
+}
+
+/* Older error alerts use low-opacity rose/destructive tints that wash out on white.
+   In light mode, give them vivid, accessible red text, a solid tint and a visible border. */
+.light [class~="text-rose-200"],
+.light [class~="text-rose-200/80"],
+.light [class~="text-rose-300"],
+.light [class~="text-rose-400"],
+.light [class~="text-red-300"],
+.light [class~="text-red-400"],
+.light [class~="text-destructive"] {
+  color: rgb(185 28 28) !important;
+}
+.light [class~="bg-rose-500/10"],
+.light [class~="bg-rose-950/20"],
+.light [class~="bg-red-500/10"],
+.light [class~="bg-destructive/10"] {
+  background-color: rgb(254 226 226) !important;
+}
+.light [class~="border-rose-500/20"],
+.light [class~="border-rose-500/30"],
+.light [class~="border-red-500/20"],
+.light [class~="border-destructive/20"],
+.light [class~="border-destructive/30"] {
+  border-color: rgb(239 68 68 / 0.5) !important;
 }

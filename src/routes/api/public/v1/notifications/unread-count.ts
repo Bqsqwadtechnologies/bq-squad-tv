@@ -10,8 +10,10 @@ export const Route = createFileRoute("/api/public/v1/notifications/unread-count"
         try {
           const { user } = await requireVerifiedViewer(request);
           const fs = await Firestore.create();
-          const notifs = await fs.query("notifications", {
-            filters: [{ field: "uid", op: "EQUAL", value: user.uid }],
+          // Notifications are written to users/{uid}/notifications (approvals, owner
+          // broadcasts, publish alerts), so count from the same collection.
+          const notifs = await fs.query("users/" + user.uid + "/notifications", {
+            limit: 50,
           });
           const unread = notifs.filter((n: Record<string, unknown>) => n["read"] !== true).length;
           return Response.json({ unreadCount: unread });

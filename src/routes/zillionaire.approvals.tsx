@@ -1027,7 +1027,7 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
                   <p className="text-[11px] text-slate-400">Loading full details…</p>
                 )}
                 {detailError && (
-                  <p className="text-[11px] text-rose-300 bg-rose-500/10 p-2 rounded-lg border border-rose-500/20">
+                  <p className="error-callout rounded-xl p-3 text-xs" role="alert">
                     {detailError}
                   </p>
                 )}
@@ -1336,7 +1336,9 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
                       </p>
                     )}
                     {regionPreviewError && (
-                      <p className="text-[11px] text-rose-300">{regionPreviewError}</p>
+                      <p className="error-callout rounded-xl p-3 text-xs" role="alert">
+                        {regionPreviewError}
+                      </p>
                     )}
                     {regionPreview.length > 0 && (
                       <div className="max-h-48 overflow-y-auto rounded-lg border border-white/10">
@@ -1443,7 +1445,7 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
             </div>
 
             {actionError && (
-              <p className="text-xs text-rose-400 bg-rose-500/10 p-2.5 rounded-xl border border-rose-500/20">
+              <p className="error-callout rounded-xl p-3 text-xs" role="alert">
                 {actionError}
               </p>
             )}

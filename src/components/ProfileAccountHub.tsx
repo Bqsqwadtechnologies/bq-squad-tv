@@ -94,16 +94,16 @@ export function ProfileAccountHub() {
 
       {/* Account Hub Menu Dropdown */}
       {isOpen && (
-        <div className="absolute right-0 top-12 z-50 w-72 sm:w-80 rounded-3xl border border-white/15 bg-[#040E2F]/95 p-4 shadow-2xl backdrop-blur-2xl ring-1 ring-cyan-500/20 animate-in fade-in zoom-in-95 duration-150">
+        <div className="absolute right-0 top-12 z-50 w-72 sm:w-80 rounded-3xl border border-border bg-card/95 text-card-foreground p-4 shadow-2xl backdrop-blur-2xl ring-1 ring-cyan-500/20 animate-in fade-in zoom-in-95 duration-150">
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-white/10 pb-3">
+          <div className="flex items-center justify-between border-b border-border pb-3">
             <div className="flex items-center gap-3">
               <div className="grid h-10 w-10 place-items-center rounded-full bg-cyan-400 font-bold text-[#030e28]">
                 {userInitial}
               </div>
               <div className="truncate">
-                <p className="text-sm font-bold text-white truncate">{userDisplayName}</p>
-                <p className="text-xs text-slate-400 truncate">
+                <p className="text-sm font-bold text-foreground truncate">{userDisplayName}</p>
+                <p className="text-xs text-muted-foreground truncate">
                   {authState === "loading"
                     ? "Checking session…"
                     : (account?.email ?? "Not signed in")}
@@ -117,7 +117,7 @@ export function ProfileAccountHub() {
                         e.stopPropagation();
                         void navigator.clipboard?.writeText(account.publicId!);
                       }}
-                      className="rounded bg-white/10 px-1 py-0.5 text-[9px] text-slate-300 hover:bg-white/20 hover:text-white"
+                      className="rounded bg-muted px-1 py-0.5 text-[9px] text-foreground hover:bg-muted hover:text-foreground"
                       title="Copy Public ID"
                     >
                       Copy
@@ -128,7 +128,7 @@ export function ProfileAccountHub() {
             </div>
             <button
               onClick={() => setIsOpen(false)}
-              className="rounded-lg p-1 text-slate-400 hover:text-white"
+              className="rounded-lg p-1 text-muted-foreground hover:text-foreground"
             >
               <X size={18} />
             </button>
@@ -140,7 +140,7 @@ export function ProfileAccountHub() {
             </p>
           ) : null}
           {authState === "loading" ? (
-            <p role="status" className="mt-3 px-3 py-4 text-sm text-slate-300">
+            <p role="status" className="mt-3 px-3 py-4 text-sm text-foreground">
               Checking your account…
             </p>
           ) : authState === "authenticated" && account ? (
@@ -149,73 +149,73 @@ export function ProfileAccountHub() {
               <Link
                 to="/wallet"
                 onClick={() => setIsOpen(false)}
-                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
+                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-foreground transition hover:bg-muted hover:text-primary"
               >
                 <span className="flex items-center gap-2.5 font-medium">
                   <Wallet size={16} className="text-cyan-400" />
                   <span>Wallet & Balance</span>
                 </span>
-                <ChevronRight size={14} className="text-slate-500" />
+                <ChevronRight size={14} className="text-muted-foreground" />
               </Link>
 
               <Link
                 to="/library"
                 onClick={() => setIsOpen(false)}
-                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
+                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-foreground transition hover:bg-muted hover:text-primary"
               >
                 <span className="flex items-center gap-2.5 font-medium">
                   <ShoppingBag size={16} className="text-purple-400" />
                   <span>Purchases & Watchlist</span>
                 </span>
-                <ChevronRight size={14} className="text-slate-500" />
+                <ChevronRight size={14} className="text-muted-foreground" />
               </Link>
 
               <Link
                 to="/history"
                 onClick={() => setIsOpen(false)}
-                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
+                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-foreground transition hover:bg-muted hover:text-primary"
               >
                 <span className="flex items-center gap-2.5 font-medium">
                   <History size={16} className="text-blue-400" />
                   <span>Watch History</span>
                 </span>
-                <ChevronRight size={14} className="text-slate-500" />
+                <ChevronRight size={14} className="text-muted-foreground" />
               </Link>
 
               <Link
                 to="/account"
                 onClick={() => setIsOpen(false)}
-                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
+                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-foreground transition hover:bg-muted hover:text-primary"
               >
                 <span className="flex items-center gap-2.5 font-medium">
                   <Gift size={16} className="text-amber-400" />
                   <span>Referral Program</span>
                 </span>
-                <ChevronRight size={14} className="text-slate-500" />
+                <ChevronRight size={14} className="text-muted-foreground" />
               </Link>
 
               <Link
                 to="/notifications"
                 onClick={() => setIsOpen(false)}
-                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
+                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-foreground transition hover:bg-muted hover:text-primary"
               >
                 <span className="flex items-center gap-2.5 font-medium">
                   <Bell size={16} className="text-rose-400" />
                   <span>Notifications</span>
                 </span>
-                <ChevronRight size={14} className="text-slate-500" />
+                <ChevronRight size={14} className="text-muted-foreground" />
               </Link>
 
               <Link
                 to="/settings"
                 onClick={() => setIsOpen(false)}
-                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
+                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-foreground transition hover:bg-muted hover:text-primary"
               >
                 <span className="flex items-center gap-2.5 font-medium">
-                  <Settings size={16} className="text-slate-300" />
+                  <Settings size={16} className="text-foreground" />
                   <span>Account Settings</span>
                 </span>
-                <ChevronRight size={14} className="text-slate-500" />
+                <ChevronRight size={14} className="text-muted-foreground" />
               </Link>
               {account.emailVerified === true && account.isOwner === true ? (
                 <a
@@ -234,13 +234,13 @@ export function ProfileAccountHub() {
               <Link
                 to="/help"
                 onClick={() => setIsOpen(false)}
-                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
+                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-foreground transition hover:bg-muted hover:text-primary"
               >
                 <span className="flex items-center gap-2.5 font-medium">
-                  <HelpCircle size={16} className="text-slate-300" />
+                  <HelpCircle size={16} className="text-foreground" />
                   <span>Help & Support</span>
                 </span>
-                <ChevronRight size={14} className="text-slate-500" />
+                <ChevronRight size={14} className="text-muted-foreground" />
               </Link>
 
               {/* Console shortcuts appear only when the verified account has the matching role. */}
@@ -248,8 +248,8 @@ export function ProfileAccountHub() {
               account.isOwner !== true &&
               ((account.roles?.includes("producer") && account.producerPlanActive) ||
                 account.roles?.includes("provider")) ? (
-                <div className="pt-2 pb-1 border-t border-white/10 mt-2">
-                  <span className="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                <div className="pt-2 pb-1 border-t border-border mt-2">
+                  <span className="px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground block mb-1">
                     Consoles
                   </span>
                   {account.emailVerified === true &&
@@ -258,33 +258,33 @@ export function ProfileAccountHub() {
                     <a
                       href="/producer"
                       onClick={() => setIsOpen(false)}
-                      className="flex items-center justify-between rounded-xl px-3 py-2 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
+                      className="flex items-center justify-between rounded-xl px-3 py-2 text-foreground transition hover:bg-muted hover:text-primary"
                     >
                       <span className="flex items-center gap-2.5 font-medium">
                         <Clapperboard size={15} className="text-cyan-400" />
                         <span>Producer Console</span>
                       </span>
-                      <ChevronRight size={13} className="text-slate-500" />
+                      <ChevronRight size={13} className="text-muted-foreground" />
                     </a>
                   ) : null}
                   {account.emailVerified === true && account.roles?.includes("provider") ? (
                     <a
                       href="/provider"
                       onClick={() => setIsOpen(false)}
-                      className="flex items-center justify-between rounded-xl px-3 py-2 text-slate-200 transition hover:bg-white/10 hover:text-cyan-300"
+                      className="flex items-center justify-between rounded-xl px-3 py-2 text-foreground transition hover:bg-muted hover:text-primary"
                     >
                       <span className="flex items-center gap-2.5 font-medium">
                         <Radio size={15} className="text-indigo-400" />
                         <span>Provider Console</span>
                       </span>
-                      <ChevronRight size={13} className="text-slate-500" />
+                      <ChevronRight size={13} className="text-muted-foreground" />
                     </a>
                   ) : null}
                 </div>
               ) : null}
 
               {/* Sign Out */}
-              <div className="pt-2 border-t border-white/10 mt-2">
+              <div className="pt-2 border-t border-border mt-2">
                 <button
                   type="button"
                   onClick={handleSignOut}
@@ -297,7 +297,7 @@ export function ProfileAccountHub() {
             </div>
           ) : (
             <div className="mt-3 space-y-2">
-              <p className="px-3 py-2 text-xs text-slate-300">
+              <p className="px-3 py-2 text-xs text-foreground">
                 {authState === "error"
                   ? "Your sign-in status could not be confirmed."
                   : "You are browsing as a guest."}

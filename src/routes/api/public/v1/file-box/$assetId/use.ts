@@ -63,6 +63,20 @@ export const Route = createFileRoute("/api/public/v1/file-box/$assetId/use")({
             user.emailVerified === true,
           );
           const viewer = fileBoxViewer(user.uid, access);
+          // Rejected titles have their stored files removed. Say so plainly instead of the
+          // generic "couldn't find" message, which read like a storage outage.
+          if (
+            asset &&
+            String(asset["ownerUid"] ?? "") === user.uid &&
+            asset["filesRemovedAt"] &&
+            asset["filesRemovedReason"] === "rejected"
+          ) {
+            throw new ApiError(
+              410,
+              "FILE_BOX_ITEM_REJECTED",
+              "This video was rejected and its file was removed from storage. Upload the video again to resubmit it.",
+            );
+          }
           if (
             !asset ||
             !assetHoldsStoredSource(asset) ||

@@ -80,10 +80,15 @@ export async function detectCountryFromRequest(request: Request): Promise<string
       ?.split(",")
       .map((part) => part.trim())
       .filter(Boolean) ?? [];
+  // The real client IP is the FIRST address in x-forwarded-for; later entries
+  // are proxies/edge servers (often US-based), which made Nigerian visitors
+  // resolve to the US and see USD. Use the first public address in the chain.
+  const firstPublicForwarded = forwardedAddresses.find((ip) => isPublicIpLiteral(ip)) ?? null;
   const remoteIp =
     request.headers.get("cf-connecting-ip") ??
     request.headers.get("x-real-ip") ??
-    forwardedAddresses.at(-1) ??
+    firstPublicForwarded ??
+    forwardedAddresses[0] ??
     null;
   if (!remoteIp || !isPublicIpLiteral(remoteIp)) return null;
   return lookupIpCountry(remoteIp);

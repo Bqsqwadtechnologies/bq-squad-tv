@@ -32,7 +32,15 @@ export function uploadWithProgress(
       if (ok) options.onProgress?.(100, file.size, file.size);
       resolve({ ok, status: xhr.status, responseText: xhr.responseText });
     };
-    xhr.onerror = () => reject(new Error("Upload failed. Check your connection and try again."));
+    // A network-level XHR error is also what the browser reports when the storage bucket
+    // rejects the CORS preflight (missing AllowedOrigins/Methods/Headers), so don't blame the
+    // producer's connection only.
+    xhr.onerror = () =>
+      reject(
+        new Error(
+          "Upload failed. The storage server rejected the transfer or storage CORS/preflight failed. Check your network or try again.",
+        ),
+      );
     xhr.onabort = () => reject(new Error("Upload cancelled."));
     options.signal?.addEventListener("abort", () => xhr.abort(), { once: true });
     xhr.send(file);

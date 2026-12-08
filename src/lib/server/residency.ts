@@ -126,7 +126,7 @@ export function advanceResidency(
 export type AccountCountry = {
   countryCode: string | null;
   currency: string;
-  source: "test_override" | "residency" | "ip" | "unknown";
+  source: "test_override" | "residency" | "profile" | "ip" | "unknown";
   detectedCountry: string | null;
   pendingCountry: string | null;
   pendingDaysRemaining: number | null;
@@ -148,7 +148,11 @@ function describe(
     };
   }
   const residency = parseResidency(profile?.["countryResidency"]);
-  const country = residency.confirmedCountry ?? detected;
+  // Respect the country already saved on the profile (e.g. "NG") before falling back to
+  // the detected IP country, so existing Nigerian accounts never drop to USD when the
+  // request carries no usable geolocation.
+  const legacyCountry = normalizeCountryCode(profile?.["countryCode"]);
+  const country = residency.confirmedCountry ?? legacyCountry ?? detected;
   let remaining: number | null = null;
   if (residency.candidateCountry && residency.candidateSince) {
     const elapsed = Date.now() - Date.parse(residency.candidateSince);
@@ -157,7 +161,13 @@ function describe(
   return {
     countryCode: country,
     currency: currencyForCountry(country),
-    source: residency.confirmedCountry ? "residency" : detected ? "ip" : "unknown",
+    source: residency.confirmedCountry
+      ? "residency"
+      : legacyCountry
+        ? "profile"
+        : detected
+          ? "ip"
+          : "unknown",
     detectedCountry: detected,
     pendingCountry: residency.candidateCountry,
     pendingDaysRemaining: remaining,
