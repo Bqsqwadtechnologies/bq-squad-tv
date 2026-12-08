@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { optionalProductionYearSchema } from "@/lib/production-year";
+import { scheduledPublishAtSchema } from "@/lib/title-schedule";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { resolvePlatformAccess } from "@/lib/server/roles";
@@ -33,6 +34,8 @@ const bodySchema = z.object({
   seasonId: z.string().trim().max(120).optional(),
   episodeNumber: z.number().int().positive().optional(),
   productionYear: optionalProductionYearSchema(),
+  posterUrl: z.string().url().max(2048).optional().nullable(),
+  scheduledPublishAt: scheduledPublishAtSchema(),
 });
 
 export const Route = createFileRoute("/api/public/v1/file-box/$assetId/use")({
@@ -113,6 +116,8 @@ export const Route = createFileRoute("/api/public/v1/file-box/$assetId/use")({
             "ageRating",
             "channelId",
             "productionYear",
+            "posterUrl",
+            "scheduledPublishAt",
           ] as const) {
             if (body[key] !== undefined) changes[key] = body[key];
           }

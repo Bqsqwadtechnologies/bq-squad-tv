@@ -1,7 +1,7 @@
 // The verified "BQ SQWAD TV" page. Everything uploaded from the Zillionaire console lives in the
 // platform media library channel and is shown on this page. The Zillionaire is not a producer.
 import type { Firestore } from "./firebase-admin";
-import { isTitleLive } from "./published-titles";
+import { isTitleVisibleToViewers } from "./published-titles";
 
 type Doc = Record<string, unknown> & { __id?: string };
 
@@ -110,7 +110,7 @@ export async function listPageTitles(fs: Firestore, uid: string, limit = 200): P
     });
   }
   return rows
-    .filter((row) => isTitleLive(row))
+    .filter((row) => isTitleVisibleToViewers(row))
     .sort((a, b) => String(b["publishedAt"] ?? "").localeCompare(String(a["publishedAt"] ?? "")))
     .slice(0, limit);
 }

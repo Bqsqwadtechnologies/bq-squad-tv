@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
+import { describeSchedule } from "@/lib/title-schedule";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Inbox,
@@ -824,6 +825,18 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
                 ✕
               </button>
             </div>
+
+            {activeItem.id !== "bulk" &&
+              typeof activeItem.details["scheduledPublishAt"] === "string" &&
+              activeItem.details["scheduledPublishAt"] && (
+                <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-xs text-amber-100">
+                  Scheduled: goes live for viewers{" "}
+                  <strong>
+                    {describeSchedule(String(activeItem.details["scheduledPublishAt"]))}
+                  </strong>{" "}
+                  after you approve it. Until then only you can preview it.
+                </div>
+              )}
 
             {/* Media Preview Player */}
             {activeItem.id !== "bulk" && Boolean(activeItem.details["previewPlayer"]) && (

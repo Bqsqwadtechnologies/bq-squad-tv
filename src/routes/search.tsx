@@ -301,7 +301,7 @@ function SearchPage() {
                 return item.kind === "title" ? (
                   <a
                     key={"title:" + item.id}
-                    href={"/content/" + encodeURIComponent(item.id)}
+                    href={"/content/" + encodeURIComponent(item.id) + "#play"}
                     className={cardClass}
                   >
                     {body}

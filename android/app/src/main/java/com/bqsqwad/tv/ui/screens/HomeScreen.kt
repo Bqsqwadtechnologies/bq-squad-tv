@@ -239,7 +239,11 @@ fun HomeScreen(
                 }
             catalog != null -> {
                 CatalogRail("Live now", catalog!!.liveNow, openItem)
+                CatalogRail("New on BQ SQWAD TV", catalog!!.newArrivals.map { it.toSummary() }, openItem)
                 CatalogRail("Movies & shows", catalog!!.featuredContent.map { it.toSummary() }, openItem)
+                catalog!!.categoryRails.forEach { rail ->
+                    CatalogRail(rail.category, rail.items.map { it.toSummary() }, openItem)
+                }
                 CatalogRail("Trending now", catalog!!.trending, openItem)
                 CatalogRail("Starting soon", catalog!!.startingSoon, openItem)
                 CatalogRail("Channels", catalog!!.channels, openItem)
@@ -247,6 +251,7 @@ fun HomeScreen(
                 CatalogRail("Replays", catalog!!.replays, openItem)
                 if (
                     catalog!!.featuredContent.isEmpty() &&
+                    catalog!!.newArrivals.isEmpty() &&
                     catalog!!.liveNow.isEmpty() &&
                     catalog!!.startingSoon.isEmpty() &&
                     catalog!!.channels.isEmpty() &&

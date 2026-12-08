@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { productionYearSchema } from "@/lib/production-year";
+import { scheduledPublishAtSchema } from "@/lib/title-schedule";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { requirePlatformRole } from "@/lib/server/roles";
@@ -21,6 +22,7 @@ const submitSchema = z.object({
   cast: z.array(z.string().trim().min(1).max(100)).max(50).default([]),
   crew: z.array(z.string().trim().min(1).max(100)).max(50).default([]),
   posterUrl: z.string().url().max(2048).optional().nullable(),
+  scheduledPublishAt: scheduledPublishAtSchema(),
   backdropUrl: z.string().url().max(2048).optional().nullable(),
   trailerUrl: z.string().url().max(2048).optional().nullable(),
   subtitlesUrl: z.string().url().max(2048).optional().nullable(),
@@ -105,6 +107,7 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/")({
               cast: Array.isArray(a["cast"]) ? a["cast"] : [],
               crew: Array.isArray(a["crew"]) ? a["crew"] : [],
               posterUrl: a["posterUrl"] || null,
+              scheduledPublishAt: a["scheduledPublishAt"] || null,
               backdropUrl: a["backdropUrl"] || null,
               trailerUrl: a["trailerUrl"] || null,
               subtitlesUrl: a["subtitlesUrl"] || null,
@@ -227,6 +230,7 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/")({
             cast: body.cast,
             crew: body.crew,
             posterUrl: body.posterUrl || null,
+            scheduledPublishAt: body.scheduledPublishAt || null,
             backdropUrl: body.backdropUrl || null,
             trailerUrl: body.trailerUrl || null,
             subtitlesUrl: body.subtitlesUrl || null,

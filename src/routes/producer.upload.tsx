@@ -1,4 +1,6 @@
 import { useEffect, useState, useRef } from "react";
+import { PosterAndSchedulePicker } from "@/components/PosterAndSchedulePicker";
+import { localDateTimeToIso, scheduleProblem } from "@/lib/title-schedule";
 import {
   OFFLINE_MESSAGE,
   friendlyApiError,
@@ -158,6 +160,7 @@ function ProducerUploadInner({
   const [savingDraft, setSavingDraft] = useState(false);
   const [lastSaved, setLastSaved] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [scheduledLocal, setScheduledLocal] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -478,6 +481,11 @@ function ProducerUploadInner({
       if (!form.mediaStoragePath || !form.mediaUploadSessionId) {
         throw new Error("Upload the movie or episode video before submitting.");
       }
+      const scheduledPublishAt = localDateTimeToIso(scheduledLocal);
+      const scheduleIssue = scheduledLocal
+        ? scheduleProblem(scheduledPublishAt || "invalid")
+        : null;
+      if (scheduleIssue) throw new Error(scheduleIssue);
       if (!form.ownershipDeclaration || !form.copyrightDeclaration) {
         throw new Error("You must accept both legal rights declarations before submitting.");
       }
@@ -497,6 +505,8 @@ function ProducerUploadInner({
           seasonNumber: Number(form.seasonNumber) || 1,
           episodeNumber: form.episodeNumber ? Number(form.episodeNumber) : undefined,
           productionYear: year,
+          posterUrl: form.posterUrl || undefined,
+          ...(scheduledPublishAt ? { scheduledPublishAt } : {}),
         }),
       });
 
@@ -512,6 +522,7 @@ function ProducerUploadInner({
 
       setSubmitSuccess(true);
       setForm(initialForm);
+      setScheduledLocal("");
       setSelectedMediaFile(null);
       loadSubmissions();
     } catch (err: unknown) {
@@ -1133,10 +1144,18 @@ function ProducerUploadInner({
                     <ImageIcon className="w-4 h-4" />
                     Artwork & Media URLs
                   </h4>
+                  <PosterAndSchedulePicker
+                    getHeaders={async () => ({ Authorization: `Bearer ${token}` })}
+                    posterUrl={form.posterUrl}
+                    onPosterUrl={(url) => updateForm("posterUrl", url)}
+                    scheduledLocal={scheduledLocal}
+                    onScheduledLocal={setScheduledLocal}
+                    disabled={submitting}
+                  />
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
                       <label className="text-xs font-medium">
-                        Poster Image URL (2:3 aspect ratio)
+                        Or paste a poster link (2:3 aspect ratio)
                       </label>
                       <input
                         type="url"

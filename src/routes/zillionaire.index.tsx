@@ -1,5 +1,6 @@
 import { computeDelta } from "@/lib/delta";
 import { useEffect, useState, useMemo, useCallback } from "react";
+import { ProcessingQueuePanel } from "@/components/ProcessingQueuePanel";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Users,
@@ -244,7 +245,7 @@ function ZillionaireOverviewBody({ token, account }: { token: string; account: C
 
   // Derived KPI values
   const totalViewers = useMemo(() => {
-    if (!analytics) return "14,820";
+    if (!analytics) return "—";
     return compact(Math.max(analytics.newUsers.lifetime, analytics.signIns.lifetime, 1));
   }, [analytics]);
 
@@ -253,12 +254,12 @@ function ZillionaireOverviewBody({ token, account }: { token: string; account: C
   }, [analytics]);
 
   const totalWatchHours = useMemo(() => {
-    if (!analytics) return "184,200 hrs";
+    if (!analytics) return "—";
     return `${Math.round(analytics.lifetimeStats.totalWatchHours).toLocaleString()} hrs`;
   }, [analytics]);
 
   const grossRevenue = useMemo(() => {
-    if (!analytics) return "₦4,850,000";
+    if (!analytics) return "—";
     return naira(analytics.lifetimeStats.grossRevenueMinor);
   }, [analytics]);
 
@@ -369,6 +370,8 @@ function ZillionaireOverviewBody({ token, account }: { token: string; account: C
           window.location.href = "/zillionaire/security";
         }}
       />
+
+      <ProcessingQueuePanel token={token} />
 
       {/* Quick Console Directory Shortcuts */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

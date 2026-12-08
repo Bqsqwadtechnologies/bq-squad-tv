@@ -1,6 +1,7 @@
 import { verifyPreviewToken } from "@/lib/server/preview-grants";
 import { viewerCountryFor } from "@/lib/server/residency";
 import { isPlaybackChannel } from "@/lib/server/published-titles";
+import { isReleased } from "@/lib/title-schedule";
 import { requireVerifiedViewer } from "@/lib/server/access";
 import { createFileRoute } from "@tanstack/react-router";
 import { assertLegalAcceptance } from "@/lib/server/legal-acceptance";
@@ -243,6 +244,13 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
               409,
               "CONTENT_ASSET_NOT_READY",
               "The selected channel media is not ready for playback.",
+            );
+          }
+          if (!isReleased(asset) && !isPreviewGrant) {
+            throw new ApiError(
+              409,
+              "CONTENT_SCHEDULED",
+              "This title isn't out yet. Check back at its release time.",
             );
           }
           if (asset["deliveryMode"] !== "bq_hosted") {

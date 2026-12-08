@@ -69,6 +69,14 @@ data class CatalogHomeResponse(
     val continueWatching: List<ChannelSummary> = emptyList(),
     val trending: List<ChannelSummary> = emptyList(),
     val featuredContent: List<FeaturedTitle> = emptyList(),
+    /** Newest live titles first; uploads appear here as soon as they're approved and ready. */
+    val newArrivals: List<FeaturedTitle> = emptyList(),
+    val categoryRails: List<TitleCategoryRail> = emptyList(),
+)
+
+data class TitleCategoryRail(
+    val category: String = "Movies",
+    val items: List<FeaturedTitle> = emptyList(),
 )
 
 data class ChannelDetailResponse(

@@ -1,6 +1,7 @@
 // Published titles: what viewers can browse, search and watch once a reviewer approves them.
 import type { Firestore } from "./firebase-admin";
 import { isAvailableInRegion } from "./region-availability";
+import { isReleased } from "../title-schedule";
 
 type Doc = Record<string, unknown> & { __id?: string };
 
@@ -44,6 +45,14 @@ export function isTitleLive(asset: Doc | null | undefined): boolean {
     asset["approvalStatus"] !== "rejected" &&
     asset["testOnly"] !== true
   );
+}
+
+/** Live for viewers right now: processed, published and past any scheduled go-live time. */
+export function isTitleVisibleToViewers(
+  asset: Doc | null | undefined,
+  nowMs: number = Date.now(),
+): boolean {
+  return isTitleLive(asset) && isReleased(asset, nowMs);
 }
 
 /** A browser-playable output exists for this title. */
@@ -314,7 +323,7 @@ export async function listLiveTitles(
     limit: 500,
   })) as Doc[];
   const live = rows.filter((row) => {
-    if (!isTitleLive(row)) return false;
+    if (!isTitleVisibleToViewers(row)) return false;
     if (row["adultOnly"] === true && !options.adultEligible) return false;
     const country = (options.viewerCountry || "").toUpperCase();
     const regions = row["regionAvailability"];

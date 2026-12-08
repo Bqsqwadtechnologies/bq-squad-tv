@@ -326,6 +326,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                 duplicateResult,
                 previewPlayer,
                 storage,
+                scheduledPublishAt:
+                  typeof asset["scheduledPublishAt"] === "string"
+                    ? asset["scheduledPublishAt"]
+                    : null,
                 contentType: asset["contentType"] || "video",
                 category: asset["category"] || null,
                 genre: asset["genre"] || null,

@@ -1,7 +1,13 @@
 name: Deploy Modal FFmpeg worker
 run-name: Deploy BQ SQWAD TV video worker
 
-'on': [workflow_dispatch]
+'on':
+  workflow_dispatch:
+  # Redeploy the worker whenever its code changes, so processing never runs stale code.
+  push:
+    branches: [main]
+    paths:
+      - 'infra/video/ffmpeg-worker/**'
 
 permissions:
   contents: read

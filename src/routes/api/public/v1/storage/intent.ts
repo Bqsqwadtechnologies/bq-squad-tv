@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { optionalProductionYearSchema } from "@/lib/production-year";
+import { scheduledPublishAtSchema } from "@/lib/title-schedule";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import {
@@ -68,6 +69,8 @@ const bodySchema = z.object({
   licenseType: z.enum(["owned", "licensed", "public_domain"]).default("owned"),
   copyrightHolderName: z.string().trim().max(150).default(""),
   productionYear: optionalProductionYearSchema(),
+  posterUrl: z.string().url().max(2048).optional().nullable(),
+  scheduledPublishAt: scheduledPublishAtSchema(),
   regionAvailability: z
     .object({
       mode: z.enum(["GLOBAL", "WHITELIST", "BLACKLIST"]),
@@ -278,6 +281,8 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
                   validUntil: new Date(now.getTime() + 10 * 365 * 24 * 3600 * 1000).toISOString(),
                 },
                 productionYear: body.productionYear ?? null,
+                posterUrl: body.posterUrl || null,
+                scheduledPublishAt: body.scheduledPublishAt || null,
                 contentStatus: "draft",
                 declaredSizeBytes: body.sizeBytes,
                 declaredMimeType: body.mimeType.toLowerCase(),

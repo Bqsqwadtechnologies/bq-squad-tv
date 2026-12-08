@@ -166,6 +166,7 @@ import { Route as ApiPublicV1NotificationsBadgesRouteImport } from './routes/api
 import { Route as ApiPublicV1NotificationsUnreadCountRouteImport } from './routes/api/public/v1/notifications/unread-count'
 import { Route as ApiPublicV1PagesSlugRouteImport } from './routes/api/public/v1/pages/$slug'
 import { Route as ApiPublicV1PartnerEnquiryRouteImport } from './routes/api/public/v1/partner/enquiry'
+import { Route as ApiPublicV1PostersPosterIdRouteImport } from './routes/api/public/v1/posters/$posterId'
 import { Route as ApiPublicV1PreviewGrantRouteImport } from './routes/api/public/v1/preview/grant'
 import { Route as ApiPublicV1ProducerAnalyticsRouteImport } from './routes/api/public/v1/producer/analytics'
 import { Route as ApiPublicV1ProducerBlueVerificationRouteImport } from './routes/api/public/v1/producer/blue-verification'
@@ -203,6 +204,7 @@ import { Route as ApiPublicV1SportsMatchesRouteImport } from './routes/api/publi
 import { Route as ApiPublicV1StorageCompleteRouteImport } from './routes/api/public/v1/storage/complete'
 import { Route as ApiPublicV1StorageIntentRouteImport } from './routes/api/public/v1/storage/intent'
 import { Route as ApiPublicV1SupportTicketsRouteImport } from './routes/api/public/v1/support/tickets'
+import { Route as ApiPublicV1UploadsPosterRouteImport } from './routes/api/public/v1/uploads/poster'
 import { Route as ApiPublicV1UserNotificationPreferencesRouteImport } from './routes/api/public/v1/user/notification-preferences'
 import { Route as ApiPublicV1ViewerProfileRouteImport } from './routes/api/public/v1/viewer/profile'
 import { Route as ApiPublicV1ViewersUsernameRouteImport } from './routes/api/public/v1/viewers/$username'
@@ -1258,6 +1260,12 @@ const ApiPublicV1PartnerEnquiryRoute =
     path: '/api/public/v1/partner/enquiry',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1PostersPosterIdRoute =
+  ApiPublicV1PostersPosterIdRouteImport.update({
+    id: '/api/public/v1/posters/$posterId',
+    path: '/api/public/v1/posters/$posterId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1PreviewGrantRoute = ApiPublicV1PreviewGrantRouteImport.update({
   id: '/api/public/v1/preview/grant',
   path: '/api/public/v1/preview/grant',
@@ -1474,6 +1482,12 @@ const ApiPublicV1SupportTicketsRoute =
   ApiPublicV1SupportTicketsRouteImport.update({
     id: '/api/public/v1/support/tickets',
     path: '/api/public/v1/support/tickets',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicV1UploadsPosterRoute =
+  ApiPublicV1UploadsPosterRouteImport.update({
+    id: '/api/public/v1/uploads/poster',
+    path: '/api/public/v1/uploads/poster',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicV1UserNotificationPreferencesRoute =
@@ -3006,6 +3020,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/notifications/unread-count': typeof ApiPublicV1NotificationsUnreadCountRoute
   '/api/public/v1/pages/$slug': typeof ApiPublicV1PagesSlugRoute
   '/api/public/v1/partner/enquiry': typeof ApiPublicV1PartnerEnquiryRoute
+  '/api/public/v1/posters/$posterId': typeof ApiPublicV1PostersPosterIdRoute
   '/api/public/v1/preview/grant': typeof ApiPublicV1PreviewGrantRoute
   '/api/public/v1/producer/analytics': typeof ApiPublicV1ProducerAnalyticsRoute
   '/api/public/v1/producer/blue-verification': typeof ApiPublicV1ProducerBlueVerificationRoute
@@ -3040,6 +3055,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/storage/complete': typeof ApiPublicV1StorageCompleteRoute
   '/api/public/v1/storage/intent': typeof ApiPublicV1StorageIntentRoute
   '/api/public/v1/support/tickets': typeof ApiPublicV1SupportTicketsRoute
+  '/api/public/v1/uploads/poster': typeof ApiPublicV1UploadsPosterRoute
   '/api/public/v1/user/notification-preferences': typeof ApiPublicV1UserNotificationPreferencesRoute
   '/api/public/v1/viewer/profile': typeof ApiPublicV1ViewerProfileRoute
   '/api/public/v1/viewers/$username': typeof ApiPublicV1ViewersUsernameRoute
@@ -3432,6 +3448,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/notifications/unread-count': typeof ApiPublicV1NotificationsUnreadCountRoute
   '/api/public/v1/pages/$slug': typeof ApiPublicV1PagesSlugRoute
   '/api/public/v1/partner/enquiry': typeof ApiPublicV1PartnerEnquiryRoute
+  '/api/public/v1/posters/$posterId': typeof ApiPublicV1PostersPosterIdRoute
   '/api/public/v1/preview/grant': typeof ApiPublicV1PreviewGrantRoute
   '/api/public/v1/producer/analytics': typeof ApiPublicV1ProducerAnalyticsRoute
   '/api/public/v1/producer/blue-verification': typeof ApiPublicV1ProducerBlueVerificationRoute
@@ -3466,6 +3483,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/storage/complete': typeof ApiPublicV1StorageCompleteRoute
   '/api/public/v1/storage/intent': typeof ApiPublicV1StorageIntentRoute
   '/api/public/v1/support/tickets': typeof ApiPublicV1SupportTicketsRoute
+  '/api/public/v1/uploads/poster': typeof ApiPublicV1UploadsPosterRoute
   '/api/public/v1/user/notification-preferences': typeof ApiPublicV1UserNotificationPreferencesRoute
   '/api/public/v1/viewer/profile': typeof ApiPublicV1ViewerProfileRoute
   '/api/public/v1/viewers/$username': typeof ApiPublicV1ViewersUsernameRoute
@@ -3858,6 +3876,7 @@ export interface FileRoutesById {
   '/api/public/v1/notifications/unread-count': typeof ApiPublicV1NotificationsUnreadCountRoute
   '/api/public/v1/pages/$slug': typeof ApiPublicV1PagesSlugRoute
   '/api/public/v1/partner/enquiry': typeof ApiPublicV1PartnerEnquiryRoute
+  '/api/public/v1/posters/$posterId': typeof ApiPublicV1PostersPosterIdRoute
   '/api/public/v1/preview/grant': typeof ApiPublicV1PreviewGrantRoute
   '/api/public/v1/producer/analytics': typeof ApiPublicV1ProducerAnalyticsRoute
   '/api/public/v1/producer/blue-verification': typeof ApiPublicV1ProducerBlueVerificationRoute
@@ -3892,6 +3911,7 @@ export interface FileRoutesById {
   '/api/public/v1/storage/complete': typeof ApiPublicV1StorageCompleteRoute
   '/api/public/v1/storage/intent': typeof ApiPublicV1StorageIntentRoute
   '/api/public/v1/support/tickets': typeof ApiPublicV1SupportTicketsRoute
+  '/api/public/v1/uploads/poster': typeof ApiPublicV1UploadsPosterRoute
   '/api/public/v1/user/notification-preferences': typeof ApiPublicV1UserNotificationPreferencesRoute
   '/api/public/v1/viewer/profile': typeof ApiPublicV1ViewerProfileRoute
   '/api/public/v1/viewers/$username': typeof ApiPublicV1ViewersUsernameRoute
@@ -4286,6 +4306,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/notifications/unread-count'
     | '/api/public/v1/pages/$slug'
     | '/api/public/v1/partner/enquiry'
+    | '/api/public/v1/posters/$posterId'
     | '/api/public/v1/preview/grant'
     | '/api/public/v1/producer/analytics'
     | '/api/public/v1/producer/blue-verification'
@@ -4320,6 +4341,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/storage/complete'
     | '/api/public/v1/storage/intent'
     | '/api/public/v1/support/tickets'
+    | '/api/public/v1/uploads/poster'
     | '/api/public/v1/user/notification-preferences'
     | '/api/public/v1/viewer/profile'
     | '/api/public/v1/viewers/$username'
@@ -4712,6 +4734,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/notifications/unread-count'
     | '/api/public/v1/pages/$slug'
     | '/api/public/v1/partner/enquiry'
+    | '/api/public/v1/posters/$posterId'
     | '/api/public/v1/preview/grant'
     | '/api/public/v1/producer/analytics'
     | '/api/public/v1/producer/blue-verification'
@@ -4746,6 +4769,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/storage/complete'
     | '/api/public/v1/storage/intent'
     | '/api/public/v1/support/tickets'
+    | '/api/public/v1/uploads/poster'
     | '/api/public/v1/user/notification-preferences'
     | '/api/public/v1/viewer/profile'
     | '/api/public/v1/viewers/$username'
@@ -5137,6 +5161,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/notifications/unread-count'
     | '/api/public/v1/pages/$slug'
     | '/api/public/v1/partner/enquiry'
+    | '/api/public/v1/posters/$posterId'
     | '/api/public/v1/preview/grant'
     | '/api/public/v1/producer/analytics'
     | '/api/public/v1/producer/blue-verification'
@@ -5171,6 +5196,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/storage/complete'
     | '/api/public/v1/storage/intent'
     | '/api/public/v1/support/tickets'
+    | '/api/public/v1/uploads/poster'
     | '/api/public/v1/user/notification-preferences'
     | '/api/public/v1/viewer/profile'
     | '/api/public/v1/viewers/$username'
@@ -5560,6 +5586,7 @@ export interface RootRouteChildren {
   ApiPublicV1MonitoringClientErrorsRoute: typeof ApiPublicV1MonitoringClientErrorsRoute
   ApiPublicV1PagesSlugRoute: typeof ApiPublicV1PagesSlugRoute
   ApiPublicV1PartnerEnquiryRoute: typeof ApiPublicV1PartnerEnquiryRoute
+  ApiPublicV1PostersPosterIdRoute: typeof ApiPublicV1PostersPosterIdRoute
   ApiPublicV1PreviewGrantRoute: typeof ApiPublicV1PreviewGrantRoute
   ApiPublicV1ProducerAnalyticsRoute: typeof ApiPublicV1ProducerAnalyticsRoute
   ApiPublicV1ProducerBlueVerificationRoute: typeof ApiPublicV1ProducerBlueVerificationRoute
@@ -5594,6 +5621,7 @@ export interface RootRouteChildren {
   ApiPublicV1StorageCompleteRoute: typeof ApiPublicV1StorageCompleteRoute
   ApiPublicV1StorageIntentRoute: typeof ApiPublicV1StorageIntentRoute
   ApiPublicV1SupportTicketsRoute: typeof ApiPublicV1SupportTicketsRoute
+  ApiPublicV1UploadsPosterRoute: typeof ApiPublicV1UploadsPosterRoute
   ApiPublicV1UserNotificationPreferencesRoute: typeof ApiPublicV1UserNotificationPreferencesRoute
   ApiPublicV1ViewerProfileRoute: typeof ApiPublicV1ViewerProfileRoute
   ApiPublicV1ViewersUsernameRoute: typeof ApiPublicV1ViewersUsernameRoute
@@ -6898,6 +6926,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1PartnerEnquiryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/posters/$posterId': {
+      id: '/api/public/v1/posters/$posterId'
+      path: '/api/public/v1/posters/$posterId'
+      fullPath: '/api/public/v1/posters/$posterId'
+      preLoaderRoute: typeof ApiPublicV1PostersPosterIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/preview/grant': {
       id: '/api/public/v1/preview/grant'
       path: '/api/public/v1/preview/grant'
@@ -7155,6 +7190,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/v1/support/tickets'
       fullPath: '/api/public/v1/support/tickets'
       preLoaderRoute: typeof ApiPublicV1SupportTicketsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/uploads/poster': {
+      id: '/api/public/v1/uploads/poster'
+      path: '/api/public/v1/uploads/poster'
+      fullPath: '/api/public/v1/uploads/poster'
+      preLoaderRoute: typeof ApiPublicV1UploadsPosterRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/user/notification-preferences': {
@@ -9253,6 +9295,7 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPublicV1MonitoringClientErrorsRoute,
   ApiPublicV1PagesSlugRoute: ApiPublicV1PagesSlugRoute,
   ApiPublicV1PartnerEnquiryRoute: ApiPublicV1PartnerEnquiryRoute,
+  ApiPublicV1PostersPosterIdRoute: ApiPublicV1PostersPosterIdRoute,
   ApiPublicV1PreviewGrantRoute: ApiPublicV1PreviewGrantRoute,
   ApiPublicV1ProducerAnalyticsRoute: ApiPublicV1ProducerAnalyticsRoute,
   ApiPublicV1ProducerBlueVerificationRoute:
@@ -9294,6 +9337,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1StorageCompleteRoute: ApiPublicV1StorageCompleteRoute,
   ApiPublicV1StorageIntentRoute: ApiPublicV1StorageIntentRoute,
   ApiPublicV1SupportTicketsRoute: ApiPublicV1SupportTicketsRoute,
+  ApiPublicV1UploadsPosterRoute: ApiPublicV1UploadsPosterRoute,
   ApiPublicV1UserNotificationPreferencesRoute:
     ApiPublicV1UserNotificationPreferencesRoute,
   ApiPublicV1ViewerProfileRoute: ApiPublicV1ViewerProfileRoute,

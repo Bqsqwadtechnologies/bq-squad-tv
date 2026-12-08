@@ -21,6 +21,13 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/video-jobs")({
               const asset = await fs.getDoc("contentAssets/" + job.__id);
               return {
                 assetId: job.__id,
+                title: typeof asset?.["title"] === "string" ? asset["title"] : "Untitled",
+                posterUrl: typeof asset?.["posterUrl"] === "string" ? asset["posterUrl"] : null,
+                approvalStatus: asset?.["approvalStatus"] ?? null,
+                scheduledPublishAt:
+                  typeof asset?.["scheduledPublishAt"] === "string"
+                    ? asset["scheduledPublishAt"]
+                    : null,
                 assetStatus: asset?.["status"] ?? null,
                 contentStatus: asset?.["contentStatus"] ?? null,
                 status: job["status"] ?? "unknown",

@@ -6,7 +6,7 @@ import { isAvailableInRegion } from "@/lib/server/region-availability";
 import { refreshCloudflareLiveStatus } from "@/lib/server/cloudflare-stream";
 import {
   isPlaybackChannel,
-  isTitleLive,
+  isTitleVisibleToViewers,
   rescueApprovedTitles,
   TITLE_CATEGORIES,
 } from "@/lib/server/published-titles";
@@ -118,7 +118,7 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
             return override?.["regionAvailability"] ?? asset["regionAvailability"];
           };
           const regionAllowedAssets = featuredAssets.filter((asset) => {
-            if (!isTitleLive(asset)) return false;
+            if (!isTitleVisibleToViewers(asset)) return false;
             if (asset["adultOnly"] === true && !profile.adultEligible) return false;
             return isAvailableInRegion(regionRuleFor(asset), viewerCountry);
           });
@@ -286,43 +286,9 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
             }))
             .filter((rail) => rail.items.length > 0);
 
-          // Approved titles still being prepared, with their live progress, so new uploads are
-          // visible straight away instead of silently missing.
-          const preparing = (
-            (await fs
-              .query("contentAssets", {
-                filters: [{ field: "approvalStatus", op: "EQUAL", value: "approved" }],
-                limit: 100,
-              })
-              .catch(() => [])) as Array<Record<string, unknown> & { __id: string }>
-          )
-            .filter(
-              (asset) =>
-                !isTitleLive(asset) &&
-                asset["status"] !== "deleted" &&
-                asset["testOnly"] !== true &&
-                !(asset["adultOnly"] === true && !profile.adultEligible) &&
-                isAvailableInRegion(regionRuleFor(asset), viewerCountry),
-            )
-            .sort((left, right) =>
-              String(right["approvedAt"] ?? right["updatedAt"] ?? "").localeCompare(
-                String(left["approvedAt"] ?? left["updatedAt"] ?? ""),
-              ),
-            )
-            .slice(0, 20)
-            .map((asset) => ({
-              id: asset.__id,
-              title: typeof asset["title"] === "string" ? asset["title"] : "Untitled",
-              category: typeof asset["category"] === "string" ? asset["category"] : "Movies",
-              posterUrl: typeof asset["posterUrl"] === "string" ? asset["posterUrl"] : null,
-              status: asset["status"] === "transcode_failed" ? "failed" : "preparing",
-              progressPercent:
-                typeof asset["processingProgress"] === "number"
-                  ? Math.max(0, Math.min(99, Math.round(asset["processingProgress"] as number)))
-                  : 0,
-              stage:
-                typeof asset["processingStage"] === "string" ? asset["processingStage"] : "queued",
-            }));
+          // Processing progress is a Zillionaire concern (see /zillionaire/processing); viewers
+          // only ever see finished titles. The empty list keeps older app builds compatible.
+          const preparing: never[] = [];
 
           const now = Date.now();
           const inTwoHours = now + 2 * 60 * 60 * 1000;

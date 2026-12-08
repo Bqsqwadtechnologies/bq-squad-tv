@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { uploadWithProgress } from "@/lib/upload-with-progress";
+import { PosterAndSchedulePicker } from "@/components/PosterAndSchedulePicker";
+import { localDateTimeToIso, scheduleProblem } from "@/lib/title-schedule";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Archive,
@@ -109,6 +111,8 @@ function UploadStudioContent({
   const [licenseType, setLicenseType] = useState<"owned" | "licensed" | "public_domain">("owned");
   const [copyrightHolderName, setCopyrightHolderName] = useState("");
   const [productionYear, setProductionYear] = useState(String(new Date().getFullYear()));
+  const [posterUrl, setPosterUrl] = useState("");
+  const [scheduledLocal, setScheduledLocal] = useState("");
   const [visibilityMode, setVisibilityMode] = useState<"GLOBAL" | "WHITELIST" | "BLACKLIST">(
     "GLOBAL",
   );
@@ -241,6 +245,12 @@ function UploadStudioContent({
       );
       return;
     }
+    const scheduledPublishAt = localDateTimeToIso(scheduledLocal);
+    const scheduleIssue = scheduledLocal ? scheduleProblem(scheduledPublishAt || "invalid") : null;
+    if (scheduleIssue) {
+      setError(scheduleIssue);
+      return;
+    }
     if (isOffline()) {
       setError(OFFLINE_MESSAGE);
       return;
@@ -301,6 +311,8 @@ function UploadStudioContent({
               ? visibilityCountries
               : ["*"],
           ...(year !== undefined ? { productionYear: year } : {}),
+          ...(posterUrl ? { posterUrl } : {}),
+          ...(scheduledPublishAt ? { scheduledPublishAt } : {}),
           ownershipDeclaration: ownershipConfirmed,
           copyrightDeclaration: copyrightConfirmed,
           ...(mediaType === "Episode"
@@ -374,6 +386,8 @@ function UploadStudioContent({
       setFile(null);
       setTitle("");
       setDescription("");
+      setPosterUrl("");
+      setScheduledLocal("");
       setOwnershipConfirmed(false);
       setCopyrightConfirmed(false);
       setProgressLabel("Upload complete · processing pending");
@@ -418,6 +432,10 @@ function UploadStudioContent({
             language,
             ageRating,
             ...(year !== undefined ? { productionYear: year } : {}),
+            ...(posterUrl ? { posterUrl } : {}),
+            ...(localDateTimeToIso(scheduledLocal)
+              ? { scheduledPublishAt: localDateTimeToIso(scheduledLocal) }
+              : {}),
             ...(mediaType === "Episode"
               ? { seriesId, seasonId, episodeNumber: Number(episodeNumber) }
               : {}),
@@ -438,6 +456,8 @@ function UploadStudioContent({
       );
       setReuseAsset(null);
       setTitle("");
+      setPosterUrl("");
+      setScheduledLocal("");
       setDescription("");
       setOwnershipConfirmed(false);
       setCopyrightConfirmed(false);
@@ -889,6 +909,17 @@ function UploadStudioContent({
                 </label>
               </div>
             </details>
+
+            <div className="rounded-xl border border-slate-700 bg-slate-900/40 p-3 text-slate-200">
+              <PosterAndSchedulePicker
+                getHeaders={() => getWebAuthHeaders(token)}
+                posterUrl={posterUrl}
+                onPosterUrl={setPosterUrl}
+                scheduledLocal={scheduledLocal}
+                onScheduledLocal={setScheduledLocal}
+                disabled={busy}
+              />
+            </div>
 
             <label className="flex items-start gap-3 rounded-xl border border-slate-700 bg-slate-900/40 p-3 text-xs text-slate-300">
               <input

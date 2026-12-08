@@ -2,6 +2,7 @@ import { PLATFORM_PAGE_UID, ensurePlatformPage, isPlatformTitle } from "@/lib/se
 import { viewerCountryFor } from "@/lib/server/residency";
 import { createFileRoute } from "@tanstack/react-router";
 import { isPlaybackChannel } from "@/lib/server/published-titles";
+import { isReleased } from "@/lib/title-schedule";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, getUserProfile, requireUser } from "@/lib/server/api";
 import { assertContentAgeEligibility } from "@/lib/server/content-rating";
@@ -91,7 +92,8 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId")({
             !isAvailableInRegion(channel["regionAvailability"], viewerCountry) ||
             (!isPlaybackChannel(channel) && !isPrivatePreview) ||
             String(channel["status"] ?? "").toUpperCase() === "SUSPENDED" ||
-            (asset["contentStatus"] !== "published" && !isPrivatePreview)
+            (asset["contentStatus"] !== "published" && !isPrivatePreview) ||
+            (!isReleased(asset) && !isPrivatePreview)
           ) {
             throw new ApiError(
               404,

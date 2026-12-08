@@ -158,7 +158,7 @@ function SeriesPage() {
             {visibleItems.map((item) => (
               <a
                 key={item.id}
-                href={"/content/" + encodeURIComponent(item.id)}
+                href={"/content/" + encodeURIComponent(item.id) + "#play"}
                 className="group overflow-hidden rounded-2xl border border-blue-100 bg-white transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-lg"
               >
                 <div className="relative aspect-[3/4] overflow-hidden bg-gradient-to-br from-blue-100 to-cyan-100">

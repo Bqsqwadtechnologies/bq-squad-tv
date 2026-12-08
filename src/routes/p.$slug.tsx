@@ -478,6 +478,7 @@ function PublicProducerProfilePage() {
                     key={t.id}
                     to="/content/$assetId"
                     params={{ assetId: t.assetId || t.id }}
+                    hash="play"
                     className="group rounded-xl overflow-hidden border border-border bg-card hover:border-primary/50 transition flex flex-col"
                   >
                     <div className="aspect-[2/3] w-full bg-muted relative overflow-hidden">

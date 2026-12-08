@@ -73,7 +73,6 @@ function HomePage() {
   const [categoryRails, setCategoryRails] = useState<
     Array<{ category: string; items: ContentItem[] }>
   >([]);
-  const [preparingItems, setPreparingItems] = useState<PreparingItem[]>([]);
   const [recentActivities, setRecentActivities] = useState<
     Array<{ id: string; title: string; timestamp: string; points: string }>
   >([]);
@@ -173,7 +172,6 @@ function HomePage() {
             }
             setNewItems(Array.isArray(data.newArrivals) ? data.newArrivals : []);
             setCategoryRails(Array.isArray(data.categoryRails) ? data.categoryRails : []);
-            setPreparingItems(Array.isArray(data.preparing) ? data.preparing : []);
           }
         }
         if (active) setCatalogState("ready");
@@ -187,10 +185,11 @@ function HomePage() {
     };
   }, []);
 
-  // While a newly approved title is still being prepared, refresh its live progress.
+  // Titles go live when processing finishes or their scheduled time arrives; refresh the
+  // rails quietly so they appear without a reload. Viewers never see processing progress.
   useEffect(() => {
-    if (preparingItems.length === 0) return;
     const timer = window.setInterval(async () => {
+      if (document.visibilityState !== "visible") return;
       try {
         const token = await restoreWebSession();
         const res = await fetch("/api/public/v1/catalog/home", {
@@ -199,16 +198,15 @@ function HomePage() {
         });
         if (!res.ok) return;
         const data = await res.json();
-        setPreparingItems(Array.isArray(data.preparing) ? data.preparing : []);
         if (Array.isArray(data.newArrivals)) setNewItems(data.newArrivals);
         if (Array.isArray(data.categoryRails)) setCategoryRails(data.categoryRails);
         if (Array.isArray(data.featuredContent)) setForYouItems(data.featuredContent);
       } catch {
-        // keep the last known progress
+        // keep the current rails
       }
-    }, 15_000);
+    }, 60_000);
     return () => window.clearInterval(timer);
-  }, [preparingItems.length]);
+  }, []);
 
   return (
     <div className="legacy-light-surface min-h-screen bg-[#F8FAFC] text-slate-900 pb-24 md:pb-16">
@@ -459,47 +457,6 @@ function HomePage() {
           <TitleRail title="New on BQ SQWAD TV" items={newItems} seeAll="/movies" />
         ) : null}
 
-        {preparingItems.length > 0 ? (
-          <section className="mt-10 sm:mt-12">
-            <h2 className="text-lg font-bold sm:text-xl text-slate-900">Coming up shortly</h2>
-            <p className="mt-1 text-xs text-slate-600">
-              Approved and being prepared for streaming. Progress updates live.
-            </p>
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {preparingItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="line-clamp-1 text-sm font-bold text-slate-900">{item.title}</h3>
-                    <span
-                      className={
-                        "shrink-0 text-xs font-bold tabular-nums " +
-                        (item.status === "failed" ? "text-rose-700" : "text-blue-700")
-                      }
-                    >
-                      {item.status === "failed" ? "Needs attention" : `${item.progressPercent}%`}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-[11px] text-slate-600">
-                    {item.category} · {STAGE_TEXT[item.stage] ?? "Preparing"}
-                  </p>
-                  <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-200">
-                    <div
-                      className={
-                        "h-full transition-all duration-700 " +
-                        (item.status === "failed" ? "bg-rose-500" : "bg-blue-600")
-                      }
-                      style={{ width: `${item.status === "failed" ? 100 : item.progressPercent}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        ) : null}
-
         {categoryRails.map((rail) => (
           <TitleRail
             key={rail.category}
@@ -529,7 +486,7 @@ function HomePage() {
                   href={
                     item.targetType === "channel"
                       ? `/channels/${encodeURIComponent(item.channelId ?? item.id)}`
-                      : `/content/${encodeURIComponent(item.id)}`
+                      : `/content/${encodeURIComponent(item.id)}#play`
                   }
                   className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-blue-400 hover:shadow-md active:scale-95"
                 >
@@ -579,6 +536,7 @@ function HomePage() {
                   key={item.id}
                   to="/content/$assetId"
                   params={{ assetId: item.id }}
+                  hash="play"
                   className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:border-blue-400 active:scale-95"
                 >
                   <div className="aspect-[4/3] w-full rounded-xl bg-blue-50 flex items-center justify-center">
@@ -655,24 +613,6 @@ function HomePage() {
   );
 }
 
-type PreparingItem = {
-  id: string;
-  title: string;
-  category: string;
-  posterUrl: string | null;
-  status: "preparing" | "failed";
-  progressPercent: number;
-  stage: string;
-};
-
-const STAGE_TEXT: Record<string, string> = {
-  queued: "Waiting to start",
-  download: "Fetching the uploaded file",
-  encode: "Converting into a stream",
-  upload: "Saving the stream",
-  verify: "Final checks",
-};
-
 function TitleRail({
   title,
   items,
@@ -696,6 +636,7 @@ function TitleRail({
             key={item.id}
             to="/content/$assetId"
             params={{ assetId: item.id }}
+            hash="play"
             className="group w-36 shrink-0 snap-start overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-blue-400 sm:w-44"
           >
             <div className="relative aspect-[2/3] w-full bg-slate-100">

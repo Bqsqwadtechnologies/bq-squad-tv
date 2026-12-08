@@ -327,6 +327,18 @@ export function ContentDetailsPage() {
     return () => window.clearInterval(ticker);
   }, [sessionId, assetId]);
 
+  // Tapping a poster opens the title with #play: start watching straight away.
+  const autoStartedRef = useRef(false);
+  useEffect(() => {
+    if (autoStartedRef.current || !content || !authToken) return;
+    if (typeof window === "undefined" || window.location.hash !== "#play") return;
+    if (content.deliveryMode !== "bq_hosted") return;
+    autoStartedRef.current = true;
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    void startPlayback(savedResumeTime > 0 ? savedResumeTime : undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once when the title is ready
+  }, [content, authToken]);
+
   async function startPlayback(resumeFrom?: number) {
     setBusy(true);
     setError("");
@@ -1086,6 +1098,7 @@ export function ContentDetailsPage() {
                     src={playbackUrl}
                     onStreamError={(text) => setError(text)}
                     controls
+                    autoPlay
                     playsInline
                     className="aspect-video w-full bg-black"
                     onPlay={() => {
