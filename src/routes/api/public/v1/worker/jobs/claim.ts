@@ -48,7 +48,7 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
           const queued = (
             await fs.query("videoTranscodeJobs", {
               filters: [{ field: "status", op: "EQUAL", value: "queued" }],
-              limit: 200,
+              limit: 50,
             })
           )
             .sort((a, b) =>
@@ -57,7 +57,7 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
             .slice(0, 25);
           const processing = await fs.query("videoTranscodeJobs", {
             filters: [{ field: "status", op: "EQUAL", value: "processing" }],
-            limit: 500,
+            limit: 100,
           });
           const now = new Date();
           // Matches the Modal transcode container limit. Never hand out more work than there are
@@ -476,3 +476,4 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
     },
   },
 });
+

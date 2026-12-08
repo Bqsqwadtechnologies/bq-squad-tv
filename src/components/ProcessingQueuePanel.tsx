@@ -90,7 +90,11 @@ export function ProcessingQueuePanel({ token }: { token: string }) {
       }
     };
     void load();
-    const timer = window.setInterval(() => void load(), 15_000);
+    // Every 60s and only while the tab is visible, to protect the Firestore read quota.
+    const timer = window.setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      void load();
+    }, 60_000);
     return () => {
       active = false;
       window.clearInterval(timer);
@@ -216,3 +220,4 @@ export function ProcessingQueuePanel({ token }: { token: string }) {
     </section>
   );
 }
+

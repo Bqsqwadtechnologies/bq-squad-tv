@@ -142,9 +142,10 @@ function ProducerDashboardInner({
     setTimeout(() => setCopiedId(false), 2500);
   }
 
-  // Live polling for earnings every 15s (Batch N25)
+  // Live polling for earnings every 60s while the tab is visible (protects Firestore read quota)
   useEffect(() => {
     const interval = setInterval(async () => {
+      if (typeof document !== "undefined" && document.hidden) return;
       try {
         const headers = await getWebAuthHeaders(token);
         const res = await fetch("/api/public/v1/producer/earnings", { headers, cache: "no-store" });
@@ -156,7 +157,7 @@ function ProducerDashboardInner({
       } catch {
         // ignore background poll error
       }
-    }, 15000);
+    }, 60_000);
     return () => clearInterval(interval);
   }, [token]);
 
@@ -1051,3 +1052,4 @@ function ProducerDashboardInner({
     </ConsoleShell>
   );
 }
+

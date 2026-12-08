@@ -41,11 +41,13 @@ worker_secret = modal.Secret.from_name(SECRET_NAME)
 @app.function(
     image=image,
     secrets=[worker_secret],
-    schedule=modal.Period(seconds=60),
+    # Uploads wake the worker instantly, so this fallback only needs to run every 5 minutes.
+    # Polling every minute used up the Firestore daily read quota.
+    schedule=modal.Period(seconds=300),
     **MODAL_RESOURCE_CONFIG["poll"],
 )
 def poll_firestore_queue() -> None:
-    """Fallback poll every minute; each invocation exits as soon as the queue is empty."""
+    """Fallback poll every 5 minutes; each invocation exits as soon as the queue is empty."""
     import runner
 
     try:
@@ -165,3 +167,4 @@ def wake(request: Request) -> dict:
         raise HTTPException(status_code=401, detail="Unauthorized")
     poll_firestore_queue.spawn()
     return {"accepted": True}
+
