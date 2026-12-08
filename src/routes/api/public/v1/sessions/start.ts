@@ -1,4 +1,5 @@
 import { verifyPreviewToken } from "@/lib/server/preview-grants";
+import { viewerCountryFor } from "@/lib/server/residency";
 import { isPlaybackChannel } from "@/lib/server/published-titles";
 import { requireVerifiedViewer } from "@/lib/server/access";
 import { createFileRoute } from "@tanstack/react-router";
@@ -277,9 +278,9 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
           // A user-selected account country is suitable for currency defaults, not proof of licensed
           // territory, so only the hosting edge's geolocation header is trusted. Titles licensed for
           // every territory ("*") play even when the edge sends no country.
-          const edgeCountry = (request.headers.get("cf-ipcountry") ?? "").trim().toUpperCase();
-          const viewerCountry =
-            /^[A-Z]{2}$/.test(edgeCountry) && edgeCountry !== "XX" ? edgeCountry : "";
+          // Account country: owner-assigned test country, else the confirmed 10-day IP country
+          // (falls back to the hosting edge's geolocation for brand-new accounts).
+          const viewerCountry = await viewerCountryFor(fs, user.uid, request);
           const rights =
             asset["license"] && typeof asset["license"] === "object"
               ? (asset["license"] as Record<string, unknown>)

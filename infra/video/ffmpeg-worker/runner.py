@@ -79,11 +79,46 @@ def signed_request(method: str, path: str, payload: dict | None = None) -> dict:
         raise RuntimeError("Worker API is temporarily unavailable.") from error
 
 
+def encode_progress(progress_dir: Path) -> float | None:
+    """Overall FFmpeg progress (0-100) across every pass, read from FFmpeg's -progress files."""
+    try:
+        plan = json.loads((progress_dir / "plan.json").read_text(encoding="utf-8"))
+        duration = float(plan.get("durationSeconds") or 0)
+        passes = max(1, int(plan.get("passes") or 1))
+    except (OSError, ValueError, TypeError):
+        return None
+    if duration <= 0:
+        return None
+    done = 0.0
+    for index in range(passes):
+        path = progress_dir / f"pass_{index:02d}.txt"
+        if not path.exists():
+            continue
+        try:
+            text = path.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        if "progress=end" in text:
+            done += 1.0
+            continue
+        out_us = 0
+        for line in text.splitlines()[::-1]:
+            if line.startswith("out_time_us=") or line.startswith("out_time_ms="):
+                try:
+                    out_us = int(line.split("=", 1)[1])
+                except ValueError:
+                    out_us = 0
+                break
+        done += max(0.0, min(1.0, (out_us / 1_000_000) / duration))
+    return max(0.0, min(100.0, done / passes * 100.0))
+
+
 def download_source(
     url: str,
     destination: Path,
     expected_size: int,
     lease_lost: threading.Event | None = None,
+    on_progress=None,
 ) -> None:
     partial = destination.with_suffix(destination.suffix + ".part")
     if expected_size <= 0 or expected_size > MAX_SOURCE_BYTES:
@@ -129,6 +164,8 @@ def download_source(
                         if total > MAX_SOURCE_BYTES or total > expected_size:
                             raise RuntimeError("SOURCE_SIZE_LIMIT")
                         output.write(chunk)
+                        if on_progress is not None:
+                            on_progress(total / expected_size * 100.0)
                 if total == expected_size:
                     partial.replace(destination)
                     return
@@ -245,7 +282,8 @@ def process_job(job: dict) -> None:
                 raise RuntimeError("WORKER_LEASE_LOST")
 
         def renew_lease() -> None:
-            while not lease_lost.wait(30):
+            # Report every 10 seconds so the percentage people see stays live.
+            while not lease_lost.wait(10):
                 try:
                     with stage_lock:
                         payload = {
@@ -262,7 +300,10 @@ def process_job(job: dict) -> None:
         heartbeat.start()
         try:
             ensure_lease()
-            download_source(job["sourceDownloadUrl"], source, int(job["sourceSizeBytes"]), lease_lost)
+            download_source(
+                job["sourceDownloadUrl"], source, int(job["sourceSizeBytes"]), lease_lost,
+                lambda percent: update_stage("download", percent),
+            )
             ensure_lease()
             source_sha256 = sha256_file(source)
             expected_hash = job.get("sourceSha256")
@@ -284,11 +325,15 @@ def process_job(job: dict) -> None:
                 "nice", "-n", "10", "python", "/app/transcode.py", "--input", str(source),
                 "--output", str(output), "--threads", str(max(1, min(8, int(os.environ.get("FFMPEG_THREADS", "2"))))),
                 "--profile", str(job.get("profile", "standard")), "--mode", "auto",
+                "--progress-dir", str(root / "progress"),
             ]
             if key_info_path:
                 command.extend(["--key-info-file", str(key_info_path)])
             process = subprocess.Popen(command, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             while process.poll() is None:
+                live = encode_progress(root / "progress")
+                if live is not None:
+                    update_stage("encode", live)
                 if lease_lost.wait(1):
                     process.terminate()
                     try:

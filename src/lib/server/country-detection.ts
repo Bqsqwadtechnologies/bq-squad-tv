@@ -5,11 +5,73 @@ import { normalizeCountryCode } from "./currency";
  * When the host does not expose a country header, use the client IP with
  * ipapi.co. Never accept a country code supplied in a request body.
  */
-export async function detectCountryFromRequest(request: Request): Promise<string | null> {
-  const trustedCountry =
+/** Country from hosting-platform metadata only: instant, no network call. */
+export function headerCountryFromRequest(request: Request): string | null {
+  const cf = (request as Request & { cf?: { country?: unknown } }).cf;
+  const country =
     normalizeCountryCode(request.headers.get("cf-ipcountry")) ??
+    normalizeCountryCode(cf?.country) ??
     normalizeCountryCode(request.headers.get("x-vercel-ip-country")) ??
     normalizeCountryCode(request.headers.get("x-nf-country"));
+  // Cloudflare uses XX for unknown and T1 for Tor; neither is a real country.
+  return country && country !== "XX" && country !== "T1" ? country : null;
+}
+
+const ipCountryCache = new Map<string, { country: string | null; expiresAt: number }>();
+
+async function lookupIpCountry(ip: string): Promise<string | null> {
+  const cached = ipCountryCache.get(ip);
+  if (cached && cached.expiresAt > Date.now()) return cached.country;
+  const providers: Array<() => Promise<string | null>> = [
+    async () => {
+      const response = await fetch(`https://ipapi.co/${encodeURIComponent(ip)}/country/`, {
+        headers: { accept: "text/plain" },
+        signal: AbortSignal.timeout(2500),
+        cache: "no-store",
+      });
+      return response.ok ? normalizeCountryCode((await response.text()).trim()) : null;
+    },
+    async () => {
+      const response = await fetch(`https://api.country.is/${encodeURIComponent(ip)}`, {
+        headers: { accept: "application/json" },
+        signal: AbortSignal.timeout(2500),
+        cache: "no-store",
+      });
+      if (!response.ok) return null;
+      const body = (await response.json()) as { country?: unknown };
+      return normalizeCountryCode(body.country);
+    },
+    async () => {
+      const response = await fetch(
+        `https://ipwho.is/${encodeURIComponent(ip)}?fields=success,country_code`,
+        {
+          headers: { accept: "application/json" },
+          signal: AbortSignal.timeout(2500),
+          cache: "no-store",
+        },
+      );
+      if (!response.ok) return null;
+      const body = (await response.json()) as { success?: boolean; country_code?: unknown };
+      return body.success === false ? null : normalizeCountryCode(body.country_code);
+    },
+  ];
+  for (const provider of providers) {
+    try {
+      const country = await provider();
+      if (country) {
+        ipCountryCache.set(ip, { country, expiresAt: Date.now() + 60 * 60_000 });
+        return country;
+      }
+    } catch {
+      // Try the next provider.
+    }
+  }
+  ipCountryCache.set(ip, { country: null, expiresAt: Date.now() + 5 * 60_000 });
+  return null;
+}
+
+export async function detectCountryFromRequest(request: Request): Promise<string | null> {
+  const trustedCountry = headerCountryFromRequest(request);
   if (trustedCountry) return trustedCountry;
 
   const forwarded = request.headers.get("x-forwarded-for");
@@ -24,18 +86,7 @@ export async function detectCountryFromRequest(request: Request): Promise<string
     forwardedAddresses.at(-1) ??
     null;
   if (!remoteIp || !isPublicIpLiteral(remoteIp)) return null;
-
-  try {
-    const response = await fetch(`https://ipapi.co/${encodeURIComponent(remoteIp)}/country/`, {
-      headers: { accept: "text/plain" },
-      signal: AbortSignal.timeout(2500),
-      cache: "no-store",
-    });
-    if (!response.ok) return null;
-    return normalizeCountryCode((await response.text()).trim());
-  } catch {
-    return null;
-  }
+  return lookupIpCountry(remoteIp);
 }
 
 function isPublicIpLiteral(value: string): boolean {

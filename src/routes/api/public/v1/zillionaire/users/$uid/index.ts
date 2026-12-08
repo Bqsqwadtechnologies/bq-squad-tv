@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { alignWalletCurrency } from "@/lib/server/residency";
 import { z } from "zod";
 import { ApiError, Firestore, encodeFields } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { isProtectedZillionaire, requireZillionaireModule } from "@/lib/server/roles";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { requireStepUp } from "@/lib/server/zillionaire-access";
-import { currencyForCountry } from "@/lib/server/currency";
+import { currencyForCountry, normalizeCountryCode } from "@/lib/server/currency";
 
 const actionSchema = z.discriminatedUnion("action", [
   z.object({
@@ -41,7 +42,11 @@ const actionSchema = z.discriminatedUnion("action", [
   }),
   z.object({
     action: z.literal("change_country"),
-    country: z.string().trim().length(2),
+    // Two-letter country to test this account as, or "AUTO" to return it to IP detection.
+    country: z
+      .string()
+      .trim()
+      .regex(/^([A-Za-z]{2}|AUTO|auto)$/),
     reason: z.string().trim().min(3).max(1000),
   }),
   z.object({
@@ -129,7 +134,12 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/$uid/")({
               email: userDoc["email"] || "",
               displayName: userDoc["displayName"] || "Viewer",
               phone: userDoc["phone"] || null,
-              country: userDoc["countryCode"] || userDoc["country"] || null,
+              country:
+                userDoc["countryTestOverride"] ||
+                userDoc["countryCode"] ||
+                userDoc["country"] ||
+                null,
+              testCountry: userDoc["countryTestOverride"] || null,
               createdAt: userDoc["createdAt"] || null,
               accountStatus:
                 userDoc["accountStatus"] || (userDoc["suspended"] ? "SUSPENDED" : "ACTIVE"),
@@ -407,29 +417,58 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/$uid/")({
           }
 
           if (body.action === "change_country") {
-            // Check if wallet has settled transactions
-            const ledger = await fs.query(`wallets/${uid}/ledger`, { limit: 1 });
-            if (ledger.length > 0) {
+            // Assigns a test country: catalogue visibility, prices and wallet currency follow it
+            // immediately. "AUTO" removes it so the 10-day IP rule applies again.
+            const auto = body.country.toUpperCase() === "AUTO";
+            const nextCountry = auto ? null : normalizeCountryCode(body.country);
+            if (!auto && !nextCountry) {
               throw new ApiError(
                 400,
-                "WALLET_ESTABLISHED",
-                "Country cannot be changed after the user wallet has established transactions.",
+                "COUNTRY_CODE_INVALID",
+                "Choose a valid two-letter country code.",
               );
             }
-            await fs.set(`users/${uid}`, {
-              ...userDoc,
-              country: body.country,
-              updatedAt: now,
-            });
+            await fs.setDoc(
+              `users/${uid}`,
+              {
+                countryTestOverride: nextCountry,
+                ...(nextCountry
+                  ? {
+                      countryCode: nextCountry,
+                      preferredCurrency: currencyForCountry(nextCountry),
+                      countryDetectionSource: "owner_test_override",
+                    }
+                  : {}),
+                countryUpdatedAt: now,
+                updatedAt: now,
+              },
+              { merge: true },
+            );
+            const refreshed = await fs.getDoc(`users/${uid}`);
+            const residency = refreshed?.["countryResidency"] as
+              Record<string, unknown> | undefined;
+            const effective =
+              nextCountry ??
+              normalizeCountryCode(residency?.["confirmedCountry"]) ??
+              normalizeCountryCode(refreshed?.["countryCode"]);
+            const alignment = effective
+              ? await alignWalletCurrency(fs, uid, currencyForCountry(effective)).catch(() => null)
+              : null;
             await fs.set(`auditLog/${auditId}`, {
               actorUid: actor.uid,
               action: "user.change_country",
               targetId: uid,
-              country: body.country,
+              country: nextCountry ?? "AUTO",
               reason: body.reason,
               createdAt: now,
             });
-            return Response.json({ success: true, country: body.country });
+            return Response.json({
+              success: true,
+              country: effective,
+              testCountry: nextCountry,
+              currency: effective ? currencyForCountry(effective) : null,
+              wallet: alignment,
+            });
           }
 
           if (body.action === "delete_or_anonymize") {

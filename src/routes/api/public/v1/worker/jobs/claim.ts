@@ -33,11 +33,17 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
           if (spend.pauseNewJobs) {
             return Response.json({ job: null, paused: true, reason: "MONTHLY_SPEND_LIMIT", spend });
           }
-          const queued = await fs.query("videoTranscodeJobs", {
-            filters: [{ field: "status", op: "EQUAL", value: "queued" }],
-            orderByField: "createdAt",
-            limit: 10,
-          });
+          // Equality-only query (no composite index needed); oldest first is applied here.
+          const queued = (
+            await fs.query("videoTranscodeJobs", {
+              filters: [{ field: "status", op: "EQUAL", value: "queued" }],
+              limit: 200,
+            })
+          )
+            .sort((a, b) =>
+              String(a["createdAt"] ?? "").localeCompare(String(b["createdAt"] ?? "")),
+            )
+            .slice(0, 25);
           const processing = await fs.query("videoTranscodeJobs", {
             filters: [{ field: "status", op: "EQUAL", value: "processing" }],
             limit: 500,
@@ -220,11 +226,27 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
               const job = await fs.getDoc(jobPath);
               const asset = await fs.getDoc("contentAssets/" + assetId);
               if (
+                asset &&
+                asset["status"] !== "uploaded_pending_transcode" &&
+                !["deleted", "rejected", "ready", "transcode_failed"].includes(
+                  String(asset["status"]),
+                )
+              ) {
+                // A later edit (approval, pricing, curation) overwrote the processing state.
+                // The job is the source of truth, so put the title back in the queue state.
+                await fs.patchDoc("contentAssets/" + assetId, {
+                  status: "uploaded_pending_transcode",
+                  updatedAt: new Date().toISOString(),
+                });
+                asset["status"] = "uploaded_pending_transcode";
+              }
+              if (
                 !job ||
                 !asset ||
                 asset["status"] !== "uploaded_pending_transcode" ||
                 typeof job["sourceObjectKey"] !== "string" ||
-                typeof job["sourceSizeBytes"] !== "number"
+                typeof job["sourceSizeBytes"] !== "number" ||
+                job["sourceSizeBytes"] <= 0
               ) {
                 throw new ApiError(
                   409,
@@ -314,17 +336,44 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
             } catch (error) {
               if (newReservationId)
                 await releaseStorageReservation(fs, newReservationId).catch(() => undefined);
-              await fs
-                .patchDoc(jobPath, {
-                  status: "queued",
-                  workerStatus: "waiting_for_storage",
-                  claimToken: null,
-                  leaseExpiresAt: null,
-                  lastErrorCode: error instanceof ApiError ? error.code : "WORKER_CLAIM_FAILED",
-                  updatedAt: new Date().toISOString(),
-                })
-                .catch(() => undefined);
-              if (error instanceof ApiError && error.status < 500) throw error;
+              const code = error instanceof ApiError ? error.code : "WORKER_CLAIM_FAILED";
+              const permanent = error instanceof ApiError && error.status < 500;
+              const failedAt = new Date().toISOString();
+              console.warn("[worker-claim] Could not start job", assetId, code);
+              if (permanent) {
+                // A broken job must never block every job queued behind it.
+                await fs
+                  .patchDoc(jobPath, {
+                    status: "failed",
+                    workerStatus: "failed",
+                    claimToken: null,
+                    leaseExpiresAt: null,
+                    lastErrorCode: code,
+                    updatedAt: failedAt,
+                  })
+                  .catch(() => undefined);
+                await fs
+                  .patchDoc("contentAssets/" + assetId, {
+                    status: "transcode_failed",
+                    transcodeJobStatus: "failed",
+                    transcodeErrorCode: code,
+                    updatedAt: failedAt,
+                  })
+                  .catch(() => undefined);
+              } else {
+                await fs
+                  .patchDoc(jobPath, {
+                    status: "queued",
+                    workerStatus: "waiting_for_storage",
+                    claimToken: null,
+                    leaseExpiresAt: null,
+                    lastErrorCode: code,
+                    nextAttemptAt: new Date(Date.now() + 2 * 60_000).toISOString(),
+                    updatedAt: failedAt,
+                  })
+                  .catch(() => undefined);
+              }
+              continue;
             }
           }
           return Response.json({ job: null });

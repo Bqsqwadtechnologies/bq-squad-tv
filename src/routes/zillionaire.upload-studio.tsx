@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { uploadWithProgress } from "@/lib/upload-with-progress";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Archive,
@@ -328,19 +329,22 @@ function UploadStudioContent({
         throw new Error(friendlyApiError(intentResponse.status, intent));
       }
 
-      setProgressLabel("Uploading your video to private storage…");
-      const storedResponse = await fetch(intent.signedUrl, {
+      setProgressLabel("Uploading your video to private storage… 0%");
+      const storedResponse = await uploadWithProgress(intent.signedUrl, file, {
         method: intent.method ?? "PUT",
         // The signed upload URL already encodes the no-overwrite policy.
         // Avoid provider-specific x-upsert headers that can fail B2 CORS preflight.
         headers: { "content-type": mimeType },
-        body: file,
+        onProgress: (percent, loaded, total) =>
+          setProgressLabel(
+            `Uploading your video to private storage… ${Math.round(percent * 0.95)}% (${(loaded / 1_048_576).toFixed(1)} of ${(total / 1_048_576).toFixed(1)} MB)`,
+          ),
       });
       if (!storedResponse.ok) {
         throw new Error(friendlyTransferError(storedResponse.status));
       }
 
-      setProgressLabel("Verifying the uploaded video and starting processing…");
+      setProgressLabel("Verifying the uploaded video and starting processing… 97%");
       const completeResponse = await fetch("/api/public/v1/storage/complete", {
         method: "POST",
         headers: { ...headers, "content-type": "application/json" },

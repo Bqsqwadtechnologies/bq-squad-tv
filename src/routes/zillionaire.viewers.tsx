@@ -1247,16 +1247,17 @@ function ZillionaireViewersPage({
                             <span className="font-bold text-white block">
                               Change Country Setting
                             </span>
-                            <p className="text-slate-400 text-[11px]">
-                              Country can be changed only before the viewer has established wallet
-                              ledger transactions.
+                            <p className="text-slate-300 text-[11px]">
+                              Set a test country for this account. Titles, prices and wallet
+                              currency switch straight away. Enter AUTO to go back to the automatic
+                              IP country (10 days in a country before it changes).
                             </p>
                             <button
                               onClick={() => {
                                 const newCountry = prompt(
-                                  "Enter 2-letter ISO country code (e.g. US, GH, KE, NG):",
-                                );
-                                if (newCountry && newCountry.length === 2) {
+                                  "Two-letter country code (e.g. NG, US, GH, KE) or AUTO:",
+                                )?.trim();
+                                if (newCountry && /^([A-Za-z]{2}|auto)$/i.test(newCountry)) {
                                   setPendingAction("change_country");
                                   setActionPayload({ country: newCountry.toUpperCase() });
                                 }

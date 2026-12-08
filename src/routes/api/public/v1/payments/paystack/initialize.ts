@@ -74,50 +74,33 @@ export const Route = createFileRoute("/api/public/v1/payments/paystack/initializ
           } catch {
             pricing = getDefaultPricingConfig();
           }
-          let offer: ReturnType<typeof getPaystackCheckoutTopup>;
-          try {
-            const checkoutPricing = await withPaystackExchangeRates(pricing, walletCurrency);
-            offer = getPaystackCheckoutTopup(
-              checkoutPricing,
-              packageId,
-              walletCurrency,
-              customAmountMinor,
-            );
-          } catch (error) {
-            if (
-              error instanceof ApiError &&
-              (error.code === "PAYMENT_CURRENCY_UNSUPPORTED" ||
-                error.code === "TOPUP_CURRENCY_NOT_CONFIGURED" ||
-                error.code === "TOPUP_UNAVAILABLE")
-            ) {
-              throw new ApiError(
-                400,
-                "PAYSTACK_CURRENCY_UNAVAILABLE",
-                "Website checkout is not available for your currency. Please download the BQ SQWAD TV app and fund your wallet there.",
+          const checkoutPricing = await withPaystackExchangeRates(pricing, walletCurrency).catch(
+            () => pricing as unknown as Record<string, unknown>,
+          );
+          const buildOffer = (chargeCurrency?: string) => {
+            try {
+              return getPaystackCheckoutTopup(
+                checkoutPricing,
+                packageId,
+                walletCurrency,
+                customAmountMinor,
+                chargeCurrency,
               );
+            } catch (error) {
+              if (
+                error instanceof ApiError &&
+                (error.code === "PAYMENT_CURRENCY_UNSUPPORTED" ||
+                  error.code === "TOPUP_CURRENCY_NOT_CONFIGURED")
+              ) {
+                throw new ApiError(
+                  503,
+                  "PAYSTACK_RATE_UNAVAILABLE",
+                  "Website top-ups are briefly unavailable while exchange rates refresh. Please try again in a minute.",
+                );
+              }
+              throw error;
             }
-            throw error;
-          }
-          const currency = offer.currency;
-          const clientIp =
-            request.headers.get("cf-connecting-ip") ||
-            request.headers.get("x-real-ip") ||
-            request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-            "127.0.0.1";
-          const fraudEval = await evaluatePaymentFraud(fs, {
-            uid: user.uid,
-            amountMinor: offer.amountMinor,
-            currency,
-            clientIp,
-          });
-          if (!fraudEval.allowed) {
-            throw new ApiError(
-              403,
-              "PAYMENT_SECURITY_HOLD",
-              "Payment held for security review. Please contact support if you believe this is an error.",
-            );
-          }
-          const reference = "BQTV_" + crypto.randomUUID().replace(/-/g, "");
+          };
           const secret = process.env["PAYSTACK_SECRET_KEY"];
           if (!secret)
             throw new ApiError(
@@ -125,89 +108,121 @@ export const Route = createFileRoute("/api/public/v1/payments/paystack/initializ
               "PAYSTACK_NOT_CONFIGURED",
               "Website payments are not configured.",
             );
-          await fs.setDoc(
-            "payments/paystack_" + reference,
-            {
-              uid: user.uid,
-              email: user.email,
-              reference,
-              packageId,
-              amountMinor: offer.amountMinor,
-              creditMinor: offer.creditMinor,
-              currency,
-              walletCurrency,
-              provider: "paystack",
-              status: "initializing",
-              createdAt: new Date().toISOString(),
-            },
-            { mustNotExist: true },
-          );
-          await recordRiskSignal(fs, user.uid, "topup");
-          const response = await fetch("https://api.paystack.co/transaction/initialize", {
-            method: "POST",
-            headers: { authorization: "Bearer " + secret, "content-type": "application/json" },
-            body: JSON.stringify({
-              email: user.email,
-              amount: offer.amountMinor,
-              currency,
-              reference,
-              callback_url:
-                process.env["PAYSTACK_CALLBACK_URL"] || new URL("/wallet", request.url).toString(),
-              metadata: {
+          const clientIp =
+            request.headers.get("cf-connecting-ip") ||
+            request.headers.get("x-real-ip") ||
+            request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+            "127.0.0.1";
+          // First try the wallet's own currency; if the Paystack account can't take it,
+          // charge the same value in naira instead of refusing the payment.
+          const firstOffer = buildOffer();
+          const attempts: Array<string | undefined> =
+            firstOffer.currency === "NGN" ? [undefined] : [undefined, "NGN"];
+          let fraudChecked = false;
+          for (let attemptIndex = 0; attemptIndex < attempts.length; attemptIndex++) {
+            const offer = attemptIndex === 0 ? firstOffer : buildOffer(attempts[attemptIndex]);
+            const currency = offer.currency;
+            if (!fraudChecked) {
+              const fraudEval = await evaluatePaymentFraud(fs, {
                 uid: user.uid,
+                amountMinor: offer.amountMinor,
+                currency,
+                clientIp,
+              });
+              if (!fraudEval.allowed) {
+                throw new ApiError(
+                  403,
+                  "PAYMENT_SECURITY_HOLD",
+                  "Payment held for security review. Please contact support if you believe this is an error.",
+                );
+              }
+              fraudChecked = true;
+              await recordRiskSignal(fs, user.uid, "topup");
+            }
+            const reference = "BQTV_" + crypto.randomUUID().replace(/-/g, "");
+            await fs.setDoc(
+              "payments/paystack_" + reference,
+              {
+                uid: user.uid,
+                email: user.email,
+                reference,
                 packageId,
+                amountMinor: offer.amountMinor,
                 creditMinor: offer.creditMinor,
+                currency,
                 walletCurrency,
-                providerCurrency: currency,
-                convertedFromWalletCurrency: offer.converted,
-                platform: "website",
+                provider: "paystack",
+                status: "initializing",
+                createdAt: new Date().toISOString(),
               },
-            }),
-          });
-          const result = (await response.json()) as {
-            status?: boolean;
-            message?: string;
-            data?: { authorization_url?: string; access_code?: string; reference?: string };
-          };
-          if (!response.ok || result.status !== true || !result.data?.authorization_url) {
+              { mustNotExist: true },
+            );
+            const response = await fetch("https://api.paystack.co/transaction/initialize", {
+              method: "POST",
+              headers: { authorization: "Bearer " + secret, "content-type": "application/json" },
+              body: JSON.stringify({
+                email: user.email,
+                amount: offer.amountMinor,
+                currency,
+                reference,
+                callback_url:
+                  process.env["PAYSTACK_CALLBACK_URL"] ||
+                  new URL("/wallet", request.url).toString(),
+                metadata: {
+                  uid: user.uid,
+                  packageId,
+                  creditMinor: offer.creditMinor,
+                  walletCurrency,
+                  providerCurrency: currency,
+                  convertedFromWalletCurrency: offer.converted,
+                  platform: "website",
+                },
+              }),
+            });
+            const result = (await response.json().catch(() => ({}))) as {
+              status?: boolean;
+              message?: string;
+              data?: { authorization_url?: string; access_code?: string; reference?: string };
+            };
+            if (response.ok && result.status === true && result.data?.authorization_url) {
+              await markPaymentStatus(fs, "payments/paystack_" + reference, user.uid, "pending");
+              return Response.json(
+                {
+                  authorizationUrl: result.data.authorization_url,
+                  reference,
+                  amountMinor: offer.amountMinor,
+                  currency,
+                  walletCurrency,
+                  localAmountMinor: offer.displayAmountMinor,
+                  converted: offer.converted,
+                  exchangeRate: offer.exchangeRate,
+                },
+                { status: 201 },
+              );
+            }
             await markPaymentStatus(
               fs,
               "payments/paystack_" + reference,
               user.uid,
               "initialize_failed",
             );
-            await recordRiskSignal(fs, user.uid, "failed_payment");
             const providerMessage = typeof result.message === "string" ? result.message : "";
-            if (
-              /currency.*(not supported|unsupported|not enabled)|unsupported.*currency/i.test(
+            const currencyRefused =
+              /currency.*(not supported|unsupported|not enabled|not allowed)|unsupported.*currency/i.test(
                 providerMessage,
-              )
-            ) {
-              throw new ApiError(
-                400,
-                "PAYSTACK_CURRENCY_UNAVAILABLE",
-                "Website checkout is unavailable for this currency. Please download the BQ SQWAD TV app and fund your wallet there.",
               );
-            }
+            if (currencyRefused && attemptIndex < attempts.length - 1) continue;
+            await recordRiskSignal(fs, user.uid, "failed_payment");
             throw new ApiError(
               502,
               "PAYSTACK_INITIALIZE_FAILED",
-              "The payment provider could not start checkout. Please try again later.",
+              "The payment provider could not start checkout. Please try again in a moment.",
             );
           }
-          await markPaymentStatus(fs, "payments/paystack_" + reference, user.uid, "pending");
-          return Response.json(
-            {
-              authorizationUrl: result.data.authorization_url,
-              reference,
-              amountMinor: offer.amountMinor,
-              currency,
-              walletCurrency,
-              localAmountMinor: offer.displayAmountMinor,
-              converted: offer.converted,
-              exchangeRate: offer.exchangeRate,
-            },
-            { status: 201 },
+          throw new ApiError(
+            502,
+            "PAYSTACK_INITIALIZE_FAILED",
+            "The payment provider could not start checkout. Please try again in a moment.",
           );
         } catch (error) {
           return errorBody(error);

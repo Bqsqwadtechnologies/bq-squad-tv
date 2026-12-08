@@ -3,6 +3,7 @@ import { Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, requireUser } from "@/lib/server/api";
 import { resolvePlatformAccess } from "@/lib/server/roles";
 import { fileBoxViewer, listFileBox } from "@/lib/server/storage/file-box";
+import { rescueApprovedTitles } from "@/lib/server/published-titles";
 
 export const Route = createFileRoute("/api/public/v1/file-box/")({
   server: {
@@ -19,6 +20,9 @@ export const Route = createFileRoute("/api/public/v1/file-box/")({
             user.emailVerified === true,
           );
           const viewer = fileBoxViewer(user.uid, access);
+          if (viewer.isOwner) {
+            await rescueApprovedTitles(fs).catch(() => undefined);
+          }
           const items = await listFileBox(fs, viewer);
           const totalBytes = items.reduce((sum, item) => sum + (item.sizeBytes ?? 0), 0);
           return Response.json(

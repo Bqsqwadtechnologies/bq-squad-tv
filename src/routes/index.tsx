@@ -48,6 +48,7 @@ type ContentItem = {
   rank?: number;
   duration?: string;
   progressPercent?: number;
+  targetType?: string;
 };
 
 const quickTiles = [
@@ -61,13 +62,18 @@ function HomePage() {
   const navigate = useNavigate();
   const [catalogState, setCatalogState] = useState<"loading" | "ready" | "error">("loading");
   const [currencySymbol, setCurrencySymbol] = useState("₦");
-  const [balance, setBalance] = useState("0.00");
+  const [balanceText, setBalanceText] = useState<string | null>(null);
   const [watchTimeHours, setWatchTimeHours] = useState("0.0");
 
   // Content items loaded from catalog or real continue-watching storage
   const [continueWatchingItems, setContinueWatchingItems] = useState<ContentItem[]>([]);
   const [trendingItems, setTrendingItems] = useState<ContentItem[]>([]);
   const [forYouItems, setForYouItems] = useState<ContentItem[]>([]);
+  const [newItems, setNewItems] = useState<ContentItem[]>([]);
+  const [categoryRails, setCategoryRails] = useState<
+    Array<{ category: string; items: ContentItem[] }>
+  >([]);
+  const [preparingItems, setPreparingItems] = useState<PreparingItem[]>([]);
   const [recentActivities, setRecentActivities] = useState<
     Array<{ id: string; title: string; timestamp: string; points: string }>
   >([]);
@@ -120,11 +126,14 @@ function HomePage() {
             ]);
 
             if (active && walletRes.ok) {
-              const wData = await walletRes.json();
-              if (typeof wData.balanceMinor === "number") {
-                setBalance((wData.balanceMinor / 100).toFixed(2));
-              }
-              if (wData.symbol) setCurrencySymbol(wData.symbol);
+              const wData = (await walletRes.json()) as {
+                formattedBalance?: string;
+                currencySymbol?: string;
+              };
+              // The server formats the balance in the wallet's own currency (₦, $, …).
+              if (typeof wData.formattedBalance === "string")
+                setBalanceText(wData.formattedBalance);
+              if (wData.currencySymbol) setCurrencySymbol(wData.currencySymbol);
             }
 
             if (active && historyRes.ok) {
@@ -162,6 +171,9 @@ function HomePage() {
             if (Array.isArray(data.featuredContent)) {
               setForYouItems(data.featuredContent);
             }
+            setNewItems(Array.isArray(data.newArrivals) ? data.newArrivals : []);
+            setCategoryRails(Array.isArray(data.categoryRails) ? data.categoryRails : []);
+            setPreparingItems(Array.isArray(data.preparing) ? data.preparing : []);
           }
         }
         if (active) setCatalogState("ready");
@@ -174,6 +186,29 @@ function HomePage() {
       active = false;
     };
   }, []);
+
+  // While a newly approved title is still being prepared, refresh its live progress.
+  useEffect(() => {
+    if (preparingItems.length === 0) return;
+    const timer = window.setInterval(async () => {
+      try {
+        const token = await restoreWebSession();
+        const res = await fetch("/api/public/v1/catalog/home", {
+          headers: token ? await getWebAuthHeaders(token) : {},
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        setPreparingItems(Array.isArray(data.preparing) ? data.preparing : []);
+        if (Array.isArray(data.newArrivals)) setNewItems(data.newArrivals);
+        if (Array.isArray(data.categoryRails)) setCategoryRails(data.categoryRails);
+        if (Array.isArray(data.featuredContent)) setForYouItems(data.featuredContent);
+      } catch {
+        // keep the last known progress
+      }
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [preparingItems.length]);
 
   return (
     <div className="legacy-light-surface min-h-screen bg-[#F8FAFC] text-slate-900 pb-24 md:pb-16">
@@ -306,8 +341,7 @@ function HomePage() {
             </div>
             <div className="mt-3">
               <span className="text-xl font-black tracking-tight sm:text-3xl tabular-nums text-slate-900">
-                {currencySymbol}
-                {balance}
+                {balanceText ?? `${currencySymbol}0.00`}
               </span>
               <div className="mt-1 flex items-center gap-1 text-xs text-slate-500">
                 <span className="text-[11px] font-normal">Wallet balance</span>
@@ -395,11 +429,11 @@ function HomePage() {
           </section>
         ) : null}
 
-        {/* Live Now Section */}
+        {/* Live Now: real live channels are listed on the Live TV page */}
         <section className="mt-10 sm:mt-12">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold sm:text-xl text-slate-900 flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-rose-500 animate-pulse" />
+            <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900 sm:text-xl">
+              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-rose-500" />
               Live Now
             </h2>
             <Link
@@ -409,24 +443,71 @@ function HomePage() {
               See All &gt;
             </Link>
           </div>
-          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <Link
-              to="/live-tv"
-              className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm hover:border-blue-400"
-            >
-              <div className="relative aspect-video w-28 shrink-0 rounded-xl bg-slate-900 overflow-hidden flex items-center justify-center">
-                <span className="absolute top-1 left-1 rounded bg-rose-600 px-1.5 py-0.5 text-[9px] font-bold text-white uppercase">
-                  Live
-                </span>
-                <Play size={16} className="text-white" fill="white" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="line-clamp-1 text-sm font-bold text-slate-900">Apex News 24/7</h3>
-                <p className="line-clamp-1 text-xs text-slate-500">Live Global Broadcast</p>
-              </div>
-            </Link>
-          </div>
+          <Link
+            to="/live-tv"
+            className="mt-4 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:border-blue-400"
+          >
+            <div className="grid h-10 w-10 place-items-center rounded-xl bg-slate-900">
+              <Play size={16} className="text-white" fill="white" />
+            </div>
+            <p className="text-sm font-bold text-slate-900">Browse channels broadcasting now</p>
+          </Link>
         </section>
+
+        {/* New on BQ SQWAD TV: newest approved titles first */}
+        {newItems.length > 0 ? (
+          <TitleRail title="New on BQ SQWAD TV" items={newItems} seeAll="/movies" />
+        ) : null}
+
+        {preparingItems.length > 0 ? (
+          <section className="mt-10 sm:mt-12">
+            <h2 className="text-lg font-bold sm:text-xl text-slate-900">Coming up shortly</h2>
+            <p className="mt-1 text-xs text-slate-600">
+              Approved and being prepared for streaming. Progress updates live.
+            </p>
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {preparingItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="line-clamp-1 text-sm font-bold text-slate-900">{item.title}</h3>
+                    <span
+                      className={
+                        "shrink-0 text-xs font-bold tabular-nums " +
+                        (item.status === "failed" ? "text-rose-700" : "text-blue-700")
+                      }
+                    >
+                      {item.status === "failed" ? "Needs attention" : `${item.progressPercent}%`}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-slate-600">
+                    {item.category} · {STAGE_TEXT[item.stage] ?? "Preparing"}
+                  </p>
+                  <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+                    <div
+                      className={
+                        "h-full transition-all duration-700 " +
+                        (item.status === "failed" ? "bg-rose-500" : "bg-blue-600")
+                      }
+                      style={{ width: `${item.status === "failed" ? 100 : item.progressPercent}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        {categoryRails.map((rail) => (
+          <TitleRail
+            key={rail.category}
+            title={rail.category}
+            items={rail.items}
+            seeAll={`/movies?genre=${encodeURIComponent(rail.category)}`}
+          />
+        ))}
 
         {/* Trending Now Poster Row */}
         <section className="mt-10 sm:mt-12">
@@ -443,10 +524,13 @@ function HomePage() {
           {trendingItems.length > 0 ? (
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-4">
               {trendingItems.map((item, idx) => (
-                <Link
+                <a
                   key={item.id}
-                  to="/channels/$channelId"
-                  params={{ channelId: item.channelId ?? item.id }}
+                  href={
+                    item.targetType === "channel"
+                      ? `/channels/${encodeURIComponent(item.channelId ?? item.id)}`
+                      : `/content/${encodeURIComponent(item.id)}`
+                  }
                   className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-blue-400 hover:shadow-md active:scale-95"
                 >
                   <div className="relative aspect-[2/3] w-full bg-gradient-to-t from-slate-100 to-slate-200 flex items-end p-3">
@@ -454,17 +538,19 @@ function HomePage() {
                       #{item.rank ?? idx + 1}
                     </span>
                     <div className="w-full">
-                      <span className="rounded-md bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-blue-700 shadow-sm border border-slate-200">
-                        {currencySymbol}
-                        {item.pricePerMinute ?? "0.25"}/min
-                      </span>
+                      {item.pricePerMinute ? (
+                        <span className="rounded-md bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-blue-700 shadow-sm border border-slate-200">
+                          {currencySymbol}
+                          {item.pricePerMinute}/min
+                        </span>
+                      ) : null}
                       <h3 className="mt-1.5 line-clamp-1 text-xs font-bold text-slate-900 group-hover:text-blue-600 sm:text-sm">
                         {item.title}
                       </h3>
                       <p className="text-[11px] text-slate-500">{item.category}</p>
                     </div>
                   </div>
-                </Link>
+                </a>
               ))}
             </div>
           ) : (
@@ -491,8 +577,8 @@ function HomePage() {
               {forYouItems.map((item) => (
                 <Link
                   key={item.id}
-                  to="/channels/$channelId"
-                  params={{ channelId: item.channelId ?? item.id }}
+                  to="/content/$assetId"
+                  params={{ assetId: item.id }}
                   className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:border-blue-400 active:scale-95"
                 >
                   <div className="aspect-[4/3] w-full rounded-xl bg-blue-50 flex items-center justify-center">
@@ -566,5 +652,75 @@ function HomePage() {
       {/* Shared Mobile Bottom Navigation */}
       <ViewerBottomNav activeTab="home" />
     </div>
+  );
+}
+
+type PreparingItem = {
+  id: string;
+  title: string;
+  category: string;
+  posterUrl: string | null;
+  status: "preparing" | "failed";
+  progressPercent: number;
+  stage: string;
+};
+
+const STAGE_TEXT: Record<string, string> = {
+  queued: "Waiting to start",
+  download: "Fetching the uploaded file",
+  encode: "Converting into a stream",
+  upload: "Saving the stream",
+  verify: "Final checks",
+};
+
+function TitleRail({
+  title,
+  items,
+  seeAll,
+}: {
+  title: string;
+  items: ContentItem[];
+  seeAll: string;
+}) {
+  return (
+    <section className="mt-10 sm:mt-12">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-bold sm:text-xl text-slate-900">{title}</h2>
+        <a href={seeAll} className="text-xs font-bold text-blue-600 transition hover:underline">
+          See All &gt;
+        </a>
+      </div>
+      <div className="mt-4 flex snap-x gap-3 overflow-x-auto pb-2">
+        {items.map((item) => (
+          <Link
+            key={item.id}
+            to="/content/$assetId"
+            params={{ assetId: item.id }}
+            className="group w-36 shrink-0 snap-start overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-blue-400 sm:w-44"
+          >
+            <div className="relative aspect-[2/3] w-full bg-slate-100">
+              {item.posterUrl ? (
+                <img
+                  src={item.posterUrl}
+                  alt=""
+                  loading="lazy"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="grid h-full w-full place-items-center">
+                  <Film size={28} className="text-blue-500" />
+                </div>
+              )}
+            </div>
+            <div className="p-2.5">
+              <h3 className="line-clamp-1 text-xs font-bold text-slate-900 group-hover:text-blue-700 sm:text-sm">
+                {item.title}
+              </h3>
+              <p className="line-clamp-1 text-[11px] text-slate-600">{item.category}</p>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }

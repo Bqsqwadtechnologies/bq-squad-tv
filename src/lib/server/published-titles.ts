@@ -1,5 +1,6 @@
 // Published titles: what viewers can browse, search and watch once a reviewer approves them.
 import type { Firestore } from "./firebase-admin";
+import { isAvailableInRegion } from "./region-availability";
 
 type Doc = Record<string, unknown> & { __id?: string };
 
@@ -177,7 +178,7 @@ export async function queueTranscodeForApprovedTitle(
   channelId: string,
   nowIso: string,
 ): Promise<Record<string, unknown> | null> {
-  if (hasPlayableOutput(asset) || isProcessing(asset)) return null;
+  if (hasPlayableOutput(asset)) return null;
   const sourceKey =
     (typeof asset["sourceObjectKey"] === "string" && asset["sourceObjectKey"]) ||
     (typeof asset["sourcePath"] === "string" && asset["sourcePath"]) ||
@@ -186,8 +187,17 @@ export async function queueTranscodeForApprovedTitle(
   if (!sourceKey) return null;
   const jobPath = "videoTranscodeJobs/" + assetId;
   const existingJob = await fs.getDoc(jobPath);
-  if (existingJob && ["queued", "processing"].includes(String(existingJob["status"]))) return null;
-  if (existingJob && existingJob["status"] === "completed") return null;
+  // An asset can be marked "processing" while no job exists (or the job finished without
+  // output). Only a job that is genuinely queued or running means nothing needs queuing.
+  if (existingJob && ["queued", "processing"].includes(String(existingJob["status"]))) {
+    if (asset["status"] === "uploaded_pending_transcode") return null;
+    // The job exists but the title is not in the state the worker claims from: repair it.
+    return {
+      status: "uploaded_pending_transcode",
+      transcodeJobStatus: String(existingJob["status"]),
+    };
+  }
+  if (existingJob && existingJob["status"] === "completed" && hasPlayableOutput(asset)) return null;
   const sourceDestinationId =
     (typeof asset["sourceDestinationId"] === "string" && asset["sourceDestinationId"]) ||
     (typeof asset["mediaSourceDestinationId"] === "string" && asset["mediaSourceDestinationId"]) ||
@@ -196,12 +206,23 @@ export async function queueTranscodeForApprovedTitle(
     (typeof asset["sourceBucket"] === "string" && asset["sourceBucket"]) ||
     (typeof asset["mediaSourceBucket"] === "string" && asset["mediaSourceBucket"]) ||
     "bq-sqwad-source-media";
-  const sizeBytes =
-    typeof asset["actualSizeBytes"] === "number"
+  let sizeBytes =
+    typeof asset["actualSizeBytes"] === "number" && asset["actualSizeBytes"] > 0
       ? asset["actualSizeBytes"]
-      : typeof asset["declaredSizeBytes"] === "number"
+      : typeof asset["declaredSizeBytes"] === "number" && asset["declaredSizeBytes"] > 0
         ? asset["declaredSizeBytes"]
-        : 0;
+        : typeof asset["sizeBytes"] === "number" && asset["sizeBytes"] > 0
+          ? asset["sizeBytes"]
+          : 0;
+  if (!sizeBytes && typeof asset["mediaUploadSessionId"] === "string") {
+    // Producer submissions keep the verified size on their upload session.
+    const session = await fs
+      .getDoc("producerUploadSessions/" + asset["mediaUploadSessionId"])
+      .catch(() => null);
+    const verified = session?.["verifiedSizeBytes"] ?? session?.["sizeBytes"];
+    if (typeof verified === "number" && verified > 0) sizeBytes = verified;
+  }
+  if (!sizeBytes) return null;
   const ownerUid =
     typeof asset["ownerUid"] === "string" ? asset["ownerUid"] : String(asset["producerUid"] ?? "");
   await fs.setDoc(jobPath, {
@@ -222,13 +243,22 @@ export async function queueTranscodeForApprovedTitle(
     outputPrefix: null,
     status: "queued",
     workerStatus: "waiting_for_worker",
-    attempts: existingJob ? Number(existingJob["attempts"] ?? 0) : 0,
+    stage: "queued",
+    progress: 0,
+    overallProgress: 0,
+    lastErrorCode: null,
+    nextAttemptAt: null,
+    attempts: 0,
     createdAt: nowIso,
     updatedAt: nowIso,
   });
   return {
     status: "uploaded_pending_transcode",
     transcodeJobStatus: "queued",
+    transcodeErrorCode: null,
+    processingStage: "queued",
+    processingProgress: 0,
+    processingUpdatedAt: nowIso,
     sourcePath: sourceKey,
     sourceObjectKey: sourceKey,
     sourceBucket,
@@ -288,8 +318,17 @@ export async function listLiveTitles(
     if (row["adultOnly"] === true && !options.adultEligible) return false;
     const country = (options.viewerCountry || "").toUpperCase();
     const regions = row["regionAvailability"];
-    if (country && Array.isArray(regions) && regions.length > 0 && !regions.includes("*")) {
-      if (!regions.map((r) => String(r).toUpperCase()).includes(country)) return false;
+    if (Array.isArray(regions)) {
+      // Older titles stored a plain country list.
+      if (
+        country &&
+        regions.length > 0 &&
+        !regions.includes("*") &&
+        !regions.map((r) => String(r).toUpperCase()).includes(country)
+      )
+        return false;
+    } else if (!isAvailableInRegion(regions, country)) {
+      return false;
     }
     return typeof row["channelId"] === "string" && row["channelId"].length > 0;
   });
@@ -320,4 +359,203 @@ export async function listLiveTitles(
         : String(channel?.["title"] ?? channel?.["name"] ?? "BQ SQWAD TV");
     return toTitleSummary(row, String(row.__id ?? row["assetId"] ?? ""), title);
   });
+}
+
+/** Plain-language processing state shown to owners, producers and reviewers. */
+export type TitlePipelineState = {
+  phase: "live" | "queued" | "processing" | "failed" | "waiting_for_storage" | "no_source" | "idle";
+  stage: string | null;
+  percent: number;
+  message: string;
+  errorCode: string | null;
+  attempts: number;
+  updatedAt: string | null;
+};
+
+const STAGE_LABELS: Record<string, string> = {
+  queued: "Waiting for the video worker",
+  download: "Fetching the uploaded file",
+  encode: "Converting into a stream",
+  upload: "Saving the stream",
+  verify: "Final checks",
+};
+
+const ERROR_LABELS: Record<string, string> = {
+  HLS_DESTINATION_MISSING: "No streaming storage is available to save the converted video.",
+  HLS_DESTINATION_MISCONFIGURED: "The streaming storage location is not configured correctly.",
+  STORAGE_POOL_EXHAUSTED: "All streaming storage is full.",
+  STORAGE_DESTINATION_MISSING: "The storage holding the uploaded file is unavailable.",
+  TRANSCODE_SOURCE_INVALID: "The uploaded file record is incomplete, so it can't be processed.",
+  SOURCE_SIZE_INVALID: "The uploaded file size is missing or invalid.",
+  SOURCE_DOWNLOAD_FAILED: "The worker couldn't download the uploaded file.",
+  SOURCE_SIGNATURE_INVALID: "The uploaded file is not a valid video.",
+  MEDIA_PROCESSING_FAILED: "The video couldn't be converted. Try a standard MP4 (H.264 + AAC).",
+  MEDIA_PROCESSING_TIMEOUT: "Converting the video took too long.",
+  WORKER_LEASE_EXPIRED: "The video worker stopped responding several times.",
+  WORKER_PROCESSING_FAILED: "The video worker hit an error while converting.",
+  WORKER_CLAIM_FAILED: "The video worker couldn't start this job.",
+};
+
+export function describePipelineError(code: unknown): string | null {
+  if (typeof code !== "string" || !code) return null;
+  return ERROR_LABELS[code] ?? "Processing stopped (" + code + ").";
+}
+
+export function titlePipelineState(asset: Doc, job: Doc | null): TitlePipelineState {
+  const updatedAt =
+    (typeof job?.["updatedAt"] === "string" ? job["updatedAt"] : null) ??
+    (typeof asset["processingUpdatedAt"] === "string" ? asset["processingUpdatedAt"] : null);
+  const attempts = typeof job?.["attempts"] === "number" ? job["attempts"] : 0;
+  if (isTitleLive(asset) || (asset["status"] === "ready" && hasPlayableOutput(asset))) {
+    return {
+      phase: "live",
+      stage: null,
+      percent: 100,
+      message: "Live",
+      errorCode: null,
+      attempts,
+      updatedAt,
+    };
+  }
+  const errorCode =
+    (typeof job?.["lastErrorCode"] === "string" ? job["lastErrorCode"] : null) ??
+    (typeof asset["transcodeErrorCode"] === "string" ? asset["transcodeErrorCode"] : null);
+  const jobStatus = String(job?.["status"] ?? "");
+  if (jobStatus === "failed" || asset["status"] === "transcode_failed") {
+    return {
+      phase: "failed",
+      stage: null,
+      percent: 0,
+      message: describePipelineError(errorCode) ?? "Processing failed.",
+      errorCode,
+      attempts,
+      updatedAt,
+    };
+  }
+  if (jobStatus === "processing") {
+    const stage = typeof job?.["stage"] === "string" ? job["stage"] : "download";
+    const raw = Number(job?.["overallProgress"] ?? 0);
+    const percent = Number.isFinite(raw) ? Math.max(1, Math.min(99, Math.round(raw))) : 1;
+    return {
+      phase: "processing",
+      stage,
+      percent,
+      message: (STAGE_LABELS[stage] ?? "Processing") + " · " + percent + "%",
+      errorCode: null,
+      attempts,
+      updatedAt,
+    };
+  }
+  if (jobStatus === "queued") {
+    const storageWait = job?.["workerStatus"] === "waiting_for_storage";
+    return {
+      phase: storageWait ? "waiting_for_storage" : "queued",
+      stage: "queued",
+      percent: 0,
+      message: storageWait
+        ? (describePipelineError(errorCode) ?? "Waiting for streaming storage.")
+        : errorCode
+          ? "Retrying soon: " + (describePipelineError(errorCode) ?? errorCode)
+          : STAGE_LABELS["queued"]!,
+      errorCode,
+      attempts,
+      updatedAt,
+    };
+  }
+  const hasSource = Boolean(
+    asset["sourceObjectKey"] || asset["sourcePath"] || asset["mediaStoragePath"],
+  );
+  return {
+    phase: hasSource ? "idle" : "no_source",
+    stage: null,
+    percent: 0,
+    message: hasSource ? "Not processed yet" : "No video file was found for this title.",
+    errorCode,
+    attempts,
+    updatedAt,
+  };
+}
+
+/**
+ * Approved titles must never sit unprocessed. Finds approved titles that are not live yet,
+ * publishes the ones that already have a stream, queues processing for the rest and starts the
+ * video worker. Throttled so busy pages can call it freely.
+ */
+export async function rescueApprovedTitles(
+  fs: Firestore,
+  options: { force?: boolean } = {},
+): Promise<{ published: number; queued: number }> {
+  const lockPath = "config/titlePipelineRescue";
+  const nowMs = Date.now();
+  if (!options.force) {
+    const lock = await fs.getDoc(lockPath).catch(() => null);
+    const last = typeof lock?.["lastRunAt"] === "string" ? Date.parse(lock["lastRunAt"]) : NaN;
+    if (Number.isFinite(last) && nowMs - last < 60_000) return { published: 0, queued: 0 };
+  }
+  const nowIso = new Date(nowMs).toISOString();
+  await fs.setDoc(lockPath, { lastRunAt: nowIso }, { merge: true }).catch(() => undefined);
+  const approved = (await fs
+    .query("contentAssets", {
+      filters: [{ field: "approvalStatus", op: "EQUAL", value: "approved" }],
+      limit: 300,
+    })
+    .catch(() => [])) as Doc[];
+  let published = 0;
+  let queued = 0;
+  for (const asset of approved) {
+    const assetId = String(asset.__id ?? asset["assetId"] ?? "");
+    if (!/^[A-Za-z0-9_-]{1,100}$/.test(assetId)) continue;
+    if (asset["testOnly"] === true || asset["status"] === "deleted") continue;
+    if (isTitleLive(asset)) continue;
+    const mediaType = String(asset["mediaType"] ?? asset["type"] ?? "").toLowerCase();
+    if (mediaType === "artwork" || mediaType === "poster") continue;
+    try {
+      let channelId = typeof asset["channelId"] === "string" ? asset["channelId"] : "";
+      if (!channelId) {
+        const producerUid = String(asset["producerUid"] || asset["ownerUid"] || "");
+        if (!producerUid) continue;
+        const from =
+          asset["submittedFrom"] && typeof asset["submittedFrom"] === "object"
+            ? (asset["submittedFrom"] as Record<string, unknown>)
+            : {};
+        channelId = await ensureProducerTitleChannel(
+          fs,
+          producerUid,
+          String(from["producerName"] || asset["producerName"] || ""),
+        );
+        await fs.patchDoc("contentAssets/" + assetId, { channelId });
+      }
+      if (hasPlayableOutput(asset)) {
+        await fs.patchDoc("contentAssets/" + assetId, {
+          status: "ready",
+          contentStatus: "published",
+          published: true,
+          publishedAt: typeof asset["publishedAt"] === "string" ? asset["publishedAt"] : nowIso,
+          liveAt: nowIso,
+          updatedAt: nowIso,
+        });
+        published += 1;
+        continue;
+      }
+      if (asset["status"] === "transcode_failed") continue; // needs a manual retry
+      const fields = await queueTranscodeForApprovedTitle(fs, assetId, asset, channelId, nowIso);
+      if (fields) {
+        await fs.patchDoc("contentAssets/" + assetId, { ...fields, updatedAt: nowIso });
+        queued += 1;
+      }
+    } catch (error) {
+      console.warn(
+        "[title-rescue] Could not repair approved title",
+        assetId,
+        String(error).slice(0, 160),
+      );
+    }
+  }
+  // Always nudge the worker while approved titles are waiting, not only when new jobs appear.
+  const waiting = approved.some((a) => !isTitleLive(a) && a["status"] !== "transcode_failed");
+  if (waiting || queued > 0) {
+    const { wakeModalVideoWorker } = await import("./modal-wake");
+    await wakeModalVideoWorker(fs).catch(() => undefined);
+  }
+  return { published, queued };
 }

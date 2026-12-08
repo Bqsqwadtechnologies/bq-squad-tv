@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { viewerCountryFor } from "@/lib/server/residency";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, getUserProfile, requireUser } from "@/lib/server/api";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
@@ -97,7 +98,7 @@ export const Route = createFileRoute("/api/public/v1/ads/next")({
           }
 
           const profile = await getUserProfile(fs, user.uid);
-          const viewerCountry = request.headers.get("cf-ipcountry")?.trim().toUpperCase() ?? "";
+          const viewerCountry = await viewerCountryFor(fs, user.uid, request, userDoc);
           const provider = await fs.getDoc("adProviders/" + rawPlatform);
           if (!provider || provider["enabled"] !== true) return Response.json(null);
 

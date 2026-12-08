@@ -7,6 +7,7 @@ import {
   hasPlayableOutput,
   parseTitleCategory,
   queueTranscodeForApprovedTitle,
+  rescueApprovedTitles,
 } from "@/lib/server/published-titles";
 import { createInAppNotification } from "@/lib/server/notifications";
 import { createFileRoute } from "@tanstack/react-router";
@@ -77,6 +78,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
           const user = await requireUser(request);
           const fs = await Firestore.create();
           await requireApprovalsReviewer(fs, user);
+          // Approved titles that never went live are repaired whenever the inbox opens.
+          await rescueApprovedTitles(fs, { force: true }).catch(() => undefined);
 
           const url = new URL(request.url);
 
@@ -1252,6 +1255,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                         : { contentStatus: "published", published: true }),
                       rightsReviewStatus: "verified",
                       approvalStatus: "approved",
+                      approvedAt: now,
+                      approvedBy: user.uid,
                       pricingMode: pricing.pricingMode,
                       pricingRule: pricing.pricingMode === "free" ? "exempt" : "custom",
                       isFree: pricing.pricingMode === "free",

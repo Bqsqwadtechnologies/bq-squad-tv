@@ -367,6 +367,27 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/movies/curation
               record as unknown as Record<string, unknown>,
               { merge: true },
             );
+            // Apply country visibility and categories to the title itself so home, search,
+            // channel pages, playback and streaming all honour the change on the next request.
+            if (/^[A-Za-z0-9_-]{1,100}$/.test(assetId)) {
+              const titleFields: Record<string, unknown> = {};
+              if (overrides.regionAvailability !== undefined)
+                titleFields["regionAvailability"] = overrides.regionAvailability;
+              if (overrides.categories !== undefined)
+                titleFields["categories"] = overrides.categories;
+              if (Object.keys(titleFields).length > 0) {
+                titleFields["updatedAt"] = now;
+                try {
+                  await fs.patchDoc(`contentAssets/${assetId}`, titleFields);
+                } catch (error) {
+                  console.warn(
+                    "[curation] Could not apply override to title",
+                    assetId,
+                    String(error).slice(0, 120),
+                  );
+                }
+              }
+            }
 
             await writeAuditLog(fs, {
               actorUid: user.uid,

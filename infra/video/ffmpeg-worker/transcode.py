@@ -253,6 +253,28 @@ def generate_artwork(source: Path, output_dir: Path, duration: float, timeout_se
     return outputs
 
 
+def _write_progress_plan(progress_dir: Path | None, duration: float, passes: int, phase: str) -> None:
+    """Tell the worker how many FFmpeg passes to expect so it can report one live percentage."""
+    if progress_dir is None:
+        return
+    try:
+        progress_dir.mkdir(parents=True, exist_ok=True)
+        for old in progress_dir.glob("pass_*.txt"):
+            old.unlink(missing_ok=True)
+        (progress_dir / "plan.json").write_text(
+            json.dumps({"durationSeconds": duration, "passes": max(1, passes), "phase": phase}),
+            encoding="utf-8",
+        )
+    except OSError:
+        pass
+
+
+def _progress_args(progress_dir: Path | None, pass_index: int) -> list[str]:
+    if progress_dir is None:
+        return []
+    return ["-progress", str(progress_dir / f"pass_{pass_index:02d}.txt"), "-stats_period", "2"]
+
+
 def transcode(
     source: Path,
     output_dir: Path,
@@ -260,6 +282,7 @@ def transcode(
     profile: str = "standard",
     mode: str = "auto",
     key_info_file: Path | None = None,
+    progress_dir: Path | None = None,
 ) -> list[Variant]:
     source = source.expanduser().resolve(strict=True)
     if not source.is_file() or source.suffix.lower() not in ALLOWED_EXTENSIONS:
@@ -287,8 +310,10 @@ def transcode(
             native_variant = Variant(native_width, native_height, PROFILE_BITRATES[profile].get(native_height, 500_000))
             native_dir = output_dir / f"v{native_height}"
             native_dir.mkdir(parents=True, exist_ok=True)
+            _write_progress_plan(progress_dir, duration, 1, "copy")
             copy_command = [
-                "ffmpeg", "-hide_banner", "-nostdin", "-y", "-protocol_whitelist", "file,pipe",
+                "ffmpeg", "-hide_banner", "-nostdin", "-y", *_progress_args(progress_dir, 0),
+                "-protocol_whitelist", "file,pipe",
                 "-i", str(source), "-map", "0:v:0", "-map", "0:a:0", "-sn", "-dn",
                 *(["-hls_key_info_file", str(key_info_file)] if key_info_file else []),
                 "-c:v", "copy", "-c:a", "aac", "-b:a", str(AUDIO_BITRATE), "-ac", "2",
@@ -315,12 +340,14 @@ def transcode(
             shutil.rmtree(native_dir, ignore_errors=True)
             (output_dir / "master.m3u8").unlink(missing_ok=True)
 
-        for variant in variants:
+        _write_progress_plan(progress_dir, duration, len(variants), "encode")
+        for pass_index, variant in enumerate(variants):
             variant_dir = output_dir / f"v{variant.height}"
             variant_dir.mkdir(parents=True, exist_ok=True)
             segment_pattern = variant_dir / "segment_%05d.ts"
             command = [
-                "ffmpeg", "-hide_banner", "-nostdin", "-y", "-protocol_whitelist", "file,pipe", "-i", str(source),
+                "ffmpeg", "-hide_banner", "-nostdin", "-y", *_progress_args(progress_dir, pass_index),
+                "-protocol_whitelist", "file,pipe", "-i", str(source),
                 "-map", "0:v:0", "-map", "0:a:0?", "-sn", "-dn", "-map_metadata", "-1",
                 "-vf", f"scale={variant.width}:{variant.height}:flags=lanczos",
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
@@ -354,9 +381,13 @@ def main() -> int:
     parser.add_argument("--profile", choices=("economy", "standard", "high"), default="standard")
     parser.add_argument("--mode", choices=("auto", "copy", "encode"), default="auto")
     parser.add_argument("--key-info-file", type=Path, default=None)
+    parser.add_argument("--progress-dir", type=Path, default=None)
     args = parser.parse_args()
     try:
-        variants = transcode(args.input, args.output, args.threads, args.profile, args.mode, args.key_info_file)
+        variants = transcode(
+            args.input, args.output, args.threads, args.profile, args.mode, args.key_info_file,
+            args.progress_dir,
+        )
     except (OSError, ValueError, RuntimeError) as error:
         print(str(error), file=sys.stderr)
         return 1

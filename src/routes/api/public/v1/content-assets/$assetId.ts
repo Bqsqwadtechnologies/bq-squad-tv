@@ -1,4 +1,5 @@
 import { PLATFORM_PAGE_UID, ensurePlatformPage, isPlatformTitle } from "@/lib/server/platform-page";
+import { viewerCountryFor } from "@/lib/server/residency";
 import { createFileRoute } from "@tanstack/react-router";
 import { isPlaybackChannel } from "@/lib/server/published-titles";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId")({
               "This content is not ready for playback.",
             );
           }
-          const viewerCountry = request.headers.get("cf-ipcountry")?.trim().toUpperCase() ?? "";
+          const viewerCountry = await viewerCountryFor(fs, user.uid, request);
           const movieOverride = await fs.getDoc("movie_curation_overrides/" + assetId);
           const assetRegion = asset["regionAvailability"] ?? movieOverride?.["regionAvailability"];
           if (!isAvailableInRegion(assetRegion, viewerCountry)) {

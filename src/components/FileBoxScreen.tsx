@@ -27,7 +27,17 @@ type FileBoxItem = {
   inRecovery: boolean;
   duplicateFlagged: boolean;
   createdAt: string | null;
+  pipeline?: {
+    phase:
+      "live" | "queued" | "processing" | "failed" | "waiting_for_storage" | "no_source" | "idle";
+    stage: string | null;
+    percent: number;
+    message: string;
+    errorCode: string | null;
+  };
 };
+
+const ACTIVE_PHASES = new Set(["queued", "processing", "waiting_for_storage"]);
 
 function formatBytes(bytes: number | null): string {
   if (!bytes || bytes <= 0) return "Size pending";
@@ -37,6 +47,10 @@ function formatBytes(bytes: number | null): string {
 
 function statusLabel(item: FileBoxItem): string {
   if (item.inRecovery) return "In deleted content";
+  if (item.pipeline?.phase === "live") return "Live";
+  if (item.pipeline?.phase === "failed") return "Processing failed";
+  if (item.pipeline && ACTIVE_PHASES.has(item.pipeline.phase))
+    return `Preparing stream · ${item.pipeline.percent}%`;
   const status = item.status.toLowerCase();
   const processing =
     status.includes("transcod") ||
@@ -115,6 +129,25 @@ export function FileBoxScreen({
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Keep progress live while any video is still being prepared.
+  const anyActive = items.some((item) => item.pipeline && ACTIVE_PHASES.has(item.pipeline.phase));
+  useEffect(() => {
+    if (!anyActive) return;
+    const timer = window.setInterval(async () => {
+      try {
+        const headers = await getWebAuthHeaders(token);
+        const response = await fetch("/api/public/v1/file-box/", { headers, cache: "no-store" });
+        if (!response.ok) return;
+        const data = (await response.json()) as { items?: FileBoxItem[]; totalBytes?: number };
+        setItems(data.items ?? []);
+        setTotalBytes(data.totalBytes ?? 0);
+      } catch {
+        // keep the last known progress
+      }
+    }, 10_000);
+    return () => window.clearInterval(timer);
+  }, [anyActive, token]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -376,6 +409,27 @@ export function FileBoxScreen({
                       {item.mediaType} · {formatBytes(item.sizeBytes)}
                       {item.createdAt ? " · " + new Date(item.createdAt).toLocaleDateString() : ""}
                     </p>
+                    {item.pipeline &&
+                    item.pipeline.phase !== "live" &&
+                    item.pipeline.phase !== "idle" ? (
+                      <div className="mt-2 w-64 max-w-full">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                          <div
+                            className={
+                              "h-full transition-all duration-700 " +
+                              (item.pipeline.phase === "failed" ||
+                              item.pipeline.phase === "no_source"
+                                ? "bg-rose-400"
+                                : "bg-cyan-300")
+                            }
+                            style={{
+                              width: `${item.pipeline.phase === "failed" || item.pipeline.phase === "no_source" ? 100 : item.pipeline.percent}%`,
+                            }}
+                          />
+                        </div>
+                        <p className="mt-1 text-[11px] text-slate-300">{item.pipeline.message}</p>
+                      </div>
+                    ) : null}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <ConsoleStatusBadge status={statusLabel(item)} />

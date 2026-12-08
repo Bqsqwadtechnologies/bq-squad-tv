@@ -523,6 +523,7 @@ export function getPaystackCheckoutTopup(
   packageId: string,
   walletCurrencyRaw: string,
   customAmountMinor?: number,
+  chargeCurrencyRaw?: string,
 ): {
   amountMinor: number;
   displayAmountMinor: number;
@@ -533,7 +534,13 @@ export function getPaystackCheckoutTopup(
   exchangeRate: number;
 } {
   const walletCurrency = requireCurrency(walletCurrencyRaw);
-  if (isSupportedPaystackCurrency(walletCurrency)) {
+  // Currencies Paystack cannot take are charged in naira, the account's settlement currency,
+  // which every BQ SQWAD TV Paystack merchant accepts. The wallet is still credited locally.
+  const chargeCurrency = requireCurrency(chargeCurrencyRaw ?? "NGN");
+  if (
+    isSupportedPaystackCurrency(walletCurrency) &&
+    (chargeCurrencyRaw === undefined || chargeCurrency === walletCurrency)
+  ) {
     const offer = getPaystackTopup(config, packageId, walletCurrency, customAmountMinor);
     return {
       ...offer,
@@ -611,16 +618,25 @@ export function getPaystackCheckoutTopup(
     }
   }
 
+  const chargeRate = rates[chargeCurrency];
+  if (typeof chargeRate !== "number" || !Number.isFinite(chargeRate) || chargeRate <= 0) {
+    throw new ApiError(
+      400,
+      "TOPUP_CURRENCY_NOT_CONFIGURED",
+      "Website top-ups are temporarily unavailable. Please try again shortly.",
+    );
+  }
   const localMajor = localCreditMinor / 10 ** minorUnitDigits(walletCurrency);
-  const usdMajor = localMajor / localRate;
-  const amountMinor = Math.max(1, Math.round(usdMajor * 100));
+  const chargeMajor = (localMajor / localRate) * chargeRate;
+  // Paystack takes every currency in hundredths (XOF included).
+  const amountMinor = Math.max(1, Math.round(chargeMajor * 100));
   return {
     amountMinor,
     displayAmountMinor: localCreditMinor,
     creditMinor: localCreditMinor,
-    currency: "USD",
+    currency: chargeCurrency,
     walletCurrency,
     converted: true,
-    exchangeRate: localRate,
+    exchangeRate: chargeRate / localRate,
   };
 }

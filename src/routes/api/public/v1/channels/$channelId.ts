@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { viewerCountryFor } from "@/lib/server/residency";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, getUserProfile, requireAdultForContent, requireUser } from "@/lib/server/api";
 import { toChannelSummary } from "../catalog/-shared";
@@ -76,7 +77,7 @@ export const Route = createFileRoute("/api/public/v1/channels/$channelId")({
             Object.assign(channel, fresh);
           }
 
-          const viewerCountry = request.headers.get("cf-ipcountry")?.trim().toUpperCase() ?? "";
+          const viewerCountry = await viewerCountryFor(fs, user?.uid, request);
           if (
             !channel ||
             channel["published"] !== true ||
@@ -153,7 +154,7 @@ export const Route = createFileRoute("/api/public/v1/channels/$channelId")({
           const profile = await getUserProfile(fs, user.uid);
 
           const { channel, internalChannelId } = await resolveChannel(fs, channelParam);
-          const viewerCountry = request.headers.get("cf-ipcountry")?.trim().toUpperCase() ?? "";
+          const viewerCountry = await viewerCountryFor(fs, user.uid, request);
           if (
             !channel ||
             channel["published"] !== true ||

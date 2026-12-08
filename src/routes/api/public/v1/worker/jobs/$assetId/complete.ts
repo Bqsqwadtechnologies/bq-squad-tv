@@ -437,6 +437,9 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/$assetId/comple
                 }
               : {}),
             transcodeJobStatus: "completed",
+            processingStage: "completed",
+            processingProgress: 100,
+            ...(goesLive ? { liveAt: completedAt } : {}),
             streamDestinationId: binding.streamDestinationId,
             streamReplicaIds: binding.streamReplicaIds,
             objectPrefix: binding.objectPrefix,

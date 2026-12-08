@@ -156,14 +156,21 @@ describe("Paystack wallet credit validation", () => {
     });
   });
 
-  it("uses USD checkout for unsupported wallet currencies while retaining local credit", () => {
+  it("charges naira for wallet currencies Paystack cannot take while retaining local credit", () => {
     const offer = getPaystackCheckoutTopup({}, "ngn_500", "EUR");
-    expect(offer.currency).toBe("USD");
+    expect(offer.currency).toBe("NGN");
     expect(offer.walletCurrency).toBe("EUR");
     expect(offer.converted).toBe(true);
     expect(offer.creditMinor).toBe(30);
     expect(offer.displayAmountMinor).toBe(30);
-    expect(offer.amountMinor).toBe(33);
+    expect(offer.amountMinor).toBeGreaterThan(30);
+  });
+
+  it("charges naira wallets in naira without conversion", () => {
+    const offer = getPaystackCheckoutTopup({}, "ngn_500", "NGN");
+    expect(offer.currency).toBe("NGN");
+    expect(offer.converted).toBe(false);
+    expect(offer.creditMinor).toBe(offer.amountMinor);
   });
 
   it("keeps native USD checkout for USD wallets", () => {

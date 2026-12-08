@@ -1,4 +1,5 @@
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
+import { uploadWithProgress } from "@/lib/upload-with-progress";
 import { ConsoleShell } from "@/components/ConsoleShell";
 import { useEffect, useState, useMemo, type FormEvent, type ChangeEvent } from "react";
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
@@ -482,7 +483,7 @@ function ProducerChannelsInner({
       return;
     }
     setUploading(true);
-    setUploadProgress(5);
+    setUploadProgress(0);
     setUploadError("");
     try {
       const extension = uploadFile.name.toLowerCase().split(".").pop() || "";
@@ -511,14 +512,15 @@ function ProducerChannelsInner({
       const intent = await intentResponse.json().catch(() => ({}));
       if (!intentResponse.ok || !intent.signedUrl || !intent.assetId)
         throw new Error(friendlyApiError(intentResponse.status, intent));
-      setUploadProgress(15);
-      const putResponse = await fetch(intent.signedUrl, {
+      setUploadProgress(1);
+      // Real byte progress: the file transfer fills 1–90%, the final checks fill the rest.
+      const putResponse = await uploadWithProgress(intent.signedUrl, uploadFile, {
         method: intent.method || "PUT",
         headers: { "content-type": mimeType },
-        body: uploadFile,
+        onProgress: (percent) => setUploadProgress(Math.max(1, Math.round(percent * 0.9))),
       });
       if (!putResponse.ok) throw new Error(friendlyTransferError(putResponse.status));
-      setUploadProgress(40);
+      setUploadProgress(90);
       let rightsEvidencePath = "self_declared_rights";
       if (uploadEvidenceFile) {
         const evidenceForm = new FormData();
@@ -536,7 +538,7 @@ function ProducerChannelsInner({
           rightsEvidencePath = evidence.rightsEvidencePath;
         }
       }
-      setUploadProgress(55);
+      setUploadProgress(93);
       const completeResponse = await fetch("/api/public/v1/storage/complete", {
         method: "POST",
         headers,
@@ -545,7 +547,7 @@ function ProducerChannelsInner({
       const completed = await completeResponse.json().catch(() => ({}));
       if (!completeResponse.ok)
         throw new Error(friendlyApiError(completeResponse.status, completed));
-      setUploadProgress(90);
+      setUploadProgress(96);
       const isSeries = uploadContentType === "series";
       const seriesName = (uploadSeriesTitle || uploadTitle || "").trim();
       const episodeNumber = isSeries ? uploadEpisodeNumber : undefined;

@@ -1,4 +1,5 @@
 import { ApiError, type Firestore } from "../firebase-admin";
+import { titlePipelineState, type TitlePipelineState } from "../published-titles";
 
 /**
  * File Box: every source video that has been uploaded stays in exactly one
@@ -149,6 +150,8 @@ export type FileBoxItem = {
   duplicateFlagged: boolean;
   createdAt: string | null;
   updatedAt: string | null;
+  /** Live processing state: stage, real percentage and a plain-language reason when stuck. */
+  pipeline?: TitlePipelineState;
 };
 
 export function toFileBoxItem(asset: Record<string, unknown> & { __id: string }): FileBoxItem {
@@ -187,13 +190,25 @@ export async function listFileBox(
         filters: [{ field: "ownerUid", op: "EQUAL", value: user.uid }],
         limit: 500,
       });
-  return rows
+  const kept = rows
     .filter((row) => assetHoldsStoredSource(row))
     .filter((row) =>
       Boolean(row["sourcePath"] || row["sourceObjectKey"] || row["mediaStoragePath"]),
     )
-    .map(toFileBoxItem)
-    .sort((a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? "")));
+    .sort((a, b) => String(b["createdAt"] ?? "").localeCompare(String(a["createdAt"] ?? "")));
+  const jobs = new Map<string, Record<string, unknown> | null>();
+  await Promise.all(
+    kept
+      .filter((row) => !(row["status"] === "ready" && row["published"] === true))
+      .slice(0, 120)
+      .map(async (row) => {
+        jobs.set(row.__id, await fs.getDoc("videoTranscodeJobs/" + row.__id).catch(() => null));
+      }),
+  );
+  return kept.map((row) => ({
+    ...toFileBoxItem(row),
+    pipeline: titlePipelineState(row, jobs.get(row.__id) ?? null),
+  }));
 }
 
 /** Zillionaire owner and staff with the video module see the whole platform File Box. */

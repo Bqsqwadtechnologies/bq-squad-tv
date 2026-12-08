@@ -4,7 +4,13 @@ import { errorBody, getUserProfile, requireUser } from "@/lib/server/api";
 import { toChannelSummary, visibleChannels } from "./-shared";
 import { isAvailableInRegion } from "@/lib/server/region-availability";
 import { refreshCloudflareLiveStatus } from "@/lib/server/cloudflare-stream";
-import { isPlaybackChannel, isTitleLive } from "@/lib/server/published-titles";
+import {
+  isPlaybackChannel,
+  isTitleLive,
+  rescueApprovedTitles,
+  TITLE_CATEGORIES,
+} from "@/lib/server/published-titles";
+import { accountCountryFromProfile } from "@/lib/server/residency";
 import {
   calculateLiveTrendingScore,
   calculateVodTrendingScore,
@@ -23,8 +29,16 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
         try {
           const user = await requireUser(request);
           const fs = await Firestore.create();
-          const profile = await getUserProfile(fs, user.uid);
-          const viewerCountry = request.headers.get("cf-ipcountry")?.trim().toUpperCase() ?? "";
+          const [profile, rawProfile] = await Promise.all([
+            getUserProfile(fs, user.uid),
+            fs.getDoc("users/" + user.uid).catch(() => null),
+          ]);
+          // Account country: owner-assigned test country, else the confirmed 10-day IP country.
+          const viewerCountry = accountCountryFromProfile(rawProfile, request) ?? "";
+          // Approved titles that are not live yet get published or queued (throttled to 1/min).
+          await rescueApprovedTitles(fs).catch((error) =>
+            console.warn("[catalog-home] title rescue failed", String(error).slice(0, 120)),
+          );
 
           const [
             rawChannels,
@@ -98,14 +112,15 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
               ? "BQ SQWAD TV"
               : String(carrier["title"] ?? carrier["name"] ?? "BQ SQWAD TV");
           };
+          // The Zillionaire curation rule wins over the rule saved at upload time.
+          const regionRuleFor = (asset: Record<string, unknown>) => {
+            const override = overrideByAsset.get(String(asset["__id"] ?? ""));
+            return override?.["regionAvailability"] ?? asset["regionAvailability"];
+          };
           const regionAllowedAssets = featuredAssets.filter((asset) => {
             if (!isTitleLive(asset)) return false;
             if (asset["adultOnly"] === true && !profile.adultEligible) return false;
-            const override = overrideByAsset.get(asset.__id);
-            return isAvailableInRegion(
-              asset["regionAvailability"] ?? override?.["regionAvailability"],
-              viewerCountry,
-            );
+            return isAvailableInRegion(regionRuleFor(asset), viewerCountry);
           });
           const summaries = channels.map(toChannelSummary);
 
@@ -175,13 +190,45 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
             trendingConfig,
           );
 
+          const playableAssets = regionAllowedAssets.filter(
+            (asset) =>
+              typeof asset["channelId"] === "string" &&
+              titleChannelTitle(asset["channelId"] as string) !== null,
+          );
+          const toHomeItem = (asset: Record<string, unknown> & { __id: string }) => {
+            const channelId = asset["channelId"] as string;
+            return {
+              id: asset.__id,
+              channelId,
+              channelTitle: titleChannelTitle(channelId) ?? "BQ SQWAD TV",
+              title: typeof asset["title"] === "string" ? asset["title"] : "Untitled",
+              category: typeof asset["category"] === "string" ? asset["category"] : "Movie",
+              genre:
+                typeof asset["genre"] === "string"
+                  ? asset["genre"]
+                  : Array.isArray(asset["genres"])
+                    ? asset["genres"]
+                        .filter((value): value is string => typeof value === "string")
+                        .join(", ")
+                    : "",
+              posterUrl:
+                typeof asset["posterUrl"] === "string"
+                  ? asset["posterUrl"]
+                  : typeof asset["thumbnailUrl"] === "string"
+                    ? asset["thumbnailUrl"]
+                    : null,
+              averageStars: typeof asset["averageStars"] === "number" ? asset["averageStars"] : 0,
+              ratingCount: typeof asset["ratingCount"] === "number" ? asset["ratingCount"] : 0,
+              featureRank: typeof asset["featureRank"] === "number" ? asset["featureRank"] : 10_000,
+              publishedAt: typeof asset["publishedAt"] === "string" ? asset["publishedAt"] : null,
+              pricingMode: asset["pricingMode"] === "per_minute" ? "per_minute" : "free",
+              durationSeconds: Number(asset["durationSeconds"] || 0),
+              href: "/content/" + asset.__id,
+            };
+          };
+
           // Every live title, featured ones first (by rank), then the newest.
-          const featuredContent = regionAllowedAssets
-            .filter(
-              (asset) =>
-                typeof asset["channelId"] === "string" &&
-                titleChannelTitle(asset["channelId"] as string) !== null,
-            )
+          const featuredContent = playableAssets
             .sort((left, right) => {
               const lf = left["featured"] === true ? 0 : 1;
               const rf = right["featured"] === true ? 0 : 1;
@@ -197,54 +244,117 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
                 String(left["publishedAt"] ?? ""),
               );
             })
-            .map((asset) => {
-              const channelId = asset["channelId"] as string;
-              return {
-                id: asset.__id,
-                channelId,
-                channelTitle: titleChannelTitle(channelId) ?? "BQ SQWAD TV",
-                title: typeof asset["title"] === "string" ? asset["title"] : "Untitled",
-                category: typeof asset["category"] === "string" ? asset["category"] : "Movie",
-                genre:
-                  typeof asset["genre"] === "string"
-                    ? asset["genre"]
-                    : Array.isArray(asset["genres"])
-                      ? asset["genres"]
-                          .filter((value): value is string => typeof value === "string")
-                          .join(", ")
-                      : "",
-                posterUrl: typeof asset["posterUrl"] === "string" ? asset["posterUrl"] : null,
-                averageStars: typeof asset["averageStars"] === "number" ? asset["averageStars"] : 0,
-                ratingCount: typeof asset["ratingCount"] === "number" ? asset["ratingCount"] : 0,
-                featureRank:
-                  typeof asset["featureRank"] === "number" ? asset["featureRank"] : 10_000,
-              };
-            });
+            .map(toHomeItem);
+
+          // New on BQ SQWAD TV: newest live titles first, regardless of feature rank.
+          const newArrivals = [...playableAssets]
+            .sort((left, right) =>
+              String(right["publishedAt"] ?? right["liveAt"] ?? "").localeCompare(
+                String(left["publishedAt"] ?? left["liveAt"] ?? ""),
+              ),
+            )
+            .slice(0, 30)
+            .map(toHomeItem);
+
+          // One rail per category that has at least one live title.
+          const categoriesOf = (asset: Record<string, unknown>): string[] => {
+            const override = overrideByAsset.get(String(asset["__id"] ?? ""));
+            const values = [
+              asset["category"],
+              ...(Array.isArray(asset["categories"]) ? asset["categories"] : []),
+              ...(Array.isArray(override?.["categories"])
+                ? (override["categories"] as unknown[])
+                : []),
+            ]
+              .filter((value): value is string => typeof value === "string" && value.length > 0)
+              .map((value) => value.trim().toLowerCase());
+            return [...new Set(values)];
+          };
+          const knownCategories = TITLE_CATEGORIES as readonly string[];
+          const categoryRails = knownCategories
+            .map((category) => ({
+              category,
+              items: playableAssets
+                .filter((asset) => categoriesOf(asset).includes(category.toLowerCase()))
+                .sort((left, right) =>
+                  String(right["publishedAt"] ?? "").localeCompare(
+                    String(left["publishedAt"] ?? ""),
+                  ),
+                )
+                .slice(0, 30)
+                .map(toHomeItem),
+            }))
+            .filter((rail) => rail.items.length > 0);
+
+          // Approved titles still being prepared, with their live progress, so new uploads are
+          // visible straight away instead of silently missing.
+          const preparing = (
+            (await fs
+              .query("contentAssets", {
+                filters: [{ field: "approvalStatus", op: "EQUAL", value: "approved" }],
+                limit: 100,
+              })
+              .catch(() => [])) as Array<Record<string, unknown> & { __id: string }>
+          )
+            .filter(
+              (asset) =>
+                !isTitleLive(asset) &&
+                asset["status"] !== "deleted" &&
+                asset["testOnly"] !== true &&
+                !(asset["adultOnly"] === true && !profile.adultEligible) &&
+                isAvailableInRegion(regionRuleFor(asset), viewerCountry),
+            )
+            .sort((left, right) =>
+              String(right["approvedAt"] ?? right["updatedAt"] ?? "").localeCompare(
+                String(left["approvedAt"] ?? left["updatedAt"] ?? ""),
+              ),
+            )
+            .slice(0, 20)
+            .map((asset) => ({
+              id: asset.__id,
+              title: typeof asset["title"] === "string" ? asset["title"] : "Untitled",
+              category: typeof asset["category"] === "string" ? asset["category"] : "Movies",
+              posterUrl: typeof asset["posterUrl"] === "string" ? asset["posterUrl"] : null,
+              status: asset["status"] === "transcode_failed" ? "failed" : "preparing",
+              progressPercent:
+                typeof asset["processingProgress"] === "number"
+                  ? Math.max(0, Math.min(99, Math.round(asset["processingProgress"] as number)))
+                  : 0,
+              stage:
+                typeof asset["processingStage"] === "string" ? asset["processingStage"] : "queued",
+            }));
 
           const now = Date.now();
           const inTwoHours = now + 2 * 60 * 60 * 1000;
 
-          return Response.json({
-            heroSlots,
-            rails: homeRails.filter((r) => r.enabled),
-            liveNow: summaries.filter((channel) => channel.isLive),
-            startingSoon: channels
-              .filter((channel) => {
-                const startsAt =
-                  typeof channel["nextProgrammeStartsAt"] === "string"
-                    ? Date.parse(channel["nextProgrammeStartsAt"] as string)
-                    : null;
-                return startsAt !== null && startsAt > now && startsAt <= inTwoHours;
-              })
-              .map(toChannelSummary),
-            channels: summaries,
-            replays: channels
-              .filter((channel) => channel["hasReplays"] === true)
-              .map(toChannelSummary),
-            continueWatching: [],
-            trending: computedTrending,
-            featuredContent,
-          });
+          return Response.json(
+            {
+              heroSlots,
+              rails: homeRails.filter((r) => r.enabled),
+              liveNow: summaries.filter((channel) => channel.isLive),
+              startingSoon: channels
+                .filter((channel) => {
+                  const startsAt =
+                    typeof channel["nextProgrammeStartsAt"] === "string"
+                      ? Date.parse(channel["nextProgrammeStartsAt"] as string)
+                      : null;
+                  return startsAt !== null && startsAt > now && startsAt <= inTwoHours;
+                })
+                .map(toChannelSummary),
+              channels: summaries,
+              replays: channels
+                .filter((channel) => channel["hasReplays"] === true)
+                .map(toChannelSummary),
+              continueWatching: [],
+              trending: computedTrending,
+              featuredContent,
+              newArrivals,
+              categoryRails,
+              preparing,
+              viewerCountry: viewerCountry || null,
+            },
+            { headers: { "cache-control": "private, no-store" } },
+          );
         } catch (error) {
           return errorBody(error);
         }

@@ -2,18 +2,16 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Firestore } from "@/lib/server/firebase-admin";
 import { getPlatformFlags, publicFlags } from "@/lib/server/flags";
 import { currencyForCountry } from "@/lib/server/currency";
+import { headerCountryFromRequest } from "@/lib/server/country-detection";
 import { getPlatformSettings } from "@/lib/server/platform-settings";
 
 function countryFromRequest(request: Request): string | null {
-  const explicit = (
-    request.headers.get("x-vercel-ip-country") ?? request.headers.get("x-country-code")
-  )
-    ?.trim()
-    .toUpperCase();
-  if (explicit && /^[A-Z]{2}$/.test(explicit)) return explicit;
-  const language = request.headers.get("accept-language")?.split(",")[0]?.trim() ?? "";
-  const match = language.match(/[-_]([A-Za-z]{2})(?:$|[-_])/);
-  return match?.[1]?.toUpperCase() ?? null;
+  // Network location only. Browser language (en-US etc.) says nothing about where someone is
+  // and previously made Nigerian viewers see dollar signs.
+  const fromHost = headerCountryFromRequest(request);
+  if (fromHost) return fromHost;
+  const explicit = request.headers.get("x-country-code")?.trim().toUpperCase();
+  return explicit && /^[A-Z]{2}$/.test(explicit) ? explicit : null;
 }
 
 function currencySymbol(currency: string): string {
@@ -107,7 +105,7 @@ export const Route = createFileRoute("/api/public/v1/config/client")({
                 minimumSessionBalanceMinor: settings.minimumSessionBalanceMinor,
               },
             },
-            { headers: { "cache-control": "public, max-age=60, stale-while-revalidate=30" } },
+            { headers: { "cache-control": "private, max-age=60", vary: "cf-ipcountry" } },
           );
         } catch {
           return Response.json(
@@ -150,7 +148,7 @@ export const Route = createFileRoute("/api/public/v1/config/client")({
                 minimumSessionBalanceMinor: 2500,
               },
             },
-            { headers: { "cache-control": "public, max-age=60, stale-while-revalidate=30" } },
+            { headers: { "cache-control": "private, max-age=60", vary: "cf-ipcountry" } },
           );
         }
       },
