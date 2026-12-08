@@ -12,11 +12,20 @@ export const Route = createFileRoute("/api/public/v1/worker/maintenance/claim")(
           const fs = await Firestore.create();
           const workerId = await requireVideoWorker(request, fs);
           const [queued, processing] = await Promise.all([
-            fs.query("videoMaintenanceJobs", {
-              filters: [{ field: "status", op: "EQUAL", value: "queued" }],
-              orderByField: "createdAt",
-              limit: 20,
-            }),
+            // Equality-only query sorted here: a missing composite index must never break the
+            // worker poll (it used to return HTTP 502 on every poll).
+            fs
+              .query("videoMaintenanceJobs", {
+                filters: [{ field: "status", op: "EQUAL", value: "queued" }],
+                limit: 200,
+              })
+              .then((rows) =>
+                rows
+                  .sort((a, b) =>
+                    String(a["createdAt"] ?? "").localeCompare(String(b["createdAt"] ?? "")),
+                  )
+                  .slice(0, 20),
+              ),
             fs.query("videoMaintenanceJobs", {
               filters: [{ field: "status", op: "EQUAL", value: "processing" }],
               limit: 200,
@@ -101,14 +110,16 @@ export const Route = createFileRoute("/api/public/v1/worker/maintenance/claim")(
             if (!claimed) continue;
             const task = await fs.getDoc(path);
             if (!task) continue;
-            return Response.json({
+            const claimedTask = {
               taskId,
               taskType: task["taskType"],
               payload: task["payload"] ?? {},
               claimToken,
               leaseExpiresAt,
               workerId,
-            });
+            };
+            // The Modal poller reads `task`; the flat fields stay for older workers.
+            return Response.json({ ...claimedTask, task: claimedTask });
           }
           return Response.json({ task: null });
         } catch (error) {

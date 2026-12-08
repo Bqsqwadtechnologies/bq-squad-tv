@@ -41,27 +41,45 @@ worker_secret = modal.Secret.from_name(SECRET_NAME)
 @app.function(
     image=image,
     secrets=[worker_secret],
-    schedule=modal.Period(seconds=300),
+    schedule=modal.Period(seconds=60),
     **MODAL_RESOURCE_CONFIG["poll"],
 )
 def poll_firestore_queue() -> None:
-    """Slow fallback poll; each invocation exits when no job is available."""
+    """Fallback poll every minute; each invocation exits as soon as the queue is empty."""
     import runner
 
     try:
         runner.signed_request("POST", "/api/public/v1/worker/maintenance/schedule-wallet-holds", {})
     except Exception:
-        # The next five-minute poll retries the idempotent expiry scheduler.
+        # The next poll retries the idempotent expiry scheduler.
         print("Wallet hold expiry sweep could not be scheduled.", flush=True)
 
-    response = runner.signed_request("POST", "/api/public/v1/worker/jobs/claim", {})
-    job = response.get("job")
-    if job:
+    # Start up to two queued titles per poll (the transcode function allows two at once),
+    # so a queue of small uploads never waits one poll per title.
+    for _ in range(2):
+        response = runner.signed_request("POST", "/api/public/v1/worker/jobs/claim", {})
+        job = response.get("job")
+        if not job:
+            if response.get("paused"):
+                print("Video queue paused:", response.get("reason"), flush=True)
+            skipped = response.get("skipped") or []
+            if skipped:
+                print(
+                    "Queued titles could not start:",
+                    ", ".join(f"{item.get('assetId')}={item.get('code')}" for item in skipped[:10]),
+                    flush=True,
+                )
+            break
+        print("Starting transcode for", job.get("assetId"), flush=True)
         transcode_claimed_job.spawn(job)
-    # Maintenance uses the same existing queue and worker identity. Do not
-    # starve cleanup, reconciliation or storage operations while films queue.
-    maintenance = runner.signed_request("POST", "/api/public/v1/worker/maintenance/claim", {})
-    task = maintenance.get("task")
+
+    # Maintenance must never stop film processing: a failure here is logged, not raised.
+    try:
+        maintenance = runner.signed_request("POST", "/api/public/v1/worker/maintenance/claim", {})
+    except Exception as error:
+        print("Maintenance claim failed:", str(error)[:200], flush=True)
+        return
+    task = maintenance.get("task") or (maintenance if maintenance.get("taskId") else None)
     if task:
         run_maintenance_task.spawn(task)
 

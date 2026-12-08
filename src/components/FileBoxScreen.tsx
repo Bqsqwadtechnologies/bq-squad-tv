@@ -49,6 +49,11 @@ function statusLabel(item: FileBoxItem): string {
   if (item.inRecovery) return "In deleted content";
   if (item.pipeline?.phase === "live") return "Live";
   if (item.pipeline?.phase === "failed") return "Processing failed";
+  if (
+    item.pipeline?.phase === "waiting_for_storage" ||
+    (item.pipeline?.phase === "queued" && item.pipeline.errorCode)
+  )
+    return `Preparing stream · ${item.pipeline.message}`;
   if (item.pipeline && ACTIVE_PHASES.has(item.pipeline.phase))
     return `Preparing stream · ${item.pipeline.percent}%`;
   const status = item.status.toLowerCase();

@@ -31,6 +31,17 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
             getPlatformFlags(fs),
           ]);
           if (spend.pauseNewJobs) {
+            await fs
+              .setDoc("videoWorkerStatus/claim", {
+                lastPollAt: new Date().toISOString(),
+                workerId,
+                outcome: "paused_spend_limit",
+                assetId: null,
+                queuedCount: null,
+                dueCount: null,
+                skipped: [],
+              })
+              .catch(() => undefined);
             return Response.json({ job: null, paused: true, reason: "MONTHLY_SPEND_LIMIT", spend });
           }
           // Equality-only query (no composite index needed); oldest first is applied here.
@@ -58,6 +69,22 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
                 Date.parse(row["leaseExpiresAt"]) <= now.getTime(),
             ),
           ];
+          // Why each queued title was not started on this poll. Codes only, never secrets, so the
+          // Zillionaire dashboard and worker logs can show the real reason instead of a frozen 0%.
+          const skipped: { assetId: string; code: string }[] = [];
+          const recordPoll = async (outcome: string, assetId: string | null) => {
+            await fs
+              .setDoc("videoWorkerStatus/claim", {
+                lastPollAt: new Date().toISOString(),
+                workerId,
+                outcome,
+                assetId,
+                queuedCount: queued.length,
+                dueCount: candidates.length,
+                skipped: skipped.slice(0, 10),
+              })
+              .catch(() => undefined);
+          };
           for (const row of candidates) {
             const assetId = row.__id;
             if (!/^[A-Za-z0-9_-]{1,100}$/.test(assetId)) continue;
@@ -312,8 +339,10 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
                 outputReservedBytes: reservedBytes,
                 attemptNumber,
                 sourceDownloadExpiresAt: new Date(Date.now() + 3600_000).toISOString(),
+                lastErrorCode: null,
                 updatedAt: new Date().toISOString(),
               });
+              await recordPoll("claimed", assetId);
               return Response.json({
                 job: {
                   assetId,
@@ -339,7 +368,13 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
               const code = error instanceof ApiError ? error.code : "WORKER_CLAIM_FAILED";
               const permanent = error instanceof ApiError && error.status < 500;
               const failedAt = new Date().toISOString();
-              console.warn("[worker-claim] Could not start job", assetId, code);
+              console.warn(
+                "[worker-claim] Could not start job",
+                assetId,
+                code,
+                String(error).slice(0, 200),
+              );
+              skipped.push({ assetId, code });
               if (permanent) {
                 // A broken job must never block every job queued behind it.
                 await fs
@@ -376,7 +411,13 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
               continue;
             }
           }
-          return Response.json({ job: null });
+          await recordPoll(skipped.length ? "start_failed" : "idle", null);
+          return Response.json({
+            job: null,
+            queued: queued.length,
+            due: candidates.length,
+            skipped,
+          });
         } catch (error) {
           return errorBody(error);
         }

@@ -32,7 +32,14 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/video-jobs")({
                 contentStatus: asset?.["contentStatus"] ?? null,
                 status: job["status"] ?? "unknown",
                 stage: job["stage"] ?? null,
-                progress: typeof job["progress"] === "number" ? job["progress"] : 0,
+                progress:
+                  typeof job["overallProgress"] === "number"
+                    ? job["overallProgress"]
+                    : typeof job["progress"] === "number"
+                      ? job["progress"]
+                      : 0,
+                workerStatus: job["workerStatus"] ?? null,
+                nextAttemptAt: job["nextAttemptAt"] ?? null,
                 attempts: typeof job["attempts"] === "number" ? job["attempts"] : 0,
                 workerId: job["workerId"] ?? null,
                 lastHeartbeatAt: job["lastHeartbeatAt"] ?? null,
@@ -48,7 +55,16 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/video-jobs")({
           );
           const queued = rows.filter((row) => row.status === "queued");
           const queuePositions = new Map(queued.map((row, index) => [row.assetId, index + 1]));
+          const workerDoc = await fs.getDoc("videoWorkerStatus/claim").catch(() => null);
+          const worker = workerDoc
+            ? {
+                lastPollAt: workerDoc["lastPollAt"] ?? null,
+                outcome: workerDoc["outcome"] ?? null,
+                skipped: Array.isArray(workerDoc["skipped"]) ? workerDoc["skipped"] : [],
+              }
+            : null;
           const payload = {
+            worker,
             jobs: rows.map((row) => ({
               ...row,
               queuePosition: queuePositions.get(row.assetId) ?? null,

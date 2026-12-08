@@ -15,8 +15,40 @@ type Job = {
   queuePosition: number | null;
   lastErrorCode: string | null;
   lastHeartbeatAt: string | null;
+  workerStatus?: string | null;
   updatedAt: string | null;
 };
+
+type WorkerStatus = {
+  lastPollAt: string | null;
+  outcome: string | null;
+  skipped: { assetId: string; code: string }[];
+} | null;
+
+const ERROR_HINT: Record<string, string> = {
+  NO_STORAGE_CAPACITY: "no streaming storage location has free space",
+  STORAGE_CAPACITY_UNAVAILABLE: "no streaming storage location has free space",
+  HLS_DESTINATION_MISSING: "the streaming storage location is missing",
+  HLS_DESTINATION_MISCONFIGURED: "the streaming storage location is not configured",
+  FIRESTORE_ERROR: "the database rejected a request",
+  WORKER_CLAIM_FAILED: "an unexpected error stopped it starting",
+};
+
+function describeCode(code: string): string {
+  return ERROR_HINT[code] ? `${ERROR_HINT[code]} (${code})` : code;
+}
+
+function workerSummary(worker: WorkerStatus, now: number): string | null {
+  if (!worker || !worker.lastPollAt) return "The processing worker has not checked in yet.";
+  const minutes = Math.max(0, Math.round((now - Date.parse(worker.lastPollAt)) / 60_000));
+  const ago = minutes < 1 ? "just now" : `${minutes} min ago`;
+  if (minutes > 10) return `The processing worker last checked in ${ago}. It may be stopped.`;
+  if (worker.outcome === "paused_spend_limit")
+    return `Worker checked in ${ago}: paused because the monthly processing budget is used up.`;
+  if (worker.outcome === "start_failed" && worker.skipped.length)
+    return `Worker checked in ${ago} but could not start videos: ${describeCode(worker.skipped[0]!.code)}.`;
+  return null;
+}
 
 const STAGE_LABEL: Record<string, string> = {
   queued: "Waiting for a worker",
@@ -31,6 +63,7 @@ const STAGE_LABEL: Record<string, string> = {
 export function ProcessingQueuePanel({ token }: { token: string }) {
   const [jobs, setJobs] = useState<Job[] | null>(null);
   const [error, setError] = useState("");
+  const [worker, setWorker] = useState<WorkerStatus>(null);
 
   useEffect(() => {
     let active = true;
@@ -41,9 +74,10 @@ export function ProcessingQueuePanel({ token }: { token: string }) {
           cache: "no-store",
         });
         if (!response.ok) throw new Error("Processing status is unavailable right now.");
-        const json = (await response.json()) as { jobs?: Job[] };
+        const json = (await response.json()) as { jobs?: Job[]; worker?: WorkerStatus };
         if (active) {
           setJobs(json.jobs ?? []);
+          setWorker(json.worker ?? null);
           setError("");
         }
       } catch (caught) {
@@ -77,6 +111,11 @@ export function ProcessingQueuePanel({ token }: { token: string }) {
         <span className="text-[10px] text-muted-foreground">Only you can see this</span>
       </div>
       {error && <p className="text-xs text-amber-300">{error}</p>}
+      {active.some((job) => job.status === "queued") && workerSummary(worker, now) && (
+        <p className="text-xs text-amber-300 flex items-center gap-1.5">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {workerSummary(worker, now)}
+        </p>
+      )}
       {jobs === null && !error && (
         <p className="text-xs text-muted-foreground flex items-center gap-2">
           <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading…
@@ -113,11 +152,13 @@ export function ProcessingQueuePanel({ token }: { token: string }) {
               <p className="mt-1 text-[10px] text-muted-foreground">
                 {failed
                   ? `Processing failed${job.lastErrorCode ? ` (${job.lastErrorCode})` : ""}. Retry it from Approvals.`
-                  : stalled
-                    ? "Still waiting for a worker after 15 minutes. Check Workers in the dashboard."
-                    : `${STAGE_LABEL[job.stage ?? job.status] ?? job.stage ?? job.status}${
-                        job.queuePosition ? ` · #${job.queuePosition} in line` : ""
-                      }`}
+                  : job.status === "queued" && job.lastErrorCode
+                    ? `Retrying: ${describeCode(job.lastErrorCode)}`
+                    : stalled
+                      ? "Still waiting for a worker after 15 minutes. Check Workers in the dashboard."
+                      : `${STAGE_LABEL[job.stage ?? job.status] ?? job.stage ?? job.status}${
+                          job.queuePosition ? ` · #${job.queuePosition} in line` : ""
+                        }`}
                 {job.scheduledPublishAt
                   ? ` · Goes live ${describeSchedule(job.scheduledPublishAt)}`
                   : ""}
