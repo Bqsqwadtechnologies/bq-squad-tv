@@ -257,8 +257,8 @@ function ProducerProfileContent({
 
   async function saveProfile(event: FormEvent) {
     event.preventDefault();
-    if (!displayName.trim() || !slug.trim()) {
-      setError("Enter a public producer name and username.");
+    if (!displayName.trim()) {
+      setError("Enter a public producer name.");
       return;
     }
     setSaving(true);
@@ -270,7 +270,6 @@ function ProducerProfileContent({
         headers: { ...(await getWebAuthHeaders(token)), "content-type": "application/json" },
         body: JSON.stringify({
           displayName: displayName.trim(),
-          slug: slug.trim().toLowerCase(),
           bio: bio.trim(),
           avatarPath,
           bannerPath,
@@ -453,19 +452,18 @@ function ProducerProfileContent({
               </label>
               <label className="grid gap-1.5 text-xs font-semibold">
                 Unique username
-                <div className="flex items-center rounded-xl border border-input bg-background px-3">
+                <div className="flex items-center rounded-xl border border-input bg-muted/40 px-3">
                   <span className="text-sm text-muted-foreground">@</span>
                   <input
                     value={slug}
-                    onChange={(event) =>
-                      setSlug(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))
-                    }
-                    maxLength={50}
-                    className="min-w-0 flex-1 bg-transparent px-2 py-2.5 text-sm text-foreground outline-none"
+                    readOnly
+                    aria-readonly="true"
+                    className="min-w-0 flex-1 cursor-not-allowed bg-transparent px-2 py-2.5 text-sm text-foreground outline-none"
                   />
                 </div>
                 <span className="font-normal text-muted-foreground">
-                  Your public page: /p/{slug || profile?.slug || "your-username"}
+                  Assigned by BQ SQWAD TV from your display name. It updates automatically when you
+                  change your name. Your public page: /p/{slug || profile?.slug || "…"}
                 </span>
               </label>
               <label className="grid gap-1.5 text-xs font-semibold">

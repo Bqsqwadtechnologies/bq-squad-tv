@@ -7,6 +7,7 @@ import {
   isValidPublicUsername,
   normalizePublicUsername,
 } from "@/lib/server/viewer-profile";
+import { assignSystemUsername } from "@/lib/server/system-username";
 import { writeAuditLog } from "@/lib/server/audit";
 
 const updateSchema = z
@@ -39,6 +40,28 @@ export const Route = createFileRoute("/api/public/v1/viewer/profile")({
 
           if (body.displayName !== undefined) updates["displayName"] = body.displayName;
 
+          // The username follows the person's name automatically and is always unique.
+          let autoUsername: string | null = null;
+          if (body.displayName !== undefined && body.displayName !== current.displayName) {
+            autoUsername = await assignSystemUsername(fs, {
+              uid: user.uid,
+              name: body.displayName,
+              collection: "usernames",
+              kind: "viewer",
+              current: current.username,
+              fallback:
+                "viewer-" +
+                (user.uid
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]/g, "")
+                  .slice(-8) || "member"),
+            });
+            if (autoUsername !== current.username) {
+              updates["username"] = autoUsername;
+              updates["usernameUpdatedAt"] = new Date().toISOString();
+            }
+          }
+
           if (body.username !== undefined) {
             const nextUsername = normalizePublicUsername(body.username);
             if (!isValidPublicUsername(nextUsername)) {
@@ -48,53 +71,13 @@ export const Route = createFileRoute("/api/public/v1/viewer/profile")({
                 "Use 3–30 lowercase letters, numbers, dots, underscores or hyphens. The first character must be a letter or number.",
               );
             }
-            if (nextUsername !== current.username) {
+            if (nextUsername !== current.username && nextUsername !== autoUsername) {
               // Usernames are assigned by BQ SQWAD TV and cannot be changed by viewers.
               throw new ApiError(
                 403,
                 "USERNAME_LOCKED",
                 "Your username is assigned by BQ SQWAD TV and can't be changed.",
               );
-            }
-            if (nextUsername !== current.username) {
-              const mappingPath = "usernames/" + nextUsername;
-              const existing = await fs.getDoc(mappingPath);
-              if (existing && existing["uid"] !== user.uid) {
-                throw new ApiError(
-                  409,
-                  "USERNAME_TAKEN",
-                  "That username is already in use. Choose another one.",
-                );
-              }
-              if (!existing) {
-                try {
-                  await fs.setDoc(
-                    mappingPath,
-                    {
-                      uid: user.uid,
-                      kind: "viewer",
-                      createdAt: new Date().toISOString(),
-                    },
-                    { mustNotExist: true },
-                  );
-                } catch (error) {
-                  if (!(error instanceof ApiError) || error.status !== 409) throw error;
-                  const raced = await fs.getDoc(mappingPath);
-                  if (raced?.["uid"] !== user.uid) {
-                    throw new ApiError(
-                      409,
-                      "USERNAME_TAKEN",
-                      "That username is already in use. Choose another one.",
-                    );
-                  }
-                }
-              }
-              updates["username"] = nextUsername;
-              updates["usernameUpdatedAt"] = new Date().toISOString();
-              const oldMapping = await fs.getDoc("usernames/" + current.username);
-              if (oldMapping?.["uid"] === user.uid) {
-                await fs.deleteDoc("usernames/" + current.username).catch(() => undefined);
-              }
             }
           }
 
@@ -107,9 +90,7 @@ export const Route = createFileRoute("/api/public/v1/viewer/profile")({
             reason: "Viewer updated their public display name or username",
             metadata: {
               changedDisplayName: body.displayName !== undefined,
-              changedUsername:
-                body.username !== undefined &&
-                normalizePublicUsername(body.username) !== current.username,
+              changedUsername: Boolean(updates["username"]),
             },
           });
           const refreshed = await ensureViewerUsername(fs, user.uid);

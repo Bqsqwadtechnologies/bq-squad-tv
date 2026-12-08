@@ -40,15 +40,17 @@ function sizeOf(asset: Record<string, unknown>): number | null {
   return null;
 }
 
-/** True when the asset record still holds a stored (or in-flight) source file. */
+/** True when the asset record holds a confirmed, stored source file. */
 export function assetHoldsStoredSource(asset: Record<string, unknown>, now = Date.now()): boolean {
   const status = text(asset["status"]).toLowerCase();
   if (IGNORED_STATUSES.has(status)) return false;
-  if (asset["hardDeleted"] === true || asset["purgedAt"]) return false;
-  if (status === "uploading") {
-    const expiresAt = Date.parse(text(asset["uploadExpiresAt"]));
-    return Number.isFinite(expiresAt) && expiresAt > now;
-  }
+  if (asset["hardDeleted"] === true || asset["purgedAt"] || asset["sourceMissingAt"]) return false;
+  if (asset["filesRemovedAt"]) return false;
+  // An upload that was authorized but never confirmed has no file in storage yet. Treating it
+  // as a stored copy made a retried upload "reuse" an empty listing, which then failed with
+  // "the uploaded file is no longer in storage". Only confirmed uploads count.
+  if (status === "uploading" || status === "pending_upload") return false;
+  void now;
   return true;
 }
 
@@ -190,7 +192,9 @@ export async function listFileBox(
         filters: [{ field: "ownerUid", op: "EQUAL", value: user.uid }],
         limit: 500,
       });
+  const swept = user.isOwner ? await sweepExpiredDeletes(fs, rows) : new Set<string>();
   const kept = rows
+    .filter((row) => !swept.has(row.__id))
     .filter((row) => assetHoldsStoredSource(row))
     .filter((row) =>
       Boolean(row["sourcePath"] || row["sourceObjectKey"] || row["mediaStoragePath"]),
@@ -220,4 +224,34 @@ export function fileBoxViewer(
     uid,
     isOwner: access.isZillionaireOwner || (access.zillionaireModules ?? []).includes("video"),
   };
+}
+
+/**
+ * Deleted titles can be restored for 30 days. Once that window ends, their files and listings
+ * are removed for good. Runs a few at a time whenever the owner opens the File Box.
+ */
+async function sweepExpiredDeletes(
+  fs: Firestore,
+  rows: Array<Record<string, unknown> & { __id: string }>,
+): Promise<Set<string>> {
+  const now = Date.now();
+  const expired = rows
+    .filter((row) => String(row["status"] ?? "").toUpperCase() === "DELETED")
+    .filter((row) => {
+      const due = Date.parse(text(row["scheduledPurgeAt"]));
+      return Number.isFinite(due) && due <= now;
+    })
+    .slice(0, 3);
+  const done = new Set<string>();
+  if (expired.length === 0) return done;
+  const { removeTitleCompletely } = await import("./remove-title");
+  for (const row of expired) {
+    try {
+      await removeTitleCompletely(fs, row.__id, row);
+      done.add(row.__id);
+    } catch {
+      // Try again next time the File Box opens.
+    }
+  }
+  return done;
 }

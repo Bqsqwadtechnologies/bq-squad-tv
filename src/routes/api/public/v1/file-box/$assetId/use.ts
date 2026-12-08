@@ -87,6 +87,7 @@ export const Route = createFileRoute("/api/public/v1/file-box/$assetId/use")({
               "This video is in deleted content. Restore it first, then use it again.",
             );
           }
+          await assertReusableSourceStillStored(fs, assetId, asset);
           if (body.channelId && body.channelId !== asset["channelId"]) {
             await requireAuthorizedChannelUpload(fs, body.channelId, user);
           }
@@ -156,3 +157,58 @@ export const Route = createFileRoute("/api/public/v1/file-box/$assetId/use")({
     },
   },
 });
+
+/**
+ * Confirms the video file really exists in private storage before a listing is reused.
+ * Without this, a listing whose file was never uploaded (or was removed) could be reused and
+ * then fail later with "the uploaded video file is no longer in storage".
+ */
+async function assertReusableSourceStillStored(
+  fs: Firestore,
+  assetId: string,
+  asset: Record<string, unknown>,
+): Promise<void> {
+  const keyOf = (row: Record<string, unknown>) =>
+    typeof row["sourceObjectKey"] === "string"
+      ? (row["sourceObjectKey"] as string)
+      : typeof row["sourcePath"] === "string"
+        ? (row["sourcePath"] as string)
+        : "";
+  const candidates: Record<string, unknown>[] = [asset];
+  const originalId =
+    typeof asset["duplicateOfAssetId"] === "string" ? (asset["duplicateOfAssetId"] as string) : "";
+  if (originalId) {
+    const original = await fs.getDoc("contentAssets/" + originalId).catch(() => null);
+    if (original) candidates.push(original);
+  }
+  let sawMissing = false;
+  for (const row of candidates) {
+    const key = keyOf(row);
+    if (!key) continue;
+    try {
+      const { inspectStorageObject, loadSourceStorageConfiguration } =
+        await import("@/lib/server/storage/transfers");
+      await inspectStorageObject(await loadSourceStorageConfiguration(fs, row), key);
+      return;
+    } catch (error) {
+      if (error instanceof ApiError && error.code === "UPLOAD_OBJECT_MISSING") {
+        sawMissing = true;
+        continue;
+      }
+      // Storage is temporarily unreachable: don't block reuse on an inconclusive check.
+      return;
+    }
+  }
+  if (sawMissing || candidates.every((row) => !keyOf(row))) {
+    // Mark it so the next upload of the same video is accepted as a fresh upload instead of
+    // being offered this broken copy again.
+    await fs
+      .patchDoc("contentAssets/" + assetId, { sourceMissingAt: new Date().toISOString() })
+      .catch(() => undefined);
+    throw new ApiError(
+      410,
+      "FILE_BOX_SOURCE_MISSING",
+      "This video's file isn't in storage anymore, so it can't be reused. Upload the video again.",
+    );
+  }
+}

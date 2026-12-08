@@ -4,6 +4,7 @@ import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { requireZillionaireModule } from "@/lib/server/roles";
 import { requireStepUp } from "@/lib/server/zillionaire-access";
+import { removeTitleCompletely } from "@/lib/server/storage/remove-title";
 
 const actionSchema = z.discriminatedUnion("action", [
   z.object({
@@ -337,8 +338,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
               channelsReferenced: channels.length,
             };
 
-            // Purge asset from Firestore
-            await fs.delete(`contentAssets/${assetId}`);
+            // Remove its stored files (source, stream files, artwork, rights evidence) and every
+            // listing that points at it, not just the catalogue record.
+            const purge = await removeTitleCompletely(fs, assetId, asset);
 
             // Audit hard delete with impact assessment
             await fs.set(`auditLog/${auditId}`, {
@@ -347,6 +349,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
               targetId: assetId,
               assetTitle,
               downstreamImpact,
+              objectsDeleted: purge.objectsDeleted,
+              bytesFreed: purge.bytesFreed,
+              storageErrorCount: purge.errors.length,
               reason: body.reason,
               createdAt: now,
             });
@@ -356,7 +361,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
               purged: true,
               assetId,
               downstreamImpact,
-              message: "Content asset permanently purged and downstream references audited.",
+              objectsDeleted: purge.objectsDeleted,
+              bytesFreed: purge.bytesFreed,
+              storageWarnings: purge.errors.slice(0, 5),
+              message: "The video, its stored files and its listings were permanently removed.",
             });
           }
 

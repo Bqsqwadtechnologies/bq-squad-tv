@@ -5,6 +5,7 @@ import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { requirePlatformRole } from "@/lib/server/roles";
 import { ensurePublicId } from "@/lib/server/universal-ids";
 import { writeAuditLog } from "@/lib/server/audit";
+import { assignSystemUsername } from "@/lib/server/system-username";
 
 const updateSchema = z.object({
   displayName: z.string().trim().min(2).max(100).optional(),
@@ -53,7 +54,14 @@ export const Route = createFileRoute("/api/public/v1/producer/profile")({
             const initialName =
               (userDoc?.["displayName"] as string) || (userDoc?.["name"] as string) || "Producer";
             const initialPublicId = await ensurePublicId(fs, user.uid, "producer");
-            const initialSlug = `producer-${initialPublicId.slice(-6).toLowerCase()}`;
+            // The username is assigned by BQ SQWAD TV from the producer's name and is unique.
+            const initialSlug = await assignSystemUsername(fs, {
+              uid: user.uid,
+              name: initialName === "Producer" ? "" : initialName,
+              collection: "producerSlugs",
+              kind: "producer",
+              fallback: "producer-" + initialPublicId.slice(-6).toLowerCase(),
+            });
 
             producer = {
               uid: user.uid,
@@ -73,10 +81,6 @@ export const Route = createFileRoute("/api/public/v1/producer/profile")({
             };
 
             await fs.setDoc(`producers/${user.uid}`, producer);
-            await fs.setDoc(`producerSlugs/${initialSlug}`, {
-              uid: user.uid,
-              createdAt: new Date().toISOString(),
-            });
           }
 
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -159,50 +163,34 @@ export const Route = createFileRoute("/api/public/v1/producer/profile")({
             updates["brandOverlayLogoPath"] = body.brandOverlayLogoPath;
           if (body.externalLinks !== undefined) updates["externalLinks"] = body.externalLinks;
 
-          // If updating custom slug
+          // Producers cannot pick their own username. It is assigned by BQ SQWAD TV from
+          // their name, stays unique, and changes automatically when the name changes.
           if (body.slug && body.slug !== currentSlug) {
-            const existingSlugDoc = await fs.getDoc(`producerSlugs/${body.slug}`);
-            if (existingSlugDoc && existingSlugDoc["uid"] !== user.uid) {
-              throw new ApiError(
-                409,
-                "SLUG_TAKEN",
-                "This custom slug is already reserved by another producer.",
-              );
-            }
-
-            // Reserve new slug without allowing a concurrent producer to overwrite it.
-            if (!existingSlugDoc) {
-              try {
-                await fs.setDoc(
-                  `producerSlugs/${body.slug}`,
-                  {
-                    uid: user.uid,
-                    createdAt: now,
-                  },
-                  { mustNotExist: true },
-                );
-              } catch (error) {
-                if (!(error instanceof ApiError) || error.status !== 409) throw error;
-                const raced = await fs.getDoc(`producerSlugs/${body.slug}`);
-                if (raced?.["uid"] !== user.uid) {
-                  throw new ApiError(
-                    409,
-                    "SLUG_TAKEN",
-                    "This custom slug is already reserved by another producer.",
-                  );
-                }
-              }
-            }
-
-            // Remove only this producer's previous mapping.
-            if (currentSlug && currentSlug !== body.slug) {
-              const oldSlugDoc = await fs.getDoc(`producerSlugs/${currentSlug}`);
-              if (oldSlugDoc?.["uid"] === user.uid) {
-                await fs.deleteDoc(`producerSlugs/${currentSlug}`).catch(() => undefined);
-              }
-            }
-
-            updates["slug"] = body.slug;
+            throw new ApiError(
+              403,
+              "USERNAME_LOCKED",
+              "Your username is assigned by BQ SQWAD TV from your name and can't be changed directly. Change your display name and it updates automatically.",
+            );
+          }
+          const currentName = String(producer?.["displayName"] ?? producer?.["name"] ?? "");
+          if (
+            body.displayName !== undefined &&
+            (body.displayName !== currentName || !currentSlug)
+          ) {
+            const nextSlug = await assignSystemUsername(fs, {
+              uid: user.uid,
+              name: body.displayName,
+              collection: "producerSlugs",
+              kind: "producer",
+              current: currentSlug,
+              fallback:
+                "producer-" +
+                (user.uid
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]/g, "")
+                  .slice(-6) || "member"),
+            });
+            if (nextSlug !== currentSlug) updates["slug"] = nextSlug;
           }
 
           await fs.patchDoc(`producers/${user.uid}`, updates);
@@ -218,6 +206,7 @@ export const Route = createFileRoute("/api/public/v1/producer/profile")({
           return Response.json({
             success: true,
             message: "Profile updated successfully.",
+            slug: (updates["slug"] as string | undefined) ?? currentSlug,
           });
         } catch (error) {
           return errorBody(error);

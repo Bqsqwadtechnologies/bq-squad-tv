@@ -28,11 +28,14 @@ describe("upload fingerprint", () => {
 });
 
 describe("File Box rules", () => {
-  it("ignores failed, removed and expired in-flight uploads", () => {
+  it("ignores failed, removed and unconfirmed uploads", () => {
     expect(assetHoldsStoredSource({ status: "ready" })).toBe(true);
     expect(assetHoldsStoredSource({ status: "DELETED" })).toBe(true);
     expect(assetHoldsStoredSource({ status: "duplicate_removed" })).toBe(false);
     expect(assetHoldsStoredSource({ status: "upload_failed" })).toBe(false);
+    expect(
+      assetHoldsStoredSource({ status: "ready", sourceMissingAt: "2026-12-08T00:00:00Z" }),
+    ).toBe(false);
     expect(
       assetHoldsStoredSource({
         status: "uploading",
@@ -44,7 +47,7 @@ describe("File Box rules", () => {
         status: "uploading",
         uploadExpiresAt: new Date(Date.now() + 60_000).toISOString(),
       }),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it("lets owners and staff reuse, but not other producers", () => {

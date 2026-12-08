@@ -27,3 +27,15 @@ describe("response security headers", () => {
     expect(response.headers.get("referrer-policy")).toBe("no-referrer");
   });
 });
+
+describe("upload storage hosts", () => {
+  it("lets the browser upload to private storage and preview picked photos", () => {
+    const csp =
+      applySecurityHeaders(new Response("ok")).headers.get("content-security-policy") ?? "";
+    const connect = csp.split(";").find((part) => part.trim().startsWith("connect-src")) ?? "";
+    expect(connect).toContain("https://*.supabase.co");
+    expect(connect).toContain("https://*.backblazeb2.com");
+    const img = csp.split(";").find((part) => part.trim().startsWith("img-src")) ?? "";
+    expect(img).toContain("blob:");
+  });
+});

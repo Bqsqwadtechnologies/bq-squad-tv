@@ -5,7 +5,7 @@ import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { resolvePlatformAccess } from "@/lib/server/roles";
 import { writeAuditLog } from "@/lib/server/audit";
 import { fileBoxViewer } from "@/lib/server/storage/file-box";
-import { purgeTitleStorage } from "@/lib/server/storage/title-purge";
+import { removeTitleCompletely } from "@/lib/server/storage/remove-title";
 
 const bodySchema = z.object({
   /** Must be sent explicitly so a stray request never removes a video. */
@@ -53,42 +53,7 @@ export const Route = createFileRoute("/api/public/v1/file-box/$assetId/delete")(
             );
           }
 
-          const purge = await purgeTitleStorage(fs, assetId, asset).catch((error) => ({
-            objectsDeleted: 0,
-            bytesFreed: 0,
-            errors: [String(error).slice(0, 120)],
-          }));
-          const sessionIds = [
-            asset["mediaUploadSessionId"],
-            asset["evidenceUploadSessionId"],
-          ].filter(
-            (value): value is string =>
-              typeof value === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(value),
-          );
-          await Promise.all([
-            fs.deleteDoc("contentAssets/" + assetId),
-            fs.deleteDoc("videoTranscodeJobs/" + assetId).catch(() => {}),
-            fs.deleteDoc("movie_curation_overrides/" + assetId).catch(() => {}),
-            ...sessionIds.map((id) => fs.deleteDoc("producerUploadSessions/" + id).catch(() => {})),
-          ]);
-          if (
-            typeof asset["episodeId"] === "string" &&
-            /^[A-Za-z0-9_-]{1,100}$/.test(asset["episodeId"])
-          ) {
-            await fs.deleteDoc("episodes/" + asset["episodeId"]).catch(() => {});
-          }
-          // Channels that were showing this title stop advertising it.
-          if (
-            typeof asset["channelId"] === "string" &&
-            /^[A-Za-z0-9_-]{1,80}$/.test(asset["channelId"])
-          ) {
-            const channel = await fs.getDoc("channels/" + asset["channelId"]).catch(() => null);
-            if (channel?.["currentAssetId"] === assetId) {
-              await fs
-                .patchDoc("channels/" + asset["channelId"], { currentAssetId: null })
-                .catch(() => {});
-            }
-          }
+          const purge = await removeTitleCompletely(fs, assetId, asset);
 
           await writeAuditLog(fs, {
             actorUid: user.uid,

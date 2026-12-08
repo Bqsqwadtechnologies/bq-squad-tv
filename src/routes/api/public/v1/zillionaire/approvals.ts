@@ -19,6 +19,7 @@ import { loadApprovalDetail } from "@/lib/server/approval-detail";
 import { getPricingConfig } from "@/lib/server/pricing";
 import { wakeModalVideoWorker } from "@/lib/server/modal-wake";
 import { buildTitlePricing, parseBasePriceUsdMinor } from "@/lib/server/title-pricing";
+import { purgeTitleFiles, removeTitleListings } from "@/lib/server/storage/remove-title";
 
 export type ApprovalType =
   | "video"
@@ -1296,9 +1297,30 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                       rejectionMessage: notes,
                       rejectedAt: now,
                       rejectedBy: user.uid,
-                      appealAllowed: true,
+                      appealAllowed: type !== "video" && type !== "episode",
                       appealSubmitted: false,
                     });
+                    // A rejected video doesn't stay in storage: delete its uploaded file, stream
+                    // files and artwork, and take it off channels, the File Box and processing.
+                    // The record stays (marked) so the producer can still read why.
+                    const rejectedAsset =
+                      type === "video" || type === "episode"
+                        ? await fs.getDoc(`contentAssets/${rawId}`)
+                        : null;
+                    if (rejectedAsset) {
+                      const purge = await purgeTitleFiles(fs, rawId, rejectedAsset);
+                      await removeTitleListings(fs, rawId, rejectedAsset, {
+                        keepAssetRecord: true,
+                      });
+                      await fs
+                        .patchDoc(`contentAssets/${rawId}`, {
+                          filesRemovedAt: now,
+                          filesRemovedReason: "rejected",
+                          published: false,
+                          storageObjectsDeleted: purge.objectsDeleted,
+                        })
+                        .catch(() => null);
+                    }
                   }
                 } else if (type === "channel") {
                   await fs.patchDoc(`channels/${rawId}`, {

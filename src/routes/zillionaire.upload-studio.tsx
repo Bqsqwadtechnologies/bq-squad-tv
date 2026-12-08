@@ -447,7 +447,11 @@ function UploadStudioContent({
         message?: string;
         error?: string;
       };
-      if (!response.ok) throw new Error(friendlyApiError(response.status, data));
+      if (!response.ok) {
+        // The stored copy is gone: drop it so the next try uploads the file fresh.
+        if (data.code === "FILE_BOX_SOURCE_MISSING") setReuseAsset(null);
+        throw new Error(friendlyApiError(response.status, data));
+      }
       await linkEpisode(headers, asset.id);
       setNotice((current) =>
         current && !current.startsWith("This video is already")

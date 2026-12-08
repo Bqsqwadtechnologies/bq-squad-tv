@@ -1,4 +1,5 @@
 import { ApiError, type Firestore } from "./firebase-admin";
+import { usernameBaseFromName, usernameCandidate } from "./system-username";
 
 const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{2,29}$/;
 
@@ -42,9 +43,11 @@ export async function ensureViewerUsername(
       .toLowerCase()
       .replace(/[^a-z0-9]/g, "")
       .slice(-8) || "member";
-  const base = "viewer-" + uidSuffix;
-  for (let attempt = 0; attempt < 50; attempt++) {
-    const candidate = attempt === 0 ? base : base + "-" + (attempt + 1);
+  // Built from the person's name when they have one; otherwise a neutral viewer handle.
+  const name = String(user?.["displayName"] || user?.["name"] || "").trim();
+  const base = name ? usernameBaseFromName(name, "viewer-" + uidSuffix) : "viewer-" + uidSuffix;
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const candidate = usernameCandidate(base, attempt);
     const mappingPath = "usernames/" + candidate;
     const mapping = await fs.getDoc(mappingPath);
     if (mapping && mapping["uid"] !== uid) continue;

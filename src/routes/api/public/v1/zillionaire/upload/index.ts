@@ -7,6 +7,7 @@ import { requireZillionaireModule } from "@/lib/server/roles";
 import { writeAuditLog } from "@/lib/server/audit";
 import { isSafeStoragePath } from "@/lib/server/storage/security";
 import { wakeModalVideoWorker } from "@/lib/server/modal-wake";
+import { isRemovedTitle } from "@/lib/server/storage/remove-title";
 
 const MAX_BYTES = 5_000_000_000; // 5 GB
 const CHUNK_SIZE = 5 * 1024 * 1024; // 5 MB
@@ -137,80 +138,84 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/upload/")({
             channelMap.set(ch.__id, (ch["title"] as string) || (ch["name"] as string) || ch.__id);
           }
 
-          const uploads = assets.map((a) => {
-            const rawStatus = (a["status"] as string) || "unknown";
-            const contentStatus = (a["contentStatus"] as string) || "draft";
-            let displayState:
-              | "Uploading"
-              | "Verifying"
-              | "Processing"
-              | "Needs review"
-              | "Ready"
-              | "Published"
-              | "Failed" = "Needs review";
+          // Deleted, purged and duplicate-removed titles are gone from the app; they belong in
+          // "Deleted content" (while restorable) and nowhere else.
+          const uploads = assets
+            .filter((a) => !isRemovedTitle(a))
+            .map((a) => {
+              const rawStatus = (a["status"] as string) || "unknown";
+              const contentStatus = (a["contentStatus"] as string) || "draft";
+              let displayState:
+                | "Uploading"
+                | "Verifying"
+                | "Processing"
+                | "Needs review"
+                | "Ready"
+                | "Published"
+                | "Failed" = "Needs review";
 
-            if (
-              contentStatus === "published" ||
-              (rawStatus === "ready" && a["published"] === true)
-            ) {
-              displayState = "Published";
-            } else if (rawStatus === "ready") {
-              displayState = "Ready";
-            } else if (rawStatus === "uploading") {
-              displayState = "Uploading";
-            } else if (rawStatus === "verifying") {
-              displayState = "Verifying";
-            } else if (
-              rawStatus === "processing" ||
-              a["transcodeJobStatus"] === "queued" ||
-              a["transcodeJobStatus"] === "processing"
-            ) {
-              displayState = "Processing";
-            } else if (rawStatus === "failed" || a["transcodeJobStatus"] === "failed") {
-              displayState = "Failed";
-            }
+              if (
+                contentStatus === "published" ||
+                (rawStatus === "ready" && a["published"] === true)
+              ) {
+                displayState = "Published";
+              } else if (rawStatus === "ready") {
+                displayState = "Ready";
+              } else if (rawStatus === "uploading") {
+                displayState = "Uploading";
+              } else if (rawStatus === "verifying") {
+                displayState = "Verifying";
+              } else if (
+                rawStatus === "processing" ||
+                a["transcodeJobStatus"] === "queued" ||
+                a["transcodeJobStatus"] === "processing"
+              ) {
+                displayState = "Processing";
+              } else if (rawStatus === "failed" || a["transcodeJobStatus"] === "failed") {
+                displayState = "Failed";
+              }
 
-            return {
-              id: a.__id,
-              channelId: a["channelId"] || "",
-              channelTitle:
-                channelMap.get(a["channelId"] as string) || a["channelId"] || "Unassigned",
-              title: a["title"] || "Untitled Asset",
-              description: a["description"] || "",
-              mediaType: a["mediaType"] || "Movie",
-              genre: a["genre"] || "General",
-              language: a["language"] || "English",
-              ageRating: a["ageRating"] || a["contentRating"] || "PG",
-              ownershipDeclaration: a["ownershipDeclaration"] === true,
-              copyrightDeclaration: a["copyrightDeclaration"] === true,
-              releaseDate: a["releaseDate"] || null,
-              cast: a["cast"] || "",
-              posterUrl: a["posterUrl"] || null,
-              backdropUrl: a["backdropUrl"] || null,
-              directPublish: a["directPublish"] === true,
-              displayState,
-              rawStatus,
-              contentStatus,
-              sourceFilename: a["sourceFilename"] || null,
-              declaredSizeBytes:
-                typeof a["declaredSizeBytes"] === "number" ? a["declaredSizeBytes"] : null,
-              actualSizeBytes:
-                typeof a["actualSizeBytes"] === "number" ? a["actualSizeBytes"] : null,
-              durationSeconds:
-                typeof a["durationSeconds"] === "number" ? a["durationSeconds"] : null,
-              codec: a["codec"] || (a["sourceMediaKind"] as string) || null,
-              resolution: a["resolution"] || null,
-              duplicateDetected: a["duplicateDetected"] === true,
-              failureReason: a["failureReason"] || a["lastErrorCode"] || null,
-              masterPlaylistUrl:
-                a["masterPlaylistUrl"] || a["hlsMasterUrl"] || a["streamUrl"] || null,
-              regionAvailability: a["regionAvailability"] || { mode: "GLOBAL", countries: [] },
-              territoryCodes:
-                (a["license"] as Record<string, unknown> | undefined)?.["territoryCodes"] || [],
-              createdAt: a["createdAt"] || null,
-              updatedAt: a["updatedAt"] || null,
-            };
-          });
+              return {
+                id: a.__id,
+                channelId: a["channelId"] || "",
+                channelTitle:
+                  channelMap.get(a["channelId"] as string) || a["channelId"] || "Unassigned",
+                title: a["title"] || "Untitled Asset",
+                description: a["description"] || "",
+                mediaType: a["mediaType"] || "Movie",
+                genre: a["genre"] || "General",
+                language: a["language"] || "English",
+                ageRating: a["ageRating"] || a["contentRating"] || "PG",
+                ownershipDeclaration: a["ownershipDeclaration"] === true,
+                copyrightDeclaration: a["copyrightDeclaration"] === true,
+                releaseDate: a["releaseDate"] || null,
+                cast: a["cast"] || "",
+                posterUrl: a["posterUrl"] || null,
+                backdropUrl: a["backdropUrl"] || null,
+                directPublish: a["directPublish"] === true,
+                displayState,
+                rawStatus,
+                contentStatus,
+                sourceFilename: a["sourceFilename"] || null,
+                declaredSizeBytes:
+                  typeof a["declaredSizeBytes"] === "number" ? a["declaredSizeBytes"] : null,
+                actualSizeBytes:
+                  typeof a["actualSizeBytes"] === "number" ? a["actualSizeBytes"] : null,
+                durationSeconds:
+                  typeof a["durationSeconds"] === "number" ? a["durationSeconds"] : null,
+                codec: a["codec"] || (a["sourceMediaKind"] as string) || null,
+                resolution: a["resolution"] || null,
+                duplicateDetected: a["duplicateDetected"] === true,
+                failureReason: a["failureReason"] || a["lastErrorCode"] || null,
+                masterPlaylistUrl:
+                  a["masterPlaylistUrl"] || a["hlsMasterUrl"] || a["streamUrl"] || null,
+                regionAvailability: a["regionAvailability"] || { mode: "GLOBAL", countries: [] },
+                territoryCodes:
+                  (a["license"] as Record<string, unknown> | undefined)?.["territoryCodes"] || [],
+                createdAt: a["createdAt"] || null,
+                updatedAt: a["updatedAt"] || null,
+              };
+            });
 
           const stats = {
             total: uploads.length,

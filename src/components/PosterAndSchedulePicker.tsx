@@ -48,16 +48,42 @@ export function PosterAndSchedulePicker({
       setError(OFFLINE_MESSAGE);
       return;
     }
-    setLocalPreview(URL.createObjectURL(file));
     setUploading(true);
     try {
-      const body = new FormData();
-      body.append("file", file);
-      const response = await fetch("/api/public/v1/uploads/poster", {
-        method: "POST",
-        headers: await getHeaders(),
-        body,
-      });
+      // Copy the photo into memory first. Photos picked from cloud galleries on Android can
+      // become unreadable after selection, which makes the browser fail the upload with a bare
+      // "Failed to fetch". Reading it up front gives a clear message instead.
+      let photo: Blob;
+      try {
+        photo = new Blob([await file.arrayBuffer()], { type: file.type });
+      } catch {
+        throw new Error(
+          "We couldn't read that photo from your device. Save it to your phone's gallery first, then pick it again.",
+        );
+      }
+      setLocalPreview(URL.createObjectURL(photo));
+      const send = async () => {
+        const body = new FormData();
+        body.append("file", photo, file.name || "poster");
+        return fetch("/api/public/v1/uploads/poster", {
+          method: "POST",
+          headers: await getHeaders(),
+          body,
+        });
+      };
+      let response: Response;
+      try {
+        response = await send();
+      } catch {
+        // One quiet retry for a dropped mobile connection before showing an error.
+        try {
+          response = await send();
+        } catch {
+          throw new Error(
+            "The photo couldn't reach BQ SQWAD TV. Check your connection and try again.",
+          );
+        }
+      }
       const json = (await response.json().catch(() => ({}))) as {
         posterUrl?: string;
         error?: string | { message?: string };

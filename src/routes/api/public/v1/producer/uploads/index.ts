@@ -8,6 +8,7 @@ import { requirePlatformRole } from "@/lib/server/roles";
 import { requireApprovedKyc } from "@/lib/server/access";
 import { writeAuditLog } from "@/lib/server/audit";
 import { isSafeStoragePath } from "@/lib/server/storage/security";
+import { isRemovedTitle } from "@/lib/server/storage/remove-title";
 
 const submitSchema = z.object({
   title: z.string().trim().min(2, "Title must be at least 2 characters").max(150),
@@ -83,46 +84,53 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/")({
             fs.getDoc("producers/" + user.uid),
           ]);
 
-          const titles = ownedAssets.map((a) => {
-            const rawStatus = a["status"] || a["contentStatus"] || "pending";
-            let displayStatus: "draft" | "pending" | "approved" | "rejected" = "pending";
-            if (rawStatus === "draft") displayStatus = "draft";
-            else if (rawStatus === "ready" || rawStatus === "published" || rawStatus === "ACTIVE")
-              displayStatus = "approved";
-            else if (rawStatus === "rejected" || rawStatus === "BLOCKED" || rawStatus === "flagged")
-              displayStatus = "rejected";
+          // Deleted and removed titles disappear from the producer's lists right away.
+          const titles = ownedAssets
+            .filter((a) => !isRemovedTitle(a))
+            .map((a) => {
+              const rawStatus = a["status"] || a["contentStatus"] || "pending";
+              let displayStatus: "draft" | "pending" | "approved" | "rejected" = "pending";
+              if (rawStatus === "draft") displayStatus = "draft";
+              else if (rawStatus === "ready" || rawStatus === "published" || rawStatus === "ACTIVE")
+                displayStatus = "approved";
+              else if (
+                rawStatus === "rejected" ||
+                rawStatus === "BLOCKED" ||
+                rawStatus === "flagged"
+              )
+                displayStatus = "rejected";
 
-            return {
-              id: a.__id || a["id"] || a["assetId"],
-              assetId: a["assetId"] || a.__id,
-              title: a["title"] || "Untitled",
-              description: a["description"] || "",
-              category: a["category"] || "Entertainment",
-              contentType: a["contentType"] || (a["episodeNumber"] ? "series" : "movie"),
-              genre: a["genre"] || "General",
-              language: a["language"] || "English",
-              ageRating: a["ageRating"] || "PG",
-              releaseDate: a["releaseDate"] || null,
-              productionYear: a["productionYear"] || null,
-              cast: Array.isArray(a["cast"]) ? a["cast"] : [],
-              crew: Array.isArray(a["crew"]) ? a["crew"] : [],
-              posterUrl: a["posterUrl"] || null,
-              scheduledPublishAt: a["scheduledPublishAt"] || null,
-              backdropUrl: a["backdropUrl"] || null,
-              trailerUrl: a["trailerUrl"] || null,
-              subtitlesUrl: a["subtitlesUrl"] || null,
-              status: displayStatus,
-              rawStatus,
-              rejectionReason: a["rejectionMessage"] || a["rejectionReasonLabel"] || null,
-              // Grouped series info
-              seriesTitle: a["seriesTitle"] || null,
-              seasonNumber: typeof a["seasonNumber"] === "number" ? a["seasonNumber"] : 1,
-              episodeNumber: typeof a["episodeNumber"] === "number" ? a["episodeNumber"] : null,
-              episodeTitle: a["episodeTitle"] || null,
-              createdAt: a["createdAt"] || null,
-              updatedAt: a["updatedAt"] || null,
-            };
-          });
+              return {
+                id: a.__id || a["id"] || a["assetId"],
+                assetId: a["assetId"] || a.__id,
+                title: a["title"] || "Untitled",
+                description: a["description"] || "",
+                category: a["category"] || "Entertainment",
+                contentType: a["contentType"] || (a["episodeNumber"] ? "series" : "movie"),
+                genre: a["genre"] || "General",
+                language: a["language"] || "English",
+                ageRating: a["ageRating"] || "PG",
+                releaseDate: a["releaseDate"] || null,
+                productionYear: a["productionYear"] || null,
+                cast: Array.isArray(a["cast"]) ? a["cast"] : [],
+                crew: Array.isArray(a["crew"]) ? a["crew"] : [],
+                posterUrl: a["posterUrl"] || null,
+                scheduledPublishAt: a["scheduledPublishAt"] || null,
+                backdropUrl: a["backdropUrl"] || null,
+                trailerUrl: a["trailerUrl"] || null,
+                subtitlesUrl: a["subtitlesUrl"] || null,
+                status: displayStatus,
+                rawStatus,
+                rejectionReason: a["rejectionMessage"] || a["rejectionReasonLabel"] || null,
+                // Grouped series info
+                seriesTitle: a["seriesTitle"] || null,
+                seasonNumber: typeof a["seasonNumber"] === "number" ? a["seasonNumber"] : 1,
+                episodeNumber: typeof a["episodeNumber"] === "number" ? a["episodeNumber"] : null,
+                episodeTitle: a["episodeTitle"] || null,
+                createdAt: a["createdAt"] || null,
+                updatedAt: a["updatedAt"] || null,
+              };
+            });
 
           // Group episodes under their series titles
           const movies: typeof titles = [];
