@@ -117,8 +117,9 @@ const FLAG_METADATA: Record<
     category: "emergency",
   },
   modalSpendGuard: {
-    label: "Payment & Wallet Spend Guard",
-    description: "Emergency rate-limiting on Paystack transactions and wallet debit orders",
+    label: "Video Processing Budget Guard",
+    description:
+      "Pause new video processing when this month's processing budget is used up. Set the budget on the Overview page.",
     category: "emergency",
   },
   deliveryProxyFallback: {

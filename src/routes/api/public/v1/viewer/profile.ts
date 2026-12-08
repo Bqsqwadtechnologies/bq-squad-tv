@@ -49,6 +49,14 @@ export const Route = createFileRoute("/api/public/v1/viewer/profile")({
               );
             }
             if (nextUsername !== current.username) {
+              // Usernames are assigned by BQ SQWAD TV and cannot be changed by viewers.
+              throw new ApiError(
+                403,
+                "USERNAME_LOCKED",
+                "Your username is assigned by BQ SQWAD TV and can't be changed.",
+              );
+            }
+            if (nextUsername !== current.username) {
               const mappingPath = "usernames/" + nextUsername;
               const existing = await fs.getDoc(mappingPath);
               if (existing && existing["uid"] !== user.uid) {

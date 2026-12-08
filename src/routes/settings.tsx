@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { RequireSignIn } from "@/components/RequireSignIn";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BrandLogo } from "@/components/BrandLogo";
 import {
@@ -23,7 +24,7 @@ import {
 } from "@/lib/firebase-web-auth";
 
 export const Route = createFileRoute("/settings")({
-  component: SettingsPage,
+  component: SettingsPageGuarded,
   head: () => ({
     meta: [
       { title: "Settings — BQ SQWAD TV" },
@@ -36,6 +37,14 @@ export const Route = createFileRoute("/settings")({
 });
 
 type ThemeChoice = "system" | "light" | "dark";
+
+function SettingsPageGuarded() {
+  return (
+    <RequireSignIn>
+      <SettingsPage />
+    </RequireSignIn>
+  );
+}
 
 function SettingsPage() {
   const [themePreference, setThemePreference] = useState<ThemeChoice>("system");
@@ -188,7 +197,7 @@ function SettingsPage() {
       const response = await fetch("/api/public/v1/viewer/profile", {
         method: "PUT",
         headers: { ...(await getWebAuthHeaders(token)), "content-type": "application/json" },
-        body: JSON.stringify({ displayName: publicDisplayName, username: publicUsername }),
+        body: JSON.stringify({ displayName: publicDisplayName }),
       });
       const data = (await response.json()) as {
         profile?: { displayName?: string; username?: string };
@@ -198,8 +207,8 @@ function SettingsPage() {
       if (!response.ok)
         throw new Error(data.message || data.error || "Your public profile could not be saved.");
       setPublicDisplayName(data.profile?.displayName || publicDisplayName);
-      setPublicUsername(data.profile?.username || publicUsername.trim().toLowerCase());
-      setProfileStatus("Your public name and username have been saved.");
+      setPublicUsername(data.profile?.username || publicUsername);
+      setProfileStatus("Your public name has been saved.");
       triggerSaveToast();
     } catch (error) {
       setProfileStatus(
@@ -397,7 +406,7 @@ function SettingsPage() {
             Public Profile
           </h2>
           <p className="mt-2 text-xs text-muted-foreground">
-            Your public name and unique username identify you in the BQ SQWAD TV community.
+            Your public name and username identify you in the BQ SQWAD TV community.
           </p>
           <div className="mt-4 grid gap-3">
             <label className="grid gap-1.5 text-xs font-semibold">
@@ -416,25 +425,19 @@ function SettingsPage() {
                 <span className="text-sm text-muted-foreground">@</span>
                 <input
                   value={publicUsername}
-                  onChange={(event) =>
-                    setPublicUsername(event.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, ""))
-                  }
-                  maxLength={30}
-                  minLength={3}
-                  placeholder="your-username"
-                  className="min-w-0 flex-1 bg-transparent px-2 py-2.5 text-sm text-foreground outline-none"
+                  readOnly
+                  aria-readonly="true"
+                  className="min-w-0 flex-1 cursor-not-allowed bg-transparent px-2 py-2.5 text-sm text-muted-foreground outline-none"
                 />
               </div>
               <span className="font-normal text-muted-foreground">
-                3–30 characters. Letters, numbers, dots, underscores and hyphens.
+                Your username is assigned by BQ SQWAD TV and can&apos;t be changed.
               </span>
             </label>
             <button
               type="button"
               onClick={() => void savePublicProfile()}
-              disabled={
-                profileSaving || !publicDisplayName.trim() || publicUsername.trim().length < 3
-              }
+              disabled={profileSaving || !publicDisplayName.trim()}
               className="justify-self-start rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground disabled:opacity-50"
             >
               {profileSaving ? "Saving…" : "Save public profile"}

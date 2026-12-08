@@ -370,12 +370,27 @@ export async function createStorageDownloadTarget(
   const { data, error } = await client.storage
     .from(config.metadata.bucketName)
     .createSignedUrl(key, expiresInSeconds);
-  if (error || !data?.signedUrl)
+  if (error || !data?.signedUrl) {
+    const detail = (error?.message || "no signed URL returned").slice(0, 160);
+    console.warn("[storage-download] Signed URL failed", config.metadata.bucketName, detail);
+    if (/bucket not found/i.test(detail))
+      throw new ApiError(
+        503,
+        "STORAGE_BUCKET_MISSING",
+        `The storage bucket "${config.metadata.bucketName}" could not be found.`,
+      );
+    if (/not.?found|does not exist|no such/i.test(detail))
+      throw new ApiError(
+        404,
+        "SOURCE_FILE_MISSING",
+        "The uploaded video file is no longer in storage. Upload it again.",
+      );
     throw new ApiError(
       503,
       "STORAGE_DOWNLOAD_UNAVAILABLE",
-      "A private download authorization could not be created.",
+      "A private download authorization could not be created: " + detail,
     );
+  }
   return { signedUrl: data.signedUrl, expiresInSeconds };
 }
 

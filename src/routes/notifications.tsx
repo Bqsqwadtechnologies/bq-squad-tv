@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { RequireSignIn } from "@/components/RequireSignIn";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft, Bell, Check, CheckCheck, LoaderCircle, Sliders } from "lucide-react";
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
@@ -14,7 +15,7 @@ type Notice = {
 };
 
 export const Route = createFileRoute("/notifications")({
-  component: NotificationsPage,
+  component: NotificationsPageGuarded,
   head: () => ({
     meta: [
       { title: "Notifications | BQ SQWAD TV" },
@@ -22,6 +23,14 @@ export const Route = createFileRoute("/notifications")({
     ],
   }),
 });
+
+function NotificationsPageGuarded() {
+  return (
+    <RequireSignIn>
+      <NotificationsPage />
+    </RequireSignIn>
+  );
+}
 
 function NotificationsPage() {
   const [token, setToken] = useState("");

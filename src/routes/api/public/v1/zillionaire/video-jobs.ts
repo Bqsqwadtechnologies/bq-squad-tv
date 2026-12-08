@@ -44,6 +44,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/video-jobs")({
                 workerId: job["workerId"] ?? null,
                 lastHeartbeatAt: job["lastHeartbeatAt"] ?? null,
                 lastErrorCode: job["lastErrorCode"] ?? null,
+                lastErrorDetail: job["lastErrorDetail"] ?? null,
                 profile: job["transcodeProfile"] ?? "standard",
                 outputResolutions: job["outputResolutions"] ?? [],
                 outputBytes: job["outputBytes"] ?? null,

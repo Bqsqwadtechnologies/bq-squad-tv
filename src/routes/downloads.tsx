@@ -1,3 +1,4 @@
+import { RequireSignIn } from "@/components/RequireSignIn";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ViewerBottomNav } from "@/components/ViewerBottomNav";
@@ -5,7 +6,7 @@ import { ProfileAccountHub } from "@/components/ProfileAccountHub";
 import { Bell, Clapperboard, Download, Film, HardDrive, Info, Search, WifiOff } from "lucide-react";
 
 export const Route = createFileRoute("/downloads")({
-  component: DownloadsPage,
+  component: DownloadsPageGuarded,
   head: () => ({
     meta: [
       { title: "Downloads & Offline Viewing — BQ SQWAD TV" },
@@ -16,6 +17,14 @@ export const Route = createFileRoute("/downloads")({
     ],
   }),
 });
+
+function DownloadsPageGuarded() {
+  return (
+    <RequireSignIn>
+      <DownloadsPage />
+    </RequireSignIn>
+  );
+}
 
 function DownloadsPage() {
   return (

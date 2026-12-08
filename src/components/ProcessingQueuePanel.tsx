@@ -14,6 +14,7 @@ type Job = {
   progress: number;
   queuePosition: number | null;
   lastErrorCode: string | null;
+  lastErrorDetail?: string | null;
   lastHeartbeatAt: string | null;
   workerStatus?: string | null;
   updatedAt: string | null;
@@ -32,6 +33,9 @@ const ERROR_HINT: Record<string, string> = {
   HLS_DESTINATION_MISCONFIGURED: "the streaming storage location is not configured",
   FIRESTORE_ERROR: "the database rejected a request",
   WORKER_CLAIM_FAILED: "an unexpected error stopped it starting",
+  STORAGE_DOWNLOAD_UNAVAILABLE: "the uploaded file could not be opened from storage",
+  STORAGE_BUCKET_MISSING: "the upload storage bucket is missing",
+  SOURCE_FILE_MISSING: "the uploaded file is no longer in storage",
 };
 
 function describeCode(code: string): string {
@@ -133,7 +137,9 @@ export function ProcessingQueuePanel({ token }: { token: string }) {
         </div>
         <p className="mt-1 text-[10px] text-muted-foreground">
           {failed
-            ? `Processing failed${job.lastErrorCode ? ` (${job.lastErrorCode})` : ""}. Retry it from Approvals.`
+            ? job.lastErrorCode === "SOURCE_FILE_MISSING"
+              ? "The uploaded file is no longer in storage. Upload this video again."
+              : `Processing failed${job.lastErrorCode ? ` (${describeCode(job.lastErrorCode)})` : ""}. Retry it from Approvals.`
             : job.status === "queued" && job.lastErrorCode
               ? `Retrying: ${describeCode(job.lastErrorCode)}`
               : stalled
@@ -143,6 +149,11 @@ export function ProcessingQueuePanel({ token }: { token: string }) {
                   }`}
           {job.scheduledPublishAt ? ` · Goes live ${describeSchedule(job.scheduledPublishAt)}` : ""}
         </p>
+        {job.lastErrorDetail && (failed || job.status === "queued") && (
+          <p className="mt-0.5 break-words text-[10px] text-muted-foreground/80">
+            Details: {job.lastErrorDetail}
+          </p>
+        )}
         {stalled && (
           <p className="mt-1 text-[10px] text-amber-300 flex items-center gap-1">
             <AlertTriangle className="h-3 w-3" /> Not started yet

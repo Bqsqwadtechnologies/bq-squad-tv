@@ -299,11 +299,46 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
                 await releaseStorageReservation(fs, job["outputReservationId"]);
               }
               const sourceConfig = await loadSourceStorageConfiguration(fs, asset);
-              const sourceTarget = await createStorageDownloadTarget(
-                sourceConfig,
-                job["sourceObjectKey"],
-                3600,
-              );
+              let sourceTarget: { signedUrl: string; expiresInSeconds: number };
+              try {
+                sourceTarget = await createStorageDownloadTarget(
+                  sourceConfig,
+                  job["sourceObjectKey"],
+                  3600,
+                );
+              } catch (sourceError) {
+                // A repeat upload of a video already in the File Box has its own copy
+                // removed to save space. Process it from the stored original instead.
+                const originalId =
+                  typeof asset["duplicateOfAssetId"] === "string"
+                    ? asset["duplicateOfAssetId"]
+                    : "";
+                if (
+                  !(sourceError instanceof ApiError) ||
+                  sourceError.code !== "SOURCE_FILE_MISSING" ||
+                  !originalId ||
+                  originalId === assetId
+                )
+                  throw sourceError;
+                const original = await fs.getDoc("contentAssets/" + originalId);
+                const originalKey =
+                  original &&
+                  (typeof original["sourceObjectKey"] === "string"
+                    ? original["sourceObjectKey"]
+                    : typeof original["sourcePath"] === "string"
+                      ? original["sourcePath"]
+                      : "");
+                if (!original || !originalKey) throw sourceError;
+                sourceTarget = await createStorageDownloadTarget(
+                  await loadSourceStorageConfiguration(fs, original),
+                  originalKey,
+                  3600,
+                );
+                await fs.patchDoc(jobPath, {
+                  sourceReadFromAssetId: originalId,
+                  updatedAt: new Date().toISOString(),
+                });
+              }
               const profile =
                 job["transcodeProfile"] === "economy" || job["transcodeProfile"] === "high"
                   ? job["transcodeProfile"]
@@ -398,6 +433,7 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
                     claimToken: null,
                     leaseExpiresAt: null,
                     lastErrorCode: code,
+                    lastErrorDetail: error instanceof Error ? error.message.slice(0, 240) : null,
                     updatedAt: failedAt,
                   })
                   .catch(() => undefined);
@@ -417,6 +453,7 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
                     claimToken: null,
                     leaseExpiresAt: null,
                     lastErrorCode: code,
+                    lastErrorDetail: error instanceof Error ? error.message.slice(0, 240) : null,
                     nextAttemptAt: new Date(Date.now() + 2 * 60_000).toISOString(),
                     updatedAt: failedAt,
                   })

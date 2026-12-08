@@ -1,6 +1,7 @@
 import { computeDelta } from "@/lib/delta";
 import { useEffect, useState, useMemo, useCallback } from "react";
 import { ProcessingQueuePanel } from "@/components/ProcessingQueuePanel";
+import { ProcessingBudgetCard } from "@/components/ProcessingBudgetCard";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Users,
@@ -372,6 +373,7 @@ function ZillionaireOverviewBody({ token, account }: { token: string; account: C
       />
 
       <ProcessingQueuePanel token={token} />
+      <ProcessingBudgetCard token={token} />
 
       {/* Quick Console Directory Shortcuts */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

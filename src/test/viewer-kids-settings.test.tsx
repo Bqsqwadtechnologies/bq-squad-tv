@@ -3,6 +3,10 @@ import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { Route } from "@/routes/settings";
 
+vi.mock("@/components/RequireSignIn", () => ({
+  RequireSignIn: ({ children }: { children: React.ReactNode }) => children,
+}));
+
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (config: any) => config.component,
   Link: ({ children, to, ...props }: any) => (

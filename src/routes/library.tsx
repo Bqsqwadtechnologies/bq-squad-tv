@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { RequireSignIn } from "@/components/RequireSignIn";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ViewerBottomNav } from "@/components/ViewerBottomNav";
@@ -20,7 +21,7 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/library")({
-  component: LibraryPage,
+  component: LibraryPageGuarded,
   head: () => ({
     meta: [
       { title: "My Library — BQ SQWAD TV" },
@@ -77,6 +78,14 @@ export const DEFAULT_LIBRARY_ITEMS: LibraryItem[] = [
     isPurchased: true,
   },
 ];
+
+function LibraryPageGuarded() {
+  return (
+    <RequireSignIn>
+      <LibraryPage />
+    </RequireSignIn>
+  );
+}
 
 function LibraryPage() {
   const [activeTab, setActiveTab] = useState<"watchlist" | "continue" | "purchases" | "liked">(

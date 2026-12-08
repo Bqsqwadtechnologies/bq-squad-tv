@@ -49,7 +49,19 @@ function sanitizeViewerError(error: unknown, fallback: string): string {
 let navigatingAway = false;
 function navigateAway(url: string) {
   navigatingAway = true;
-  window.location.replace(url);
+  window.location.replace(url === "/" ? safeReturnPath() : url);
+}
+
+// Pages that need an account (Settings, Downloads) send people here with
+// ?next=/path. Only same-site paths are honoured.
+function safeReturnPath(): string {
+  try {
+    const next = new URLSearchParams(window.location.search).get("next") || "";
+    if (next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/account")) return next;
+  } catch {
+    // fall through
+  }
+  return "/";
 }
 
 function AccountPage() {
