@@ -9,6 +9,7 @@ import {
   isOffline,
 } from "@/lib/friendly-upload-error";
 import { computeUploadFingerprint } from "@/lib/media-fingerprint";
+import { isUploadNetworkError, UploadNetworkError } from "@/lib/upload-with-progress";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   UploadCloud,
@@ -321,50 +322,64 @@ function ProducerUploadInner({
       const mediaKind = kind === "video" ? "video" : "evidence";
       // Fingerprint lets us stop the same video from being uploaded twice.
       const fileHash = kind === "video" ? await computeUploadFingerprint(file) : null;
-      const sessionRes = await fetch("/api/public/v1/producer/uploads/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          filename: file.name,
-          sizeBytes: file.size,
-          mediaKind,
-          contentType: file.type || undefined,
-          ...(fileHash ? { fileHash } : {}),
-        }),
-      });
-      const session = await sessionRes.json().catch(() => ({}));
-      if (
-        !sessionRes.ok ||
-        typeof session.signedUrl !== "string" ||
-        typeof session.uploadSessionId !== "string"
-      ) {
-        throw new Error(friendlyApiError(sessionRes.status, session));
+      // Try the storage pool first; if the browser can't reach it, retry once
+      // on the primary bucket, which always accepts browser uploads.
+      let session: {
+        uploadSessionId?: string;
+        signedUrl?: string;
+        method?: string;
+        contentType?: string;
+        error?: string;
+        message?: string;
+      } = {};
+      for (const preferPrimaryStorage of [false, true]) {
+        try {
+          const sessionRes = await fetch("/api/public/v1/producer/uploads/session", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+              filename: file.name,
+              sizeBytes: file.size,
+              mediaKind,
+              contentType: file.type || undefined,
+              ...(fileHash ? { fileHash } : {}),
+              ...(preferPrimaryStorage ? { preferPrimaryStorage: true } : {}),
+            }),
+          });
+          session = await sessionRes.json().catch(() => ({}));
+          if (
+            !sessionRes.ok ||
+            typeof session.signedUrl !== "string" ||
+            typeof session.uploadSessionId !== "string"
+          ) {
+            throw new Error(friendlyApiError(sessionRes.status, session));
+          }
+          await new Promise<void>((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open(session.method || "PUT", session.signedUrl as string, true);
+            xhr.setRequestHeader(
+              "Content-Type",
+              session.contentType || file.type || "application/octet-stream",
+            );
+            xhr.upload.onprogress = (event) => {
+              if (event.lengthComputable)
+                setUploadProgress(Math.round((event.loaded / event.total) * 95));
+            };
+            xhr.onerror = () =>
+              reject(isOffline() ? new Error(OFFLINE_MESSAGE) : new UploadNetworkError());
+            xhr.onload = () =>
+              xhr.status >= 200 && xhr.status < 300
+                ? resolve()
+                : reject(new Error(friendlyTransferError(xhr.status)));
+            xhr.send(file);
+          });
+          break;
+        } catch (transferError) {
+          if (!preferPrimaryStorage && isUploadNetworkError(transferError) && !isOffline())
+            continue;
+          throw transferError;
+        }
       }
-      await new Promise<void>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open(session.method || "PUT", session.signedUrl, true);
-        xhr.setRequestHeader(
-          "Content-Type",
-          session.contentType || file.type || "application/octet-stream",
-        );
-        xhr.upload.onprogress = (event) => {
-          if (event.lengthComputable)
-            setUploadProgress(Math.round((event.loaded / event.total) * 95));
-        };
-        xhr.onerror = () =>
-          reject(
-            new Error(
-              isOffline()
-                ? OFFLINE_MESSAGE
-                : "Upload failed. The storage server rejected the transfer or storage CORS/preflight failed. Check your network or try again.",
-            ),
-          );
-        xhr.onload = () =>
-          xhr.status >= 200 && xhr.status < 300
-            ? resolve()
-            : reject(new Error(friendlyTransferError(xhr.status)));
-        xhr.send(file);
-      });
       const completeRes = await fetch("/api/public/v1/producer/uploads/complete", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -380,14 +395,14 @@ function ProducerUploadInner({
       setUploadProgress(100);
       if (kind === "video") {
         updateForm("mediaStoragePath", complete.storagePath);
-        updateForm("mediaUploadSessionId", session.uploadSessionId);
+        updateForm("mediaUploadSessionId", session.uploadSessionId ?? "");
         if (!form.title) {
           const cleanTitle = file.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ");
           updateForm("title", cleanTitle.charAt(0).toUpperCase() + cleanTitle.slice(1));
         }
       } else {
         updateForm("rightsEvidencePath", complete.storagePath);
-        updateForm("evidenceUploadSessionId", session.uploadSessionId);
+        updateForm("evidenceUploadSessionId", session.uploadSessionId ?? "");
       }
     } catch (err) {
       setSubmitError(friendlyThrownError(err));

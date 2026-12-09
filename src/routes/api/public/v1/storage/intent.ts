@@ -26,6 +26,7 @@ import {
   loadSourceStorageConfiguration,
 } from "@/lib/server/storage/transfers";
 import type { StorageReservation } from "@/lib/server/storage/reservations";
+import { browserUploadOrigins, ensureBrowserUploadCors } from "@/lib/server/storage/providers";
 import {
   validateStorageDestinationMetadata,
   resolveStorageDestinationConfiguration,
@@ -68,6 +69,9 @@ const bodySchema = z.object({
   copyrightDeclaration: z.boolean().default(false),
   licenseType: z.enum(["owned", "licensed", "public_domain"]).default("owned"),
   copyrightHolderName: z.string().trim().max(150).default(""),
+  // Set by the upload page when a transfer to the pool failed in the browser,
+  // so the retry goes to the primary bucket that always accepts browser uploads.
+  preferPrimaryStorage: z.boolean().optional(),
   productionYear: optionalProductionYearSchema(),
   posterUrl: z.string().url().max(2048).optional().nullable(),
   scheduledPublishAt: scheduledPublishAtSchema(),
@@ -165,24 +169,25 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
           // conflicts), fall back to the original private source bucket so
           // uploads keep working instead of telling people storage is full.
           let reservation: StorageReservation | null = null;
-          try {
-            reservation = await reserveStorageDestination(fs, {
-              purpose: "source_media",
-              incomingBytes: body.sizeBytes,
-              reservationId: assetId,
-              ttlMs: 2 * 60 * 60_000,
-            });
-          } catch (reservationError) {
-            if (reservationError instanceof ApiError && reservationError.status === 400)
-              throw reservationError;
-            console.warn(
-              "[storage-intent] Storage pool unavailable; using the primary source bucket",
-              reservationError instanceof ApiError
-                ? reservationError.code
-                : String(reservationError),
-            );
-            reservation = null;
-          }
+          if (!body.preferPrimaryStorage)
+            try {
+              reservation = await reserveStorageDestination(fs, {
+                purpose: "source_media",
+                incomingBytes: body.sizeBytes,
+                reservationId: assetId,
+                ttlMs: 2 * 60 * 60_000,
+              });
+            } catch (reservationError) {
+              if (reservationError instanceof ApiError && reservationError.status === 400)
+                throw reservationError;
+              console.warn(
+                "[storage-intent] Storage pool unavailable; using the primary source bucket",
+                reservationError instanceof ApiError
+                  ? reservationError.code
+                  : String(reservationError),
+              );
+              reservation = null;
+            }
           try {
             let configuration;
             let destinationId: string | null = null;
@@ -203,6 +208,18 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
                 }),
               );
               destinationId = reservation.destinationId;
+              // The browser uploads straight to this bucket, so it must allow
+              // this website. If that can't be set, use the primary bucket.
+              if (!(await ensureBrowserUploadCors(configuration, browserUploadOrigins(request)))) {
+                await releaseStorageReservation(fs, reservation.reservationId).catch(
+                  () => undefined,
+                );
+                reservation = null;
+                destinationId = null;
+                configuration = await loadSourceStorageConfiguration(fs, {
+                  sourceBucket: "bq-sqwad-source-media",
+                });
+              }
             } else {
               configuration = await loadSourceStorageConfiguration(fs, {
                 sourceBucket: "bq-sqwad-source-media",

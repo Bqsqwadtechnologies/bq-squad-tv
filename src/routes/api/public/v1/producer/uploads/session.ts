@@ -21,6 +21,7 @@ import {
   validateStorageDestinationMetadata,
 } from "@/lib/server/storage/registry";
 import { createStorageUploadTarget } from "@/lib/server/storage/transfers";
+import { browserUploadOrigins, ensureBrowserUploadCors } from "@/lib/server/storage/providers";
 
 const schema = z.object({
   filename: z.string().trim().min(1).max(200),
@@ -31,6 +32,8 @@ const schema = z.object({
     .string()
     .regex(/^[a-f0-9]{64}$/)
     .optional(),
+  // Retry after a browser transfer to the pool failed: use the primary bucket.
+  preferPrimaryStorage: z.boolean().optional(),
 });
 
 export const Route = createFileRoute("/api/public/v1/producer/uploads/session")({
@@ -122,7 +125,7 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/session")(
           let bucketName = "bq-sqwad-source-media";
           let signedUrl = "";
           let signedToken: string | undefined;
-          if (body.mediaKind === "video") {
+          if (body.mediaKind === "video" && !body.preferPrimaryStorage) {
             try {
               reservation = await reserveStorageDestination(fs, {
                 purpose: "source_media",
@@ -143,6 +146,12 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/session")(
                   destinationId: reservation.destinationId,
                 }),
               );
+              if (!(await ensureBrowserUploadCors(configuration, browserUploadOrigins(request))))
+                throw new ApiError(
+                  503,
+                  "STORAGE_BROWSER_UPLOADS_BLOCKED",
+                  "This storage location does not accept browser uploads.",
+                );
               const target = await createStorageUploadTarget(configuration, storagePath, 3600);
               destinationId = reservation.destinationId;
               bucketName = configuration.metadata.bucketName;

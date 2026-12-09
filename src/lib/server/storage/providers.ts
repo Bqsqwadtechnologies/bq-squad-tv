@@ -450,3 +450,111 @@ export function createStorageProviderAdapter(
   if (config.metadata.providerType === "lovable_storage") return createLovableAdapter(config);
   throw new ApiError(400, "STORAGE_PROVIDER_UNSUPPORTED", "The storage provider is not supported.");
 }
+
+/** ID of the CORS rule this app manages on Backblaze buckets. Other rules are kept. */
+export const BROWSER_CORS_RULE_ID = "bq-sqwad-browser-uploads";
+const corsCheckedUntil = new Map<string, number>();
+
+function xmlEscape(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/** Builds the CORS configuration: other existing rules kept, ours replaced. */
+export function buildBrowserCorsXml(existingXml: string, origins: string[]): string {
+  const keep = [...existingXml.matchAll(/<CORSRule>[\s\S]*?<\/CORSRule>/g)]
+    .map((match) => match[0])
+    .filter((rule) => !rule.includes("<ID>" + BROWSER_CORS_RULE_ID + "</ID>"));
+  const ours =
+    "<CORSRule><ID>" +
+    BROWSER_CORS_RULE_ID +
+    "</ID>" +
+    origins.map((origin) => "<AllowedOrigin>" + xmlEscape(origin) + "</AllowedOrigin>").join("") +
+    "<AllowedMethod>GET</AllowedMethod><AllowedMethod>HEAD</AllowedMethod><AllowedMethod>PUT</AllowedMethod>" +
+    "<AllowedHeader>*</AllowedHeader><ExposeHeader>ETag</ExposeHeader><ExposeHeader>Content-Length</ExposeHeader>" +
+    "<ExposeHeader>Content-Range</ExposeHeader><MaxAgeSeconds>86400</MaxAgeSeconds></CORSRule>";
+  return (
+    '<?xml version="1.0" encoding="UTF-8"?><CORSConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/">' +
+    [...keep, ours].join("") +
+    "</CORSConfiguration>"
+  );
+}
+
+/** True when our rule already allows browser PUT uploads from every origin. */
+export function corsAllowsBrowserUploads(existingXml: string, origins: string[]): boolean {
+  const rule = [...existingXml.matchAll(/<CORSRule>[\s\S]*?<\/CORSRule>/g)]
+    .map((match) => match[0])
+    .find((block) => block.includes("<ID>" + BROWSER_CORS_RULE_ID + "</ID>"));
+  if (!rule || !rule.includes("<AllowedMethod>PUT</AllowedMethod>")) return false;
+  return origins.every((origin) =>
+    rule.includes("<AllowedOrigin>" + xmlEscape(origin) + "</AllowedOrigin>"),
+  );
+}
+
+/**
+ * Browsers upload straight to storage, which only works when the bucket allows
+ * this website in its CORS rules. Backblaze denies that by default, which is
+ * what made uploads fail with a network error. This adds the rule itself using
+ * the bucket key the app already has. Returns false when it can't (the key may
+ * lack permission), so the caller can use a destination that accepts browsers.
+ */
+export async function ensureBrowserUploadCors(
+  config: StorageDestinationConfiguration,
+  origins: string[],
+): Promise<boolean> {
+  if (config.metadata.providerType !== "backblaze_b2") return true;
+  const cleanOrigins = [...new Set(origins)].filter((origin) => /^https:\/\/[^/\s]+$/.test(origin));
+  if (cleanOrigins.length === 0) return true;
+  const cacheKey = config.metadata.bucketName + "|" + cleanOrigins.sort().join(",");
+  if ((corsCheckedUntil.get(cacheKey) ?? 0) > Date.now()) return true;
+  try {
+    const current = await b2Request(config, "GET", "", undefined, "application/octet-stream", {
+      cors: "",
+    });
+    const existingXml = current.ok ? await current.text() : "";
+    if (!current.ok) await current.body?.cancel().catch(() => undefined);
+    if (current.ok && corsAllowsBrowserUploads(existingXml, cleanOrigins)) {
+      corsCheckedUntil.set(cacheKey, Date.now() + 6 * 60 * 60_000);
+      return true;
+    }
+    const xml = buildBrowserCorsXml(existingXml, cleanOrigins);
+    const response = await b2Request(config, "PUT", "", encoder.encode(xml), "application/xml", {
+      cors: "",
+    });
+    if (!response.ok) {
+      console.warn(
+        "[storage-cors] Could not allow browser uploads on bucket",
+        config.metadata.bucketName,
+        response.status,
+        (await response.text().catch(() => "")).slice(0, 200),
+      );
+      return false;
+    }
+    corsCheckedUntil.set(cacheKey, Date.now() + 6 * 60 * 60_000);
+    return true;
+  } catch (error) {
+    console.warn("[storage-cors] CORS check failed", String(error).slice(0, 160));
+    return false;
+  }
+}
+
+/** Website origins allowed to upload straight to storage. */
+export function browserUploadOrigins(request: Request): string[] {
+  const origins = new Set<string>(["https://tv.bqsqwad.com"]);
+  const configured =
+    (typeof process !== "undefined" ? process.env["PUBLIC_APP_ORIGINS"] : "") ?? "";
+  for (const value of configured.split(",")) if (value.trim()) origins.add(value.trim());
+  // The site's own address, plus a bqsqwad.com address the browser reports.
+  try {
+    const own = new URL(request.url).origin;
+    if (/^https:\/\/[^/\s]+$/.test(own)) origins.add(own);
+  } catch {
+    // ignore
+  }
+  const header = request.headers.get("origin");
+  if (header && /^https:\/\/([a-z0-9-]+\.)*bqsqwad\.com$/i.test(header)) origins.add(header);
+  return [...origins];
+}

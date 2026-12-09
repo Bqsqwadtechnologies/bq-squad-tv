@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { uploadWithProgress } from "@/lib/upload-with-progress";
+import { isUploadNetworkError, uploadWithProgress } from "@/lib/upload-with-progress";
 import { PosterAndSchedulePicker } from "@/components/PosterAndSchedulePicker";
 import { localDateTimeToIso, scheduleProblem } from "@/lib/title-schedule";
 import { createFileRoute } from "@tanstack/react-router";
@@ -284,78 +284,112 @@ function UploadStudioContent({
       setProgressLabel("Checking your File Box for this video…");
       const fileHash = await computeUploadFingerprint(file);
       setProgressLabel("Preparing a secure private upload…");
-      const intentResponse = await fetch("/api/public/v1/storage/intent", {
-        method: "POST",
-        headers: { ...headers, "content-type": "application/json" },
-        body: JSON.stringify({
-          title: title.trim(),
-          description: description.trim(),
-          filename: file.name,
-          sizeBytes: file.size,
-          mimeType,
-          ...(fileHash ? { fileHash } : {}),
-          transcodeProfile: "standard",
-          mediaType,
-          genre,
-          language,
-          ageRating,
-          licenseType,
-          copyrightHolderName: copyrightHolderName.trim(),
-          directPublish: true,
-          regionAvailability: {
-            mode: visibilityMode,
-            countries: visibilityCountries,
-          },
-          territoryCodes:
-            visibilityMode === "WHITELIST" && visibilityCountries.length > 0
-              ? visibilityCountries
-              : ["*"],
-          ...(year !== undefined ? { productionYear: year } : {}),
-          ...(posterUrl ? { posterUrl } : {}),
-          ...(scheduledPublishAt ? { scheduledPublishAt } : {}),
-          ownershipDeclaration: ownershipConfirmed,
-          copyrightDeclaration: copyrightConfirmed,
-          ...(mediaType === "Episode"
-            ? {
-                seriesId,
-                seasonId,
-                episodeNumber: Number(episodeNumber),
-              }
-            : {}),
-        }),
-      });
-      const intent = (await intentResponse.json().catch(() => ({}))) as {
-        assetId?: string;
-        signedUrl?: string;
-        method?: string;
-        error?: string;
-        issues?: string[];
-        message?: string;
+      const intentBody = {
+        title: title.trim(),
+        description: description.trim(),
+        filename: file.name,
+        sizeBytes: file.size,
+        mimeType,
+        ...(fileHash ? { fileHash } : {}),
+        transcodeProfile: "standard",
+        mediaType,
+        genre,
+        language,
+        ageRating,
+        licenseType,
+        copyrightHolderName: copyrightHolderName.trim(),
+        directPublish: true,
+        regionAvailability: {
+          mode: visibilityMode,
+          countries: visibilityCountries,
+        },
+        territoryCodes:
+          visibilityMode === "WHITELIST" && visibilityCountries.length > 0
+            ? visibilityCountries
+            : ["*"],
+        ...(year !== undefined ? { productionYear: year } : {}),
+        ...(posterUrl ? { posterUrl } : {}),
+        ...(scheduledPublishAt ? { scheduledPublishAt } : {}),
+        ownershipDeclaration: ownershipConfirmed,
+        copyrightDeclaration: copyrightConfirmed,
+        ...(mediaType === "Episode"
+          ? {
+              seriesId,
+              seasonId,
+              episodeNumber: Number(episodeNumber),
+            }
+          : {}),
       };
-      if (!intentResponse.ok || !intent.assetId || !intent.signedUrl) {
-        const duplicate = fileBoxDuplicateFrom(intent);
-        if (duplicate && duplicate.canReuse) {
-          offerFileBoxCopy(duplicate.existingAssetId, duplicate.existingTitle);
-          return;
+      let intent: { assetId?: string; signedUrl?: string; method?: string } = {};
+      // First try the storage pool. If the browser can't reach that storage
+      // (blocked by its settings), retry once on the primary bucket.
+      for (const preferPrimaryStorage of [false, true]) {
+        const intentResponse = await fetch("/api/public/v1/storage/intent", {
+          method: "POST",
+          headers: { ...headers, "content-type": "application/json" },
+          body: JSON.stringify({
+            ...intentBody,
+            ...(preferPrimaryStorage ? { preferPrimaryStorage: true } : {}),
+          }),
+        });
+        const created = (await intentResponse.json().catch(() => ({}))) as {
+          assetId?: string;
+          signedUrl?: string;
+          method?: string;
+          error?: string;
+          issues?: string[];
+          message?: string;
+        };
+        if (!intentResponse.ok || !created.assetId || !created.signedUrl) {
+          const duplicate = fileBoxDuplicateFrom(created);
+          if (duplicate && duplicate.canReuse) {
+            offerFileBoxCopy(duplicate.existingAssetId, duplicate.existingTitle);
+            return;
+          }
+          throw new Error(friendlyApiError(intentResponse.status, created));
         }
-        throw new Error(friendlyApiError(intentResponse.status, intent));
-      }
 
-      setProgressLabel("Uploading your video to private storage… 0%");
-      const storedResponse = await uploadWithProgress(intent.signedUrl, file, {
-        method: intent.method ?? "PUT",
-        // The signed upload URL already encodes the no-overwrite policy.
-        // Avoid provider-specific x-upsert headers that can fail B2 CORS preflight.
-        headers: { "content-type": mimeType },
-        onProgress: (percent, loaded, total) =>
-          setProgressLabel(
-            `Uploading your video to private storage… ${Math.round(percent * 0.95)}% (${(loaded / 1_048_576).toFixed(1)} of ${(total / 1_048_576).toFixed(1)} MB)`,
-          ),
-      });
-      if (!storedResponse.ok) {
-        throw new Error(friendlyTransferError(storedResponse.status));
-      }
+        intent = created;
+        try {
+          setProgressLabel("Uploading your video to private storage… 0%");
+          const storedResponse = await uploadWithProgress(created.signedUrl!, file, {
+            method: created.method ?? "PUT",
+            // The signed upload URL already encodes the no-overwrite policy.
+            // Avoid provider-specific x-upsert headers that can fail B2 CORS preflight.
+            headers: { "content-type": mimeType },
+            onProgress: (percent, loaded, total) =>
+              setProgressLabel(
+                `Uploading your video to private storage… ${Math.round(percent * 0.95)}% (${(loaded / 1_048_576).toFixed(1)} of ${(total / 1_048_576).toFixed(1)} MB)`,
+              ),
+          });
+          if (!storedResponse.ok) {
+            throw new Error(friendlyTransferError(storedResponse.status));
+          }
 
+          break;
+        } catch (transferError) {
+          if (!preferPrimaryStorage && isUploadNetworkError(transferError) && !isOffline()) {
+            setProgressLabel("Switching to another storage location and retrying…");
+            // Remove the empty entry the failed attempt left behind (best effort).
+            void fetch(
+              "/api/public/v1/zillionaire/content-assets/" +
+                encodeURIComponent(created.assetId) +
+                "/actions",
+              {
+                method: "POST",
+                headers: { ...headers, "content-type": "application/json" },
+                body: JSON.stringify({
+                  action: "delete",
+                  reason: "Upload did not reach storage; retried on another storage location.",
+                }),
+              },
+            ).catch(() => undefined);
+            continue;
+          }
+          throw transferError;
+        }
+      }
+      if (!intent.assetId) throw new Error("The upload could not be started. Please try again.");
       setProgressLabel("Verifying the uploaded video and starting processing… 97%");
       const completeResponse = await fetch("/api/public/v1/storage/complete", {
         method: "POST",

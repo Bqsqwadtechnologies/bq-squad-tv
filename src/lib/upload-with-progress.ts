@@ -1,3 +1,17 @@
+/** The browser couldn't reach storage at all (blocked by storage settings, or offline). */
+export class UploadNetworkError extends Error {
+  constructor() {
+    super(
+      "We couldn't send your video to storage. Please try again in a moment. If it keeps happening, contact support.",
+    );
+    this.name = "UploadNetworkError";
+  }
+}
+
+export function isUploadNetworkError(error: unknown): boolean {
+  return error instanceof UploadNetworkError;
+}
+
 /**
  * Uploads a file to a signed URL and reports real byte progress (0–100 of the transfer).
  * fetch() cannot report upload progress, so this uses XMLHttpRequest.
@@ -35,12 +49,7 @@ export function uploadWithProgress(
     // A network-level XHR error is also what the browser reports when the storage bucket
     // rejects the CORS preflight (missing AllowedOrigins/Methods/Headers), so don't blame the
     // producer's connection only.
-    xhr.onerror = () =>
-      reject(
-        new Error(
-          "Upload failed. The storage server rejected the transfer or storage CORS/preflight failed. Check your network or try again.",
-        ),
-      );
+    xhr.onerror = () => reject(new UploadNetworkError());
     xhr.onabort = () => reject(new Error("Upload cancelled."));
     options.signal?.addEventListener("abort", () => xhr.abort(), { once: true });
     xhr.send(file);
