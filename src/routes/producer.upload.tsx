@@ -361,12 +361,18 @@ function ProducerUploadInner({
               "Content-Type",
               session.contentType || file.type || "application/octet-stream",
             );
+            let sentBytes = 0;
             xhr.upload.onprogress = (event) => {
+              sentBytes = event.loaded;
               if (event.lengthComputable)
                 setUploadProgress(Math.round((event.loaded / event.total) * 95));
             };
             xhr.onerror = () =>
-              reject(isOffline() ? new Error(OFFLINE_MESSAGE) : new UploadNetworkError());
+              reject(
+                isOffline()
+                  ? new Error(OFFLINE_MESSAGE)
+                  : new UploadNetworkError(session.signedUrl, sentBytes, file.size),
+              );
             xhr.onload = () =>
               xhr.status >= 200 && xhr.status < 300
                 ? resolve()
