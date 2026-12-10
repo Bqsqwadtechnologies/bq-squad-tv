@@ -30,7 +30,9 @@ describe("upload fingerprint", () => {
 describe("File Box rules", () => {
   it("ignores failed, removed and unconfirmed uploads", () => {
     expect(assetHoldsStoredSource({ status: "ready" })).toBe(true);
-    expect(assetHoldsStoredSource({ status: "DELETED" })).toBe(true);
+    expect(assetHoldsStoredSource({ status: "DELETED" })).toBe(false);
+    expect(assetHoldsStoredSource({ status: "initializing" })).toBe(false);
+    expect(assetHoldsStoredSource({ status: "initializing", actualSizeBytes: 10 })).toBe(true);
     expect(assetHoldsStoredSource({ status: "duplicate_removed" })).toBe(false);
     expect(assetHoldsStoredSource({ status: "upload_failed" })).toBe(false);
     expect(

@@ -10,6 +10,7 @@ import {
   validateStorageDestinationMetadata,
   type StoragePurpose,
 } from "./registry";
+import { discoverStorageDestinations, storageMetadataFromDiscovery } from "./discovery";
 
 export type StoragePoolEntry = {
   id: string;
@@ -83,6 +84,65 @@ export function shardStoragePoolEntries(
   return shards;
 }
 
+let lastSeedAttemptAt = 0;
+const SEED_RETRY_MS = 5 * 60_000;
+
+/**
+ * When no storage destinations are registered, register every Backblaze bucket configured in
+ * the STORAGE_B2_* secrets (priority 10, ahead of Lovable storage). Buckets whose keys fail are
+ * skipped. Existing records are never overwritten.
+ */
+export async function seedBackblazeDestinations(
+  fs: Firestore,
+  env: Record<string, string | undefined> = process.env,
+): Promise<number> {
+  const nowMs = Date.now();
+  if (nowMs - lastSeedAttemptAt < SEED_RETRY_MS) return 0;
+  lastSeedAttemptAt = nowMs;
+  try {
+    const discovery = await discoverStorageDestinations(env);
+    const now = new Date(nowMs).toISOString();
+    const writes: FirestoreWrite[] = discovery.destinations
+      .filter((item) => item.providerType === "backblaze_b2")
+      .map((item) => {
+        const metadata = storageMetadataFromDiscovery({ ...item, priority: 10 });
+        return {
+          update: {
+            name: fs.docName("storageDestinations/" + metadata.destinationId),
+            fields: encodeFields({
+              ...metadata,
+              usageBytes: 0,
+              usageSource: "ledger",
+              usageCheckedAt: now,
+              reservedBytes: 0,
+              healthStatus: "healthy",
+              healthCheckedAt: now,
+              lastErrorCode: null,
+              degradedUntil: null,
+              createdAt: now,
+              updatedAt: now,
+              updatedBy: "system:auto-seed",
+            }),
+          },
+          currentDocument: { exists: false },
+        };
+      });
+    if (!writes.length) return 0;
+    await fs.commit(writes);
+    console.info("[storage-pool] Registered Backblaze destinations", {
+      count: writes.length,
+      unresolved: discovery.counts.unresolvedBackblaze,
+    });
+    return writes.length;
+  } catch (err) {
+    console.warn(
+      "[storage-pool] Could not register Backblaze destinations",
+      err instanceof ApiError ? err.code : String(err).slice(0, 160),
+    );
+    return 0;
+  }
+}
+
 export async function rebuildStoragePoolIndex(
   fs: Firestore,
   purposes: StoragePurpose[] = PURPOSES,
@@ -92,7 +152,10 @@ export async function rebuildStoragePoolIndex(
   shardCount: number;
   groupCount: number;
 }> {
-  const rows = await fs.query("storageDestinations", { limit: 500 });
+  let rows = await fs.query("storageDestinations", { limit: 500 });
+  if (rows.length === 0 && (await seedBackblazeDestinations(fs)) > 0) {
+    rows = await fs.query("storageDestinations", { limit: 500 });
+  }
   const parsed = rows.map((row) => {
     const { __id, ...raw } = row;
     const metadata = validateStorageDestinationMetadata({ ...raw, destinationId: __id });

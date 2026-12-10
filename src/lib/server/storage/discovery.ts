@@ -115,7 +115,8 @@ async function discoverB2Bucket(
     const match = data.buckets?.find(
       (item) => item.bucketId === bucketId && typeof item.bucketName === "string",
     );
-    if (!match?.bucketName || !/^[a-z0-9][a-z0-9._-]{1,62}$/.test(match.bucketName)) return null;
+    if (!match?.bucketName || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{1,62}$/.test(match.bucketName))
+      return null;
     return { bucketId, bucketName: match.bucketName, region };
   } catch {
     // Provider response bodies and credentials are deliberately never logged or returned.
@@ -279,7 +280,8 @@ export async function discoverStorageDestinations(
       softCapBytes: DEFAULT_B2_SOFT_CAP,
       accountCapBytes: DEFAULT_B2_SOFT_CAP,
       dailyEgressCapBytes: null,
-      priority: 100,
+      // Backblaze is the preferred upload destination; Lovable storage (priority 100) is fallback.
+      priority: 10,
       enabled: true,
       accountGroup: "b2:" + safeId(found.bucketId),
       mode: "active",

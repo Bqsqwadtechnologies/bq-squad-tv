@@ -26,6 +26,7 @@ const IGNORED_STATUSES = new Set([
   "canceled",
   "purged",
   "hard_deleted",
+  "deleted",
 ]);
 
 function text(value: unknown): string {
@@ -50,6 +51,16 @@ export function assetHoldsStoredSource(asset: Record<string, unknown>, now = Dat
   // as a stored copy made a retried upload "reuse" an empty listing, which then failed with
   // "the uploaded file is no longer in storage". Only confirmed uploads count.
   if (status === "uploading" || status === "pending_upload") return false;
+  // An upload abandoned before any bytes were confirmed holds nothing in storage, so it must
+  // never block a retry of the same file.
+  const neverConfirmed =
+    !asset["confirmedAt"] &&
+    !asset["actualSizeBytes"] &&
+    !asset["verifiedSizeBytes"] &&
+    !asset["uploadedAt"] &&
+    !asset["storageCompletedAt"];
+  if (neverConfirmed && (status === "" || status === "created" || status === "initializing"))
+    return false;
   void now;
   return true;
 }

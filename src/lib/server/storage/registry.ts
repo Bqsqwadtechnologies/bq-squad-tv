@@ -68,7 +68,7 @@ export type StorageDestinationConfiguration = {
 
 const DESTINATION_ID = /^[a-z0-9][a-z0-9_-]{1,79}$/;
 const SECRET_PREFIX = /^[A-Z][A-Z0-9_]{1,47}$/;
-const BUCKET_NAME = /^[a-z0-9][a-z0-9._-]{1,62}$/;
+const BUCKET_NAME = /^[a-zA-Z0-9][a-zA-Z0-9._-]{1,62}$/;
 
 const LOVABLE_BUNDLE_PREFIX = /^STORAGE_LOV_BUNDLE_\d{2,}$/;
 
@@ -409,15 +409,15 @@ export function isStorageDestinationEligible(
   )
     return false;
 
-  // Unknown usage is not treated as zero. Until a provider usage check is
-  // available, the destination is not eligible for automatic capacity routing.
-  if (
-    reportedUsageBytes === null ||
-    !Number.isSafeInteger(reportedUsageBytes) ||
-    reportedUsageBytes < 0
-  )
-    return false;
-  return reportedUsageBytes <= destination.metadata.softCapBytes - incomingBytes;
+  // A newly registered destination has no provider usage reading yet. Treat it as empty until
+  // the first usage poll so new buckets can take uploads straight away.
+  const effectiveUsage =
+    reportedUsageBytes !== null &&
+    Number.isSafeInteger(reportedUsageBytes) &&
+    reportedUsageBytes >= 0
+      ? reportedUsageBytes
+      : 0;
+  return effectiveUsage <= destination.metadata.softCapBytes - incomingBytes;
 }
 
 export function redactStorageDestination(destination: StorageDestinationConfiguration) {

@@ -79,12 +79,12 @@ describe("storage destination registry", () => {
     expect(metadata.accountGroup).toBe("lovable-default-workspace");
   });
 
-  it("does not route automatically when provider usage is unknown", () => {
+  it("treats unknown provider usage as empty so new destinations can route", () => {
     const resolved = resolveStorageDestinationConfiguration(lovable(), {
       LOVABLE_STORAGE_01_URL: "https://storage.example.test",
       LOVABLE_STORAGE_01_SERVICE_ROLE_KEY: "private-service-role-key",
     });
-    expect(isStorageDestinationEligible(resolved, "source_media", 100, null)).toBe(false);
+    expect(isStorageDestinationEligible(resolved, "source_media", 100, null)).toBe(true);
     expect(isStorageDestinationEligible(resolved, "source_media", 100, 8_999_999_950)).toBe(false);
     expect(isStorageDestinationEligible(resolved, "source_media", 100, 8_000_000_000)).toBe(true);
     const draining = validateStorageDestinationMetadata({ ...lovable(), mode: "drain" });
