@@ -393,6 +393,8 @@ const ERROR_LABELS: Record<string, string> = {
   HLS_DESTINATION_MISSING: "No streaming storage is available to save the converted video.",
   HLS_DESTINATION_MISCONFIGURED: "The streaming storage location is not configured correctly.",
   STORAGE_POOL_EXHAUSTED: "All streaming storage is full.",
+  STORAGE_CAPACITY_UNAVAILABLE:
+    "No streaming storage location is ready to hold converted videos. Check Zillionaire → Storage.",
   STORAGE_DESTINATION_MISSING: "The storage holding the uploaded file is unavailable.",
   TRANSCODE_SOURCE_INVALID: "The uploaded file record is incomplete, so it can't be processed.",
   SOURCE_SIZE_INVALID: "The uploaded file size is missing or invalid.",

@@ -28,7 +28,8 @@ type WorkerStatus = {
 
 const ERROR_HINT: Record<string, string> = {
   NO_STORAGE_CAPACITY: "no streaming storage location has free space",
-  STORAGE_CAPACITY_UNAVAILABLE: "no streaming storage location has free space",
+  STORAGE_CAPACITY_UNAVAILABLE:
+    "no streaming storage location is ready (check free space, delivery allowance and health in Storage)",
   HLS_DESTINATION_MISSING: "the streaming storage location is missing",
   HLS_DESTINATION_MISCONFIGURED: "the streaming storage location is not configured",
   FIRESTORE_ERROR: "the database rejected a request",
@@ -125,6 +126,11 @@ export function ProcessingQueuePanel({ token }: { token: string }) {
       job.status === "queued" &&
       Number.isFinite(Date.parse(job.updatedAt ?? "")) &&
       now - Date.parse(job.updatedAt ?? "") > 15 * 60_000;
+    // A processing job whose worker stopped reporting (no heartbeat) is not really running.
+    const silentMinutes = Number.isFinite(Date.parse(job.updatedAt ?? ""))
+      ? Math.round((now - Date.parse(job.updatedAt ?? "")) / 60_000)
+      : 0;
+    const workerSilent = !failed && job.status === "processing" && silentMinutes >= 3;
     return (
       <li key={job.assetId} className="rounded-xl border border-border/60 p-2.5">
         <div className="flex items-center justify-between gap-2 text-xs">
@@ -146,11 +152,13 @@ export function ProcessingQueuePanel({ token }: { token: string }) {
               : `Processing failed${job.lastErrorCode ? ` (${describeCode(job.lastErrorCode)})` : ""}. Retry it from Approvals.`
             : job.status === "queued" && job.lastErrorCode
               ? `Retrying: ${describeCode(job.lastErrorCode)}`
-              : stalled
-                ? "Still waiting for a worker after 15 minutes. Check Workers in the dashboard."
-                : `${STAGE_LABEL[job.stage ?? job.status] ?? job.stage ?? job.status}${
-                    job.queuePosition ? ` · #${job.queuePosition} in line` : ""
-                  }`}
+              : workerSilent
+                ? `No update from the worker for ${silentMinutes} min. It will be put back in the queue automatically.`
+                : stalled
+                  ? "Still waiting for a worker after 15 minutes. Check Workers in the dashboard."
+                  : `${STAGE_LABEL[job.stage ?? job.status] ?? job.stage ?? job.status}${
+                      job.queuePosition ? ` · #${job.queuePosition} in line` : ""
+                    }`}
           {job.scheduledPublishAt ? ` · Goes live ${describeSchedule(job.scheduledPublishAt)}` : ""}
         </p>
         {job.lastErrorDetail && (failed || job.status === "queued") && (
@@ -220,4 +228,3 @@ export function ProcessingQueuePanel({ token }: { token: string }) {
     </section>
   );
 }
-

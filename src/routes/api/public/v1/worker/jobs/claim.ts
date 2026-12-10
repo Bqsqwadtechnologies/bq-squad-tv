@@ -19,6 +19,15 @@ import { videoWorkerLeaseExpiry, videoWorkerRetryIsDue } from "@/lib/server/vide
 import { getModalSpendSnapshot } from "@/lib/server/modal-spend";
 import { getPlatformFlags } from "@/lib/server/flags";
 
+/** Errors caused by the shared streaming-output storage, which block every queued title alike. */
+const STORAGE_WIDE_CODES = new Set([
+  "STORAGE_CAPACITY_UNAVAILABLE",
+  "STORAGE_ROUTING_CONFLICT",
+  "STORAGE_CURSOR_UNAVAILABLE",
+  "HLS_DESTINATION_MISSING",
+  "HLS_DESTINATION_MISCONFIGURED",
+]);
+
 export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
   server: {
     handlers: {
@@ -104,8 +113,14 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
             if (!/^[A-Za-z0-9_-]{1,100}$/.test(assetId)) continue;
             const jobPath = "videoTranscodeJobs/" + assetId;
             const claimToken = crypto.randomUUID().replace(/-/g, "");
+            // Short first lease: the worker's first heartbeat (within ~10s) extends it to the full
+            // lease. If this response never reaches the worker (timeout, crash), the job returns to
+            // the queue in minutes instead of looking "stuck" for the whole lease.
             const leaseMinutes = Number(process.env["VIDEO_WORKER_LEASE_MINUTES"] ?? "10");
-            const leaseExpiresAt = videoWorkerLeaseExpiry(now.getTime(), leaseMinutes);
+            const leaseExpiresAt = videoWorkerLeaseExpiry(
+              now.getTime(),
+              Math.min(3, Number.isFinite(leaseMinutes) ? leaseMinutes : 10),
+            );
             const claimed = await fs.transact<string | boolean>(
               [jobPath],
               (docs): { result: string | boolean; writes: FirestoreWrite[] } => {
@@ -424,7 +439,10 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
                 String(error).slice(0, 200),
               );
               skipped.push({ assetId, code });
-              if (permanent) {
+              // Streaming storage problems apply to every queued title, not just this one. Stop
+              // here so the poll answers quickly instead of timing out the worker's request.
+              const sharedStorageProblem = STORAGE_WIDE_CODES.has(code);
+              if (permanent && !sharedStorageProblem) {
                 // A broken job must never block every job queued behind it.
                 await fs
                   .patchDoc(jobPath, {
@@ -459,6 +477,7 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
                   })
                   .catch(() => undefined);
               }
+              if (sharedStorageProblem) break;
               continue;
             }
           }
@@ -476,4 +495,3 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
     },
   },
 });
-
