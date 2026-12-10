@@ -365,6 +365,7 @@ import { Route as ApiPublicV1ZillionaireSeriesIndexRouteImport } from './routes/
 import { Route as ApiPublicV1ZillionaireSportsCompetitionsRouteImport } from './routes/api/public/v1/zillionaire/sports/competitions'
 import { Route as ApiPublicV1ZillionaireSportsFixturesRouteImport } from './routes/api/public/v1/zillionaire/sports/fixtures'
 import { Route as ApiPublicV1ZillionaireSportsTeamsRouteImport } from './routes/api/public/v1/zillionaire/sports/teams'
+import { Route as ApiPublicV1ZillionaireStorageB2CorsRouteImport } from './routes/api/public/v1/zillionaire/storage/b2-cors'
 import { Route as ApiPublicV1ZillionaireStorageDestinationsRouteImport } from './routes/api/public/v1/zillionaire/storage/destinations'
 import { Route as ApiPublicV1ZillionaireStorageDiscoverRouteImport } from './routes/api/public/v1/zillionaire/storage/discover'
 import { Route as ApiPublicV1ZillionaireStorageHealthRouteImport } from './routes/api/public/v1/zillionaire/storage/health'
@@ -2450,6 +2451,12 @@ const ApiPublicV1ZillionaireSportsTeamsRoute =
     path: '/api/public/v1/zillionaire/sports/teams',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1ZillionaireStorageB2CorsRoute =
+  ApiPublicV1ZillionaireStorageB2CorsRouteImport.update({
+    id: '/api/public/v1/zillionaire/storage/b2-cors',
+    path: '/api/public/v1/zillionaire/storage/b2-cors',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1ZillionaireStorageDestinationsRoute =
   ApiPublicV1ZillionaireStorageDestinationsRouteImport.update({
     id: '/api/public/v1/zillionaire/storage/destinations',
@@ -3229,6 +3236,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/zillionaire/sports/competitions': typeof ApiPublicV1ZillionaireSportsCompetitionsRoute
   '/api/public/v1/zillionaire/sports/fixtures': typeof ApiPublicV1ZillionaireSportsFixturesRoute
   '/api/public/v1/zillionaire/sports/teams': typeof ApiPublicV1ZillionaireSportsTeamsRoute
+  '/api/public/v1/zillionaire/storage/b2-cors': typeof ApiPublicV1ZillionaireStorageB2CorsRoute
   '/api/public/v1/zillionaire/storage/destinations': typeof ApiPublicV1ZillionaireStorageDestinationsRoute
   '/api/public/v1/zillionaire/storage/discover': typeof ApiPublicV1ZillionaireStorageDiscoverRoute
   '/api/public/v1/zillionaire/storage/health': typeof ApiPublicV1ZillionaireStorageHealthRoute
@@ -3660,6 +3668,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/zillionaire/sports/competitions': typeof ApiPublicV1ZillionaireSportsCompetitionsRoute
   '/api/public/v1/zillionaire/sports/fixtures': typeof ApiPublicV1ZillionaireSportsFixturesRoute
   '/api/public/v1/zillionaire/sports/teams': typeof ApiPublicV1ZillionaireSportsTeamsRoute
+  '/api/public/v1/zillionaire/storage/b2-cors': typeof ApiPublicV1ZillionaireStorageB2CorsRoute
   '/api/public/v1/zillionaire/storage/destinations': typeof ApiPublicV1ZillionaireStorageDestinationsRoute
   '/api/public/v1/zillionaire/storage/discover': typeof ApiPublicV1ZillionaireStorageDiscoverRoute
   '/api/public/v1/zillionaire/storage/health': typeof ApiPublicV1ZillionaireStorageHealthRoute
@@ -4093,6 +4102,7 @@ export interface FileRoutesById {
   '/api/public/v1/zillionaire/sports/competitions': typeof ApiPublicV1ZillionaireSportsCompetitionsRoute
   '/api/public/v1/zillionaire/sports/fixtures': typeof ApiPublicV1ZillionaireSportsFixturesRoute
   '/api/public/v1/zillionaire/sports/teams': typeof ApiPublicV1ZillionaireSportsTeamsRoute
+  '/api/public/v1/zillionaire/storage/b2-cors': typeof ApiPublicV1ZillionaireStorageB2CorsRoute
   '/api/public/v1/zillionaire/storage/destinations': typeof ApiPublicV1ZillionaireStorageDestinationsRoute
   '/api/public/v1/zillionaire/storage/discover': typeof ApiPublicV1ZillionaireStorageDiscoverRoute
   '/api/public/v1/zillionaire/storage/health': typeof ApiPublicV1ZillionaireStorageHealthRoute
@@ -4527,6 +4537,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/sports/competitions'
     | '/api/public/v1/zillionaire/sports/fixtures'
     | '/api/public/v1/zillionaire/sports/teams'
+    | '/api/public/v1/zillionaire/storage/b2-cors'
     | '/api/public/v1/zillionaire/storage/destinations'
     | '/api/public/v1/zillionaire/storage/discover'
     | '/api/public/v1/zillionaire/storage/health'
@@ -4958,6 +4969,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/sports/competitions'
     | '/api/public/v1/zillionaire/sports/fixtures'
     | '/api/public/v1/zillionaire/sports/teams'
+    | '/api/public/v1/zillionaire/storage/b2-cors'
     | '/api/public/v1/zillionaire/storage/destinations'
     | '/api/public/v1/zillionaire/storage/discover'
     | '/api/public/v1/zillionaire/storage/health'
@@ -5390,6 +5402,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/sports/competitions'
     | '/api/public/v1/zillionaire/sports/fixtures'
     | '/api/public/v1/zillionaire/sports/teams'
+    | '/api/public/v1/zillionaire/storage/b2-cors'
     | '/api/public/v1/zillionaire/storage/destinations'
     | '/api/public/v1/zillionaire/storage/discover'
     | '/api/public/v1/zillionaire/storage/health'
@@ -5799,6 +5812,7 @@ export interface RootRouteChildren {
   ApiPublicV1ZillionaireSportsCompetitionsRoute: typeof ApiPublicV1ZillionaireSportsCompetitionsRoute
   ApiPublicV1ZillionaireSportsFixturesRoute: typeof ApiPublicV1ZillionaireSportsFixturesRoute
   ApiPublicV1ZillionaireSportsTeamsRoute: typeof ApiPublicV1ZillionaireSportsTeamsRoute
+  ApiPublicV1ZillionaireStorageB2CorsRoute: typeof ApiPublicV1ZillionaireStorageB2CorsRoute
   ApiPublicV1ZillionaireStorageDestinationsRoute: typeof ApiPublicV1ZillionaireStorageDestinationsRoute
   ApiPublicV1ZillionaireStorageDiscoverRoute: typeof ApiPublicV1ZillionaireStorageDiscoverRoute
   ApiPublicV1ZillionaireStorageHealthRoute: typeof ApiPublicV1ZillionaireStorageHealthRoute
@@ -8374,6 +8388,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1ZillionaireSportsTeamsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/zillionaire/storage/b2-cors': {
+      id: '/api/public/v1/zillionaire/storage/b2-cors'
+      path: '/api/public/v1/zillionaire/storage/b2-cors'
+      fullPath: '/api/public/v1/zillionaire/storage/b2-cors'
+      preLoaderRoute: typeof ApiPublicV1ZillionaireStorageB2CorsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/zillionaire/storage/destinations': {
       id: '/api/public/v1/zillionaire/storage/destinations'
       path: '/api/public/v1/zillionaire/storage/destinations'
@@ -9617,6 +9638,8 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPublicV1ZillionaireSportsFixturesRoute,
   ApiPublicV1ZillionaireSportsTeamsRoute:
     ApiPublicV1ZillionaireSportsTeamsRoute,
+  ApiPublicV1ZillionaireStorageB2CorsRoute:
+    ApiPublicV1ZillionaireStorageB2CorsRoute,
   ApiPublicV1ZillionaireStorageDestinationsRoute:
     ApiPublicV1ZillionaireStorageDestinationsRoute,
   ApiPublicV1ZillionaireStorageDiscoverRoute:

@@ -14,6 +14,20 @@ export const Route = createFileRoute("/zillionaire/storage")({
   }),
 });
 
+type B2CorsReport = {
+  origins: string[];
+  total: number;
+  okCount: number;
+  failedCount: number;
+  results: Array<{
+    secretPrefix: string;
+    bucketName: string | null;
+    ok: boolean;
+    outcome: "already_allowed" | "rule_added" | "failed";
+    reason: string | null;
+  }>;
+};
+
 type Destination = {
   destinationId: string;
   providerType: "lovable_storage" | "backblaze_b2";
@@ -118,6 +132,8 @@ function AdminStorageContent({ initialToken }: { initialToken: string }) {
   const [restoreReason, setRestoreReason] = useState("");
   const [restoreTicketId, setRestoreTicketId] = useState("");
   const [restorePreview, setRestorePreview] = useState("");
+  const [corsBusy, setCorsBusy] = useState(false);
+  const [corsReport, setCorsReport] = useState<B2CorsReport | null>(null);
   const filteredDestinations = destinations.filter((item) => {
     const query = destinationSearch.trim().toLowerCase();
     return (
@@ -363,6 +379,41 @@ function AdminStorageContent({ initialToken }: { initialToken: string }) {
       setError(caught instanceof Error ? caught.message : "Usage snapshot failed.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function applyB2Cors() {
+    if (!token || corsBusy) return;
+    setCorsBusy(true);
+    setError("");
+    setCorsReport(null);
+    setMessage("Setting browser upload rules on every Backblaze bucket…");
+    try {
+      const response = await fetch("/api/public/v1/zillionaire/storage/b2-cors", {
+        method: "POST",
+        headers: await getWebAuthHeaders(token),
+        cache: "no-store",
+      });
+      const data = (await response.json()) as B2CorsReport & { error?: string };
+      if (!response.ok) throw new Error(data.error ?? "Could not set Backblaze upload rules.");
+      setCorsReport(data);
+      setMessage(
+        data.total === 0
+          ? "No Backblaze buckets are configured in the STORAGE_B2_* secrets."
+          : data.failedCount === 0
+            ? "All " + data.total + " Backblaze buckets now accept uploads from the website."
+            : data.okCount +
+              " of " +
+              data.total +
+              " buckets are ready. " +
+              data.failedCount +
+              " failed — see below.",
+      );
+    } catch (caught) {
+      setMessage("");
+      setError(caught instanceof Error ? caught.message : "Could not set Backblaze upload rules.");
+    } finally {
+      setCorsBusy(false);
     }
   }
 
@@ -949,7 +1000,14 @@ function AdminStorageContent({ initialToken }: { initialToken: string }) {
               <div className="grid content-start gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="text-xl font-bold">Registered locations</h2>
-                  <div className="flex gap-3">
+                  <div className="flex flex-wrap gap-3">
+                    <button
+                      onClick={() => void applyB2Cors()}
+                      disabled={corsBusy || !token}
+                      className="rounded-lg border border-cyan-300/30 bg-cyan-300/10 px-3 py-1.5 text-xs font-bold text-cyan-100 disabled:opacity-50"
+                    >
+                      {corsBusy ? "Setting upload rules…" : "Fix Backblaze upload rules (CORS)"}
+                    </button>
                     <button
                       onClick={() => void seedLegacyBuckets()}
                       disabled={busy}
@@ -966,6 +1024,42 @@ function AdminStorageContent({ initialToken }: { initialToken: string }) {
                     </button>
                   </div>
                 </div>
+                {corsReport && corsReport.total > 0 ? (
+                  <div className="grid gap-2 rounded-xl border border-white/10 bg-[#030b2a] p-3 text-sm">
+                    <p className="font-bold text-white">
+                      Backblaze upload rules: {corsReport.okCount} ready, {corsReport.failedCount}{" "}
+                      failed
+                    </p>
+                    <ul className="grid gap-2">
+                      {corsReport.results.map((item) => (
+                        <li
+                          key={item.secretPrefix}
+                          className={
+                            "rounded-lg border px-3 py-2 " +
+                            (item.ok
+                              ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-100"
+                              : "border-rose-400/40 bg-rose-500/10 text-rose-100")
+                          }
+                        >
+                          <span className="font-bold">
+                            {item.ok ? "✓" : "✕"} {item.secretPrefix}
+                          </span>
+                          {item.bucketName ? " · " + item.bucketName : ""}
+                          <span className="block text-xs opacity-90">
+                            {item.ok
+                              ? item.outcome === "rule_added"
+                                ? "Rule added — uploads from the website are allowed."
+                                : "Already allowed uploads from the website."
+                              : item.reason}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="text-xs text-blue-100/70">
+                      Allowed sites: {corsReport.origins.join(", ")}
+                    </p>
+                  </div>
+                ) : null}
                 <label className="grid gap-2 text-xs text-blue-100/60">
                   Find a location
                   <input
