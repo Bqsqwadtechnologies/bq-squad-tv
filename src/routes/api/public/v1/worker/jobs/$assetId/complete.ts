@@ -1,4 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import {
+  contentSafetySchema,
+  decideContentSafety,
+  isTitleRemoved,
+} from "@/lib/server/content-safety";
 import { z } from "zod";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody } from "@/lib/server/api";
@@ -54,6 +59,7 @@ const schema = z.object({
     })
     .optional(),
   outputResolutions: z.array(z.number().int().min(1).max(4320)).max(8).optional(),
+  contentSafety: contentSafetySchema.optional(),
 });
 
 export const Route = createFileRoute("/api/public/v1/worker/jobs/$assetId/complete")({
@@ -420,9 +426,36 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/$assetId/comple
           const approvedDuringProcessing =
             completedAsset?.["approvalStatus"] === "approved" &&
             completedAsset?.["duplicateDetected"] !== true;
-          const goesLive = publishDirectly || approvedDuringProcessing;
+          // Deleted/blocked titles stay removed, and explicit content not rated 18+ is switched
+          // off automatically and kept in Zillionaire → Blocked content.
+          const removed = isTitleRemoved(completedAsset);
+          const safety = decideContentSafety(completedAsset, body.contentSafety);
+          const quarantined = safety.kind === "quarantine";
+          const goesLive =
+            !removed && !quarantined && (publishDirectly || approvedDuringProcessing);
           await fs.patchDoc("contentAssets/" + assetId, {
-            status: goesLive ? "ready" : "processed_pending_review",
+            ...(removed
+              ? {}
+              : quarantined
+                ? {
+                    status: "BLOCKED",
+                    contentStatus: "blocked",
+                    published: false,
+                    blockedAt: completedAt,
+                    blockedBy: "auto_content_safety",
+                    blockedReason: safety.reason,
+                  }
+                : { status: goesLive ? "ready" : "processed_pending_review" }),
+            ...(safety.kind === "allow_adult_only" ? { adultOnly: true } : {}),
+            ...(body.contentSafety
+              ? {
+                  contentSafety: {
+                    ...body.contentSafety,
+                    checkedAt: completedAt,
+                    decision: safety.kind,
+                  },
+                }
+              : {}),
             ...(goesLive
               ? {
                   contentStatus: "published",

@@ -38,8 +38,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/blocked-content
             const now = new Date().toISOString();
             const auditId = crypto.randomUUID();
 
+            // Videos the automatic check switched off for nudity can only come back for adults.
+            const autoSafetyBlock = asset["blockedBy"] === "auto_content_safety";
             await fs.set(`contentAssets/${assetId}`, {
               ...asset,
+              ...(autoSafetyBlock ? { adultOnly: true, ageRating: "18+" } : {}),
               status: "ready",
               contentStatus: "unpublished",
               blockedAt: null,

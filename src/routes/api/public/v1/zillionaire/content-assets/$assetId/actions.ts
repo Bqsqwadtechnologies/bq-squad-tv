@@ -155,8 +155,23 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
               deletedBy: actor.uid,
               deleteReason: body.reason,
               scheduledPurgeAt: purgeDate,
+              published: false,
               updatedAt: now,
             });
+            // Take it out of the processing queue too, so it is never converted or revived.
+            const queuedJob = await fs.getDoc("videoTranscodeJobs/" + assetId).catch(() => null);
+            if (queuedJob && !["completed", "cancelled"].includes(String(queuedJob["status"]))) {
+              await fs
+                .patchDoc("videoTranscodeJobs/" + assetId, {
+                  status: "cancelled",
+                  workerStatus: "cancelled",
+                  claimToken: null,
+                  leaseExpiresAt: null,
+                  lastErrorCode: "TITLE_REMOVED",
+                  updatedAt: now,
+                })
+                .catch(() => undefined);
+            }
             await fs.set(`auditLog/${auditId}`, {
               actorUid: actor.uid,
               action: "content.soft_deleted",

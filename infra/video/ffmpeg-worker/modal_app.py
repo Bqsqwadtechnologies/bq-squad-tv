@@ -27,8 +27,10 @@ MODAL_RESOURCE_CONFIG = {
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
-    .apt_install("ffmpeg")
-    .pip_install("fastapi")
+    .apt_install("ffmpeg", "libglib2.0-0")
+    .pip_install("fastapi", "nudenet==3.4.2")
+    # Warm the bundled nudity model at build time so jobs don't pay for it.
+    .run_commands("python -c \"from nudenet import NudeDetector; NudeDetector()\"")
     .workdir("/app")
     .add_local_file(str(HERE / "runner.py"), remote_path="/app/runner.py")
     .add_local_file(str(HERE / "transcode.py"), remote_path="/app/transcode.py")

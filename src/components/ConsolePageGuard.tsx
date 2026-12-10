@@ -501,14 +501,36 @@ function NeutralSignInPortal() {
     }
   };
 
+  const handleGoogleCredential = async (credential: string) => {
+    setBusy(true);
+    setError("");
+    try {
+      await signInWithGoogleCredential(credential);
+      window.location.reload();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Google sign-in could not be completed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#070e22] px-4 py-12 text-white">
       <div className="w-full max-w-md rounded-3xl border border-white/10 bg-[#0a1435] p-8 shadow-2xl">
         <div className="text-center">
           <h1 className="text-2xl font-black text-white">Sign in to continue</h1>
           <p className="mt-2 text-xs text-blue-100/70">
-            Please enter your credentials to access this area.
+            Continue with Google, or enter your email and password.
           </p>
+        </div>
+
+        <div className="flex justify-center">
+          <GoogleSignInButton onCredential={handleGoogleCredential} disabled={busy} />
+        </div>
+        <div className="mt-5 flex items-center gap-3 text-[10px] font-bold uppercase tracking-widest text-blue-200/50">
+          <span className="h-px flex-1 bg-white/10" />
+          or
+          <span className="h-px flex-1 bg-white/10" />
         </div>
 
         {error && (

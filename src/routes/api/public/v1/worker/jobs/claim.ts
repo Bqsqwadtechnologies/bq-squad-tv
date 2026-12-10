@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isTitleRemoved } from "@/lib/server/content-safety";
 import { ApiError, Firestore, type FirestoreWrite } from "@/lib/server/firebase-admin";
 import { errorBody } from "@/lib/server/api";
 import { requireVideoWorker } from "@/lib/server/video-worker-auth";
@@ -281,6 +282,14 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
             try {
               const job = await fs.getDoc(jobPath);
               const asset = await fs.getDoc("contentAssets/" + assetId);
+              if (isTitleRemoved(asset)) {
+                // Deleted or blocked before conversion: drop the job, never revive the title.
+                throw new ApiError(
+                  409,
+                  "TITLE_REMOVED",
+                  "This video was deleted or blocked, so it will not be processed.",
+                );
+              }
               if (
                 asset &&
                 asset["status"] !== "uploaded_pending_transcode" &&
@@ -455,14 +464,15 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
                     updatedAt: failedAt,
                   })
                   .catch(() => undefined);
-                await fs
-                  .patchDoc("contentAssets/" + assetId, {
-                    status: "transcode_failed",
-                    transcodeJobStatus: "failed",
-                    transcodeErrorCode: code,
-                    updatedAt: failedAt,
-                  })
-                  .catch(() => undefined);
+                if (code !== "TITLE_REMOVED")
+                  await fs
+                    .patchDoc("contentAssets/" + assetId, {
+                      status: "transcode_failed",
+                      transcodeJobStatus: "failed",
+                      transcodeErrorCode: code,
+                      updatedAt: failedAt,
+                    })
+                    .catch(() => undefined);
               } else {
                 await fs
                   .patchDoc(jobPath, {

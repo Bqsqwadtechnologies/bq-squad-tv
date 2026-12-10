@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Clock, Film, Loader2, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { Clock, Film, Loader2, AlertTriangle, CheckCircle2, Trash2 } from "lucide-react";
 import { describeSchedule } from "@/lib/title-schedule";
 
 type Job = {
@@ -69,6 +69,42 @@ export function ProcessingQueuePanel({ token }: { token: string }) {
   const [jobs, setJobs] = useState<Job[] | null>(null);
   const [error, setError] = useState("");
   const [worker, setWorker] = useState<WorkerStatus>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [removed, setRemoved] = useState<Set<string>>(new Set());
+
+  // Delete any video before it goes live: hidden at once, dropped from the queue,
+  // restorable for 30 days from Zillionaire → Movies (Deleted filter).
+  const deleteJob = async (job: Job) => {
+    if (
+      !window.confirm(
+        `Delete "${job.title}"? It is removed from the queue and never goes live. You can restore it within 30 days from Movies.`,
+      )
+    )
+      return;
+    setDeleting(job.assetId);
+    try {
+      const response = await fetch(
+        `/api/public/v1/zillionaire/content-assets/${encodeURIComponent(job.assetId)}/actions`,
+        {
+          method: "POST",
+          headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+          body: JSON.stringify({
+            action: "delete",
+            reason: "Deleted from the processing queue by Zillionaire.",
+          }),
+        },
+      );
+      if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as { message?: string };
+        throw new Error(data.message || "The video could not be deleted.");
+      }
+      setRemoved((current) => new Set(current).add(job.assetId));
+    } catch (caught) {
+      window.alert(caught instanceof Error ? caught.message : "The video could not be deleted.");
+    } finally {
+      setDeleting(null);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -103,7 +139,13 @@ export function ProcessingQueuePanel({ token }: { token: string }) {
   }, [token]);
 
   const now = Date.now();
-  const inFlight = (jobs ?? []).filter((job) => job.status !== "completed");
+  const inFlight = (jobs ?? []).filter(
+    (job) =>
+      job.status !== "completed" &&
+      job.status !== "cancelled" &&
+      job.lastErrorCode !== "TITLE_REMOVED" &&
+      !removed.has(job.assetId),
+  );
   const isScheduled = (job: Job) =>
     Boolean(job.scheduledPublishAt && Date.parse(job.scheduledPublishAt) > now);
   // Two lines in the queue: titles that go live as soon as they finish, and scheduled titles.
@@ -114,6 +156,7 @@ export function ProcessingQueuePanel({ token }: { token: string }) {
   const scheduled = (jobs ?? []).filter(
     (job) =>
       job.status === "completed" &&
+      !removed.has(job.assetId) &&
       job.scheduledPublishAt &&
       Date.parse(job.scheduledPublishAt) > now,
   );
@@ -135,8 +178,24 @@ export function ProcessingQueuePanel({ token }: { token: string }) {
       <li key={job.assetId} className="rounded-xl border border-border/60 p-2.5">
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="font-semibold truncate">{job.title}</span>
-          <span className={failed ? "text-red-300" : "text-muted-foreground"}>
-            {failed ? "Failed" : `${percent}%`}
+          <span className="flex items-center gap-2">
+            <span className={failed ? "text-red-300" : "text-muted-foreground"}>
+              {failed ? "Failed" : `${percent}%`}
+            </span>
+            <button
+              type="button"
+              onClick={() => void deleteJob(job)}
+              disabled={deleting === job.assetId}
+              aria-label={`Delete ${job.title}`}
+              title="Delete this video"
+              className="rounded-md p-1 text-red-300 hover:bg-red-500/15 disabled:opacity-50"
+            >
+              {deleting === job.assetId ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Trash2 className="h-3.5 w-3.5" />
+              )}
+            </button>
           </span>
         </div>
         <div className="mt-1.5 h-1.5 rounded-full bg-white/10 overflow-hidden">

@@ -254,6 +254,85 @@ def upload_file(job: dict, file_path: Path, root: Path, target: dict, lease_lost
     raise RuntimeError("STORAGE_UPLOAD_FAILED")
 
 
+# Nudity/sexual-content check. Explicit videos that were not rated 18+ are switched off by the
+# website and kept in Zillionaire -> Blocked content. A failed check never blocks processing.
+SAFETY_GENITAL_LABELS = {"FEMALE_GENITALIA_EXPOSED", "MALE_GENITALIA_EXPOSED", "ANUS_EXPOSED"}
+SAFETY_BODY_LABELS = {"FEMALE_BREAST_EXPOSED", "BUTTOCKS_EXPOSED"}
+SAFETY_SAMPLE_FRAMES = 16
+_nude_detector = None
+
+
+def _media_duration_seconds(source: Path) -> float:
+    result = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", str(source)],
+        capture_output=True, text=True, timeout=60,
+    )
+    try:
+        return max(0.0, float(result.stdout.strip()))
+    except ValueError:
+        return 0.0
+
+
+def scan_content_safety(source: Path, work_dir: Path) -> dict:
+    global _nude_detector
+    try:
+        from nudenet import NudeDetector  # imported lazily: only the worker image has it
+
+        if _nude_detector is None:
+            _nude_detector = NudeDetector()
+        duration = _media_duration_seconds(source)
+        frames_dir = work_dir / "safety-frames"
+        frames_dir.mkdir(exist_ok=True)
+        if duration <= 0:
+            times = [0.0]
+        else:
+            start, end = duration * 0.02, duration * 0.98
+            step = (end - start) / max(1, SAFETY_SAMPLE_FRAMES - 1)
+            times = [start + step * index for index in range(SAFETY_SAMPLE_FRAMES)]
+        sampled = flagged = genital_frames = 0
+        max_score = 0.0
+        labels: set[str] = set()
+        for index, at in enumerate(times):
+            frame = frames_dir / f"f{index:02d}.jpg"
+            subprocess.run(
+                ["ffmpeg", "-nostdin", "-v", "error", "-y", "-ss", f"{at:.2f}", "-i", str(source),
+                 "-frames:v", "1", "-vf", "scale=640:-2", str(frame)],
+                capture_output=True, timeout=60,
+            )
+            if not frame.is_file():
+                continue
+            sampled += 1
+            hit = False
+            for detection in _nude_detector.detect(str(frame)):
+                label = str(detection.get("class", ""))
+                score = float(detection.get("score", 0.0))
+                if (label in SAFETY_GENITAL_LABELS and score >= 0.45) or (label in SAFETY_BODY_LABELS and score >= 0.6):
+                    hit = True
+                    labels.add(label)
+                    max_score = max(max_score, score)
+                    if label in SAFETY_GENITAL_LABELS:
+                        genital_frames += 1
+            if hit:
+                flagged += 1
+            frame.unlink(missing_ok=True)
+        if sampled == 0:
+            return {"status": "unavailable", "explicit": False, "sampledFrames": 0, "flaggedFrames": 0,
+                    "maxScore": 0, "labels": [], "model": "nudenet-320n"}
+        return {
+            "status": "checked",
+            "explicit": genital_frames >= 1 or flagged >= 2,
+            "sampledFrames": sampled,
+            "flaggedFrames": flagged,
+            "maxScore": round(min(1.0, max_score), 4),
+            "labels": sorted(labels)[:8],
+            "model": "nudenet-320n",
+        }
+    except Exception as error:  # noqa: BLE001 - the check must never stop a conversion
+        print(f"[content-safety] check unavailable: {type(error).__name__}", flush=True)
+        return {"status": "unavailable", "explicit": False, "sampledFrames": 0, "flaggedFrames": 0,
+                "maxScore": 0, "labels": [], "model": "nudenet-320n"}
+
+
 def process_job(job: dict) -> None:
     started_at = time.monotonic()
     asset_id = job["assetId"]
@@ -309,6 +388,8 @@ def process_job(job: dict) -> None:
             expected_hash = job.get("sourceSha256")
             if expected_hash and not hmac.compare_digest(str(expected_hash).lower(), source_sha256):
                 raise RuntimeError("SOURCE_HASH_MISMATCH")
+            content_safety = scan_content_safety(source, root)
+            ensure_lease()
             update_stage("encode", 0)
             hls_key_bytes = None
             key_info_path = None
@@ -409,6 +490,7 @@ def process_job(job: dict) -> None:
                     "memoryGiB": float(job.get("modalMemoryGiB", 4)),
                     "seconds": elapsed_seconds,
                 },
+                "contentSafety": content_safety,
                 "outputResolutions": sorted(
                     int(path.name[1:]) for path in output.iterdir()
                     if path.is_dir() and path.name.startswith("v") and path.name[1:].isdigit()
