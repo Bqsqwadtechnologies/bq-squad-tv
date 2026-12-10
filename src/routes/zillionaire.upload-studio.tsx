@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { isUploadNetworkError, uploadWithProgress } from "@/lib/upload-with-progress";
+import {
+  RELAY_MAX_BYTES,
+  UploadHttpError,
+  describeTransferFailure,
+  relayUpload,
+  reportUploadDiagnostic,
+  uploadWithProgress,
+} from "@/lib/upload-with-progress";
 import { PosterAndSchedulePicker } from "@/components/PosterAndSchedulePicker";
+import { UploadHealthPanel } from "@/components/UploadHealthPanel";
 import { localDateTimeToIso, scheduleProblem } from "@/lib/title-schedule";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -159,6 +167,7 @@ function UploadStudioContent({
     return () => URL.revokeObjectURL(objectUrl);
   }, [file]);
 
+  const getHealthHeaders = useCallback(() => getWebAuthHeaders(token), [token]);
   const loadData = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -350,28 +359,45 @@ function UploadStudioContent({
         }
 
         intent = created;
+        const attempt = preferPrimaryStorage ? "primary" : "pool";
         try {
           setProgressLabel("Uploading your video to private storage… 0%");
+          let loadedBytes = 0;
           const storedResponse = await uploadWithProgress(created.signedUrl!, file, {
             method: created.method ?? "PUT",
             // The signed upload URL already encodes the no-overwrite policy.
             // Avoid provider-specific x-upsert headers that can fail B2 CORS preflight.
             headers: { "content-type": mimeType },
-            onProgress: (percent, loaded, total) =>
+            onProgress: (percent, loaded, total) => {
+              loadedBytes = loaded;
               setProgressLabel(
                 `Uploading your video to private storage… ${Math.round(percent * 0.95)}% (${(loaded / 1_048_576).toFixed(1)} of ${(total / 1_048_576).toFixed(1)} MB)`,
-              ),
+              );
+            },
           });
           if (!storedResponse.ok) {
-            throw new Error(friendlyTransferError(storedResponse.status));
+            throw new UploadHttpError(
+              friendlyTransferError(storedResponse.status),
+              storedResponse.status,
+              created.signedUrl!,
+              loadedBytes,
+            );
           }
-
           break;
         } catch (transferError) {
-          if (!preferPrimaryStorage && isUploadNetworkError(transferError) && !isOffline()) {
+          if (isOffline()) throw new Error(OFFLINE_MESSAGE);
+          void reportUploadDiagnostic(headers, {
+            flow: "zillionaire",
+            stage: "transfer",
+            attempt,
+            outcome: "failed",
+            assetId: created.assetId,
+            ...describeTransferFailure(transferError, created.signedUrl!, file.size),
+          });
+          if (!preferPrimaryStorage) {
             setProgressLabel("Switching to another storage location and retrying…");
             // Remove the empty entry the failed attempt left behind (best effort).
-            void fetch(
+            await fetch(
               "/api/public/v1/zillionaire/content-assets/" +
                 encodeURIComponent(created.assetId) +
                 "/actions",
@@ -386,7 +412,33 @@ function UploadStudioContent({
             ).catch(() => undefined);
             continue;
           }
-          throw transferError;
+          // Both direct routes failed. Send the file through our own website,
+          // which passes it on to the same private storage.
+          if (file.size > RELAY_MAX_BYTES) throw transferError;
+          setProgressLabel("Trying a backup upload route… 0%");
+          try {
+            await relayUpload({
+              target: { assetId: created.assetId },
+              file,
+              contentType: mimeType,
+              headers,
+              onProgress: (percent, loaded, total) =>
+                setProgressLabel(
+                  `Uploading through the backup route… ${Math.round(percent * 0.95)}% (${(loaded / 1_048_576).toFixed(1)} of ${(total / 1_048_576).toFixed(1)} MB)`,
+                ),
+            });
+          } catch (relayError) {
+            void reportUploadDiagnostic(headers, {
+              flow: "zillionaire",
+              stage: "relay",
+              attempt: "relay",
+              outcome: "failed",
+              assetId: created.assetId,
+              ...describeTransferFailure(relayError, "", file.size),
+            });
+            throw relayError;
+          }
+          break;
         }
       }
       if (!intent.assetId) throw new Error("The upload could not be started. Please try again.");
@@ -680,6 +732,8 @@ function UploadStudioContent({
           description="Choose what you are uploading, select the video file, preview it, and send it to the private media library. You do not need to select a broadcast channel."
           badgeText="Media Library"
         />
+
+        <UploadHealthPanel getHeaders={getHealthHeaders} />
 
         <ConsoleCard title="New media upload">
           <form onSubmit={handleUpload} className="space-y-5">

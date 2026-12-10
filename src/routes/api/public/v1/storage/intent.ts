@@ -27,6 +27,7 @@ import {
 } from "@/lib/server/storage/transfers";
 import type { StorageReservation } from "@/lib/server/storage/reservations";
 import { browserUploadOrigins, ensureBrowserUploadCors } from "@/lib/server/storage/providers";
+import { recordUploadDiagnostic } from "@/lib/server/storage/upload-diagnostics";
 import {
   validateStorageDestinationMetadata,
   resolveStorageDestinationConfiguration,
@@ -210,7 +211,27 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
               destinationId = reservation.destinationId;
               // The browser uploads straight to this bucket, so it must allow
               // this website. If that can't be set, use the primary bucket.
-              if (!(await ensureBrowserUploadCors(configuration, browserUploadOrigins(request)))) {
+              const cors = await ensureBrowserUploadCors(
+                configuration,
+                browserUploadOrigins(request),
+              );
+              if (cors.step !== "cached" && cors.step !== "not_needed")
+                await recordUploadDiagnostic(fs, {
+                  uid: user.uid,
+                  flow: "zillionaire",
+                  stage: "cors_setup",
+                  attempt: "pool",
+                  outcome: cors.ok ? "ok" : "failed",
+                  storage:
+                    configuration.credentials?.endpoint ?? configuration.credentials?.url ?? null,
+                  providerType: configuration.metadata.providerType,
+                  destinationId: reservation.destinationId,
+                  assetId,
+                  httpStatus: cors.status ?? null,
+                  errorKind: cors.step,
+                  detail: cors.detail ?? null,
+                });
+              if (!cors.ok) {
                 await releaseStorageReservation(fs, reservation.reservationId).catch(
                   () => undefined,
                 );
@@ -349,6 +370,17 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
             if (reservation) {
               await releaseStorageReservation(fs, reservation.reservationId).catch(() => undefined);
             }
+            await recordUploadDiagnostic(fs, {
+              uid: user.uid,
+              flow: "zillionaire",
+              stage: "intent",
+              attempt: body.preferPrimaryStorage ? "primary" : reservation ? "pool" : "primary",
+              outcome: "failed",
+              assetId,
+              totalBytes: body.sizeBytes,
+              httpStatus: error instanceof ApiError ? error.status : 500,
+              errorKind: error instanceof ApiError ? error.code : "UNEXPECTED",
+            });
             throw error;
           }
         } catch (error) {

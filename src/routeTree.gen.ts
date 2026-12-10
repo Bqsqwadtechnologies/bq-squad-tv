@@ -203,6 +203,8 @@ import { Route as ApiPublicV1SportsCompetitionsRouteImport } from './routes/api/
 import { Route as ApiPublicV1SportsMatchesRouteImport } from './routes/api/public/v1/sports/matches'
 import { Route as ApiPublicV1StorageCompleteRouteImport } from './routes/api/public/v1/storage/complete'
 import { Route as ApiPublicV1StorageIntentRouteImport } from './routes/api/public/v1/storage/intent'
+import { Route as ApiPublicV1StorageRelayRouteImport } from './routes/api/public/v1/storage/relay'
+import { Route as ApiPublicV1StorageUploadDiagnosticsRouteImport } from './routes/api/public/v1/storage/upload-diagnostics'
 import { Route as ApiPublicV1SupportTicketsRouteImport } from './routes/api/public/v1/support/tickets'
 import { Route as ApiPublicV1UploadsPosterRouteImport } from './routes/api/public/v1/uploads/poster'
 import { Route as ApiPublicV1UserNotificationPreferencesRouteImport } from './routes/api/public/v1/user/notification-preferences'
@@ -232,6 +234,7 @@ import { Route as ApiPublicV1ZillionaireRailsRouteImport } from './routes/api/pu
 import { Route as ApiPublicV1ZillionaireSecretHealthRouteImport } from './routes/api/public/v1/zillionaire/secret-health'
 import { Route as ApiPublicV1ZillionaireTeamRouteImport } from './routes/api/public/v1/zillionaire/team'
 import { Route as ApiPublicV1ZillionaireTestLabRouteImport } from './routes/api/public/v1/zillionaire/test-lab'
+import { Route as ApiPublicV1ZillionaireUploadDiagnosticsRouteImport } from './routes/api/public/v1/zillionaire/upload-diagnostics'
 import { Route as ApiPublicV1ZillionaireVideoJobsRouteImport } from './routes/api/public/v1/zillionaire/video-jobs'
 import { Route as ApiPublicV1ZillionaireWorkersRouteImport } from './routes/api/public/v1/zillionaire/workers'
 import { Route as ApiPublicV1AdsAdIdEventsRouteImport } from './routes/api/public/v1/ads/$adId/events'
@@ -279,6 +282,7 @@ import { Route as ApiPublicV1UserLibraryLikedRouteImport } from './routes/api/pu
 import { Route as ApiPublicV1WalletGooglePlayProductsRouteImport } from './routes/api/public/v1/wallet/google-play/products'
 import { Route as ApiPublicV1WalletGooglePlayVerifyRouteImport } from './routes/api/public/v1/wallet/google-play/verify'
 import { Route as ApiPublicV1WalletReceiptPaymentIdRouteImport } from './routes/api/public/v1/wallet/receipt/$paymentId'
+import { Route as ApiPublicV1WorkerDiagnosticsUploadsRouteImport } from './routes/api/public/v1/worker/diagnostics/uploads'
 import { Route as ApiPublicV1WorkerJobsClaimRouteImport } from './routes/api/public/v1/worker/jobs/claim'
 import { Route as ApiPublicV1WorkerMaintenanceClaimRouteImport } from './routes/api/public/v1/worker/maintenance/claim'
 import { Route as ApiPublicV1WorkerMaintenanceCompleteRouteImport } from './routes/api/public/v1/worker/maintenance/complete'
@@ -1478,6 +1482,17 @@ const ApiPublicV1StorageIntentRoute =
     path: '/api/public/v1/storage/intent',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1StorageRelayRoute = ApiPublicV1StorageRelayRouteImport.update({
+  id: '/api/public/v1/storage/relay',
+  path: '/api/public/v1/storage/relay',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicV1StorageUploadDiagnosticsRoute =
+  ApiPublicV1StorageUploadDiagnosticsRouteImport.update({
+    id: '/api/public/v1/storage/upload-diagnostics',
+    path: '/api/public/v1/storage/upload-diagnostics',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1SupportTicketsRoute =
   ApiPublicV1SupportTicketsRouteImport.update({
     id: '/api/public/v1/support/tickets',
@@ -1648,6 +1663,12 @@ const ApiPublicV1ZillionaireTestLabRoute =
   ApiPublicV1ZillionaireTestLabRouteImport.update({
     id: '/api/public/v1/zillionaire/test-lab',
     path: '/api/public/v1/zillionaire/test-lab',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicV1ZillionaireUploadDiagnosticsRoute =
+  ApiPublicV1ZillionaireUploadDiagnosticsRouteImport.update({
+    id: '/api/public/v1/zillionaire/upload-diagnostics',
+    path: '/api/public/v1/zillionaire/upload-diagnostics',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicV1ZillionaireVideoJobsRoute =
@@ -1930,6 +1951,12 @@ const ApiPublicV1WalletReceiptPaymentIdRoute =
     id: '/receipt/$paymentId',
     path: '/receipt/$paymentId',
     getParentRoute: () => ApiPublicV1WalletRoute,
+  } as any)
+const ApiPublicV1WorkerDiagnosticsUploadsRoute =
+  ApiPublicV1WorkerDiagnosticsUploadsRouteImport.update({
+    id: '/api/public/v1/worker/diagnostics/uploads',
+    path: '/api/public/v1/worker/diagnostics/uploads',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicV1WorkerJobsClaimRoute =
   ApiPublicV1WorkerJobsClaimRouteImport.update({
@@ -3054,6 +3081,8 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/sports/matches': typeof ApiPublicV1SportsMatchesRoute
   '/api/public/v1/storage/complete': typeof ApiPublicV1StorageCompleteRoute
   '/api/public/v1/storage/intent': typeof ApiPublicV1StorageIntentRoute
+  '/api/public/v1/storage/relay': typeof ApiPublicV1StorageRelayRoute
+  '/api/public/v1/storage/upload-diagnostics': typeof ApiPublicV1StorageUploadDiagnosticsRoute
   '/api/public/v1/support/tickets': typeof ApiPublicV1SupportTicketsRoute
   '/api/public/v1/uploads/poster': typeof ApiPublicV1UploadsPosterRoute
   '/api/public/v1/user/notification-preferences': typeof ApiPublicV1UserNotificationPreferencesRoute
@@ -3081,6 +3110,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/zillionaire/secret-health': typeof ApiPublicV1ZillionaireSecretHealthRoute
   '/api/public/v1/zillionaire/team': typeof ApiPublicV1ZillionaireTeamRouteWithChildren
   '/api/public/v1/zillionaire/test-lab': typeof ApiPublicV1ZillionaireTestLabRoute
+  '/api/public/v1/zillionaire/upload-diagnostics': typeof ApiPublicV1ZillionaireUploadDiagnosticsRoute
   '/api/public/v1/zillionaire/video-jobs': typeof ApiPublicV1ZillionaireVideoJobsRoute
   '/api/public/v1/zillionaire/workers': typeof ApiPublicV1ZillionaireWorkersRouteWithChildren
   '/api/public/v1/change-requests/': typeof ApiPublicV1ChangeRequestsIndexRoute
@@ -3136,6 +3166,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/wallet/google-play/products': typeof ApiPublicV1WalletGooglePlayProductsRoute
   '/api/public/v1/wallet/google-play/verify': typeof ApiPublicV1WalletGooglePlayVerifyRoute
   '/api/public/v1/wallet/receipt/$paymentId': typeof ApiPublicV1WalletReceiptPaymentIdRoute
+  '/api/public/v1/worker/diagnostics/uploads': typeof ApiPublicV1WorkerDiagnosticsUploadsRoute
   '/api/public/v1/worker/jobs/claim': typeof ApiPublicV1WorkerJobsClaimRoute
   '/api/public/v1/worker/maintenance/claim': typeof ApiPublicV1WorkerMaintenanceClaimRoute
   '/api/public/v1/worker/maintenance/complete': typeof ApiPublicV1WorkerMaintenanceCompleteRoute
@@ -3482,6 +3513,8 @@ export interface FileRoutesByTo {
   '/api/public/v1/sports/matches': typeof ApiPublicV1SportsMatchesRoute
   '/api/public/v1/storage/complete': typeof ApiPublicV1StorageCompleteRoute
   '/api/public/v1/storage/intent': typeof ApiPublicV1StorageIntentRoute
+  '/api/public/v1/storage/relay': typeof ApiPublicV1StorageRelayRoute
+  '/api/public/v1/storage/upload-diagnostics': typeof ApiPublicV1StorageUploadDiagnosticsRoute
   '/api/public/v1/support/tickets': typeof ApiPublicV1SupportTicketsRoute
   '/api/public/v1/uploads/poster': typeof ApiPublicV1UploadsPosterRoute
   '/api/public/v1/user/notification-preferences': typeof ApiPublicV1UserNotificationPreferencesRoute
@@ -3508,6 +3541,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/zillionaire/secret-health': typeof ApiPublicV1ZillionaireSecretHealthRoute
   '/api/public/v1/zillionaire/team': typeof ApiPublicV1ZillionaireTeamRouteWithChildren
   '/api/public/v1/zillionaire/test-lab': typeof ApiPublicV1ZillionaireTestLabRoute
+  '/api/public/v1/zillionaire/upload-diagnostics': typeof ApiPublicV1ZillionaireUploadDiagnosticsRoute
   '/api/public/v1/zillionaire/video-jobs': typeof ApiPublicV1ZillionaireVideoJobsRoute
   '/api/public/v1/zillionaire/workers': typeof ApiPublicV1ZillionaireWorkersRouteWithChildren
   '/api/public/v1/change-requests': typeof ApiPublicV1ChangeRequestsIndexRoute
@@ -3563,6 +3597,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/wallet/google-play/products': typeof ApiPublicV1WalletGooglePlayProductsRoute
   '/api/public/v1/wallet/google-play/verify': typeof ApiPublicV1WalletGooglePlayVerifyRoute
   '/api/public/v1/wallet/receipt/$paymentId': typeof ApiPublicV1WalletReceiptPaymentIdRoute
+  '/api/public/v1/worker/diagnostics/uploads': typeof ApiPublicV1WorkerDiagnosticsUploadsRoute
   '/api/public/v1/worker/jobs/claim': typeof ApiPublicV1WorkerJobsClaimRoute
   '/api/public/v1/worker/maintenance/claim': typeof ApiPublicV1WorkerMaintenanceClaimRoute
   '/api/public/v1/worker/maintenance/complete': typeof ApiPublicV1WorkerMaintenanceCompleteRoute
@@ -3910,6 +3945,8 @@ export interface FileRoutesById {
   '/api/public/v1/sports/matches': typeof ApiPublicV1SportsMatchesRoute
   '/api/public/v1/storage/complete': typeof ApiPublicV1StorageCompleteRoute
   '/api/public/v1/storage/intent': typeof ApiPublicV1StorageIntentRoute
+  '/api/public/v1/storage/relay': typeof ApiPublicV1StorageRelayRoute
+  '/api/public/v1/storage/upload-diagnostics': typeof ApiPublicV1StorageUploadDiagnosticsRoute
   '/api/public/v1/support/tickets': typeof ApiPublicV1SupportTicketsRoute
   '/api/public/v1/uploads/poster': typeof ApiPublicV1UploadsPosterRoute
   '/api/public/v1/user/notification-preferences': typeof ApiPublicV1UserNotificationPreferencesRoute
@@ -3937,6 +3974,7 @@ export interface FileRoutesById {
   '/api/public/v1/zillionaire/secret-health': typeof ApiPublicV1ZillionaireSecretHealthRoute
   '/api/public/v1/zillionaire/team': typeof ApiPublicV1ZillionaireTeamRouteWithChildren
   '/api/public/v1/zillionaire/test-lab': typeof ApiPublicV1ZillionaireTestLabRoute
+  '/api/public/v1/zillionaire/upload-diagnostics': typeof ApiPublicV1ZillionaireUploadDiagnosticsRoute
   '/api/public/v1/zillionaire/video-jobs': typeof ApiPublicV1ZillionaireVideoJobsRoute
   '/api/public/v1/zillionaire/workers': typeof ApiPublicV1ZillionaireWorkersRouteWithChildren
   '/api/public/v1/change-requests/': typeof ApiPublicV1ChangeRequestsIndexRoute
@@ -3992,6 +4030,7 @@ export interface FileRoutesById {
   '/api/public/v1/wallet/google-play/products': typeof ApiPublicV1WalletGooglePlayProductsRoute
   '/api/public/v1/wallet/google-play/verify': typeof ApiPublicV1WalletGooglePlayVerifyRoute
   '/api/public/v1/wallet/receipt/$paymentId': typeof ApiPublicV1WalletReceiptPaymentIdRoute
+  '/api/public/v1/worker/diagnostics/uploads': typeof ApiPublicV1WorkerDiagnosticsUploadsRoute
   '/api/public/v1/worker/jobs/claim': typeof ApiPublicV1WorkerJobsClaimRoute
   '/api/public/v1/worker/maintenance/claim': typeof ApiPublicV1WorkerMaintenanceClaimRoute
   '/api/public/v1/worker/maintenance/complete': typeof ApiPublicV1WorkerMaintenanceCompleteRoute
@@ -4340,6 +4379,8 @@ export interface FileRouteTypes {
     | '/api/public/v1/sports/matches'
     | '/api/public/v1/storage/complete'
     | '/api/public/v1/storage/intent'
+    | '/api/public/v1/storage/relay'
+    | '/api/public/v1/storage/upload-diagnostics'
     | '/api/public/v1/support/tickets'
     | '/api/public/v1/uploads/poster'
     | '/api/public/v1/user/notification-preferences'
@@ -4367,6 +4408,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/secret-health'
     | '/api/public/v1/zillionaire/team'
     | '/api/public/v1/zillionaire/test-lab'
+    | '/api/public/v1/zillionaire/upload-diagnostics'
     | '/api/public/v1/zillionaire/video-jobs'
     | '/api/public/v1/zillionaire/workers'
     | '/api/public/v1/change-requests/'
@@ -4422,6 +4464,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/wallet/google-play/products'
     | '/api/public/v1/wallet/google-play/verify'
     | '/api/public/v1/wallet/receipt/$paymentId'
+    | '/api/public/v1/worker/diagnostics/uploads'
     | '/api/public/v1/worker/jobs/claim'
     | '/api/public/v1/worker/maintenance/claim'
     | '/api/public/v1/worker/maintenance/complete'
@@ -4768,6 +4811,8 @@ export interface FileRouteTypes {
     | '/api/public/v1/sports/matches'
     | '/api/public/v1/storage/complete'
     | '/api/public/v1/storage/intent'
+    | '/api/public/v1/storage/relay'
+    | '/api/public/v1/storage/upload-diagnostics'
     | '/api/public/v1/support/tickets'
     | '/api/public/v1/uploads/poster'
     | '/api/public/v1/user/notification-preferences'
@@ -4794,6 +4839,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/secret-health'
     | '/api/public/v1/zillionaire/team'
     | '/api/public/v1/zillionaire/test-lab'
+    | '/api/public/v1/zillionaire/upload-diagnostics'
     | '/api/public/v1/zillionaire/video-jobs'
     | '/api/public/v1/zillionaire/workers'
     | '/api/public/v1/change-requests'
@@ -4849,6 +4895,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/wallet/google-play/products'
     | '/api/public/v1/wallet/google-play/verify'
     | '/api/public/v1/wallet/receipt/$paymentId'
+    | '/api/public/v1/worker/diagnostics/uploads'
     | '/api/public/v1/worker/jobs/claim'
     | '/api/public/v1/worker/maintenance/claim'
     | '/api/public/v1/worker/maintenance/complete'
@@ -5195,6 +5242,8 @@ export interface FileRouteTypes {
     | '/api/public/v1/sports/matches'
     | '/api/public/v1/storage/complete'
     | '/api/public/v1/storage/intent'
+    | '/api/public/v1/storage/relay'
+    | '/api/public/v1/storage/upload-diagnostics'
     | '/api/public/v1/support/tickets'
     | '/api/public/v1/uploads/poster'
     | '/api/public/v1/user/notification-preferences'
@@ -5222,6 +5271,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/secret-health'
     | '/api/public/v1/zillionaire/team'
     | '/api/public/v1/zillionaire/test-lab'
+    | '/api/public/v1/zillionaire/upload-diagnostics'
     | '/api/public/v1/zillionaire/video-jobs'
     | '/api/public/v1/zillionaire/workers'
     | '/api/public/v1/change-requests/'
@@ -5277,6 +5327,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/wallet/google-play/products'
     | '/api/public/v1/wallet/google-play/verify'
     | '/api/public/v1/wallet/receipt/$paymentId'
+    | '/api/public/v1/worker/diagnostics/uploads'
     | '/api/public/v1/worker/jobs/claim'
     | '/api/public/v1/worker/maintenance/claim'
     | '/api/public/v1/worker/maintenance/complete'
@@ -5620,6 +5671,8 @@ export interface RootRouteChildren {
   ApiPublicV1SportsMatchesRoute: typeof ApiPublicV1SportsMatchesRoute
   ApiPublicV1StorageCompleteRoute: typeof ApiPublicV1StorageCompleteRoute
   ApiPublicV1StorageIntentRoute: typeof ApiPublicV1StorageIntentRoute
+  ApiPublicV1StorageRelayRoute: typeof ApiPublicV1StorageRelayRoute
+  ApiPublicV1StorageUploadDiagnosticsRoute: typeof ApiPublicV1StorageUploadDiagnosticsRoute
   ApiPublicV1SupportTicketsRoute: typeof ApiPublicV1SupportTicketsRoute
   ApiPublicV1UploadsPosterRoute: typeof ApiPublicV1UploadsPosterRoute
   ApiPublicV1UserNotificationPreferencesRoute: typeof ApiPublicV1UserNotificationPreferencesRoute
@@ -5640,6 +5693,7 @@ export interface RootRouteChildren {
   ApiPublicV1ZillionaireSecretHealthRoute: typeof ApiPublicV1ZillionaireSecretHealthRoute
   ApiPublicV1ZillionaireTeamRoute: typeof ApiPublicV1ZillionaireTeamRouteWithChildren
   ApiPublicV1ZillionaireTestLabRoute: typeof ApiPublicV1ZillionaireTestLabRoute
+  ApiPublicV1ZillionaireUploadDiagnosticsRoute: typeof ApiPublicV1ZillionaireUploadDiagnosticsRoute
   ApiPublicV1ZillionaireVideoJobsRoute: typeof ApiPublicV1ZillionaireVideoJobsRoute
   ApiPublicV1ZillionaireWorkersRoute: typeof ApiPublicV1ZillionaireWorkersRouteWithChildren
   ApiPublicV1ChangeRequestsIndexRoute: typeof ApiPublicV1ChangeRequestsIndexRoute
@@ -5682,6 +5736,7 @@ export interface RootRouteChildren {
   ApiPublicV1StreamingKeyAssetIdRoute: typeof ApiPublicV1StreamingKeyAssetIdRoute
   ApiPublicV1TitlesTitleIdRateRoute: typeof ApiPublicV1TitlesTitleIdRateRoute
   ApiPublicV1UserLibraryLikedRoute: typeof ApiPublicV1UserLibraryLikedRoute
+  ApiPublicV1WorkerDiagnosticsUploadsRoute: typeof ApiPublicV1WorkerDiagnosticsUploadsRoute
   ApiPublicV1WorkerJobsClaimRoute: typeof ApiPublicV1WorkerJobsClaimRoute
   ApiPublicV1WorkerMaintenanceClaimRoute: typeof ApiPublicV1WorkerMaintenanceClaimRoute
   ApiPublicV1WorkerMaintenanceCompleteRoute: typeof ApiPublicV1WorkerMaintenanceCompleteRoute
@@ -7185,6 +7240,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1StorageIntentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/storage/relay': {
+      id: '/api/public/v1/storage/relay'
+      path: '/api/public/v1/storage/relay'
+      fullPath: '/api/public/v1/storage/relay'
+      preLoaderRoute: typeof ApiPublicV1StorageRelayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/storage/upload-diagnostics': {
+      id: '/api/public/v1/storage/upload-diagnostics'
+      path: '/api/public/v1/storage/upload-diagnostics'
+      fullPath: '/api/public/v1/storage/upload-diagnostics'
+      preLoaderRoute: typeof ApiPublicV1StorageUploadDiagnosticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/support/tickets': {
       id: '/api/public/v1/support/tickets'
       path: '/api/public/v1/support/tickets'
@@ -7386,6 +7455,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/v1/zillionaire/test-lab'
       fullPath: '/api/public/v1/zillionaire/test-lab'
       preLoaderRoute: typeof ApiPublicV1ZillionaireTestLabRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/zillionaire/upload-diagnostics': {
+      id: '/api/public/v1/zillionaire/upload-diagnostics'
+      path: '/api/public/v1/zillionaire/upload-diagnostics'
+      fullPath: '/api/public/v1/zillionaire/upload-diagnostics'
+      preLoaderRoute: typeof ApiPublicV1ZillionaireUploadDiagnosticsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/zillionaire/video-jobs': {
@@ -7716,6 +7792,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/v1/wallet/receipt/$paymentId'
       preLoaderRoute: typeof ApiPublicV1WalletReceiptPaymentIdRouteImport
       parentRoute: typeof ApiPublicV1WalletRoute
+    }
+    '/api/public/v1/worker/diagnostics/uploads': {
+      id: '/api/public/v1/worker/diagnostics/uploads'
+      path: '/api/public/v1/worker/diagnostics/uploads'
+      fullPath: '/api/public/v1/worker/diagnostics/uploads'
+      preLoaderRoute: typeof ApiPublicV1WorkerDiagnosticsUploadsRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/worker/jobs/claim': {
       id: '/api/public/v1/worker/jobs/claim'
@@ -9336,6 +9419,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1SportsMatchesRoute: ApiPublicV1SportsMatchesRoute,
   ApiPublicV1StorageCompleteRoute: ApiPublicV1StorageCompleteRoute,
   ApiPublicV1StorageIntentRoute: ApiPublicV1StorageIntentRoute,
+  ApiPublicV1StorageRelayRoute: ApiPublicV1StorageRelayRoute,
+  ApiPublicV1StorageUploadDiagnosticsRoute:
+    ApiPublicV1StorageUploadDiagnosticsRoute,
   ApiPublicV1SupportTicketsRoute: ApiPublicV1SupportTicketsRoute,
   ApiPublicV1UploadsPosterRoute: ApiPublicV1UploadsPosterRoute,
   ApiPublicV1UserNotificationPreferencesRoute:
@@ -9361,6 +9447,8 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPublicV1ZillionaireSecretHealthRoute,
   ApiPublicV1ZillionaireTeamRoute: ApiPublicV1ZillionaireTeamRouteWithChildren,
   ApiPublicV1ZillionaireTestLabRoute: ApiPublicV1ZillionaireTestLabRoute,
+  ApiPublicV1ZillionaireUploadDiagnosticsRoute:
+    ApiPublicV1ZillionaireUploadDiagnosticsRoute,
   ApiPublicV1ZillionaireVideoJobsRoute: ApiPublicV1ZillionaireVideoJobsRoute,
   ApiPublicV1ZillionaireWorkersRoute:
     ApiPublicV1ZillionaireWorkersRouteWithChildren,
@@ -9415,6 +9503,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1StreamingKeyAssetIdRoute: ApiPublicV1StreamingKeyAssetIdRoute,
   ApiPublicV1TitlesTitleIdRateRoute: ApiPublicV1TitlesTitleIdRateRoute,
   ApiPublicV1UserLibraryLikedRoute: ApiPublicV1UserLibraryLikedRoute,
+  ApiPublicV1WorkerDiagnosticsUploadsRoute:
+    ApiPublicV1WorkerDiagnosticsUploadsRoute,
   ApiPublicV1WorkerJobsClaimRoute: ApiPublicV1WorkerJobsClaimRoute,
   ApiPublicV1WorkerMaintenanceClaimRoute:
     ApiPublicV1WorkerMaintenanceClaimRoute,

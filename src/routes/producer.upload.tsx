@@ -9,7 +9,14 @@ import {
   isOffline,
 } from "@/lib/friendly-upload-error";
 import { computeUploadFingerprint } from "@/lib/media-fingerprint";
-import { isUploadNetworkError, UploadNetworkError } from "@/lib/upload-with-progress";
+import {
+  RELAY_MAX_BYTES,
+  UploadHttpError,
+  UploadNetworkError,
+  describeTransferFailure,
+  relayUpload,
+  reportUploadDiagnostic,
+} from "@/lib/upload-with-progress";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   UploadCloud,
@@ -39,6 +46,9 @@ import { ConsolePageGuard } from "@/components/ConsolePageGuard";
 import { ConsoleShell } from "@/components/ConsoleShell";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
 import { isValidProductionYear } from "@/lib/production-year";
+
+/** Internal signal: the storage pool refused the file, so retry on the primary bucket. */
+class RetryOnPrimary extends Error {}
 
 export const Route = createFileRoute("/producer/upload")({
   component: ProducerUploadStudioPage,
@@ -354,35 +364,78 @@ function ProducerUploadInner({
           ) {
             throw new Error(friendlyApiError(sessionRes.status, session));
           }
-          await new Promise<void>((resolve, reject) => {
-            const xhr = new XMLHttpRequest();
-            xhr.open(session.method || "PUT", session.signedUrl as string, true);
-            xhr.setRequestHeader(
-              "Content-Type",
-              session.contentType || file.type || "application/octet-stream",
-            );
-            let sentBytes = 0;
-            xhr.upload.onprogress = (event) => {
-              sentBytes = event.loaded;
-              if (event.lengthComputable)
-                setUploadProgress(Math.round((event.loaded / event.total) * 95));
-            };
-            xhr.onerror = () =>
-              reject(
-                isOffline()
-                  ? new Error(OFFLINE_MESSAGE)
-                  : new UploadNetworkError(session.signedUrl, sentBytes, file.size),
-              );
-            xhr.onload = () =>
-              xhr.status >= 200 && xhr.status < 300
-                ? resolve()
-                : reject(new Error(friendlyTransferError(xhr.status)));
-            xhr.send(file);
-          });
+          const contentType = session.contentType || file.type || "application/octet-stream";
+          const signedUrl = session.signedUrl as string;
+          const uploadSessionId = session.uploadSessionId as string;
+          const authHeaders = { Authorization: `Bearer ${token}` };
+          try {
+            await new Promise<void>((resolve, reject) => {
+              const xhr = new XMLHttpRequest();
+              xhr.open(session.method || "PUT", signedUrl, true);
+              xhr.setRequestHeader("Content-Type", contentType);
+              let sentBytes = 0;
+              xhr.upload.onprogress = (event) => {
+                sentBytes = event.loaded;
+                if (event.lengthComputable)
+                  setUploadProgress(Math.round((event.loaded / event.total) * 95));
+              };
+              xhr.onerror = () =>
+                reject(
+                  isOffline()
+                    ? new Error(OFFLINE_MESSAGE)
+                    : new UploadNetworkError(signedUrl, sentBytes, file.size),
+                );
+              xhr.onload = () =>
+                xhr.status >= 200 && xhr.status < 300
+                  ? resolve()
+                  : reject(
+                      new UploadHttpError(
+                        friendlyTransferError(xhr.status),
+                        xhr.status,
+                        signedUrl,
+                        sentBytes,
+                      ),
+                    );
+              xhr.send(file);
+            });
+          } catch (directError) {
+            if (isOffline()) throw new Error(OFFLINE_MESSAGE);
+            void reportUploadDiagnostic(authHeaders, {
+              flow: "producer",
+              stage: "transfer",
+              attempt: preferPrimaryStorage ? "primary" : "pool",
+              outcome: "failed",
+              uploadSessionId,
+              ...describeTransferFailure(directError, signedUrl, file.size),
+            });
+            if (!preferPrimaryStorage) throw new RetryOnPrimary();
+            // Both direct routes failed: send the file through our own website,
+            // which passes it on to the same private storage.
+            if (file.size > RELAY_MAX_BYTES) throw directError;
+            setUploadProgress(0);
+            try {
+              await relayUpload({
+                target: { uploadSessionId },
+                file,
+                contentType,
+                headers: authHeaders,
+                onProgress: (percent) => setUploadProgress(Math.round(percent * 0.95)),
+              });
+            } catch (relayError) {
+              void reportUploadDiagnostic(authHeaders, {
+                flow: "producer",
+                stage: "relay",
+                attempt: "relay",
+                outcome: "failed",
+                uploadSessionId,
+                ...describeTransferFailure(relayError, "", file.size),
+              });
+              throw relayError;
+            }
+          }
           break;
         } catch (transferError) {
-          if (!preferPrimaryStorage && isUploadNetworkError(transferError) && !isOffline())
-            continue;
+          if (!preferPrimaryStorage && transferError instanceof RetryOnPrimary) continue;
           throw transferError;
         }
       }

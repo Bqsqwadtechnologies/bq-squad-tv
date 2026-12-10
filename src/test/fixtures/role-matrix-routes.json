@@ -6560,5 +6560,73 @@
       "worker": 401,
       "owner": 200
     }
+  },
+  {
+    "route": "/api/public/v1/storage/relay",
+    "file": "src/routes/api/public/v1/storage/relay.ts",
+    "guard": "viewer",
+    "expected": {
+      "anonymous": 401,
+      "viewer": 200,
+      "producer A": 200,
+      "producer B": 200,
+      "provider A": 200,
+      "provider B": 200,
+      "delegate with module": 200,
+      "delegate without module": 200,
+      "worker": 401,
+      "owner": 200
+    }
+  },
+  {
+    "route": "/api/public/v1/storage/upload-diagnostics",
+    "file": "src/routes/api/public/v1/storage/upload-diagnostics.ts",
+    "guard": "viewer",
+    "expected": {
+      "anonymous": 401,
+      "viewer": 200,
+      "producer A": 200,
+      "producer B": 200,
+      "provider A": 200,
+      "provider B": 200,
+      "delegate with module": 200,
+      "delegate without module": 200,
+      "worker": 401,
+      "owner": 200
+    }
+  },
+  {
+    "route": "/api/public/v1/worker/diagnostics/uploads",
+    "file": "src/routes/api/public/v1/worker/diagnostics/uploads.ts",
+    "guard": "worker signature",
+    "expected": {
+      "anonymous": 401,
+      "viewer": 401,
+      "producer A": 401,
+      "producer B": 401,
+      "provider A": 401,
+      "provider B": 401,
+      "delegate with module": 401,
+      "delegate without module": 401,
+      "worker": 200,
+      "owner": 401
+    }
+  },
+  {
+    "route": "/api/public/v1/zillionaire/upload-diagnostics",
+    "file": "src/routes/api/public/v1/zillionaire/upload-diagnostics.ts",
+    "guard": "zillionaire module",
+    "expected": {
+      "anonymous": 401,
+      "viewer": 403,
+      "producer A": 403,
+      "producer B": 403,
+      "provider A": 403,
+      "provider B": 403,
+      "delegate with module": 200,
+      "delegate without module": 403,
+      "worker": 401,
+      "owner": 200
+    }
   }
 ]

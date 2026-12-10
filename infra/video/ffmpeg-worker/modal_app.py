@@ -157,6 +157,14 @@ def schedule_storage_maintenance() -> None:
     runner.signed_request("POST", "/api/public/v1/worker/maintenance/schedule", {})
 
 
+@app.function(image=image, secrets=[worker_secret], **MODAL_RESOURCE_CONFIG["maintenance"])
+def diagnose_uploads() -> dict:
+    """Run the website's end-to-end upload check (safe facts only: hosts, status codes, states)."""
+    import runner
+
+    return runner.signed_request("POST", "/api/public/v1/worker/diagnostics/uploads", {})
+
+
 @app.function(image=image, secrets=[worker_secret], **MODAL_RESOURCE_CONFIG["wake"])
 @modal.fastapi_endpoint(method="POST")
 def wake(request: Request) -> dict:

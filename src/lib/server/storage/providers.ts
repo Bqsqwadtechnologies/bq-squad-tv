@@ -501,43 +501,86 @@ export function corsAllowsBrowserUploads(existingXml: string, origins: string[])
  * the bucket key the app already has. Returns false when it can't (the key may
  * lack permission), so the caller can use a destination that accepts browsers.
  */
+export type BrowserCorsResult = {
+  ok: boolean;
+  /** Which step decided the result (for upload diagnostics). */
+  step:
+    | "not_needed"
+    | "cached"
+    | "already_allowed"
+    | "rule_added"
+    | "read_failed"
+    | "write_failed"
+    | "error";
+  /** Provider HTTP status of the failing call, when there was one. */
+  status?: number;
+  detail?: string;
+};
+
+/**
+ * Browsers upload straight to storage, which only works when the bucket allows
+ * this website in its CORS rules. Backblaze denies that by default, which is
+ * what made uploads fail with a network error. This adds the rule itself using
+ * the bucket key the app already has. Returns ok:false when it can't (the key may
+ * lack permission), so the caller can use a destination that accepts browsers.
+ */
 export async function ensureBrowserUploadCors(
   config: StorageDestinationConfiguration,
   origins: string[],
-): Promise<boolean> {
-  if (config.metadata.providerType !== "backblaze_b2") return true;
+): Promise<BrowserCorsResult> {
+  if (config.metadata.providerType !== "backblaze_b2") return { ok: true, step: "not_needed" };
   const cleanOrigins = [...new Set(origins)].filter((origin) => /^https:\/\/[^/\s]+$/.test(origin));
-  if (cleanOrigins.length === 0) return true;
+  if (cleanOrigins.length === 0) return { ok: true, step: "not_needed" };
   const cacheKey = config.metadata.bucketName + "|" + cleanOrigins.sort().join(",");
-  if ((corsCheckedUntil.get(cacheKey) ?? 0) > Date.now()) return true;
+  if ((corsCheckedUntil.get(cacheKey) ?? 0) > Date.now()) return { ok: true, step: "cached" };
   try {
     const current = await b2Request(config, "GET", "", undefined, "application/octet-stream", {
       cors: "",
     });
+    // 404 means the bucket simply has no CORS rules yet.
     const existingXml = current.ok ? await current.text() : "";
     if (!current.ok) await current.body?.cancel().catch(() => undefined);
+    if (!current.ok && current.status !== 404) {
+      // Reading may be denied while writing is allowed; still try to add the rule.
+      console.warn("[storage-cors] Could not read bucket CORS", current.status);
+    }
     if (current.ok && corsAllowsBrowserUploads(existingXml, cleanOrigins)) {
       corsCheckedUntil.set(cacheKey, Date.now() + 6 * 60 * 60_000);
-      return true;
+      return { ok: true, step: "already_allowed" };
+    }
+    if (!current.ok && current.status !== 404 && current.status !== 403) {
+      return { ok: false, step: "read_failed", status: current.status };
     }
     const xml = buildBrowserCorsXml(existingXml, cleanOrigins);
     const response = await b2Request(config, "PUT", "", encoder.encode(xml), "application/xml", {
       cors: "",
     });
     if (!response.ok) {
+      const text = (await response.text().catch(() => "")).slice(0, 300);
+      const code = text.match(/<Code>([^<]{1,80})<\/Code>/)?.[1] ?? "";
       console.warn(
         "[storage-cors] Could not allow browser uploads on bucket",
         config.metadata.bucketName,
         response.status,
-        (await response.text().catch(() => "")).slice(0, 200),
+        code,
       );
-      return false;
+      return { ok: false, step: "write_failed", status: response.status, detail: code };
+    }
+    await response.body?.cancel().catch(() => undefined);
+    // Confirm the rule really took effect before trusting it.
+    const check = await b2Request(config, "GET", "", undefined, "application/octet-stream", {
+      cors: "",
+    });
+    const checkXml = check.ok ? await check.text() : "";
+    if (!check.ok) await check.body?.cancel().catch(() => undefined);
+    if (check.ok && !corsAllowsBrowserUploads(checkXml, cleanOrigins)) {
+      return { ok: false, step: "write_failed", status: check.status, detail: "rule_not_applied" };
     }
     corsCheckedUntil.set(cacheKey, Date.now() + 6 * 60 * 60_000);
-    return true;
+    return { ok: true, step: "rule_added" };
   } catch (error) {
     console.warn("[storage-cors] CORS check failed", String(error).slice(0, 160));
-    return false;
+    return { ok: false, step: "error", detail: String(error).slice(0, 120) };
   }
 }
 

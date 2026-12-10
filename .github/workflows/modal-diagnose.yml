@@ -39,6 +39,19 @@ jobs:
               print("POLL_FAILED:", type(error).__name__, str(error)[:500])
               traceback.print_exc()
           PY
+      - name: Upload pipeline check (storage, recent uploads, jobs)
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          python - <<'PY' || true
+          import json, modal
+          try:
+              fn = modal.Function.from_name("bq-sqwad-tv-video-worker", "diagnose_uploads")
+              print(json.dumps(fn.remote(), indent=2)[:60000])
+          except Exception as error:
+              print("UPLOAD_DIAGNOSE_FAILED:", type(error).__name__, str(error)[:500])
+          PY
       - name: Recent worker logs
         env:
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}

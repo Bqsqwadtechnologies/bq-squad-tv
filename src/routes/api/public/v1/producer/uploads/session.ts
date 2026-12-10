@@ -22,6 +22,7 @@ import {
 } from "@/lib/server/storage/registry";
 import { createStorageUploadTarget } from "@/lib/server/storage/transfers";
 import { browserUploadOrigins, ensureBrowserUploadCors } from "@/lib/server/storage/providers";
+import { recordUploadDiagnostic } from "@/lib/server/storage/upload-diagnostics";
 
 const schema = z.object({
   filename: z.string().trim().min(1).max(200),
@@ -146,7 +147,27 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/session")(
                   destinationId: reservation.destinationId,
                 }),
               );
-              if (!(await ensureBrowserUploadCors(configuration, browserUploadOrigins(request))))
+              const cors = await ensureBrowserUploadCors(
+                configuration,
+                browserUploadOrigins(request),
+              );
+              if (cors.step !== "cached" && cors.step !== "not_needed")
+                await recordUploadDiagnostic(fs, {
+                  uid: user.uid,
+                  flow: "producer",
+                  stage: "cors_setup",
+                  attempt: "pool",
+                  outcome: cors.ok ? "ok" : "failed",
+                  storage:
+                    configuration.credentials?.endpoint ?? configuration.credentials?.url ?? null,
+                  providerType: configuration.metadata.providerType,
+                  destinationId: reservation.destinationId,
+                  uploadSessionId,
+                  httpStatus: cors.status ?? null,
+                  errorKind: cors.step,
+                  detail: cors.detail ?? null,
+                });
+              if (!cors.ok)
                 throw new ApiError(
                   503,
                   "STORAGE_BROWSER_UPLOADS_BLOCKED",
