@@ -518,6 +518,54 @@ export type BrowserCorsResult = {
 };
 
 /**
+ * Asks the bucket the same question a browser asks before uploading (a CORS preflight). Buckets
+ * whose rules were set with Backblaze's own API refuse the S3 CORS read and write calls, yet they
+ * still let browsers upload; this check sees that. True only when every origin may PUT.
+ */
+export async function browserPreflightAllowsUploads(
+  endpointValue: string,
+  bucketName: string,
+  origins: string[],
+  fetchImpl: typeof fetch = fetch,
+): Promise<boolean> {
+  if (origins.length === 0) return false;
+  let url: URL;
+  try {
+    const endpoint = safeEndpoint(endpointValue);
+    url = new URL(
+      endpoint.origin + "/" + awsEncodePath(bucketName) + "/uploads/browser-preflight-check",
+    );
+  } catch {
+    return false;
+  }
+  for (const origin of origins) {
+    try {
+      const response = await fetchImpl(url, {
+        method: "OPTIONS",
+        headers: {
+          origin,
+          "access-control-request-method": "PUT",
+          "access-control-request-headers": "content-type",
+        },
+        signal: AbortSignal.timeout(5_000),
+      });
+      await response.body?.cancel().catch(() => undefined);
+      const allowOrigin = response.headers.get("access-control-allow-origin") ?? "";
+      const allowMethods = (response.headers.get("access-control-allow-methods") ?? "")
+        .toUpperCase()
+        .split(",")
+        .map((method) => method.trim());
+      const originAllowed = allowOrigin === "*" || allowOrigin === origin;
+      const putAllowed = allowMethods.includes("*") || allowMethods.includes("PUT");
+      if (!response.ok || !originAllowed || !putAllowed) return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
  * Browsers upload straight to storage, which only works when the bucket allows
  * this website in its CORS rules. Backblaze denies that by default, which is
  * what made uploads fail with a network error. This adds the rule itself using
@@ -533,6 +581,15 @@ export async function ensureBrowserUploadCors(
   if (cleanOrigins.length === 0) return { ok: true, step: "not_needed" };
   const cacheKey = config.metadata.bucketName + "|" + cleanOrigins.sort().join(",");
   if ((corsCheckedUntil.get(cacheKey) ?? 0) > Date.now()) return { ok: true, step: "cached" };
+  const endpoint = config.credentials?.endpoint ?? "";
+  // Fast path: if browsers may already upload (whichever API set the rule), there is nothing to do.
+  if (
+    endpoint &&
+    (await browserPreflightAllowsUploads(endpoint, config.metadata.bucketName, cleanOrigins))
+  ) {
+    corsCheckedUntil.set(cacheKey, Date.now() + 6 * 60 * 60_000);
+    return { ok: true, step: "already_allowed" };
+  }
   try {
     const current = await b2Request(config, "GET", "", undefined, "application/octet-stream", {
       cors: "",
@@ -564,6 +621,17 @@ export async function ensureBrowserUploadCors(
         response.status,
         code,
       );
+      // Backblaze refuses S3 CORS writes on buckets whose rules were set with its own API
+      // ("B2 Native CORS rules"). Those buckets may still allow browsers, so ask them directly.
+      if (
+        response.status === 400 &&
+        (code === "InvalidRequest" || /B2 Native/i.test(text)) &&
+        endpoint &&
+        (await browserPreflightAllowsUploads(endpoint, config.metadata.bucketName, cleanOrigins))
+      ) {
+        corsCheckedUntil.set(cacheKey, Date.now() + 6 * 60 * 60_000);
+        return { ok: true, step: "already_allowed" };
+      }
       return { ok: false, step: "write_failed", status: response.status, detail: code };
     }
     await response.body?.cancel().catch(() => undefined);

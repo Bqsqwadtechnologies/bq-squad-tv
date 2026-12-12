@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   BROWSER_CORS_RULE_ID,
+  browserPreflightAllowsUploads,
   browserUploadOrigins,
   buildBrowserCorsXml,
   corsAllowsBrowserUploads,
@@ -41,5 +42,60 @@ describe("browser upload CORS for storage buckets", () => {
     const result = browserUploadOrigins(request);
     expect(result).toContain("https://tv.bqsqwad.com");
     expect(result).not.toContain("https://evil.example");
+  });
+
+  describe("preflight check for buckets with Backblaze-native rules", () => {
+    const endpoint = "https://s3.ca-east-006.backblazeb2.com";
+    const preflight = (status: number, headers: Record<string, string>) =>
+      vi.fn(async () => new Response(null, { status, headers }));
+
+    it("accepts a bucket that lets the site PUT", async () => {
+      const fetchMock = preflight(200, {
+        "access-control-allow-origin": "https://tv.bqsqwad.com",
+        "access-control-allow-methods": "GET, HEAD, PUT, DELETE",
+      });
+      expect(await browserPreflightAllowsUploads(endpoint, "Bq-every", origins, fetchMock)).toBe(
+        true,
+      );
+      const [url, init] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit];
+      expect(String(url)).toBe(endpoint + "/Bq-every/uploads/browser-preflight-check");
+      expect(init.method).toBe("OPTIONS");
+    });
+
+    it("rejects a bucket that refuses the preflight or omits PUT", async () => {
+      expect(await browserPreflightAllowsUploads(endpoint, "b", origins, preflight(403, {}))).toBe(
+        false,
+      );
+      expect(
+        await browserPreflightAllowsUploads(
+          endpoint,
+          "b",
+          origins,
+          preflight(200, {
+            "access-control-allow-origin": "https://tv.bqsqwad.com",
+            "access-control-allow-methods": "GET, HEAD",
+          }),
+        ),
+      ).toBe(false);
+      expect(
+        await browserPreflightAllowsUploads(
+          endpoint,
+          "b",
+          origins,
+          preflight(200, {
+            "access-control-allow-origin": "https://other.test",
+            "access-control-allow-methods": "PUT",
+          }),
+        ),
+      ).toBe(false);
+    });
+
+    it("never calls a host that is not Backblaze", async () => {
+      const fetchMock = preflight(200, {});
+      expect(
+        await browserPreflightAllowsUploads("https://evil.example", "b", origins, fetchMock),
+      ).toBe(false);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
   });
 });
