@@ -322,6 +322,17 @@ export function validateStorageDestinationMetadata(value: unknown): StorageDesti
  * Resolve server-only credentials at request time. Only non-secret metadata is
  * stored in Firestore. Credential values are never returned by API handlers.
  */
+/**
+ * Backblaze shows the S3 endpoint without a scheme (for example `s3.us-east-005.backblazeb2.com`).
+ * Accept both forms, trim whitespace and a trailing slash, and always return an https URL.
+ */
+export function normalizeBackblazeEndpoint(value: string | undefined | null): string {
+  let endpoint = (value ?? "").trim();
+  if (!endpoint) return "";
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(endpoint)) endpoint = "https://" + endpoint;
+  return endpoint.replace(/\/+$/, "");
+}
+
 export function resolveStorageDestinationConfiguration(
   metadata: StorageDestinationMetadata,
   env: Record<string, string | undefined> = process.env,
@@ -362,12 +373,12 @@ export function resolveStorageDestinationConfiguration(
     };
   }
 
-  const endpoint = env[`${metadata.secretPrefix}_ENDPOINT`] ?? "";
+  const endpoint = normalizeBackblazeEndpoint(env[`${metadata.secretPrefix}_ENDPOINT`]);
   try {
     const parsed = new URL(endpoint);
     if (
       parsed.protocol !== "https:" ||
-      !parsed.hostname.endsWith(".backblazeb2.com") ||
+      !/^s3\.[a-z0-9-]+\.backblazeb2\.com$/i.test(parsed.hostname) ||
       parsed.username ||
       parsed.password
     )

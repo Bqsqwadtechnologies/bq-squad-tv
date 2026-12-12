@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { decodeFields, Firestore } from "../firebase-admin";
+import { ApiError, decodeFields, Firestore } from "../firebase-admin";
 import {
   calculateStorageGroupCap,
   getStoragePoolEntries,
   rebuildStoragePoolIndex,
   adjustPoolShardEntries,
+  configuredBackblazeAccountCount,
+  resetBackblazeSeedThrottle,
+  seedBackblazeDestinations,
 } from "./pool-index";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -174,5 +177,83 @@ describe("compact storage pool index", () => {
       { ...entries[0], freeBytes: 0, state: "full" },
       entries[1],
     ]);
+  });
+});
+
+describe("Backblaze auto-registration", () => {
+  function b2Responses(bucketId: string, bucketName: string) {
+    return [
+      new Response(
+        JSON.stringify({
+          apiUrl: "https://api004.backblazeb2.com",
+          authorizationToken: "session",
+          accountId: "account",
+        }),
+        { status: 200 },
+      ),
+      new Response(JSON.stringify({ buckets: [{ bucketId, bucketName }] }), { status: 200 }),
+    ];
+  }
+
+  it("counts configured accounts from both secret naming styles", () => {
+    expect(
+      configuredBackblazeAccountCount({
+        STORAGE_B2_01_KEY_ID: "a",
+        STORAGE_B2_NN02_KEY_ID: "b",
+        STORAGE_B2_NN03_KEY_ID: " ",
+        STORAGE_B2_NN04_APP_KEY: "c",
+      }),
+    ).toBe(2);
+  });
+
+  it("registers every missing bucket even when one is already registered", async () => {
+    resetBackblazeSeedThrottle();
+    const originalFetch = globalThis.fetch;
+    // Accounts are looked up concurrently, so answer each request by what it asks for rather
+    // than by call order.
+    const buckets: Record<string, string> = {
+      "bucket-01": "Bq-sqwad-all",
+      "bucket-02": "bq-sqwad-series",
+    };
+    const fetchMock = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      if (!init?.body) return b2Responses("unused", "unused")[0];
+      const { bucketId } = JSON.parse(String(init.body)) as { bucketId: string };
+      return b2Responses(bucketId, buckets[bucketId] ?? "")[1];
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const { fs, documents } = fakeFirestore([], {
+      "storageDestinations/b2-bucket-01": { usageBytes: 123, updatedBy: "owner" },
+    });
+    const originalCommit = fs.commit.bind(fs);
+    (fs as unknown as { commit: typeof fs.commit }).commit = async (writes) => {
+      const name = (writes[0] as { update?: { name: string } }).update?.name ?? "";
+      if (documents.has(name.split("/documents/").pop()!))
+        throw new ApiError(409, "CONFLICT", "exists");
+      return originalCommit(writes);
+    };
+    try {
+      const seeded = await seedBackblazeDestinations(fs, {
+        STORAGE_B2_NN01_KEY_ID: "k1",
+        STORAGE_B2_NN01_APP_KEY: "a1",
+        STORAGE_B2_NN01_BUCKET_ID: "bucket-01",
+        STORAGE_B2_NN01_ENDPOINT: "s3.ca-east-006.backblazeb2.com",
+        STORAGE_B2_NN02_KEY_ID: "k2",
+        STORAGE_B2_NN02_APP_KEY: "a2",
+        STORAGE_B2_NN02_BUCKET_ID: "bucket-02",
+        STORAGE_B2_NN02_ENDPOINT: "https://s3.us-east-005.backblazeb2.com",
+      });
+      expect(seeded).toBe(1);
+      expect(documents.get("storageDestinations/b2-bucket-01")).toEqual({
+        usageBytes: 123,
+        updatedBy: "owner",
+      });
+      expect(documents.get("storageDestinations/b2-bucket-02")?.["bucketName"]).toBe(
+        "bq-sqwad-series",
+      );
+      expect(documents.get("storageDestinations/b2-bucket-02")?.["priority"]).toBe(10);
+    } finally {
+      vi.stubGlobal("fetch", originalFetch);
+      resetBackblazeSeedThrottle();
+    }
   });
 });

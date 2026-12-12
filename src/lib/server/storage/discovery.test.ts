@@ -82,6 +82,43 @@ describe("storage discovery", () => {
     }
   });
 
+  it("discovers a Backblaze account whose endpoint has no https:// prefix", async () => {
+    const originalFetch = globalThis.fetch;
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            apiUrl: "https://api005.backblazeb2.com",
+            authorizationToken: "provider-session-token",
+            accountId: "account-id",
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ buckets: [{ bucketId: "bucket-id-02", bucketName: "Bq-every" }] }),
+          { status: 200 },
+        ),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const result = await discoverStorageDestinations({
+        STORAGE_B2_NN02_KEY_ID: "private-key-id",
+        STORAGE_B2_NN02_APP_KEY: "private-app-key",
+        STORAGE_B2_NN02_BUCKET_ID: "bucket-id-02",
+        STORAGE_B2_NN02_ENDPOINT: "s3.us-east-005.backblazeb2.com",
+      });
+      expect(result.counts.backblaze).toBe(1);
+      expect(result.counts.unresolvedBackblaze).toBe(0);
+      expect(result.destinations[0]?.bucketName).toBe("Bq-every");
+      expect(result.destinations[0]?.region).toBe("us-east-005");
+    } finally {
+      vi.stubGlobal("fetch", originalFetch);
+    }
+  });
+
   it("returns only destinations not already registered and reports the skipped count", async () => {
     const result = await discoverStorageDestinations(
       {

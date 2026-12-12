@@ -36,7 +36,7 @@ def canonical_message(timestamp: str, nonce: str, method: str, path: str, body_h
     return "\n".join([timestamp, nonce, method.upper(), path, body_hash]).encode()
 
 
-def signed_request(method: str, path: str, payload: dict | None = None) -> dict:
+def signed_request(method: str, path: str, payload: dict | None = None, timeout: float = 30) -> dict:
     if not API_BASE.startswith("https://"):
         raise RuntimeError("Worker API URL is not configured.")
     if WORKER_KEYS:
@@ -67,14 +67,22 @@ def signed_request(method: str, path: str, payload: dict | None = None) -> dict:
         },
     )
     try:
-        with urllib.request.urlopen(request, timeout=30) as response:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
             raw = response.read(1_000_001)
             if len(raw) > 1_000_000:
                 raise RuntimeError("Worker API response is too large.")
             return json.loads(raw or b"{}")
     except urllib.error.HTTPError as error:
-        error.read(4096)
-        raise RuntimeError("Worker API request failed with HTTP " + str(error.code)) from None
+        code = ""
+        try:
+            detail = json.loads(error.read(4096) or b"{}")
+            # Only the short machine code is kept (for example FIRESTORE_ERROR); never messages.
+            candidate = detail.get("code") if isinstance(detail, dict) else None
+            if isinstance(candidate, str) and candidate.replace("_", "").isalnum() and len(candidate) <= 64:
+                code = " (" + candidate + ")"
+        except (ValueError, OSError):
+            pass
+        raise RuntimeError("Worker API request failed with HTTP " + str(error.code) + code) from None
     except (urllib.error.URLError, TimeoutError) as error:
         raise RuntimeError("Worker API is temporarily unavailable.") from error
 

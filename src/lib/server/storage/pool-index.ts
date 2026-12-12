@@ -85,55 +85,81 @@ export function shardStoragePoolEntries(
 }
 
 let lastSeedAttemptAt = 0;
-const SEED_RETRY_MS = 5 * 60_000;
+// Each attempt makes two provider calls per account, so retry at most every six hours. This keeps
+// a bucket whose keys are wrong from using up the provider's free daily transaction allowance.
+const SEED_RETRY_MS = 6 * 60 * 60_000;
+const B2_KEY_ID_SECRET = /^STORAGE_B2_(?:NN)?\d{2}_KEY_ID$/;
+
+/** Testing hook: lets a test run the seed again without waiting for the retry window. */
+export function resetBackblazeSeedThrottle(): void {
+  lastSeedAttemptAt = 0;
+}
+
+/** Number of Backblaze accounts with a key id configured in the hosting secrets. */
+export function configuredBackblazeAccountCount(
+  env: Record<string, string | undefined> = process.env,
+): number {
+  return Object.keys(env).filter((name) => B2_KEY_ID_SECRET.test(name) && env[name]?.trim()).length;
+}
 
 /**
- * When no storage destinations are registered, register every Backblaze bucket configured in
- * the STORAGE_B2_* secrets (priority 10, ahead of Lovable storage). Buckets whose keys fail are
- * skipped. Existing records are never overwritten.
+ * Register every Backblaze bucket configured in the STORAGE_B2_* secrets that is not yet in
+ * `storageDestinations` (priority 10, ahead of Lovable storage). Buckets whose keys fail are
+ * skipped. Existing records are never overwritten, so recorded usage and health are kept, and
+ * one bucket that is already registered never blocks the others.
  */
 export async function seedBackblazeDestinations(
   fs: Firestore,
   env: Record<string, string | undefined> = process.env,
+  registeredIds: Set<string> = new Set(),
 ): Promise<number> {
   const nowMs = Date.now();
   if (nowMs - lastSeedAttemptAt < SEED_RETRY_MS) return 0;
   lastSeedAttemptAt = nowMs;
   try {
-    const discovery = await discoverStorageDestinations(env);
+    const discovery = await discoverStorageDestinations(env, registeredIds);
     const now = new Date(nowMs).toISOString();
-    const writes: FirestoreWrite[] = discovery.destinations
-      .filter((item) => item.providerType === "backblaze_b2")
-      .map((item) => {
-        const metadata = storageMetadataFromDiscovery({ ...item, priority: 10 });
-        return {
-          update: {
-            name: fs.docName("storageDestinations/" + metadata.destinationId),
-            fields: encodeFields({
-              ...metadata,
-              usageBytes: 0,
-              usageSource: "ledger",
-              usageCheckedAt: now,
-              reservedBytes: 0,
-              healthStatus: "healthy",
-              healthCheckedAt: now,
-              lastErrorCode: null,
-              degradedUntil: null,
-              createdAt: now,
-              updatedAt: now,
-              updatedBy: "system:auto-seed",
-            }),
-          },
-          currentDocument: { exists: false },
-        };
+    let seeded = 0;
+    for (const item of discovery.destinations.filter(
+      (entry) => entry.providerType === "backblaze_b2",
+    )) {
+      const metadata = storageMetadataFromDiscovery({ ...item, priority: 10 });
+      const write: FirestoreWrite = {
+        update: {
+          name: fs.docName("storageDestinations/" + metadata.destinationId),
+          fields: encodeFields({
+            ...metadata,
+            usageBytes: 0,
+            usageSource: "ledger",
+            usageCheckedAt: now,
+            reservedBytes: 0,
+            healthStatus: "healthy",
+            healthCheckedAt: now,
+            lastErrorCode: null,
+            degradedUntil: null,
+            createdAt: now,
+            updatedAt: now,
+            updatedBy: "system:auto-seed",
+          }),
+        },
+        currentDocument: { exists: false },
+      };
+      try {
+        await fs.commit([write]);
+        seeded++;
+      } catch (err) {
+        // Another request registered this bucket first; keep its record and move on.
+        if (err instanceof ApiError && (err.code === "CONFLICT" || err.status === 409)) continue;
+        throw err;
+      }
+    }
+    if (seeded > 0) {
+      console.info("[storage-pool] Registered Backblaze destinations", {
+        count: seeded,
+        unresolved: discovery.counts.unresolvedBackblaze,
       });
-    if (!writes.length) return 0;
-    await fs.commit(writes);
-    console.info("[storage-pool] Registered Backblaze destinations", {
-      count: writes.length,
-      unresolved: discovery.counts.unresolvedBackblaze,
-    });
-    return writes.length;
+    }
+    return seeded;
   } catch (err) {
     console.warn(
       "[storage-pool] Could not register Backblaze destinations",
@@ -152,9 +178,17 @@ export async function rebuildStoragePoolIndex(
   shardCount: number;
   groupCount: number;
 }> {
-  let rows = await fs.query("storageDestinations", { limit: 500 });
-  if (rows.length === 0 && (await seedBackblazeDestinations(fs)) > 0) {
-    rows = await fs.query("storageDestinations", { limit: 500 });
+  let rows = await fs.query("storageDestinations", { limit: 1000 });
+  const registeredB2 = rows.filter((row) => row["providerType"] === "backblaze_b2").length;
+  if (
+    registeredB2 < configuredBackblazeAccountCount() &&
+    (await seedBackblazeDestinations(
+      fs,
+      process.env,
+      new Set(rows.map((row) => String(row.__id))),
+    )) > 0
+  ) {
+    rows = await fs.query("storageDestinations", { limit: 1000 });
   }
   const parsed = rows.map((row) => {
     const { __id, ...raw } = row;

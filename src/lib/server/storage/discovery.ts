@@ -1,5 +1,9 @@
 import { ApiError } from "../firebase-admin";
-import type { StorageDestinationMetadata, StoragePurpose } from "./registry";
+import {
+  normalizeBackblazeEndpoint,
+  type StorageDestinationMetadata,
+  type StoragePurpose,
+} from "./registry";
 
 const LOVABLE_BUNDLE = /^STORAGE_LOV_BUNDLE_\d{2,}$/;
 const B2_PREFIX = /^STORAGE_B2_(?:NN)?(\d{2})$/;
@@ -65,7 +69,7 @@ async function discoverB2Bucket(
   const keyId = env[prefix + "_KEY_ID"]?.trim() ?? "";
   const appKey = env[prefix + "_APP_KEY"]?.trim() ?? "";
   const bucketId = env[prefix + "_BUCKET_ID"]?.trim() ?? "";
-  const endpoint = env[prefix + "_ENDPOINT"]?.trim() ?? "";
+  const endpoint = normalizeBackblazeEndpoint(env[prefix + "_ENDPOINT"]);
   if (!keyId || !appKey || !bucketId) return null;
   let region = "";
   try {
@@ -251,15 +255,17 @@ export async function discoverStorageDestinations(
     ),
   ].sort();
   const bucketIdentities = new Set<string>();
-  for (const prefix of prefixes) {
-    const required = [
-      prefix + "_KEY_ID",
-      prefix + "_APP_KEY",
-      prefix + "_BUCKET_ID",
-      prefix + "_ENDPOINT",
-    ];
-    if (required.some((name) => !env[name]?.trim())) continue;
-    const found = await discoverB2Bucket(prefix, env);
+  const completePrefixes = prefixes.filter((prefix) =>
+    [prefix + "_KEY_ID", prefix + "_APP_KEY", prefix + "_BUCKET_ID", prefix + "_ENDPOINT"].every(
+      (name) => env[name]?.trim(),
+    ),
+  );
+  // Check every account at once so ten accounts take one round trip, not ten in a row.
+  const lookups = await Promise.all(
+    completePrefixes.map((prefix) => discoverB2Bucket(prefix, env)),
+  );
+  for (const [index, prefix] of completePrefixes.entries()) {
+    const found = lookups[index];
     if (!found) {
       unresolvedBackblaze++;
       continue;

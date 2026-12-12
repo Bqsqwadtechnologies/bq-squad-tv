@@ -61,7 +61,14 @@ def poll_firestore_queue() -> None:
     # Fill every free transcode slot on each poll. The server refuses claims once all slots
     # are busy, so a spawned job never waits in Modal long enough for its lease to lapse.
     for _ in range(int(MODAL_RESOURCE_CONFIG["standard"]["max_containers"])):
-        response = runner.signed_request("POST", "/api/public/v1/worker/jobs/claim", {})
+        try:
+            response = runner.signed_request("POST", "/api/public/v1/worker/jobs/claim", {})
+        except RuntimeError as error:
+            # The website or its database is briefly unavailable (for example a 502 while the
+            # daily database quota is used up). Queued titles stay queued and the next poll, or the
+            # next upload wake-up, claims them, so this is logged instead of failing the run.
+            print("Job claim skipped this poll:", str(error)[:200], flush=True)
+            break
         job = response.get("job")
         if not job:
             if response.get("atCapacity"):
@@ -143,7 +150,8 @@ def rebuild_storage_pool_index() -> None:
     """Refresh compact destination shards and shared capacity summaries nightly."""
     import runner
 
-    runner.signed_request("POST", "/api/public/v1/worker/maintenance/rebuild-pool", {})
+    # Refreshing hundreds of storage locations can take longer than a normal 30-second call.
+    runner.signed_request("POST", "/api/public/v1/worker/maintenance/rebuild-pool", {}, timeout=300)
 
 
 @app.function(

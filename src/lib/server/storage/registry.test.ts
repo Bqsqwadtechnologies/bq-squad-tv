@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  normalizeBackblazeEndpoint,
   redactStorageDestination,
   resolveStorageDestinationConfiguration,
   validateStorageDestinationMetadata,
@@ -70,6 +71,44 @@ describe("storage destination registry", () => {
     });
     expect(result.configurationStatus).toBe("misconfigured");
     expect(result.missingSecretNames).toEqual(["VALID_BACKBLAZE_HTTPS_ENDPOINT"]);
+  });
+
+  it("accepts a Backblaze endpoint written without https://", () => {
+    const prefix = "STORAGE_B2_NN02";
+    const result = resolveStorageDestinationConfiguration(metadata(prefix), {
+      [prefix + "_KEY_ID"]: "test-key-id",
+      [prefix + "_APP_KEY"]: "test-app-key",
+      [prefix + "_BUCKET_ID"]: "test-bucket-id",
+      [prefix + "_ENDPOINT"]: "  s3.us-east-005.backblazeb2.com/ ",
+    });
+    expect(result.configurationStatus).toBe("configured");
+    expect(
+      result.credentials && "endpoint" in result.credentials && result.credentials.endpoint,
+    ).toBe("https://s3.us-east-005.backblazeb2.com");
+  });
+
+  it("normalizes endpoints and still rejects plain http or look-alike hosts", () => {
+    expect(normalizeBackblazeEndpoint("s3.ca-east-006.backblazeb2.com")).toBe(
+      "https://s3.ca-east-006.backblazeb2.com",
+    );
+    expect(normalizeBackblazeEndpoint("https://s3.eu-central-003.backblazeb2.com/")).toBe(
+      "https://s3.eu-central-003.backblazeb2.com",
+    );
+    expect(normalizeBackblazeEndpoint(undefined)).toBe("");
+    const prefix = "STORAGE_B2_01";
+    for (const endpoint of [
+      "http://s3.us-west-004.backblazeb2.com",
+      "evil.backblazeb2.com",
+      "https://s3.us-west-004.backblazeb2.com.example.com",
+    ]) {
+      const result = resolveStorageDestinationConfiguration(metadata(prefix), {
+        [prefix + "_KEY_ID"]: "test-key-id",
+        [prefix + "_APP_KEY"]: "test-app-key",
+        [prefix + "_BUCKET_ID"]: "test-bucket-id",
+        [prefix + "_ENDPOINT"]: endpoint,
+      });
+      expect(result.configurationStatus).toBe("misconfigured");
+    }
   });
 
   it("supports account groups, drain mode, replicas and producer verification", () => {
