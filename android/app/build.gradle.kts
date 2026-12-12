@@ -8,6 +8,14 @@ plugins {
     id("com.google.dagger.hilt.android")
     id("org.jlleitschuh.gradle.ktlint")
     id("io.gitlab.arturbosch.detekt")
+    // Required: firebase-crashlytics throws at app start without the build ID this plugin injects.
+    id("com.google.firebase.crashlytics")
+}
+
+// Apply Google Services only when the Firebase config file is present; debug builds
+// initialise Firebase from the public identifiers in BqSqwadTvApplication.
+if (file("google-services.json").let { it.exists() && it.length() > 0L }) {
+    apply(plugin = "com.google.gms.google-services")
 }
 
 val localProperties =
