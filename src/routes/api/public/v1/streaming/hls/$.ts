@@ -16,9 +16,15 @@ import {
 import { resolveHlsReference } from "@/lib/server/streaming/hls-playlist";
 import { getUserProfile, requireAdultForContent } from "@/lib/server/api";
 import {
+  loadSourceStorageConfiguration,
   loadStreamStorageConfiguration,
   createStorageDownloadTarget,
 } from "@/lib/server/storage/transfers";
+import {
+  progressiveContentType,
+  progressiveSourceKey,
+  withSourceBinding,
+} from "@/lib/server/progressive-playback";
 import { resolveAssetStreamBinding } from "@/lib/server/storage/asset-binding";
 import { getPlatformFlags } from "@/lib/server/flags";
 import { signHlsObjectsDirectly } from "@/lib/server/storage/direct-signing";
@@ -278,7 +284,13 @@ export const Route = createFileRoute("/api/public/v1/streaming/hls/$")({
               "This session is not authorized for BQ-hosted playback.",
             );
           }
-          const allowedExtension = /\.(?:m3u8|ts|m4s|mp4|vtt|aac|m4a|key|bin)$/i;
+          // Instant-playback sessions stream exactly one file: the uploaded MP4/WebM.
+          const progressiveSession =
+            session["playbackProtocol"] === "progressive" &&
+            session["storagePath"] === resourcePath;
+          const allowedExtension = progressiveSession
+            ? /\.(?:mp4|webm)$/i
+            : /\.(?:m3u8|ts|m4s|mp4|vtt|aac|m4a|key|bin)$/i;
           if (!allowedExtension.test(resourcePath))
             throw new ApiError(
               415,
@@ -328,20 +340,35 @@ export const Route = createFileRoute("/api/public/v1/streaming/hls/$")({
           });
 
           const assetBinding = resolveAssetStreamBinding(asset, assetId);
-          if (!resourcePath.startsWith(assetBinding.objectPrefix + "/")) {
+          if (progressiveSession) {
+            // The file must still be this title's verified upload (not deleted or replaced).
+            if (progressiveSourceKey(asset) !== resourcePath) {
+              throw new ApiError(
+                403,
+                "STREAM_RESOURCE_OUTSIDE_ASSET",
+                "This resource is outside the authorized media asset.",
+              );
+            }
+          } else if (!resourcePath.startsWith(assetBinding.objectPrefix + "/")) {
             throw new ApiError(
               403,
               "STREAM_RESOURCE_OUTSIDE_ASSET",
               "This resource is outside the authorized media asset.",
             );
           }
-          const storageConfig = await loadStreamStorageConfiguration(fs, asset, assetId);
+          const sourceView = progressiveSession ? withSourceBinding(asset) : null;
+          const storageConfig = sourceView
+            ? await loadSourceStorageConfiguration(fs, sourceView)
+            : await loadStreamStorageConfiguration(fs, asset, assetId);
           if (
             storageConfig.configurationStatus !== "configured" ||
             !storageConfig.metadata.enabled ||
             storageConfig.metadata.mode === "retired" ||
-            (typeof asset["streamDestinationId"] === "string" &&
-              storageConfig.metadata.healthStatus !== "healthy")
+            (sourceView
+              ? typeof sourceView["sourceDestinationId"] === "string" &&
+                storageConfig.metadata.healthStatus !== "healthy"
+              : typeof asset["streamDestinationId"] === "string" &&
+                storageConfig.metadata.healthStatus !== "healthy")
           ) {
             throw new ApiError(
               503,
@@ -484,7 +511,9 @@ export const Route = createFileRoute("/api/public/v1/streaming/hls/$")({
             "x-content-type-options": "nosniff",
             "content-disposition": "inline",
             "x-download-options": "noopen",
-            "content-type": upstream.headers.get("content-type") ?? "application/octet-stream",
+            "content-type": progressiveSession
+              ? progressiveContentType(resourcePath)
+              : (upstream.headers.get("content-type") ?? "application/octet-stream"),
           });
           for (const name of ["content-length", "content-range", "accept-ranges"]) {
             const value = upstream.headers.get(name);

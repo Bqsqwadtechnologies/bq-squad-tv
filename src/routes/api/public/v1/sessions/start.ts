@@ -20,13 +20,22 @@ import { signSessionLeaseToken } from "@/lib/server/session-lease-token";
 import { assertRiskStepUp, recordRiskSignal } from "@/lib/server/risk-engine";
 import { acquireSessionLease } from "@/lib/server/session-limits";
 import { initialSessionHold } from "@/lib/server/session-holds";
-import { loadStreamStorageConfiguration } from "@/lib/server/storage/transfers";
+import {
+  loadSourceStorageConfiguration,
+  loadStreamStorageConfiguration,
+} from "@/lib/server/storage/transfers";
+import {
+  isProgressiveLive,
+  progressiveSourceKey,
+  withSourceBinding,
+} from "@/lib/server/progressive-playback";
 import {
   estimateExpectedPlaybackBytes,
   reserveExpectedStorageEgress,
   releaseExpectedStorageEgress,
 } from "@/lib/server/storage/expected-egress";
 import {
+  LEGACY_SOURCE_DESTINATION_ID,
   LEGACY_STREAM_DESTINATION_ID,
   resolveAssetStreamBinding,
 } from "@/lib/server/storage/asset-binding";
@@ -260,9 +269,14 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
               "This channel's external streaming provider adapter is not ready yet.",
             );
           }
-          const storagePath = asset["storagePath"];
+          // Instant playback: an approved title still waiting for HLS plays its verified
+          // uploaded MP4/WebM directly (progressive, with Range seeking through the proxy).
+          const progressiveKey = isProgressiveLive(asset) ? progressiveSourceKey(asset) : null;
+          const storagePath = progressiveKey ?? asset["storagePath"];
           const isDirectMp4 =
-            typeof storagePath === "string" && storagePath.toLowerCase().endsWith(".mp4");
+            typeof storagePath === "string" &&
+            (storagePath.toLowerCase().endsWith(".mp4") ||
+              (progressiveKey !== null && storagePath.toLowerCase().endsWith(".webm")));
           const isHlsManifest =
             typeof storagePath === "string" && storagePath.toLowerCase().endsWith(".m3u8");
           if (
@@ -496,12 +510,9 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
           }
 
           const sessionId = crypto.randomUUID().replace(/-/g, "");
-          const streamConfiguration = await loadStreamStorageConfiguration(
-            fs,
-            asset,
-            assetId,
-            sessionId,
-          );
+          const streamConfiguration = progressiveKey
+            ? await loadSourceStorageConfiguration(fs, withSourceBinding(asset))
+            : await loadStreamStorageConfiguration(fs, asset, assetId, sessionId);
           const assetBinding = resolveAssetStreamBinding(asset, assetId);
           if (
             streamConfiguration.configurationStatus !== "configured" ||
@@ -509,6 +520,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
             streamConfiguration.metadata.mode !== "active" ||
             streamConfiguration.metadata.paidEgressEnabled === true ||
             (streamConfiguration.metadata.destinationId !== LEGACY_STREAM_DESTINATION_ID &&
+              streamConfiguration.metadata.destinationId !== LEGACY_SOURCE_DESTINATION_ID &&
               streamConfiguration.metadata.healthStatus !== "healthy")
           ) {
             throw new ApiError(
@@ -517,7 +529,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
               "The streaming location is not ready for playback.",
             );
           }
-          if (!storagePath.startsWith(assetBinding.objectPrefix + "/")) {
+          if (!progressiveKey && !storagePath.startsWith(assetBinding.objectPrefix + "/")) {
             throw new ApiError(
               503,
               "STREAM_MANIFEST_NOT_CONFIGURED",
@@ -532,10 +544,14 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
               : 1_500_000;
           // Reserve the whole expected asset before granting playback so a
           // viewer is not cut off when a free allowance is reached mid-film.
-          const initialEgressBytes = estimateExpectedPlaybackBytes({
-            ...asset,
-            streamBitrateBps,
-          });
+          const sourceSizeBytes = integer(asset["actualSizeBytes"]);
+          const initialEgressBytes =
+            progressiveKey && sourceSizeBytes !== null && sourceSizeBytes > 0
+              ? sourceSizeBytes // a progressive play-through reads the uploaded file once
+              : estimateExpectedPlaybackBytes({
+                  ...asset,
+                  streamBitrateBps,
+                });
 
           const now = new Date();
           const nowIso = now.toISOString();
@@ -571,9 +587,11 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
             viewerCountry,
             streamDestinationId: streamConfiguration.metadata.destinationId,
             replicaId:
+              progressiveKey ||
               streamConfiguration.metadata.destinationId === assetBinding.streamDestinationId
                 ? null
                 : streamConfiguration.metadata.destinationId,
+            playbackProtocol: progressiveKey ? "progressive" : "hls",
             streamBitrateBps,
             streamQualityCap: egressGrant.qualityCap,
             storageEgressReservationId: sessionId,
@@ -769,6 +787,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
             {
               sessionId,
               playbackUrl,
+              protocol: progressiveKey ? "progressive" : "hls",
               leaseToken,
               ratePerMinuteMinor,
               walletBalanceMinor: committedBalanceMinor,

@@ -46,6 +46,15 @@ async function alertStorageCapacityUnavailable(
     .catch(() => undefined);
 }
 
+// At most one region back-fill rebuild per purpose every 30 minutes per server instance.
+const regionlessPoolRefreshAt = new Map<string, number>();
+function shouldRefreshRegionlessPool(purpose: StoragePurpose): boolean {
+  const last = regionlessPoolRefreshAt.get(purpose) ?? 0;
+  if (Date.now() - last < 30 * 60_000) return false;
+  regionlessPoolRefreshAt.set(purpose, Date.now());
+  return true;
+}
+
 function storageRoutingPath(purpose: StoragePurpose): string {
   return "storageRouting/" + purpose;
 }
@@ -77,6 +86,11 @@ export async function reserveStorageDestination(
     assetId?: string;
     excludeDestinationIds?: string[];
     excludeAccountGroups?: string[];
+    /**
+     * ISO country of the person uploading (from hosting geolocation / IP). When set, the
+     * nearest healthy bucket with space is chosen silently instead of plain round-robin.
+     */
+    uploaderCountry?: string | null;
   },
 ): Promise<StorageReservation> {
   if (
@@ -132,8 +146,23 @@ export async function reserveStorageDestination(
       "The storage routing cursor could not be initialized.",
     );
 
+  const uploaderCountry =
+    typeof input.uploaderCountry === "string" && /^[A-Za-z]{2}$/.test(input.uploaderCountry)
+      ? input.uploaderCountry.toUpperCase()
+      : null;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const entries = await findPoolEntries(fs, input.purpose);
+    let entries = await findPoolEntries(fs, input.purpose);
+    // Pool shards written before regions were indexed carry no region; refresh them once so
+    // nearest-bucket routing can take effect without waiting for the next maintenance run.
+    if (
+      uploaderCountry &&
+      entries.length > 0 &&
+      entries.every((entry) => !entry.region) &&
+      shouldRefreshRegionlessPool(input.purpose)
+    ) {
+      await rebuildStoragePoolIndex(fs, [input.purpose]).catch(() => undefined);
+      entries = await getStoragePoolEntries(fs, input.purpose);
+    }
     const routing = await fs.getDoc(cursorPath);
     if (!routing)
       throw new ApiError(
@@ -168,8 +197,15 @@ export async function reserveStorageDestination(
         accountGroup: entry.groupId,
         accountGroupUsedBytes: 0,
         accountGroupCapBytes: entry.freeBytes,
+        region: entry.region ?? null,
       }));
-      const pick = pickDestination(candidates, input.incomingBytes, input.purpose, cursor);
+      const pick = pickDestination(
+        candidates,
+        input.incomingBytes,
+        input.purpose,
+        cursor,
+        uploaderCountry,
+      );
       if (!pick) break;
       const selected = remaining.find((entry) => entry.id === pick.id);
       if (!selected)

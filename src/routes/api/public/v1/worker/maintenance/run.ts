@@ -1,3 +1,4 @@
+import { hasHlsOutput } from "@/lib/server/progressive-playback";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ApiError, Firestore, encodeFields } from "@/lib/server/firebase-admin";
@@ -1851,6 +1852,8 @@ export const Route = createFileRoute("/api/public/v1/worker/maintenance/run")({
               const eligible =
                 asset["status"] === "ready" &&
                 asset["contentStatus"] === "published" &&
+                // Titles playing their uploaded file (instant playback) keep it until HLS exists.
+                hasHlsOutput(asset) &&
                 sourceObjectKey.startsWith(expectedPrefix) &&
                 sourceCanBeDeleted({
                   publishedAt,

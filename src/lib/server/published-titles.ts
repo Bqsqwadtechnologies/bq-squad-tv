@@ -2,6 +2,7 @@
 import type { Firestore } from "./firebase-admin";
 import { isAvailableInRegion } from "./region-availability";
 import { isReleased } from "../title-schedule";
+import { hasHlsOutput, isProgressiveLive, progressiveSourceKey } from "./progressive-playback";
 
 type Doc = Record<string, unknown> & { __id?: string };
 
@@ -55,13 +56,25 @@ export function isTitleVisibleToViewers(
   return isTitleLive(asset) && isReleased(asset, nowMs);
 }
 
-/** A browser-playable output exists for this title. */
+export { hasHlsOutput, progressiveSourceKey, isProgressiveLive };
+
+/**
+ * A browser-playable output exists for this title: processed HLS, or a verified MP4/WebM
+ * upload that has been switched to instant progressive playback (see progressive-playback.ts).
+ */
 export function hasPlayableOutput(asset: Doc): boolean {
-  const path = asset["storagePath"];
-  if (typeof path !== "string") return false;
-  const lower = path.toLowerCase();
-  if (!(lower.endsWith(".m3u8") || lower.endsWith(".mp4"))) return false;
-  return asset["transcodeJobStatus"] === "completed" || typeof asset["hlsManifestKey"] === "string";
+  return hasHlsOutput(asset) || isProgressiveLive(asset);
+}
+
+/**
+ * Fields that put an approved title live on its uploaded MP4/WebM straight away, or null when
+ * the title already has HLS output or its source cannot be streamed progressively.
+ */
+export function progressivePlaybackFields(asset: Doc): Record<string, unknown> | null {
+  if (hasHlsOutput(asset)) return null;
+  const key = progressiveSourceKey(asset);
+  if (!key) return null;
+  return { playbackProtocol: "progressive", progressiveSourceKey: key };
 }
 
 const IN_FLIGHT = [
@@ -187,7 +200,9 @@ export async function queueTranscodeForApprovedTitle(
   channelId: string,
   nowIso: string,
 ): Promise<Record<string, unknown> | null> {
-  if (hasPlayableOutput(asset)) return null;
+  // Progressive (instant) playback still needs HLS, so only processed output skips queuing.
+  if (hasHlsOutput(asset)) return null;
+  const liveOnSource = asset["status"] === "ready" && asset["playbackProtocol"] === "progressive";
   const sourceKey =
     (typeof asset["sourceObjectKey"] === "string" && asset["sourceObjectKey"]) ||
     (typeof asset["sourcePath"] === "string" && asset["sourcePath"]) ||
@@ -200,13 +215,15 @@ export async function queueTranscodeForApprovedTitle(
   // output). Only a job that is genuinely queued or running means nothing needs queuing.
   if (existingJob && ["queued", "processing"].includes(String(existingJob["status"]))) {
     if (asset["status"] === "uploaded_pending_transcode") return null;
+    // Live on its uploaded file: keep it watchable; the worker accepts this state.
+    if (liveOnSource) return { transcodeJobStatus: String(existingJob["status"]) };
     // The job exists but the title is not in the state the worker claims from: repair it.
     return {
       status: "uploaded_pending_transcode",
       transcodeJobStatus: String(existingJob["status"]),
     };
   }
-  if (existingJob && existingJob["status"] === "completed" && hasPlayableOutput(asset)) return null;
+  if (existingJob && existingJob["status"] === "completed" && hasHlsOutput(asset)) return null;
   const sourceDestinationId =
     (typeof asset["sourceDestinationId"] === "string" && asset["sourceDestinationId"]) ||
     (typeof asset["mediaSourceDestinationId"] === "string" && asset["mediaSourceDestinationId"]) ||
@@ -262,7 +279,8 @@ export async function queueTranscodeForApprovedTitle(
     updatedAt: nowIso,
   });
   return {
-    status: "uploaded_pending_transcode",
+    // A title already live on its uploaded file stays "ready" while HLS is built.
+    ...(liveOnSource ? {} : { status: "uploaded_pending_transcode" }),
     transcodeJobStatus: "queued",
     transcodeErrorCode: null,
     processingStage: "queued",
@@ -536,8 +554,17 @@ export async function rescueApprovedTitles(
         );
         await fs.patchDoc("contentAssets/" + assetId, { channelId });
       }
-      if (hasPlayableOutput(asset)) {
+      const progressive = progressivePlaybackFields(asset);
+      if (hasPlayableOutput(asset) || progressive) {
+        const liveAsset = { ...asset, ...(progressive ?? {}), status: "ready" };
+        // Instant playback: still build HLS in the background for adaptive streaming.
+        const background =
+          progressive && asset["status"] !== "transcode_failed"
+            ? await queueTranscodeForApprovedTitle(fs, assetId, liveAsset, channelId, nowIso)
+            : null;
         await fs.patchDoc("contentAssets/" + assetId, {
+          ...(background ?? {}),
+          ...(progressive ?? {}),
           status: "ready",
           contentStatus: "published",
           published: true,
@@ -546,6 +573,7 @@ export async function rescueApprovedTitles(
           updatedAt: nowIso,
         });
         published += 1;
+        if (background) queued += 1;
         continue;
       }
       if (asset["status"] === "transcode_failed") continue; // needs a manual retry

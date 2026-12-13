@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { markTranscodeFailed } from "@/lib/server/progressive-playback";
 import { isTitleRemoved } from "@/lib/server/content-safety";
 import { ApiError, Firestore, type FirestoreWrite } from "@/lib/server/firebase-admin";
 import { errorBody } from "@/lib/server/api";
@@ -212,14 +213,12 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
               },
             );
             if (claimed === "dead") {
-              await fs
-                .patchDoc("contentAssets/" + assetId, {
-                  status: "transcode_failed",
-                  transcodeJobStatus: "failed",
-                  transcodeErrorCode: "WORKER_LEASE_EXPIRED",
-                  updatedAt: now.toISOString(),
-                })
-                .catch(() => undefined);
+              await markTranscodeFailed(
+                fs,
+                assetId,
+                "WORKER_LEASE_EXPIRED",
+                now.toISOString(),
+              ).catch(() => undefined);
               if (
                 typeof row["outputPrefix"] === "string" &&
                 typeof row["outputDestinationId"] === "string" &&
@@ -305,10 +304,14 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
                 });
                 asset["status"] = "uploaded_pending_transcode";
               }
+              // Titles already live on their uploaded MP4/WebM (instant playback) stay "ready"
+              // while the worker builds HLS in the background.
+              const liveOnSource =
+                asset?.["status"] === "ready" && asset?.["playbackProtocol"] === "progressive";
               if (
                 !job ||
                 !asset ||
-                asset["status"] !== "uploaded_pending_transcode" ||
+                (asset["status"] !== "uploaded_pending_transcode" && !liveOnSource) ||
                 typeof job["sourceObjectKey"] !== "string" ||
                 typeof job["sourceSizeBytes"] !== "number" ||
                 job["sourceSizeBytes"] <= 0
@@ -465,14 +468,7 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
                   })
                   .catch(() => undefined);
                 if (code !== "TITLE_REMOVED")
-                  await fs
-                    .patchDoc("contentAssets/" + assetId, {
-                      status: "transcode_failed",
-                      transcodeJobStatus: "failed",
-                      transcodeErrorCode: code,
-                      updatedAt: failedAt,
-                    })
-                    .catch(() => undefined);
+                  await markTranscodeFailed(fs, assetId, code, failedAt).catch(() => undefined);
               } else {
                 await fs
                   .patchDoc(jobPath, {

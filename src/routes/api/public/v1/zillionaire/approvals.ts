@@ -4,8 +4,10 @@ import {
   TITLE_CATEGORIES,
   buildApprovedLicense,
   ensureProducerTitleChannel,
+  hasHlsOutput,
   hasPlayableOutput,
   parseTitleCategory,
+  progressivePlaybackFields,
   queueTranscodeForApprovedTitle,
   rescueApprovedTitles,
 } from "@/lib/server/published-titles";
@@ -1172,9 +1174,13 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                   if (!current) throw new Error("This title no longer exists.");
                   // Viewers can only play a title once it is processed ("ready"). If it is still
                   // processing, it goes live automatically when processing finishes.
-                  const playable = type === "artwork" || hasPlayableOutput(current);
+                  const progressive =
+                    type === "artwork" ? null : progressivePlaybackFields(current);
+                  const playable =
+                    type === "artwork" || hasPlayableOutput(current) || progressive !== null;
                   await fs.patchDoc(`contentAssets/${rawId}`, {
                     ...(playable ? { status: "ready" } : {}),
+                    ...(progressive ?? {}),
                     approvalStatus: "approved",
                     contentStatus: "published",
                     published: true,
@@ -1222,10 +1228,21 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                         ),
                       );
                     }
-                    const goLiveNow = !isVideo || hasPlayableOutput(current);
+                    // Instant playback: a verified MP4/WebM upload goes live on its source file
+                    // right away while HLS is built in the background.
+                    const progressive = isVideo ? progressivePlaybackFields(current) : null;
+                    const goLiveNow = !isVideo || hasPlayableOutput(current) || progressive !== null;
                     const queued =
-                      isVideo && !goLiveNow
-                        ? await queueTranscodeForApprovedTitle(fs, rawId, current, channelId, now)
+                      isVideo && !hasHlsOutput(current)
+                        ? await queueTranscodeForApprovedTitle(
+                            fs,
+                            rawId,
+                            progressive
+                              ? { ...current, ...progressive, status: "ready" }
+                              : current,
+                            channelId,
+                            now,
+                          )
                         : null;
                     if (isVideo) {
                       const hasSource = Boolean(
@@ -1250,6 +1267,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                                 : "bq_hosted",
                             license: buildApprovedLicense(current["license"], user.uid, now),
                             ...(queued ?? {}),
+                            ...(progressive ?? {}),
                           }
                         : {}),
                       ...(goLiveNow

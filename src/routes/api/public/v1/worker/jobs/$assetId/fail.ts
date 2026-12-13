@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { markTranscodeFailed } from "@/lib/server/progressive-playback";
 import { z } from "zod";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody } from "@/lib/server/api";
@@ -86,13 +87,7 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/$assetId/fail")
               // An existing cleanup task is already responsible for this attempt folder.
             }
           }
-          if (terminal)
-            await fs.patchDoc("contentAssets/" + assetId, {
-              status: "transcode_failed",
-              transcodeJobStatus: "failed",
-              transcodeErrorCode: body.errorCode,
-              updatedAt: now,
-            });
+          if (terminal) await markTranscodeFailed(fs, assetId, body.errorCode, now);
           return Response.json({ assetId, status: terminal ? "failed" : "queued", attempts });
         } catch (error) {
           return errorBody(error);

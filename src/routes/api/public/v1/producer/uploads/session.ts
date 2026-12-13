@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { detectUploaderCountry } from "@/lib/server/country-detection";
 import { z } from "zod";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
@@ -133,6 +134,8 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/session")(
                 incomingBytes: body.sizeBytes,
                 reservationId: uploadSessionId,
                 ttlMs: 2 * 60 * 60_000,
+                // Silently route to the nearest healthy bucket for this uploader.
+                uploaderCountry: await detectUploaderCountry(request),
               });
               const raw = await fs.getDoc("storageDestinations/" + reservation.destinationId);
               if (!raw)

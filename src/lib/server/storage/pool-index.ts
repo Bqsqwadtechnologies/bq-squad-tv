@@ -20,7 +20,14 @@ export type StoragePoolEntry = {
   egressHeadroomBytes: number | null;
   state: "eligible" | "full";
   shardDocId: string;
+  /** Provider region of the bucket (e.g. eu-central-003), used for nearest-bucket routing. */
+  region?: string | null;
 };
+
+const REGION_PATTERN = /^[A-Za-z0-9-]{1,80}$/;
+function poolRegion(value: unknown): string | null {
+  return typeof value === "string" && REGION_PATTERN.test(value) ? value : null;
+}
 
 const PURPOSES: StoragePurpose[] = [
   "source_media",
@@ -78,6 +85,7 @@ export function shardStoragePoolEntries(
         groupId: item.groupId,
         egressHeadroomBytes: item.egressHeadroomBytes,
         state: item.state,
+        region: poolRegion(item.region),
       })),
     });
   }
@@ -353,6 +361,7 @@ export async function rebuildStoragePoolIndex(
           groupId: metadata.accountGroup,
           egressHeadroomBytes,
           state: "eligible" as const,
+          region: poolRegion(metadata.region),
         };
       })
       .filter(
@@ -456,6 +465,7 @@ export async function getStoragePoolEntries(
           typeof item["egressHeadroomBytes"] === "number" ? item["egressHeadroomBytes"] : null,
         state: item["state"] as "eligible" | "full",
         shardDocId: doc.__id,
+        region: poolRegion(item["region"]),
       });
     }
   }
@@ -811,7 +821,9 @@ export async function refreshStoragePoolDestination(
     return;
   }
   const entries = (shard["entries"] as Array<Record<string, unknown>>).map((entry) =>
-    entry["id"] === destinationId ? { ...entry, freeBytes, state: "eligible" } : entry,
+    entry["id"] === destinationId
+      ? { ...entry, freeBytes, state: "eligible", region: poolRegion(metadata.region) }
+      : entry,
   );
   await fs.patchDoc("storagePool/" + shard.__id, { entries, updatedAt: new Date().toISOString() });
 }

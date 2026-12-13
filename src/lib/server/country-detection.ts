@@ -122,3 +122,27 @@ function isPublicIpLiteral(value: string): boolean {
     !normalized.startsWith("fd")
   );
 }
+
+/**
+ * Best-effort uploader country for nearest-storage routing. Uses the hosting edge's
+ * geolocation header instantly and only falls back to an IP lookup within `timeoutMs`,
+ * so an upload never waits long on geolocation. Returns null when unknown.
+ */
+export async function detectUploaderCountry(
+  request: Request,
+  timeoutMs = 1500,
+): Promise<string | null> {
+  const fromHeader = headerCountryFromRequest(request);
+  if (fromHeader) return fromHeader;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      detectCountryFromRequest(request).catch(() => null),
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}

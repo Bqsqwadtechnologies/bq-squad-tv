@@ -504,6 +504,8 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/$assetId/comple
             ...(encryptedHlsKey ? { encryptedHlsKey } : {}),
             storagePath: masterKey,
             hlsManifestKey: masterKey,
+            // Upgrade from instant progressive playback (if any) to adaptive HLS.
+            playbackProtocol: "hls",
             actualHlsBytes: totalBytes,
             streamBytes: totalBytes,
             hlsVerifiedAt: now,

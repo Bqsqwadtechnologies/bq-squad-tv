@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { detectUploaderCountry } from "@/lib/server/country-detection";
 import { z } from "zod";
 import { optionalProductionYearSchema } from "@/lib/production-year";
 import { scheduledPublishAtSchema } from "@/lib/title-schedule";
@@ -177,6 +178,8 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
                 incomingBytes: body.sizeBytes,
                 reservationId: assetId,
                 ttlMs: 2 * 60 * 60_000,
+                // Silently route to the nearest healthy bucket for this uploader.
+                uploaderCountry: await detectUploaderCountry(request),
               });
             } catch (reservationError) {
               if (reservationError instanceof ApiError && reservationError.status === 400)
