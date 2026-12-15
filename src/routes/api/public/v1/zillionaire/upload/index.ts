@@ -7,6 +7,7 @@ import { requireZillionaireModule } from "@/lib/server/roles";
 import { writeAuditLog } from "@/lib/server/audit";
 import { isSafeStoragePath } from "@/lib/server/storage/security";
 import { wakeModalVideoWorker } from "@/lib/server/modal-wake";
+import { isServerVideoConversionEnabled } from "@/lib/server/flags";
 import { isRemovedTitle } from "@/lib/server/storage/remove-title";
 
 const MAX_BYTES = 5_000_000_000; // 5 GB
@@ -446,9 +447,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/upload/")({
               throw new ApiError(404, "ASSET_NOT_FOUND", "Upload asset does not exist.");
             }
 
-            const processingAvailable = Boolean(
-              process.env["MODAL_TOKEN_ID"] && process.env["MODAL_TOKEN_SECRET"],
-            );
+            const processingAvailable =
+              Boolean(process.env["MODAL_TOKEN_ID"] && process.env["MODAL_TOKEN_SECRET"]) &&
+              (await isServerVideoConversionEnabled(fs));
             if (!processingAvailable) {
               await fs.patchDoc(`contentAssets/${data.assetId}`, {
                 status: "needs_review",

@@ -3,6 +3,7 @@ import type { Firestore } from "./firebase-admin";
 import { isAvailableInRegion } from "./region-availability";
 import { isReleased } from "../title-schedule";
 import { hasHlsOutput, isProgressiveLive, progressiveSourceKey } from "./progressive-playback";
+import { isServerVideoConversionEnabled } from "./flags";
 
 type Doc = Record<string, unknown> & { __id?: string };
 
@@ -202,6 +203,8 @@ export async function queueTranscodeForApprovedTitle(
 ): Promise<Record<string, unknown> | null> {
   // Progressive (instant) playback still needs HLS, so only processed output skips queuing.
   if (hasHlsOutput(asset)) return null;
+  // Server conversion is switched off: approved titles play their uploaded file directly.
+  if (!(await isServerVideoConversionEnabled(fs))) return null;
   const liveOnSource = asset["status"] === "ready" && asset["playbackProtocol"] === "progressive";
   const sourceKey =
     (typeof asset["sourceObjectKey"] === "string" && asset["sourceObjectKey"]) ||

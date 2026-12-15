@@ -3,7 +3,7 @@ import { isSafeStoragePath } from "./storage/security";
 /**
  * Instant playback on approval.
  *
- * When a reviewer approves an MP4/WebM upload whose source file has been verified in storage,
+ * When a reviewer approves an uploaded video (MP4, MOV, M4V, WebM or MKV) whose source file has been verified in storage,
  * the title goes live straight away and plays the uploaded file progressively (HTTP Range
  * requests through the signed streaming proxy). Transcoding to adaptive HLS keeps running in the
  * background; once it completes, `storagePath` points at the HLS manifest and new sessions use
@@ -14,7 +14,12 @@ type Doc = Record<string, unknown>;
 
 export type PlaybackProtocol = "hls" | "progressive";
 
-const PROGRESSIVE_EXTENSION = /\.(?:mp4|webm)$/i;
+/**
+ * Uploaded containers that are played directly. Uploads are normally repackaged as MP4 in the
+ * uploader's browser; MOV/M4V/MKV originals (when the browser could not repackage them) are
+ * still played as they are rather than waiting for a server-side converter.
+ */
+export const PROGRESSIVE_EXTENSION = /\.(?:mp4|m4v|mov|webm|mkv)$/i;
 
 /** Processed adaptive (HLS) output exists for this title. */
 export function hasHlsOutput(asset: Doc): boolean {
@@ -42,7 +47,7 @@ export function isSourceVerified(asset: Doc): boolean {
 }
 
 /**
- * Key of a verified, directly playable (MP4/WebM) uploaded source, or null when the source
+ * Key of a verified, directly playable uploaded source, or null when the source
  * cannot be streamed progressively (other container, unverified, unsafe path, or removed).
  */
 export function progressiveSourceKey(asset: Doc): string | null {
@@ -86,7 +91,11 @@ export function withSourceBinding(asset: Doc): Doc {
 
 /** Browser content type for a progressive source key. */
 export function progressiveContentType(key: string): string {
-  return key.toLowerCase().endsWith(".webm") ? "video/webm" : "video/mp4";
+  const lower = key.toLowerCase();
+  // Matroska is the container WebM is built on; browsers that play it accept it as WebM.
+  if (lower.endsWith(".webm") || lower.endsWith(".mkv")) return "video/webm";
+  // MOV and M4V use the same ISO media layout as MP4; labelling them MP4 lets browsers play them.
+  return "video/mp4";
 }
 
 /**

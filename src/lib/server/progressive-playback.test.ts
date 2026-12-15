@@ -4,6 +4,7 @@ import {
   isProgressiveLive,
   markTranscodeFailed,
   progressiveSourceKey,
+  progressiveContentType,
   withSourceBinding,
 } from "./progressive-playback";
 import { hasPlayableOutput, progressivePlaybackFields } from "./published-titles";
@@ -27,12 +28,23 @@ describe("instant progressive playback", () => {
   });
 
   it("rejects other containers, unverified, removed or deleted sources", () => {
-    expect(progressiveSourceKey({ ...uploaded, sourceObjectKey: "a/b/film.mov" })).toBeNull();
+    expect(progressiveSourceKey({ ...uploaded, sourceObjectKey: "a/b/film.avi" })).toBeNull();
     expect(progressiveSourceKey({ ...uploaded, sourceVerified: false })).toBeNull();
     expect(progressiveSourceKey({ ...uploaded, status: "deleted" })).toBeNull();
     expect(progressiveSourceKey({ ...uploaded, contentStatus: "blocked" })).toBeNull();
     expect(progressiveSourceKey({ ...uploaded, sourceFileDeletedAt: "2026-01-01" })).toBeNull();
     expect(progressiveSourceKey({ ...uploaded, sourceObjectKey: "a/../b/film.mp4" })).toBeNull();
+  });
+
+  it("plays MOV and MKV originals directly instead of waiting for conversion", () => {
+    expect(progressiveSourceKey({ ...uploaded, sourceObjectKey: "a/b/film.mov" })).toBe(
+      "a/b/film.mov",
+    );
+    expect(progressiveSourceKey({ ...uploaded, sourceObjectKey: "a/b/film.mkv" })).toBe(
+      "a/b/film.mkv",
+    );
+    expect(progressiveContentType("a/b/film.mov")).toBe("video/mp4");
+    expect(progressiveContentType("a/b/film.mkv")).toBe("video/webm");
   });
 
   it("supports producer-flow field names", () => {

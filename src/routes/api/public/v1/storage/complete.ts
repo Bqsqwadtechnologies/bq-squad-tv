@@ -22,6 +22,8 @@ import {
   findFileBoxMatch,
 } from "@/lib/server/storage/file-box";
 import { wakeModalVideoWorker } from "@/lib/server/modal-wake";
+import { isServerVideoConversionEnabled } from "@/lib/server/flags";
+import { progressivePlaybackFields } from "@/lib/server/published-titles";
 import {
   computePerceptualFingerprint,
   detectDuplicatesAndFlag,
@@ -203,8 +205,13 @@ export const Route = createFileRoute("/api/public/v1/storage/complete")({
               ? asset["sourceDestinationId"]
               : "lovable-source-legacy";
           const jobPath = "videoTranscodeJobs/" + assetId;
-          const existingJob = await fs.getDoc(jobPath);
-          if (!existingJob) {
+          // With server conversion switched off, no processing job is created: the verified
+          // upload itself is what viewers watch once the title is approved.
+          const conversionOn = await isServerVideoConversionEnabled(fs);
+          const existingJob = conversionOn ? await fs.getDoc(jobPath) : null;
+          if (!conversionOn) {
+            // Nothing to queue.
+          } else if (!existingJob) {
             await fs.setDoc(
               jobPath,
               {
@@ -269,10 +276,25 @@ export const Route = createFileRoute("/api/public/v1/storage/complete")({
                 : "bq-sqwad-source-media",
             storageReservationStatus: reservationId ? "committed" : "legacy_unreserved",
           });
+          const directPublishNow =
+            asset["isPlatformAsset"] === true && asset["directPublish"] === true && !isDuplicate;
+          // Owner direct-publish with conversion off: live immediately on the uploaded file.
+          const instantLive =
+            !conversionOn && directPublishNow
+              ? progressivePlaybackFields({
+                  ...asset,
+                  sourceObjectKey,
+                  sourceVerified: true,
+                  actualSizeBytes: actualSize,
+                })
+              : null;
           await fs.patchDoc("contentAssets/" + assetId, {
-            status: "uploaded_pending_transcode",
-            transcodeJobId: assetId,
-            transcodeJobStatus: "queued",
+            status: instantLive ? "ready" : "uploaded_pending_transcode",
+            transcodeJobId: conversionOn ? assetId : null,
+            transcodeJobStatus: conversionOn ? "queued" : "not_needed",
+            ...(instantLive
+              ? { ...instantLive, publishedAt: now, liveAt: now, approvalStatus: "approved" }
+              : {}),
             sourceVerified: true,
             sourceMediaKind: mediaKind,
             actualSizeBytes: actualSize,
@@ -290,9 +312,7 @@ export const Route = createFileRoute("/api/public/v1/storage/complete")({
                 ? "verified"
                 : "pending",
             ownerReviewRequired: isDuplicate || (asset["isPlatformAsset"] === true ? false : true),
-            ...(asset["isPlatformAsset"] === true && asset["directPublish"] === true && !isDuplicate
-              ? { contentStatus: "published", published: true }
-              : {}),
+            ...(directPublishNow ? { contentStatus: "published", published: true } : {}),
             externalCopyrightCheck: externalMatch,
             sourceVerifiedAt: now,
             updatedAt: now,
@@ -318,17 +338,20 @@ export const Route = createFileRoute("/api/public/v1/storage/complete")({
             action: "content.upload_verified",
             targetType: "contentAsset",
             targetId: assetId,
-            reason: "Source upload verified before transcoding",
+            reason: conversionOn
+              ? "Source upload verified before transcoding"
+              : "Source upload verified; plays directly once approved",
             metadata: { channelId, mediaKind, sizeBytes: actualSize, sourceDestinationId },
           });
-          await wakeModalVideoWorker(fs);
+          if (conversionOn) await wakeModalVideoWorker(fs);
           return Response.json({
             assetId,
-            status: "uploaded_pending_transcode",
+            status: instantLive ? "ready" : "uploaded_pending_transcode",
             sourceVerified: true,
-            transcodeJobId: assetId,
-            transcodeJobStatus: "queued",
-            processingWorker: "waiting_for_worker",
+            transcodeJobId: conversionOn ? assetId : null,
+            transcodeJobStatus: conversionOn ? "queued" : "not_needed",
+            processingWorker: conversionOn ? "waiting_for_worker" : "not_needed",
+            ...(instantLive ? { live: true } : {}),
           });
         } catch (error) {
           return errorBody(error);

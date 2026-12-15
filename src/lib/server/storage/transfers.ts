@@ -61,6 +61,7 @@ async function b2Url(
   key: string,
   method: "PUT" | "GET",
   expiresSeconds: number,
+  extraQuery: Array<[string, string]> = [],
 ): Promise<string> {
   const c = credentials(config);
   if (!c.keyId || !c.applicationKey || !c.endpoint)
@@ -101,9 +102,15 @@ async function b2Url(
     ["X-Amz-Date", amzDate],
     ["X-Amz-Expires", String(expiresSeconds)],
     ["X-Amz-SignedHeaders", "host"],
+    ...extraQuery,
   ];
+  const awsEncode = (value: string) =>
+    encodeURIComponent(value).replace(
+      /[!'()*]/g,
+      (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase(),
+    );
   const canonicalQuery = params
-    .map(([k, v]) => encodeURIComponent(k) + "=" + encodeURIComponent(v))
+    .map(([k, v]) => awsEncode(k) + "=" + awsEncode(v))
     .sort()
     .join("&");
   const canonicalRequest = [
@@ -124,6 +131,30 @@ async function b2Url(
   const signature = hex(await sign(signingKey, stringToSign));
   url.search = canonicalQuery + "&X-Amz-Signature=" + signature;
   return url.toString();
+}
+
+/**
+ * Signed links for the pieces of a multipart upload. The browser sends each piece straight to
+ * Backblaze with a plain PUT, so no storage credentials ever reach it.
+ */
+export async function createB2PartUploadUrls(
+  config: StorageDestinationConfiguration,
+  key: string,
+  uploadId: string,
+  partNumbers: number[],
+  expiresInSeconds = 3600,
+): Promise<Array<{ partNumber: number; url: string }>> {
+  if (config.metadata.providerType !== "backblaze_b2")
+    throw new ApiError(409, "MULTIPART_NOT_SUPPORTED", "This storage does not take split uploads.");
+  return Promise.all(
+    partNumbers.map(async (partNumber) => ({
+      partNumber,
+      url: await b2Url(config, key, "PUT", expiresInSeconds, [
+        ["partNumber", String(partNumber)],
+        ["uploadId", uploadId],
+      ]),
+    })),
+  );
 }
 
 export type StorageUploadTarget = {

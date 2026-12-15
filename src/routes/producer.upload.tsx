@@ -9,10 +9,11 @@ import {
   isOffline,
 } from "@/lib/friendly-upload-error";
 import { computeUploadFingerprint } from "@/lib/media-fingerprint";
+import { fastUpload } from "@/lib/multipart-upload";
+import { prepareVideoForUpload } from "@/lib/prepare-video-upload";
 import {
   RELAY_MAX_BYTES,
   UploadHttpError,
-  UploadNetworkError,
   describeTransferFailure,
   relayUpload,
   reportUploadDiagnostic,
@@ -306,13 +307,13 @@ function ProducerUploadInner({
     e: React.ChangeEvent<HTMLInputElement>,
     kind: "video" | "evidence",
   ) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const maxBytes = kind === "video" ? 5_000_000_000 : 25_000_000;
-    if (file.size <= 0 || file.size > maxBytes) {
+    const pickedFile = e.target.files?.[0];
+    if (!pickedFile) return;
+    const maxBytes = kind === "video" ? 50 * 1024 * 1024 * 1024 : 25_000_000;
+    if (pickedFile.size <= 0 || pickedFile.size > maxBytes) {
       setSubmitError(
         kind === "video"
-          ? "Video files must be 5 GB or smaller."
+          ? "Video files must be 50 GB or smaller."
           : "Rights evidence must be 25 MB or smaller.",
       );
       e.target.value = "";
@@ -324,11 +325,25 @@ function ProducerUploadInner({
       return;
     }
     setSubmitError(null);
-    if (kind === "video") setSelectedMediaFile(file);
+    if (kind === "video") setSelectedMediaFile(pickedFile);
     setUploadingMedia(true);
-    setUploadFileName(file.name);
+    setUploadFileName(pickedFile.name);
     setUploadProgress(0);
     try {
+      // Videos are prepared in the browser (MOV/MKV repackaged as MP4) so they play straight
+      // after approval with no server converter.
+      let file: File = pickedFile;
+      if (kind === "video") {
+        setUploadFileName(`Preparing ${pickedFile.name} so it plays everywhere…`);
+        const prepared = await prepareVideoForUpload(pickedFile, (percent, stage) => {
+          if (stage !== "checking") setUploadProgress(Math.min(4, Math.round(percent / 25)));
+        });
+        file = prepared.file;
+        setSelectedMediaFile(file);
+        setUploadFileName(prepared.note ? `${file.name} — ${prepared.note}` : file.name);
+        setUploadProgress(0);
+      }
+      const uploadFile = file;
       const mediaKind = kind === "video" ? "video" : "evidence";
       // Fingerprint lets us stop the same video from being uploaded twice.
       const fileHash = kind === "video" ? await computeUploadFingerprint(file) : null;
@@ -339,6 +354,7 @@ function ProducerUploadInner({
         signedUrl?: string;
         method?: string;
         contentType?: string;
+        multipartAvailable?: boolean;
         error?: string;
         message?: string;
       } = {};
@@ -369,35 +385,23 @@ function ProducerUploadInner({
           const uploadSessionId = session.uploadSessionId as string;
           const authHeaders = { Authorization: `Bearer ${token}` };
           try {
-            await new Promise<void>((resolve, reject) => {
-              const xhr = new XMLHttpRequest();
-              xhr.open(session.method || "PUT", signedUrl, true);
-              xhr.setRequestHeader("Content-Type", contentType);
-              let sentBytes = 0;
-              xhr.upload.onprogress = (event) => {
-                sentBytes = event.loaded;
-                if (event.lengthComputable)
-                  setUploadProgress(Math.round((event.loaded / event.total) * 95));
-              };
-              xhr.onerror = () =>
-                reject(
-                  isOffline()
-                    ? new Error(OFFLINE_MESSAGE)
-                    : new UploadNetworkError(signedUrl, sentBytes, file.size),
-                );
-              xhr.onload = () =>
-                xhr.status >= 200 && xhr.status < 300
-                  ? resolve()
-                  : reject(
-                      new UploadHttpError(
-                        friendlyTransferError(xhr.status),
-                        xhr.status,
-                        signedUrl,
-                        sentBytes,
-                      ),
-                    );
-              xhr.send(file);
+            const stored = await fastUpload({
+              target: { kind: "producer_session", id: uploadSessionId },
+              multipartAvailable: session.multipartAvailable === true,
+              file: uploadFile,
+              signedUrl,
+              method: session.method || "PUT",
+              putHeaders: { "Content-Type": contentType },
+              apiHeaders: authHeaders,
+              onProgress: (percent) => setUploadProgress(Math.round(percent * 0.95)),
             });
+            if (!stored.ok)
+              throw new UploadHttpError(
+                friendlyTransferError(stored.status),
+                stored.status,
+                signedUrl,
+                0,
+              );
           } catch (directError) {
             if (isOffline()) throw new Error(OFFLINE_MESSAGE);
             void reportUploadDiagnostic(authHeaders, {

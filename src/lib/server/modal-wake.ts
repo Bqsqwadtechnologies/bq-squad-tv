@@ -1,7 +1,10 @@
 import type { Firestore } from "./firebase-admin";
 import { videoWorkerRetryIsDue } from "./video-worker-policy";
+import { isServerVideoConversionEnabled } from "./flags";
 
 export async function wakeModalVideoWorker(fs: Firestore): Promise<void> {
+  // Never start Modal while server conversion is switched off (it costs money per start).
+  if (!(await isServerVideoConversionEnabled(fs))) return;
   // Never start the Modal endpoint unless a queued transcode is actually eligible.
   // Equality-only query: it needs no composite index, so a missing index can never hide work.
   const queuedJobs = await fs

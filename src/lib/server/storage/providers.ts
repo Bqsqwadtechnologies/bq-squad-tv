@@ -127,9 +127,9 @@ function timeoutSignal(): AbortSignal {
   return AbortSignal.timeout(REQUEST_TIMEOUT_MS);
 }
 
-async function b2Request(
+export async function b2Request(
   config: StorageDestinationConfiguration,
-  method: "PUT" | "GET" | "HEAD" | "DELETE",
+  method: "PUT" | "GET" | "HEAD" | "DELETE" | "POST",
   key: string,
   body?: Uint8Array,
   contentType = "application/octet-stream",
@@ -219,9 +219,11 @@ async function b2Request(
         authorization: authorization,
         "x-amz-content-sha256": payloadHash,
         "x-amz-date": amzDate,
-        ...(method === "PUT" ? { "content-type": contentType } : {}),
+        ...(method === "PUT" || method === "POST" ? { "content-type": contentType } : {}),
       },
-      ...(method === "PUT" ? { body: toArrayBuffer(body ?? new Uint8Array()) } : {}),
+      ...(method === "PUT" || (method === "POST" && body)
+        ? { body: toArrayBuffer(body ?? new Uint8Array()) }
+        : {}),
       signal: timeoutSignal(),
     });
   } catch {

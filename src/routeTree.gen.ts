@@ -203,6 +203,7 @@ import { Route as ApiPublicV1SportsCompetitionsRouteImport } from './routes/api/
 import { Route as ApiPublicV1SportsMatchesRouteImport } from './routes/api/public/v1/sports/matches'
 import { Route as ApiPublicV1StorageCompleteRouteImport } from './routes/api/public/v1/storage/complete'
 import { Route as ApiPublicV1StorageIntentRouteImport } from './routes/api/public/v1/storage/intent'
+import { Route as ApiPublicV1StorageMultipartRouteImport } from './routes/api/public/v1/storage/multipart'
 import { Route as ApiPublicV1StorageRelayRouteImport } from './routes/api/public/v1/storage/relay'
 import { Route as ApiPublicV1StorageUploadDiagnosticsRouteImport } from './routes/api/public/v1/storage/upload-diagnostics'
 import { Route as ApiPublicV1SupportTicketsRouteImport } from './routes/api/public/v1/support/tickets'
@@ -1481,6 +1482,12 @@ const ApiPublicV1StorageIntentRoute =
   ApiPublicV1StorageIntentRouteImport.update({
     id: '/api/public/v1/storage/intent',
     path: '/api/public/v1/storage/intent',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicV1StorageMultipartRoute =
+  ApiPublicV1StorageMultipartRouteImport.update({
+    id: '/api/public/v1/storage/multipart',
+    path: '/api/public/v1/storage/multipart',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicV1StorageRelayRoute = ApiPublicV1StorageRelayRouteImport.update({
@@ -3088,6 +3095,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/sports/matches': typeof ApiPublicV1SportsMatchesRoute
   '/api/public/v1/storage/complete': typeof ApiPublicV1StorageCompleteRoute
   '/api/public/v1/storage/intent': typeof ApiPublicV1StorageIntentRoute
+  '/api/public/v1/storage/multipart': typeof ApiPublicV1StorageMultipartRoute
   '/api/public/v1/storage/relay': typeof ApiPublicV1StorageRelayRoute
   '/api/public/v1/storage/upload-diagnostics': typeof ApiPublicV1StorageUploadDiagnosticsRoute
   '/api/public/v1/support/tickets': typeof ApiPublicV1SupportTicketsRoute
@@ -3521,6 +3529,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/sports/matches': typeof ApiPublicV1SportsMatchesRoute
   '/api/public/v1/storage/complete': typeof ApiPublicV1StorageCompleteRoute
   '/api/public/v1/storage/intent': typeof ApiPublicV1StorageIntentRoute
+  '/api/public/v1/storage/multipart': typeof ApiPublicV1StorageMultipartRoute
   '/api/public/v1/storage/relay': typeof ApiPublicV1StorageRelayRoute
   '/api/public/v1/storage/upload-diagnostics': typeof ApiPublicV1StorageUploadDiagnosticsRoute
   '/api/public/v1/support/tickets': typeof ApiPublicV1SupportTicketsRoute
@@ -3954,6 +3963,7 @@ export interface FileRoutesById {
   '/api/public/v1/sports/matches': typeof ApiPublicV1SportsMatchesRoute
   '/api/public/v1/storage/complete': typeof ApiPublicV1StorageCompleteRoute
   '/api/public/v1/storage/intent': typeof ApiPublicV1StorageIntentRoute
+  '/api/public/v1/storage/multipart': typeof ApiPublicV1StorageMultipartRoute
   '/api/public/v1/storage/relay': typeof ApiPublicV1StorageRelayRoute
   '/api/public/v1/storage/upload-diagnostics': typeof ApiPublicV1StorageUploadDiagnosticsRoute
   '/api/public/v1/support/tickets': typeof ApiPublicV1SupportTicketsRoute
@@ -4389,6 +4399,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/sports/matches'
     | '/api/public/v1/storage/complete'
     | '/api/public/v1/storage/intent'
+    | '/api/public/v1/storage/multipart'
     | '/api/public/v1/storage/relay'
     | '/api/public/v1/storage/upload-diagnostics'
     | '/api/public/v1/support/tickets'
@@ -4822,6 +4833,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/sports/matches'
     | '/api/public/v1/storage/complete'
     | '/api/public/v1/storage/intent'
+    | '/api/public/v1/storage/multipart'
     | '/api/public/v1/storage/relay'
     | '/api/public/v1/storage/upload-diagnostics'
     | '/api/public/v1/support/tickets'
@@ -5254,6 +5266,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/sports/matches'
     | '/api/public/v1/storage/complete'
     | '/api/public/v1/storage/intent'
+    | '/api/public/v1/storage/multipart'
     | '/api/public/v1/storage/relay'
     | '/api/public/v1/storage/upload-diagnostics'
     | '/api/public/v1/support/tickets'
@@ -5684,6 +5697,7 @@ export interface RootRouteChildren {
   ApiPublicV1SportsMatchesRoute: typeof ApiPublicV1SportsMatchesRoute
   ApiPublicV1StorageCompleteRoute: typeof ApiPublicV1StorageCompleteRoute
   ApiPublicV1StorageIntentRoute: typeof ApiPublicV1StorageIntentRoute
+  ApiPublicV1StorageMultipartRoute: typeof ApiPublicV1StorageMultipartRoute
   ApiPublicV1StorageRelayRoute: typeof ApiPublicV1StorageRelayRoute
   ApiPublicV1StorageUploadDiagnosticsRoute: typeof ApiPublicV1StorageUploadDiagnosticsRoute
   ApiPublicV1SupportTicketsRoute: typeof ApiPublicV1SupportTicketsRoute
@@ -7252,6 +7266,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/v1/storage/intent'
       fullPath: '/api/public/v1/storage/intent'
       preLoaderRoute: typeof ApiPublicV1StorageIntentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/storage/multipart': {
+      id: '/api/public/v1/storage/multipart'
+      path: '/api/public/v1/storage/multipart'
+      fullPath: '/api/public/v1/storage/multipart'
+      preLoaderRoute: typeof ApiPublicV1StorageMultipartRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/storage/relay': {
@@ -9440,6 +9461,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1SportsMatchesRoute: ApiPublicV1SportsMatchesRoute,
   ApiPublicV1StorageCompleteRoute: ApiPublicV1StorageCompleteRoute,
   ApiPublicV1StorageIntentRoute: ApiPublicV1StorageIntentRoute,
+  ApiPublicV1StorageMultipartRoute: ApiPublicV1StorageMultipartRoute,
   ApiPublicV1StorageRelayRoute: ApiPublicV1StorageRelayRoute,
   ApiPublicV1StorageUploadDiagnosticsRoute:
     ApiPublicV1StorageUploadDiagnosticsRoute,

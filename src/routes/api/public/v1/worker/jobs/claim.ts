@@ -41,6 +41,21 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
             getModalSpendSnapshot(fs),
             getPlatformFlags(fs),
           ]);
+          if (flags.serverVideoConversion !== true) {
+            // Server conversion is switched off: hand out no work so Modal stays idle.
+            await fs
+              .setDoc("videoWorkerStatus/claim", {
+                lastPollAt: new Date().toISOString(),
+                workerId,
+                outcome: "paused_conversion_off",
+                assetId: null,
+                queuedCount: null,
+                dueCount: null,
+                skipped: [],
+              })
+              .catch(() => undefined);
+            return Response.json({ job: null, paused: true, reason: "SERVER_CONVERSION_OFF" });
+          }
           if (spend.pauseNewJobs) {
             await fs
               .setDoc("videoWorkerStatus/claim", {

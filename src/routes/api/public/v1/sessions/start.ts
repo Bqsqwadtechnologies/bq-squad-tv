@@ -27,6 +27,7 @@ import {
 import {
   isProgressiveLive,
   progressiveSourceKey,
+  PROGRESSIVE_EXTENSION,
   withSourceBinding,
 } from "@/lib/server/progressive-playback";
 import {
@@ -276,7 +277,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
           const isDirectMp4 =
             typeof storagePath === "string" &&
             (storagePath.toLowerCase().endsWith(".mp4") ||
-              (progressiveKey !== null && storagePath.toLowerCase().endsWith(".webm")));
+              (progressiveKey !== null && PROGRESSIVE_EXTENSION.test(storagePath)));
           const isHlsManifest =
             typeof storagePath === "string" && storagePath.toLowerCase().endsWith(".m3u8");
           if (

@@ -17,7 +17,10 @@ describe("Modal video worker wake guard", () => {
   it("does not call Modal when there is no eligible queued job", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    const fs = { query: vi.fn().mockResolvedValue([]) } as unknown as Firestore;
+    const fs = {
+      query: vi.fn().mockResolvedValue([]),
+      getDoc: vi.fn().mockResolvedValue({ serverVideoConversion: true }),
+    } as unknown as Firestore;
 
     await wakeModalVideoWorker(fs);
 
@@ -37,6 +40,7 @@ describe("Modal video worker wake guard", () => {
     vi.stubGlobal("fetch", fetchMock);
     const fs = {
       query: vi.fn().mockResolvedValue([{ __id: "asset_1", nextAttemptAt: null }]),
+      getDoc: vi.fn().mockResolvedValue({ serverVideoConversion: true }),
     } as unknown as Firestore;
 
     await wakeModalVideoWorker(fs);
@@ -60,6 +64,22 @@ describe("Modal video worker wake guard", () => {
 
     await wakeModalVideoWorker(fs);
 
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("never starts Modal while server conversion is switched off", async () => {
+    process.env["MODAL_WAKE_URL"] = "https://worker.example.com/wake";
+    process.env["MODAL_WAKE_SECRET"] = "a".repeat(40);
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const fs = {
+      query: vi.fn().mockResolvedValue([{ __id: "asset_1", nextAttemptAt: null }]),
+      getDoc: vi.fn().mockResolvedValue(null),
+    } as unknown as Firestore;
+
+    await wakeModalVideoWorker(fs);
+
+    expect(fs.query).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

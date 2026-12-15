@@ -27,7 +27,11 @@ import { recordUploadDiagnostic } from "@/lib/server/storage/upload-diagnostics"
 
 const schema = z.object({
   filename: z.string().trim().min(1).max(200),
-  sizeBytes: z.number().int().positive().max(5_000_000_000),
+  sizeBytes: z
+    .number()
+    .int()
+    .positive()
+    .max(50 * 1024 * 1024 * 1024),
   mediaKind: z.enum(["video", "poster", "backdrop", "trailer", "subtitles", "evidence"]),
   contentType: z.string().trim().min(1).max(100).optional(),
   fileHash: z
@@ -91,7 +95,7 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/session")(
           if (!allowedTypes[body.mediaKind]?.includes(contentType)) {
             throw new ApiError(415, "UPLOAD_TYPE_NOT_ALLOWED", "This file type is not supported.");
           }
-          const maxSize = body.mediaKind === "video" ? 5_000_000_000 : 25_000_000;
+          const maxSize = body.mediaKind === "video" ? 50 * 1024 * 1024 * 1024 : 25_000_000;
           if (body.sizeBytes > maxSize) {
             throw new ApiError(
               413,
@@ -196,6 +200,12 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/session")(
               );
             }
           }
+          if (!signedUrl && body.sizeBytes > 5_000_000_000)
+            throw new ApiError(
+              413,
+              "UPLOAD_TOO_LARGE",
+              "Videos over 5 GB need the Backblaze storage pool, which is not available right now. Please try again shortly.",
+            );
           if (!signedUrl) {
             const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
             const { data: signed, error: signedError } = await supabaseAdmin.storage
@@ -246,6 +256,7 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/session")(
               mediaKind: body.mediaKind,
               contentType,
               expiresInSeconds: 7200,
+              multipartAvailable: destinationId !== null,
             },
             { status: 201, headers: { "cache-control": "no-store" } },
           );

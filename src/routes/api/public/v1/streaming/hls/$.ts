@@ -23,6 +23,7 @@ import {
 import {
   progressiveContentType,
   progressiveSourceKey,
+  PROGRESSIVE_EXTENSION,
   withSourceBinding,
 } from "@/lib/server/progressive-playback";
 import { resolveAssetStreamBinding } from "@/lib/server/storage/asset-binding";
@@ -289,7 +290,7 @@ export const Route = createFileRoute("/api/public/v1/streaming/hls/$")({
             session["playbackProtocol"] === "progressive" &&
             session["storagePath"] === resourcePath;
           const allowedExtension = progressiveSession
-            ? /\.(?:mp4|webm)$/i
+            ? PROGRESSIVE_EXTENSION
             : /\.(?:m3u8|ts|m4s|mp4|vtt|aac|m4a|key|bin)$/i;
           if (!allowedExtension.test(resourcePath))
             throw new ApiError(

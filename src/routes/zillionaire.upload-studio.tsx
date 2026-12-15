@@ -46,6 +46,8 @@ import {
   fileBoxDuplicateFrom,
 } from "@/lib/friendly-upload-error";
 import { computeUploadFingerprint } from "@/lib/media-fingerprint";
+import { fastUpload } from "@/lib/multipart-upload";
+import { prepareVideoForUpload } from "@/lib/prepare-video-upload";
 import { isValidProductionYear } from "@/lib/production-year";
 
 type MediaType = "Movie" | "Episode" | "Video";
@@ -229,8 +231,8 @@ function UploadStudioContent({
       setError("Enter a title for this content.");
       return;
     }
-    if (file && (file.size <= 0 || file.size > 5_000_000_000)) {
-      setError("The video must be larger than 0 bytes and no larger than 5 GB.");
+    if (file && (file.size <= 0 || file.size > 50 * 1024 * 1024 * 1024)) {
+      setError("The video must be larger than 0 bytes and no larger than 50 GB.");
       return;
     }
     if (!ownershipConfirmed || !copyrightConfirmed) {
@@ -270,8 +272,9 @@ function UploadStudioContent({
       return;
     }
     if (!file) return;
+    let uploadFile: File = file;
 
-    const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+    const originalExtension = uploadFile.name.split(".").pop()?.toLowerCase() ?? "";
     const mimeByExtension: Record<string, string> = {
       mp4: "video/mp4",
       mov: "video/quicktime",
@@ -281,8 +284,7 @@ function UploadStudioContent({
     // Browser MIME values are inconsistent for MKV/MOV (some Android browsers
     // report application/octet-stream). The allow-listed extension determines the
     // canonical MIME sent to the signed storage upload.
-    const mimeType = mimeByExtension[extension] || "";
-    if (!mimeType) {
+    if (!mimeByExtension[originalExtension]) {
       setError("Use an MP4, MOV, MKV or WebM video file.");
       return;
     }
@@ -290,14 +292,30 @@ function UploadStudioContent({
     setBusy(true);
     try {
       const headers = await getWebAuthHeaders(token);
+      // Make the file play straight after approval with no server converter: MOV/MKV are
+      // repackaged as MP4 here in the browser (seconds, no quality change).
+      setProgressLabel("Preparing your video so it plays everywhere…");
+      const prepared = await prepareVideoForUpload(uploadFile, (percent, stage) =>
+        setProgressLabel(
+          stage === "checking"
+            ? "Checking your video…"
+            : stage === "repackaging"
+              ? `Repackaging your video as MP4… ${percent}%`
+              : `Converting your video on this device so it plays everywhere… ${percent}%`,
+        ),
+      );
+      uploadFile = prepared.file;
+      if (prepared.note) setNotice(prepared.note);
+      const extension = uploadFile.name.split(".").pop()?.toLowerCase() ?? "";
+      const mimeType = mimeByExtension[extension] || "";
       setProgressLabel("Checking your File Box for this video…");
-      const fileHash = await computeUploadFingerprint(file);
+      const fileHash = await computeUploadFingerprint(uploadFile);
       setProgressLabel("Preparing a secure private upload…");
       const intentBody = {
         title: title.trim(),
         description: description.trim(),
-        filename: file.name,
-        sizeBytes: file.size,
+        filename: uploadFile.name,
+        sizeBytes: uploadFile.size,
         mimeType,
         ...(fileHash ? { fileHash } : {}),
         transcodeProfile: "standard",
@@ -329,7 +347,12 @@ function UploadStudioContent({
             }
           : {}),
       };
-      let intent: { assetId?: string; signedUrl?: string; method?: string } = {};
+      let intent: {
+        assetId?: string;
+        signedUrl?: string;
+        method?: string;
+        multipartAvailable?: boolean;
+      } = {};
       // First try the storage pool. If the browser can't reach that storage
       // (blocked by its settings), retry once on the primary bucket.
       for (const preferPrimaryStorage of [false, true]) {
@@ -345,6 +368,7 @@ function UploadStudioContent({
           assetId?: string;
           signedUrl?: string;
           method?: string;
+          multipartAvailable?: boolean;
           error?: string;
           issues?: string[];
           message?: string;
@@ -363,11 +387,16 @@ function UploadStudioContent({
         try {
           setProgressLabel("Uploading your video to private storage… 0%");
           let loadedBytes = 0;
-          const storedResponse = await uploadWithProgress(created.signedUrl!, file, {
+          const storedResponse = await fastUpload({
+            target: { kind: "asset", id: created.assetId },
+            multipartAvailable: created.multipartAvailable === true,
+            file: uploadFile,
+            signedUrl: created.signedUrl!,
             method: created.method ?? "PUT",
             // The signed upload URL already encodes the no-overwrite policy.
             // Avoid provider-specific x-upsert headers that can fail B2 CORS preflight.
-            headers: { "content-type": mimeType },
+            putHeaders: { "content-type": mimeType },
+            apiHeaders: headers,
             onProgress: (percent, loaded, total) => {
               loadedBytes = loaded;
               setProgressLabel(
@@ -392,7 +421,7 @@ function UploadStudioContent({
             attempt,
             outcome: "failed",
             assetId: created.assetId,
-            ...describeTransferFailure(transferError, created.signedUrl!, file.size),
+            ...describeTransferFailure(transferError, created.signedUrl!, uploadFile.size),
           });
           if (!preferPrimaryStorage) {
             setProgressLabel("Switching to another storage location and retrying…");
@@ -414,12 +443,12 @@ function UploadStudioContent({
           }
           // Both direct routes failed. Send the file through our own website,
           // which passes it on to the same private storage.
-          if (file.size > RELAY_MAX_BYTES) throw transferError;
+          if (uploadFile.size > RELAY_MAX_BYTES) throw transferError;
           setProgressLabel("Trying a backup upload route… 0%");
           try {
             await relayUpload({
               target: { assetId: created.assetId },
-              file,
+              file: uploadFile,
               contentType: mimeType,
               headers,
               onProgress: (percent, loaded, total) =>
@@ -434,7 +463,7 @@ function UploadStudioContent({
               attempt: "relay",
               outcome: "failed",
               assetId: created.assetId,
-              ...describeTransferFailure(relayError, "", file.size),
+              ...describeTransferFailure(relayError, "", uploadFile.size),
             });
             throw relayError;
           }
@@ -442,7 +471,7 @@ function UploadStudioContent({
         }
       }
       if (!intent.assetId) throw new Error("The upload could not be started. Please try again.");
-      setProgressLabel("Verifying the uploaded video and starting processing… 97%");
+      setProgressLabel("Verifying the uploaded video… 97%");
       const completeResponse = await fetch("/api/public/v1/storage/complete", {
         method: "POST",
         headers: { ...headers, "content-type": "application/json" },
@@ -467,7 +496,10 @@ function UploadStudioContent({
 
       setNotice(
         (current) =>
-          current || "Upload received. The video will be previewable when processing is complete.",
+          current ||
+          (completed.status === "ready"
+            ? "Upload received. The video is live and viewers can watch it now."
+            : "Upload received. Viewers can watch it as soon as it is approved."),
       );
       setFile(null);
       setTitle("");
@@ -476,7 +508,9 @@ function UploadStudioContent({
       setScheduledLocal("");
       setOwnershipConfirmed(false);
       setCopyrightConfirmed(false);
-      setProgressLabel("Upload complete · processing pending");
+      setProgressLabel(
+        completed.status === "ready" ? "Upload complete · live now" : "Upload complete",
+      );
       await loadData();
     } catch (caught) {
       setError(friendlyThrownError(caught));
@@ -1062,7 +1096,7 @@ function UploadStudioContent({
             ) : (
               <div className="rounded-xl border-2 border-dashed border-slate-700 bg-slate-900/30 p-5">
                 <label className="block text-xs font-bold text-slate-200">
-                  Video file (MP4, MOV, MKV or WebM · up to 5 GB)
+                  Video file (MP4, MOV, MKV or WebM · up to 50 GB)
                   <input
                     key={file ? file.name : "empty"}
                     type="file"

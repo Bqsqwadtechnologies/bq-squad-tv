@@ -44,6 +44,7 @@ interface PlatformFlags {
   reminders: boolean;
   modalSpendGuard: boolean;
   deliveryProxyFallback?: boolean;
+  serverVideoConversion?: boolean;
   followedProducerReleaseNotifications: boolean;
 }
 
@@ -126,6 +127,12 @@ const FLAG_METADATA: Record<
     label: "CDN Delivery Proxy Fallback",
     description: "Route HLS streams through secondary origin edge proxy during primary outages",
     category: "emergency",
+  },
+  serverVideoConversion: {
+    label: "Server Video Conversion (Modal)",
+    description:
+      "Off: approved videos play straight from the uploaded file, and files are prepared in the uploader's browser. On: also send uploads to the Modal converter (costs money).",
+    category: "broadcast",
   },
 };
 

@@ -34,8 +34,10 @@ import {
   resolveStorageDestinationConfiguration,
 } from "@/lib/server/storage/registry";
 
-// Single-request S3 PUT ceiling; multipart upload support is a later storage batch.
-const MAX_SOURCE_BYTES = 5_000_000_000;
+// Backblaze pool uploads are split into pieces (see storage/multipart), so they can be much
+// larger; the primary (Lovable) bucket still takes one request of at most 5 GB.
+const MAX_SOURCE_BYTES = 50 * 1024 * 1024 * 1024;
+const MAX_SINGLE_REQUEST_BYTES = 5_000_000_000;
 const mimeByExtension: Record<string, string[]> = {
   mp4: ["video/mp4"],
   mov: ["video/quicktime"],
@@ -250,6 +252,13 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
               });
             }
             const metadata = configuration.metadata;
+            const multipartAvailable = metadata.providerType === "backblaze_b2";
+            if (!multipartAvailable && body.sizeBytes > MAX_SINGLE_REQUEST_BYTES)
+              throw new ApiError(
+                413,
+                "UPLOAD_TOO_LARGE",
+                "Videos over 5 GB need the Backblaze storage pool, which is not available right now. Please try again shortly.",
+              );
             const target = await createStorageUploadTarget(configuration, path, 900);
             const now = new Date();
             const expiresAt = new Date(
@@ -364,6 +373,8 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
                 expiresAt,
                 method: target.method,
                 uploadMode: "signed_put",
+                // The browser may instead send large files in parallel pieces.
+                multipartAvailable,
                 resumableEndpoint: null,
                 resumableSignatureHeader: null,
               },

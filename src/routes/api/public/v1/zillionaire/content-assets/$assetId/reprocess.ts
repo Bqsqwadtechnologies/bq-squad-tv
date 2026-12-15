@@ -5,6 +5,7 @@ import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { requireZillionaireModule } from "@/lib/server/roles";
 import { writeAuditLog } from "@/lib/server/audit";
 import { wakeModalVideoWorker } from "@/lib/server/modal-wake";
+import { isServerVideoConversionEnabled } from "@/lib/server/flags";
 
 const schema = z.object({ reason: z.string().trim().min(3).max(1000) }).strict();
 
@@ -32,6 +33,12 @@ export const Route = createFileRoute(
           }
           const fs = await Firestore.create();
           await requireZillionaireModule(fs, user, "content");
+          if (!(await isServerVideoConversionEnabled(fs)))
+            throw new ApiError(
+              409,
+              "SERVER_CONVERSION_OFF",
+              "Server video conversion is switched off, so there is nothing to reprocess. Approved videos play straight from the uploaded file. Turn on Server Video Conversion in Feature Switches to use Modal again.",
+            );
           const asset = await fs.getDoc("contentAssets/" + assetId);
           const jobPath = "videoTranscodeJobs/" + assetId;
           const job = await fs.getDoc(jobPath);

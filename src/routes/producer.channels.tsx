@@ -1,5 +1,6 @@
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
-import { uploadWithProgress } from "@/lib/upload-with-progress";
+import { fastUpload } from "@/lib/multipart-upload";
+import { prepareVideoForUpload } from "@/lib/prepare-video-upload";
 import { ConsoleShell } from "@/components/ConsoleShell";
 import { useEffect, useState, useMemo, type FormEvent, type ChangeEvent } from "react";
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
@@ -486,24 +487,31 @@ function ProducerChannelsInner({
     setUploadProgress(0);
     setUploadError("");
     try {
-      const extension = uploadFile.name.toLowerCase().split(".").pop() || "";
+      // Prepare in the browser (MOV/MKV repackaged as MP4) so the video plays straight after
+      // approval with no server converter.
+      const prepared = await prepareVideoForUpload(uploadFile, (percent, stage) => {
+        if (stage !== "checking") setUploadProgress(Math.min(1, Math.round(percent / 100)));
+      });
+      const fileToSend = prepared.file;
+      if (prepared.outcome === "original_fallback") setUploadError(prepared.note);
+      const extension = fileToSend.name.toLowerCase().split(".").pop() || "";
       const mimeByExtension: Record<string, string> = {
         mp4: "video/mp4",
         mov: "video/quicktime",
         mkv: "video/x-matroska",
         webm: "video/webm",
       };
-      const mimeType = uploadFile.type || mimeByExtension[extension] || "";
+      const mimeType = fileToSend.type || mimeByExtension[extension] || "";
       if (!mimeType) throw new Error("The selected video format is not supported.");
       const headers = { ...(await getWebAuthHeaders(token)), "content-type": "application/json" };
-      const fileHash = await computeUploadFingerprint(uploadFile);
+      const fileHash = await computeUploadFingerprint(fileToSend);
       const intentResponse = await fetch("/api/public/v1/storage/intent", {
         method: "POST",
         headers,
         body: JSON.stringify({
           channelId: selectedChannelId,
-          filename: uploadFile.name,
-          sizeBytes: uploadFile.size,
+          filename: fileToSend.name,
+          sizeBytes: fileToSend.size,
           mimeType,
           transcodeProfile: "standard",
           ...(fileHash ? { fileHash } : {}),
@@ -514,9 +522,14 @@ function ProducerChannelsInner({
         throw new Error(friendlyApiError(intentResponse.status, intent));
       setUploadProgress(1);
       // Real byte progress: the file transfer fills 1–90%, the final checks fill the rest.
-      const putResponse = await uploadWithProgress(intent.signedUrl, uploadFile, {
+      const putResponse = await fastUpload({
+        target: { kind: "asset", id: intent.assetId },
+        multipartAvailable: intent.multipartAvailable === true,
+        file: fileToSend,
+        signedUrl: intent.signedUrl,
         method: intent.method || "PUT",
-        headers: { "content-type": mimeType },
+        putHeaders: { "content-type": mimeType },
+        apiHeaders: headers,
         onProgress: (percent) => setUploadProgress(Math.max(1, Math.round(percent * 0.9))),
       });
       if (!putResponse.ok) throw new Error(friendlyTransferError(putResponse.status));
@@ -994,7 +1007,7 @@ function ProducerChannelsInner({
                   {uploadFile ? uploadFile.name : "Drag & drop your video master file here"}
                 </p>
                 <p className="text-[11px] text-slate-400 mt-1">
-                  Supported formats: MP4, MOV, MKV, WEBM (up to 5 GB)
+                  Supported formats: MP4, MOV, MKV, WEBM (up to 50 GB)
                 </p>
                 <label className="mt-4 cursor-pointer rounded-xl bg-white/10 px-4 py-2 text-xs font-bold text-white hover:bg-white/20 transition">
                   Browse Files
