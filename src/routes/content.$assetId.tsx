@@ -33,6 +33,10 @@ import {
   Flag,
   Moon,
   Bell,
+  Pause,
+  RotateCw,
+  VolumeX,
+  Minimize,
 } from "lucide-react";
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
 import { BrandWatermark } from "@/components/BrandWatermark";
@@ -81,6 +85,7 @@ export function ContentDetailsPage() {
   const [comment, setComment] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [needsSignIn, setNeedsSignIn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sessionId, setSessionId] = useState("");
   const [playbackUrl, setPlaybackUrl] = useState("");
@@ -137,20 +142,86 @@ export function ContentDetailsPage() {
   const sessionRef = useRef("");
   const sequenceRef = useRef(0);
   const playbackStateRef = useRef<PlaybackState>("idle");
+  const playerShellRef = useRef<HTMLDivElement | null>(null);
+  const [controlsVisible, setControlsVisible] = useState(true);
+  const [videoPaused, setVideoPaused] = useState(true);
+  const [videoMuted, setVideoMuted] = useState(false);
+  const [videoTime, setVideoTime] = useState(0);
+  const [videoDuration, setVideoDuration] = useState(0);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(document.fullscreenElement === playerShellRef.current);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  async function togglePlayerFullscreen() {
+    const shell = playerShellRef.current;
+    const video = videoRef.current as
+      (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+    if (document.fullscreenElement) {
+      await document.exitFullscreen().catch(() => undefined);
+      return;
+    }
+    if (shell?.requestFullscreen) {
+      // Full screen on the whole player box so our buttons stay on top of the video.
+      await shell.requestFullscreen().catch(() => video?.webkitEnterFullscreen?.());
+      try {
+        await (
+          window.screen.orientation as unknown as { lock?: (o: string) => Promise<void> }
+        ).lock?.("landscape");
+      } catch {
+        // Orientation lock is optional (desktop browsers refuse it).
+      }
+    } else {
+      // iPhone Safari only allows the video itself to go full screen.
+      video?.webkitEnterFullscreen?.();
+    }
+  }
+
+  async function leaveFullscreenThen(action: () => void) {
+    if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
+    action();
+  }
+
+  function togglePlayPause() {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) void video.play().catch(() => undefined);
+    else video.pause();
+  }
+
+  function seekBy(seconds: number) {
+    const video = videoRef.current;
+    if (!video) return;
+    const end = Number.isFinite(video.duration) ? video.duration : video.currentTime + seconds;
+    video.currentTime = Math.min(Math.max(0, video.currentTime + seconds), end);
+  }
 
   async function api(path: string, init: RequestInit = {}) {
-    const response = await fetch(path, {
-      ...init,
-      headers: { ...(await getWebAuthHeaders(authToken)), ...(init.headers ?? {}) },
-      cache: "no-store",
-    });
-    const result = (await response.json()) as Record<string, unknown>;
-    if (!response.ok)
+    // Website ID tokens last an hour. Always ask for a current one so a viewer who has had
+    // the page open for a while is not treated as signed out when they press play.
+    const send = async () => {
+      const token = (await restoreWebSession()) ?? authToken;
+      if (token && token !== authToken) setAuthToken(token);
+      return fetch(path, {
+        ...init,
+        headers: { ...(await getWebAuthHeaders(token)), ...(init.headers ?? {}) },
+        cache: "no-store",
+      });
+    };
+    let response = await send();
+    if (response.status === 401) response = await send();
+    const result = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!response.ok) {
+      if (response.status === 401) setNeedsSignIn(true);
       throw new Error(
         typeof result["error"] === "string"
           ? result["error"]
           : "The request could not be completed.",
       );
+    }
     return result;
   }
 
@@ -227,8 +298,18 @@ export function ContentDetailsPage() {
     let active = true;
     void (async () => {
       try {
-        const idAuthToken = await restoreWebSession();
-        if (!idAuthToken) throw new Error("Sign in to view content details.");
+        // A slow network or a cold server can make the first restore fail even though the
+        // viewer is signed in, so try a few times before saying they need to sign in.
+        let idAuthToken = await restoreWebSession();
+        for (let attempt = 1; !idAuthToken && attempt < 3; attempt += 1) {
+          await new Promise((resolve) => setTimeout(resolve, attempt * 700));
+          if (!active) return;
+          idAuthToken = await restoreWebSession();
+        }
+        if (!idAuthToken) {
+          if (active) setNeedsSignIn(true);
+          throw new Error("Sign in to view content details.");
+        }
         const params = new URLSearchParams(window.location.search);
         const grantToken =
           params.get("preview") === "true" ? (params.get("previewToken") ?? "") : "";
@@ -922,10 +1003,15 @@ export function ContentDetailsPage() {
             role="alert"
             className="mt-5 rounded-xl border border-rose-300/20 bg-rose-300/5 p-4 text-sm text-rose-200"
           >
-            {error}{" "}
-            <a href="/account" className="font-bold underline">
-              Sign in or check your account
-            </a>
+            {error}
+            {needsSignIn && (
+              <>
+                {" "}
+                <a href="/account" className="font-bold underline">
+                  Sign in
+                </a>
+              </>
+            )}
           </p>
         )}
 
@@ -1086,7 +1172,18 @@ export function ContentDetailsPage() {
                     </Link>
                   </div>
                 ) : null}
-                <div className="relative overflow-hidden rounded-2xl bg-black">
+                <div
+                  ref={playerShellRef}
+                  data-testid="player-shell"
+                  className={`relative overflow-hidden bg-black ${
+                    isFullscreen ? "flex h-full w-full items-center justify-center" : "rounded-2xl"
+                  }`}
+                  onClick={(event) => {
+                    // One tap clears the screen; the next tap brings every control back.
+                    if ((event.target as HTMLElement).closest("button, a, input")) return;
+                    setControlsVisible((visible) => !visible);
+                  }}
+                >
                   <BrandWatermark />
                   {content.contentRating && (
                     <div className="absolute right-3 top-3 z-10 rounded-lg border border-white/20 bg-black/80 px-3 py-1.5 text-xs font-bold text-white">
@@ -1097,16 +1194,30 @@ export function ContentDetailsPage() {
                     ref={videoRef}
                     src={playbackUrl}
                     onStreamError={(text) => setError(text)}
-                    controls
                     autoPlay
                     playsInline
-                    className="aspect-video w-full bg-black"
+                    className={
+                      isFullscreen
+                        ? "h-full w-full bg-black object-contain"
+                        : "aspect-video w-full bg-black"
+                    }
                     onPlay={() => {
                       playbackStateRef.current = "playing";
+                      setVideoPaused(false);
                     }}
                     onPause={() => {
                       playbackStateRef.current = "paused";
+                      setVideoPaused(true);
                     }}
+                    onTimeUpdate={(event) => setVideoTime(event.currentTarget.currentTime)}
+                    onDurationChange={(event) =>
+                      setVideoDuration(
+                        Number.isFinite(event.currentTarget.duration)
+                          ? event.currentTarget.duration
+                          : 0,
+                      )
+                    }
+                    onVolumeChange={(event) => setVideoMuted(event.currentTarget.muted)}
                     onWaiting={() => {
                       playbackStateRef.current = "buffering";
                     }}
@@ -1172,6 +1283,165 @@ export function ContentDetailsPage() {
                       <span className="font-mono text-[10px] font-semibold text-white/80 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
                         Viewer #{sessionId.slice(-6).toUpperCase()}
                       </span>
+                    </div>
+                  )}
+                  {controlsVisible && (
+                    <div className="pointer-events-none absolute inset-0 z-30 flex flex-col justify-between bg-gradient-to-b from-black/70 via-black/20 to-black/80">
+                      {/* Top: the same actions as above the player, in the same order. */}
+                      <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 p-2 pr-28 text-xs font-semibold text-white sm:p-3 sm:pr-40">
+                        <button
+                          type="button"
+                          aria-label="Like this video"
+                          onClick={() => void handleReaction("like")}
+                          className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 ${
+                            userReaction === "like" ? "bg-cyan-400 text-slate-950" : "bg-black/50"
+                          }`}
+                        >
+                          <ThumbsUp
+                            size={14}
+                            className={userReaction === "like" ? "fill-current" : ""}
+                          />
+                          {likeCount}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Dislike this video"
+                          onClick={() => void handleReaction("dislike")}
+                          className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 ${
+                            userReaction === "dislike"
+                              ? "bg-rose-400 text-slate-950"
+                              : "bg-black/50"
+                          }`}
+                        >
+                          <ThumbsDown
+                            size={14}
+                            className={userReaction === "dislike" ? "fill-current" : ""}
+                          />
+                          {dislikeCount}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Start a watch party"
+                          onClick={() => void leaveFullscreenThen(() => setPartyModalOpen(true))}
+                          className="flex items-center gap-1 rounded-lg bg-black/50 px-2.5 py-1.5"
+                        >
+                          <Users size={14} />
+                          <span className="hidden sm:inline">Party</span>
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={inWatchlist ? "Remove from watch list" : "Save to watch list"}
+                          onClick={toggleWatchlist}
+                          className="flex items-center gap-1 rounded-lg bg-black/50 px-2.5 py-1.5"
+                        >
+                          <Bookmark
+                            size={14}
+                            className={inWatchlist ? "fill-cyan-400 text-cyan-400" : ""}
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Copy video link"
+                          onClick={handleShare}
+                          className="flex items-center gap-1 rounded-lg bg-black/50 px-2.5 py-1.5"
+                        >
+                          {copiedLink ? (
+                            <Check size={14} className="text-emerald-400" />
+                          ) : (
+                            <Share2 size={14} />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Flag this video"
+                          onClick={() => void leaveFullscreenThen(() => setReportOpen(true))}
+                          className="flex items-center gap-1 rounded-lg bg-black/50 px-2.5 py-1.5 text-amber-200"
+                        >
+                          <Flag size={14} />
+                        </button>
+                      </div>
+
+                      {/* Centre: back 10s, play/pause, forward 10s. */}
+                      <div className="pointer-events-auto flex items-center justify-center gap-8 text-white">
+                        <button
+                          type="button"
+                          aria-label="Back 10 seconds"
+                          onClick={() => seekBy(-10)}
+                          className="rounded-full bg-black/40 p-2.5"
+                        >
+                          <RotateCcw size={24} />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={videoPaused ? "Play video" : "Pause video"}
+                          onClick={togglePlayPause}
+                          className="rounded-full bg-black/55 p-4"
+                        >
+                          {videoPaused ? (
+                            <Play size={32} className="fill-current" />
+                          ) : (
+                            <Pause size={32} className="fill-current" />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Forward 10 seconds"
+                          onClick={() => seekBy(10)}
+                          className="rounded-full bg-black/40 p-2.5"
+                        >
+                          <RotateCw size={24} />
+                        </button>
+                      </div>
+
+                      {/* Bottom: progress, volume, picture-in-picture and full screen. */}
+                      <div className="pointer-events-auto flex items-center gap-2 p-2 text-white sm:p-3">
+                        <span className="font-mono text-[11px] tabular-nums">
+                          {formatSeconds(Math.floor(videoTime))}
+                        </span>
+                        <input
+                          type="range"
+                          aria-label="Seek"
+                          min={0}
+                          max={Math.max(1, videoDuration)}
+                          step={1}
+                          value={Math.min(videoTime, Math.max(1, videoDuration))}
+                          disabled={videoDuration <= 0}
+                          onChange={(event) => {
+                            if (videoRef.current)
+                              videoRef.current.currentTime = Number(event.target.value);
+                          }}
+                          className="h-1 flex-1 cursor-pointer accent-cyan-400"
+                        />
+                        <span className="font-mono text-[11px] tabular-nums">
+                          {formatSeconds(Math.floor(videoDuration))}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={videoMuted ? "Unmute" : "Mute"}
+                          onClick={() => {
+                            if (videoRef.current) videoRef.current.muted = !videoRef.current.muted;
+                          }}
+                          className="rounded-lg p-1.5"
+                        >
+                          {videoMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Picture in picture mode"
+                          onClick={() => void handleTogglePiP()}
+                          className="rounded-lg p-1.5"
+                        >
+                          <PictureInPicture2 size={18} />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={isFullscreen ? "Exit full screen" : "Full screen"}
+                          onClick={() => void togglePlayerFullscreen()}
+                          className="rounded-lg p-1.5"
+                        >
+                          {isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>

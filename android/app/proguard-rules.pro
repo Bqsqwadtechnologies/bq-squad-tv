@@ -56,3 +56,8 @@
 # Data Models & Domain Objects
 -keep class com.bqsqwad.tv.data.** { *; }
 -keep class com.bqsqwad.tv.domain.** { *; }
+
+# Moshi's KotlinJsonAdapterFactory reads Kotlin metadata at runtime.
+-keep class kotlin.Metadata { *; }
+-keep class kotlin.reflect.** { *; }
+-dontwarn kotlin.reflect.**

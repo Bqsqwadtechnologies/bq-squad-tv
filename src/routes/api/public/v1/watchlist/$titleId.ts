@@ -11,7 +11,10 @@ export const Route = createFileRoute("/api/public/v1/watchlist/$titleId")({
           const { user } = await requireVerifiedViewer(request);
           const titleId = params.titleId;
           const fs = await Firestore.create();
-          await fs.deleteDoc(`users/${user.uid}/watchlist/${titleId}`);
+          // Saved items live at watchlist/{uid}_{titleId} (see the POST handler). Remove that,
+          // and the older per-user location too in case an item was saved there.
+          await fs.deleteDoc(`watchlist/${user.uid}_${titleId}`);
+          await fs.deleteDoc(`users/${user.uid}/watchlist/${titleId}`).catch(() => undefined);
           return Response.json({ removed: true, titleId });
         } catch (error) {
           return errorBody(error);

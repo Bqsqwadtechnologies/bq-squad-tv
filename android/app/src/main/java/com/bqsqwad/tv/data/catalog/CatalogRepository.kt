@@ -140,6 +140,43 @@ class CatalogRepository(
 
     suspend fun submitRating(assetId: String, stars: Int) =
         api.submitRating(bearer(), assetId, SubmitRatingRequest(stars))
+
+    suspend fun title(assetId: String): TitleDetail? = api.title(bearer(), assetId).content
+
+    suspend fun reactions(assetId: String): ReactionSummary = api.reactions(bearer(), "video", assetId)
+
+    /** [reaction] is "like", "dislike" or "none" (to clear the vote), matching the website. */
+    suspend fun react(
+        assetId: String,
+        reaction: String,
+        title: String?,
+        posterUrl: String?,
+    ): ReactionSummary = api.react(bearer(), ReactionRequest("video", assetId, reaction, title, posterUrl))
+
+    suspend fun isInWatchlist(assetId: String): Boolean =
+        api.watchlist(bearer()).items.any { it.titleId == assetId }
+
+    suspend fun setInWatchlist(
+        assetId: String,
+        title: String?,
+        add: Boolean,
+    ) {
+        if (add) {
+            api.addToWatchlist(bearer(), WatchlistAddRequest(assetId, title))
+        } else {
+            api.removeFromWatchlist(bearer(), assetId)
+        }
+    }
+
+    /** Creates a watch party for this title and returns the link friends open to join. */
+    suspend fun createWatchParty(
+        assetId: String,
+        title: String,
+    ): String {
+        val response = api.createWatchParty(bearer(), WatchPartyRequest("movie", assetId, title.ifBlank { "BQ SQWAD TV" }))
+        val party = response.party ?: error("The watch party was not created.")
+        return "https://tv.bqsqwad.com/watch-party/" + party.id + "?code=" + party.roomCode
+    }
 }
 
 class LivePlaybackException(

@@ -116,7 +116,104 @@ data class SubmitRatingResponse(
     val updated: Boolean,
 )
 
+/** Like/dislike totals for a title, shared with the website's reaction buttons. */
+data class ReactionSummary(
+    val likeCount: Int = 0,
+    val dislikeCount: Int = 0,
+    val userReaction: String? = null,
+)
+
+data class ReactionRequest(
+    val targetType: String,
+    val targetId: String,
+    val reaction: String,
+    val title: String? = null,
+    val posterUrl: String? = null,
+)
+
+data class WatchlistAddRequest(
+    val titleId: String,
+    val titleName: String? = null,
+)
+
+data class WatchlistEntry(
+    val titleId: String = "",
+)
+
+data class WatchlistResponse(
+    val items: List<WatchlistEntry> = emptyList(),
+)
+
+data class WatchPartyRequest(
+    val targetType: String,
+    val targetId: String,
+    val title: String,
+    val maxParticipants: Int = 10,
+)
+
+data class WatchPartyCreated(
+    val id: String = "",
+    val roomCode: String = "",
+)
+
+data class WatchPartyResponse(
+    val party: WatchPartyCreated? = null,
+    val shareUrl: String? = null,
+)
+
+data class TitleDetail(
+    val id: String = "",
+    val title: String = "",
+    val posterUrl: String? = null,
+)
+
+data class TitleDetailResponse(
+    val content: TitleDetail? = null,
+)
+
 interface CatalogApi {
+    @GET("v1/content-assets/{assetId}")
+    suspend fun title(
+        @Header("Authorization") bearer: String,
+        @Path("assetId") assetId: String,
+    ): TitleDetailResponse
+
+    @GET("v1/reactions")
+    suspend fun reactions(
+        @Header("Authorization") bearer: String,
+        @Query("targetType") targetType: String,
+        @Query("targetId") targetId: String,
+    ): ReactionSummary
+
+    @POST("v1/reactions")
+    suspend fun react(
+        @Header("Authorization") bearer: String,
+        @Body request: ReactionRequest,
+    ): ReactionSummary
+
+    @GET("v1/watchlist")
+    suspend fun watchlist(
+        @Header("Authorization") bearer: String,
+    ): WatchlistResponse
+
+    @POST("v1/watchlist")
+    suspend fun addToWatchlist(
+        @Header("Authorization") bearer: String,
+        @Body request: WatchlistAddRequest,
+    ): Map<String, Any?>
+
+    @DELETE("v1/watchlist/{titleId}")
+    suspend fun removeFromWatchlist(
+        @Header("Authorization") bearer: String,
+        @Path("titleId") titleId: String,
+    ): Map<String, Any?>
+
+    @POST("v1/watch-parties")
+    suspend fun createWatchParty(
+        @Header("Authorization") bearer: String,
+        @Body request: WatchPartyRequest,
+    ): WatchPartyResponse
+
     @GET("v1/catalog/home")
     suspend fun home(
         @Header("Authorization") bearer: String,

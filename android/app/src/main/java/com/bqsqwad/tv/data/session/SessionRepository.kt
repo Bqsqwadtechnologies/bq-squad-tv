@@ -11,6 +11,9 @@ import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
+import org.json.JSONObject
+import retrofit2.HttpException
+import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -38,8 +41,15 @@ class SessionRepository {
     }
 
     private suspend fun bearer(): String {
-        val user = FirebaseAuth.getInstance().currentUser ?: error("Sign in is required to watch.")
-        val token = user.getIdToken(false).awaitResult().token ?: error("Could not refresh your sign-in token.")
+        val user =
+            FirebaseAuth.getInstance().currentUser
+                ?: throw PlaybackStartException("Please sign in again to watch.", "UNAUTHENTICATED")
+        // A cached token can be minutes from expiry; fall back to a forced refresh so a signed-in
+        // viewer is never told to sign in just because the cached token went stale.
+        val token =
+            runCatching { user.getIdToken(false).awaitResult().token }.getOrNull()
+                ?: runCatching { user.getIdToken(true).awaitResult().token }.getOrNull()
+                ?: throw PlaybackStartException("Check your connection and try again.", "NETWORK")
         return "Bearer " + token
     }
 
@@ -49,14 +59,42 @@ class SessionRepository {
         contentAssetId: String? = null,
     ): SessionSnapshot {
         val auth = bearer()
-        val nonce = api.integrityChallenge(auth).nonce
+        val nonce =
+            try {
+                api.integrityChallenge(auth).nonce
+            } catch (error: HttpException) {
+                throw PlaybackStartException(PlaybackStartException.messageFor(null, error.code()), null)
+            } catch (error: IOException) {
+                throw PlaybackStartException("Check your connection and try again.", "NETWORK")
+            }
         val integrity =
-            IntegrityManagerFactory
-                .create(context)
-                .requestIntegrityToken(IntegrityTokenRequest.builder().setNonce(nonce).build())
-                .awaitResult()
-                .token()
-        val session = api.start(auth, StartSessionRequest(channelId, integrity, nonce, UUID.randomUUID().toString(), "android", contentAssetId))
+            try {
+                IntegrityManagerFactory
+                    .create(context)
+                    .requestIntegrityToken(IntegrityTokenRequest.builder().setNonce(nonce).build())
+                    .awaitResult()
+                    .token()
+            } catch (error: Exception) {
+                if (error is kotlin.coroutines.cancellation.CancellationException) throw error
+                // Google Play could not vouch for this install (for example, the APK was sideloaded
+                // or Play services are missing). The server would refuse playback anyway.
+                throw PlaybackStartException(
+                    "Install BQ SQWAD TV from Google Play and keep Google Play services up to date to watch.",
+                    "PLAY_INTEGRITY_UNAVAILABLE",
+                )
+            }
+        val session =
+            try {
+                api.start(auth, StartSessionRequest(channelId, integrity, nonce, UUID.randomUUID().toString(), "android", contentAssetId))
+            } catch (error: HttpException) {
+                val code =
+                    runCatching {
+                        JSONObject(error.response()?.errorBody()?.string().orEmpty()).optString("code").ifBlank { null }
+                    }.getOrNull()
+                throw PlaybackStartException(PlaybackStartException.messageFor(code, error.code()), code)
+            } catch (error: IOException) {
+                throw PlaybackStartException("Check your connection and try again.", "NETWORK")
+            }
         leaseTokens[session.sessionId] = requireNotNull(session.leaseToken) {
             "The playback service did not return a secure session lease."
         }
@@ -91,5 +129,40 @@ class SessionRepository {
 
     suspend fun end(sessionId: String) {
         try { api.end(bearer(), sessionId) } finally { leaseTokens.remove(sessionId) }
+    }
+}
+
+/** A playback start failure with copy that is safe to show to the viewer. */
+class PlaybackStartException(
+    message: String,
+    val code: String?,
+) : Exception(message) {
+    companion object {
+        fun messageFor(
+            code: String?,
+            httpStatus: Int?,
+        ): String =
+            when (code?.uppercase()) {
+                "PLAY_INTEGRITY_APP_UNRECOGNIZED", "PLAY_INTEGRITY_LICENSE_REQUIRED" ->
+                    "Install BQ SQWAD TV from Google Play to watch on this phone."
+                "PLAY_INTEGRITY_DEVICE_UNTRUSTED" -> "This device can't play protected videos."
+                "PLAY_INTEGRITY_NOT_CONFIGURED", "PLAY_INTEGRITY_AUTH_FAILED" ->
+                    "Playback on the app is being set up. Try again shortly."
+                "EMAIL_NOT_VERIFIED", "EMAIL_VERIFICATION_REQUIRED" -> "Verify your email address to watch."
+                "LOW_BALANCE", "INSUFFICIENT_FUNDS", "WALLET_EMPTY" -> "Your balance is not enough. Top up to watch."
+                "GEO_BLOCKED" -> "This video is not available in your country."
+                "RATE_LIMITED" -> "Too many attempts. Wait a minute and try again."
+                "AGE_RESTRICTED", "ADULT_CONTENT_RESTRICTED", "AGE_VERIFICATION_REQUIRED" -> "This video is for adults only."
+                "KIDS_MODE_RESTRICTED" -> "This video is not available in Kids mode."
+                "UNAUTHENTICATED", "AUTH_EXPIRED", "SESSION_REVOKED" -> "Please sign in again to watch."
+                else ->
+                    when (httpStatus) {
+                        401 -> "Please sign in again to watch."
+                        402 -> "Your balance is not enough. Top up to watch."
+                        404 -> "This video is not available right now."
+                        429 -> "Too many attempts. Wait a minute and try again."
+                        else -> "We could not start this video. Try again."
+                    }
+            }
     }
 }

@@ -2,16 +2,51 @@ package com.bqsqwad.tv.ui.player
 import com.bqsqwad.tv.ui.ErrorMessages
 
 import android.app.Activity
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.view.TextureView
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Audiotrack
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.material.icons.filled.Forward10
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PictureInPictureAlt
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Replay10
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.ThumbDown
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.ThumbDown
+import androidx.compose.material.icons.outlined.ThumbUp
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.core.view.WindowInsetsControllerCompat
+import com.bqsqwad.tv.data.session.PlaybackStartException
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -135,8 +170,7 @@ fun PlayerScreen(
                 session = it
                 error = null
             }.onFailure {
-                error =
-                    ErrorMessages.TRY_AGAIN
+                error = (it as? PlaybackStartException)?.message ?: ErrorMessages.TRY_AGAIN
             }
     }
     DisposableEffect(session?.sessionId) {
@@ -210,7 +244,8 @@ fun PlayerScreen(
                 session = updated
                 error = null
                 localElapsed = 0L
-                if (!updated.active || updated.walletBalanceMinor <= 0L) {
+                val paidAndEmpty = updated.ratePerMinuteMinor > 0L && updated.walletBalanceMinor <= 0L
+                if (!updated.active || paidAndEmpty) {
                     player.pause()
                     showTopUp = true
                 }
@@ -274,33 +309,104 @@ fun PlayerScreen(
         owner.lifecycle.addObserver(observer)
         onDispose { owner.lifecycle.removeObserver(observer) }
     }
-    BackHandler(enabled = true) {
-        if (fullscreen) {
-            fullscreen = false
-            activity?.let { WindowCompat.getInsetsController(it.window, it.window.decorView).show(WindowInsetsCompat.Type.systemBars()) }
+    val uriHandler = LocalUriHandler.current
+    var controlsVisible by remember { mutableStateOf(true) }
+    var titleName by remember(contentAssetId) { mutableStateOf("") }
+    var posterUrl by remember(contentAssetId) { mutableStateOf<String?>(null) }
+    var likeCount by remember(contentAssetId) { mutableIntStateOf(0) }
+    var dislikeCount by remember(contentAssetId) { mutableIntStateOf(0) }
+    var userReaction by remember(contentAssetId) { mutableStateOf<String?>(null) }
+    var inWatchlist by remember(contentAssetId) { mutableStateOf(false) }
+    var actionBusy by remember { mutableStateOf(false) }
+    var actionNote by remember { mutableStateOf("") }
+    LaunchedEffect(contentAssetId) {
+        val id = contentAssetId ?: return@LaunchedEffect
+        runCatching { chatRepo.title(id) }.onSuccess { detail ->
+            if (detail != null) {
+                titleName = detail.title
+                posterUrl = detail.posterUrl
+            }
+        }
+        runCatching { chatRepo.reactions(id) }.onSuccess {
+            likeCount = it.likeCount
+            dislikeCount = it.dislikeCount
+            userReaction = it.userReaction
+        }
+        runCatching { chatRepo.isInWatchlist(id) }.onSuccess { inWatchlist = it }
+    }
+    LaunchedEffect(actionNote) {
+        if (actionNote.isNotBlank()) {
+            delay(3_000)
+            actionNote = ""
+        }
+    }
+    // Free titles have no per-minute rate, so an empty wallet must not pause them.
+    LaunchedEffect(session) {
+        val s = session ?: return@LaunchedEffect
+        if (s.ratePerMinuteMinor > 0L && (s.walletBalanceMinor <= 0L || s.timeRemainingSeconds <= 0L)) {
+            player.pause()
+            showTopUp = true
+        }
+    }
+    val shareLink =
+        if (contentAssetId != null) {
+            "https://tv.bqsqwad.com/content/$contentAssetId"
         } else {
-            scope.launch {
-                session?.let { s ->
-                    runCatching { repo.end(s.sessionId) }
-                }
-                onExit()
+            "https://tv.bqsqwad.com/watch/$channelId"
+        }
+
+    fun shareText(text: String) {
+        val intent =
+            Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, titleName.ifBlank { "BQ SQWAD TV" })
+                putExtra(Intent.EXTRA_TEXT, text)
+            }
+        runCatching { context.startActivity(Intent.createChooser(intent, "Share")) }
+    }
+
+    fun react(vote: String) {
+        val id = contentAssetId ?: return
+        val next = if (userReaction == vote) "none" else vote
+        scope.launch {
+            runCatching { chatRepo.react(id, next, titleName.ifBlank { null }, posterUrl) }
+                .onSuccess {
+                    likeCount = it.likeCount
+                    dislikeCount = it.dislikeCount
+                    userReaction = it.userReaction
+                }.onFailure { actionNote = "Your reaction was not saved. Try again." }
+        }
+    }
+
+    fun setFullscreen(on: Boolean) {
+        fullscreen = on
+        activity?.let {
+            val ctl = WindowCompat.getInsetsController(it.window, it.window.decorView)
+            if (on) {
+                ctl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                ctl.hide(WindowInsetsCompat.Type.systemBars())
+                it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            } else {
+                ctl.show(WindowInsetsCompat.Type.systemBars())
+                it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             }
         }
     }
-    Column(Modifier.fillMaxSize().padding(12.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = {
-                scope.launch {
-                    session?.let { s -> runCatching { repo.end(s.sessionId) } }
-                    onExit()
-                }
-            }) { Text("← Exit player") }
-            ;Text("NOW PLAYING", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+
+    fun exitPlayer() {
+        scope.launch {
+            session?.let { s -> runCatching { repo.end(s.sessionId) } }
+            onExit()
         }
+    }
+    BackHandler(enabled = true) {
+        if (fullscreen) setFullscreen(false) else exitPlayer()
+    }
+
+    val videoArea: @Composable (Modifier) -> Unit = { areaModifier ->
         Box(
-            Modifier
-                .fillMaxWidth()
-                .weight(1f)
+            areaModifier
+                .background(Color.Black)
                 .pointerInput(locked) {
                     detectTransformGestures { _, pan, scale, _ ->
                         if (!locked) {
@@ -314,31 +420,29 @@ fun PlayerScreen(
                         }
                     }
                 }.pointerInput(locked) {
-                    detectTapGestures(onDoubleTap = {
-                        if (!locked) {
-                            zoom =
-                                if (zoom >
-                                    1f
-                                ) {
-                                    1f
-                                } else {
-                                    2f
+                    detectTapGestures(
+                        // One tap clears the screen; the next tap brings every control back.
+                        onTap = { controlsVisible = !controlsVisible },
+                        onDoubleTap = {
+                            if (!locked) {
+                                zoom = if (zoom > 1f) 1f else 2f
+                                if (zoom == 1f) {
+                                    panX = 0f
+                                    panY = 0f
                                 }
-                            ;if (zoom == 1f) {
-                                panX = 0f
-                                panY = 0f
                             }
-                        }
-                    })
+                        },
+                    )
                 },
-            contentAlignment = androidx.compose.ui.Alignment.Center,
+            contentAlignment = Alignment.Center,
         ) {
             if (session == null) {
-                Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                    if (error == null) CircularProgressIndicator()
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(16.dp)) {
+                    if (error == null) CircularProgressIndicator(color = Color.White)
                     Text(
                         error ?: "Getting this video ready…",
                         Modifier.padding(top = 12.dp),
+                        color = Color.White,
                     )
                     if (error != null) {
                         Button(
@@ -348,7 +452,7 @@ fun PlayerScreen(
                             },
                             modifier = Modifier.padding(top = 12.dp),
                         ) {
-                            Text("Retry secure connection")
+                            Text("Try again")
                         }
                     }
                 }
@@ -360,173 +464,311 @@ fun PlayerScreen(
                             scaleX = zoom
                             scaleY = zoom
                             translationX = panX
-                            translationY =
-                                panY
+                            translationY = panY
                         },
                     update = { player.setVideoTextureView(it) },
                 )
-                Image(
-                    painter = painterResource(com.bqsqwad.tv.R.drawable.bq_sqwad_tv_mark),
-                    contentDescription = "BQ SQWAD TV watermark",
-                    modifier = Modifier
-                        .align(androidx.compose.ui.Alignment.TopEnd)
+            }
+            Image(
+                painter = painterResource(com.bqsqwad.tv.R.drawable.bq_sqwad_tv_mark),
+                contentDescription = "BQ SQWAD TV watermark",
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
                         .padding(12.dp)
                         .size(width = 76.dp, height = 42.dp)
                         .graphicsLayer { alpha = 0.42f },
-                )
-            }
-        }
-        session?.let { s ->
-            val meter = DisplayMeter.estimate(s.sessionTotalMinor, s.ratePerMinuteMinor, localElapsed)
-            val warning = DisplayMeter.warning(s.timeRemainingSeconds)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Column {
-                    Text("RATE / MIN", style = MaterialTheme.typography.labelSmall)
-                    Text(formatMoney(s.ratePerMinuteMinor, s.currency))
-                }
-                Column {
-                    Text("SESSION ESTIMATE", style = MaterialTheme.typography.labelSmall)
-                    Text(formatMoney(meter.estimatedTotalMinor, s.currency), color = MaterialTheme.colorScheme.primary)
-                }
-                Column {
-                    Text("WALLET", style = MaterialTheme.typography.labelSmall)
-                    Text(formatMoney(s.walletBalanceMinor, s.currency))
-                }
-                Column {
-                    Text("TIME LEFT", style = MaterialTheme.typography.labelSmall)
-                    Text(s.timeRemainingSeconds.toString() + "s")
-                }
-            }
-            if (warning !=
-                null
-            ) {
-                Text(
-                    if (warning ==
-                        60L
-                    ) {
-                        "One minute of balance remaining."
-                    } else {
-                        "Five minutes of balance remaining."
-                    },
-                    color = MaterialTheme.colorScheme.secondary,
-                )
-            }
-            if (s.walletBalanceMinor <= 0L || s.timeRemainingSeconds <= 0L) {
-                player.pause()
-                showTopUp = true
-            }
-            Slider(
-                value =
-                    if (duration >
-                        0
-                    ) {
-                        position.toFloat().coerceIn(0f, duration.toFloat())
-                    } else {
-                        0f
-                    },
-                onValueChange = { player.seekTo(it.toLong()) },
-                valueRange =
-                    0f..max(1f, duration.toFloat()),
-                enabled = duration > 0,
             )
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = { if (playing)player.pause() else player.play() }) { Text(if (playing)"Pause" else "Play") }
-            TextButton(onClick = { player.seekToDefaultPosition() }) { Text("Go Live") }
-            TextButton(
-                onClick = { TrackSelectionDialogBuilder(context, "Audio", player, C.TRACK_TYPE_AUDIO).build().show() },
-            ) { Text("Audio") }
-            TextButton(
-                onClick = { TrackSelectionDialogBuilder(context, "Subtitles", player, C.TRACK_TYPE_TEXT).build().show() },
-            ) { Text("CC") }
-            TextButton(onClick = { locked = !locked }) { Text(if (locked)"Unlock zoom" else "Lock zoom") }
-            TextButton(onClick = {
-                fullscreen = !fullscreen
-                activity?.let {
-                    val ctl = WindowCompat.getInsetsController(it.window, it.window.decorView)
-                    if (fullscreen)ctl.hide(WindowInsetsCompat.Type.systemBars())else ctl.show(WindowInsetsCompat.Type.systemBars())
-                }
-            }) { Text(if (fullscreen)"Exit full" else "Full screen") }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Zoom " + String.format(Locale.US, "%.1fx", zoom))
-            Slider(zoom, { zoom = it.coerceIn(1f, 4f) }, valueRange = 1f..4f, modifier = Modifier.weight(1f).padding(horizontal = 10.dp))
-            TextButton(onClick = {
-                if (activity !=
-                    null
+            if (controlsVisible) {
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.38f)))
+                // Top: back, title and the same actions as the website, in the same order.
+                Column(
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
                 ) {
-                    activity.requestedOrientation =
-                        if (activity.requestedOrientation ==
-                            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-                        ) {
-                            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-                        } else {
-                            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { if (fullscreen) setFullscreen(false) else exitPlayer() }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
                         }
-                }
-            }) { Text("Rotate") }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("Auto", "1080p", "720p", "480p").forEach { v ->
-                FilterChip(selected = quality == v, onClick = {
-                    quality =
-                        v
-                    ;val b = TrackSelectionParameters.Builder(context)
-                    when (v) {
-                        "1080p" -> b.setMaxVideoSize(1920, 1080)
-                        "720p" -> b.setMaxVideoSize(1280, 720)
-                        "480p" -> b.setMaxVideoSize(854, 480)
-                        else -> b.setMaxVideoSize(Int.MAX_VALUE, Int.MAX_VALUE)
+                        Text(
+                            titleName.ifBlank { "Now playing" },
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        AndroidView(factory = { ctx ->
+                            MediaRouteButton(ctx).also { CastButtonFactory.setUpMediaRouteButton(ctx, it) }
+                        }, modifier = Modifier.size(44.dp))
                     }
-                    player.trackSelectionParameters =
-                        b.build()
-                }, label = { Text(v) })
-            }
-        }
-        if (chatEnabled) {
-            Text("Live chat", style = MaterialTheme.typography.titleMedium)
-            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 180.dp)) {
-                items(chatMessages, key = { it.id }) { message ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("${message.author}: ${message.body}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                        TextButton(onClick = { scope.launch { runCatching { chatRepo.reportLiveChat(channelId, message.id) }.onSuccess { chatNote = "Report submitted." }.onFailure { chatNote = "Could not report this message." } } }) { Text("Report") }
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (contentAssetId != null) {
+                            OverlayChip(
+                                icon = if (userReaction == "like") Icons.Filled.ThumbUp else Icons.Outlined.ThumbUp,
+                                label = likeCount.toString(),
+                                active = userReaction == "like",
+                                onClick = { react("like") },
+                            )
+                            OverlayChip(
+                                icon = if (userReaction == "dislike") Icons.Filled.ThumbDown else Icons.Outlined.ThumbDown,
+                                label = dislikeCount.toString(),
+                                active = userReaction == "dislike",
+                                onClick = { react("dislike") },
+                            )
+                            OverlayChip(icon = Icons.Filled.Groups, label = "Watch Party", onClick = {
+                                if (!actionBusy) {
+                                    actionBusy = true
+                                    scope.launch {
+                                        runCatching { chatRepo.createWatchParty(contentAssetId, titleName) }
+                                            .onSuccess { link -> shareText("Join my BQ SQWAD TV watch party: $link") }
+                                            .onFailure { actionNote = "The watch party could not be created. Try again." }
+                                        actionBusy = false
+                                    }
+                                }
+                            })
+                            OverlayChip(
+                                icon = if (inWatchlist) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                                label = if (inWatchlist) "In Watchlist" else "Add to Watchlist",
+                                active = inWatchlist,
+                                onClick = {
+                                    val next = !inWatchlist
+                                    inWatchlist = next
+                                    scope.launch {
+                                        runCatching { chatRepo.setInWatchlist(contentAssetId, titleName.ifBlank { null }, next) }
+                                            .onFailure {
+                                                inWatchlist = !next
+                                                actionNote = "Your watchlist was not updated. Try again."
+                                            }
+                                    }
+                                },
+                            )
+                        }
+                        OverlayChip(icon = Icons.Filled.Share, label = "Share", onClick = {
+                            shareText(titleName.ifBlank { "Watch on BQ SQWAD TV" } + " " + shareLink)
+                        })
+                        if (contentAssetId != null) {
+                            OverlayChip(icon = Icons.Outlined.Flag, label = "Report", onClick = {
+                                runCatching { uriHandler.openUri("https://tv.bqsqwad.com/copyright-report?assetId=$contentAssetId") }
+                            })
+                        }
                     }
                 }
-            }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                OutlinedTextField(chatDraft, { chatDraft = it.take(500) }, Modifier.weight(1f), singleLine = true, label = { Text("Message") }, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send))
-                TextButton(enabled = chatDraft.isNotBlank() && !chatPosting, onClick = { scope.launch { chatPosting = true; val text = chatDraft.trim(); runCatching { chatRepo.sendLiveChat(channelId, text) }.onSuccess { chatDraft = ""; chatNote = "" }.onFailure { chatNote = "Message was not sent." }; chatPosting = false } }) { Text("Send") }
-            }
-        }
-        if (chatNote.isNotBlank()) Text(chatNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-        ) {
-            TextButton(onClick = {
-                if (android.os.Build.VERSION.SDK_INT >= 26 &&
-                    activity != null
+                // Centre: rewind, play/pause, forward.
+                Row(
+                    Modifier.align(Alignment.Center),
+                    horizontalArrangement = Arrangement.spacedBy(28.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    activity.enterPictureInPictureMode(
-                        android.app.PictureInPictureParams
-                            .Builder()
-                            .build(),
+                    IconButton(onClick = { player.seekTo((player.currentPosition - 10_000L).coerceAtLeast(0L)) }) {
+                        Icon(Icons.Filled.Replay10, contentDescription = "Back 10 seconds", tint = Color.White, modifier = Modifier.size(36.dp))
+                    }
+                    IconButton(
+                        onClick = { if (playing) player.pause() else player.play() },
+                        modifier = Modifier.size(64.dp).background(Color.Black.copy(alpha = 0.45f), CircleShape),
+                    ) {
+                        Icon(
+                            if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            contentDescription = if (playing) "Pause" else "Play",
+                            tint = Color.White,
+                            modifier = Modifier.size(44.dp),
+                        )
+                    }
+                    IconButton(onClick = { player.seekTo(player.currentPosition + 10_000L) }) {
+                        Icon(Icons.Filled.Forward10, contentDescription = "Forward 10 seconds", tint = Color.White, modifier = Modifier.size(36.dp))
+                    }
+                }
+                // Bottom: progress bar and playback options.
+                Column(
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(formatClock(position), color = Color.White, style = MaterialTheme.typography.labelSmall)
+                        Slider(
+                            value = if (duration > 0) position.toFloat().coerceIn(0f, duration.toFloat()) else 0f,
+                            onValueChange = { player.seekTo(it.toLong()) },
+                            valueRange = 0f..max(1f, duration.toFloat()),
+                            enabled = duration > 0,
+                            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                        )
+                        Text(formatClock(duration), color = Color.White, style = MaterialTheme.typography.labelSmall)
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconButton(onClick = { TrackSelectionDialogBuilder(context, "Audio", player, C.TRACK_TYPE_AUDIO).build().show() }) {
+                            Icon(Icons.Filled.Audiotrack, contentDescription = "Audio", tint = Color.White)
+                        }
+                        IconButton(onClick = { TrackSelectionDialogBuilder(context, "Subtitles", player, C.TRACK_TYPE_TEXT).build().show() }) {
+                            Icon(Icons.Filled.ClosedCaption, contentDescription = "Subtitles", tint = Color.White)
+                        }
+                        TextButton(onClick = {
+                            val options = listOf("Auto", "1080p", "720p", "480p")
+                            val next = options[(options.indexOf(quality) + 1) % options.size]
+                            quality = next
+                            val b = TrackSelectionParameters.Builder(context)
+                            when (next) {
+                                "1080p" -> b.setMaxVideoSize(1920, 1080)
+                                "720p" -> b.setMaxVideoSize(1280, 720)
+                                "480p" -> b.setMaxVideoSize(854, 480)
+                                else -> b.setMaxVideoSize(Int.MAX_VALUE, Int.MAX_VALUE)
+                            }
+                            player.trackSelectionParameters = b.build()
+                        }) { Text(quality, color = Color.White) }
+                        if (contentAssetId == null) {
+                            TextButton(onClick = { player.seekToDefaultPosition() }) { Text("Go Live", color = Color.White) }
+                        }
+                        IconButton(onClick = { locked = !locked }) {
+                            Icon(
+                                if (locked) Icons.Filled.Lock else Icons.Filled.LockOpen,
+                                contentDescription = if (locked) "Unlock zoom" else "Lock zoom",
+                                tint = Color.White,
+                            )
+                        }
+                        IconButton(onClick = {
+                            if (android.os.Build.VERSION.SDK_INT >= 26 && activity != null) {
+                                runCatching {
+                                    activity.enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().build())
+                                }
+                            }
+                        }) {
+                            Icon(Icons.Filled.PictureInPictureAlt, contentDescription = "Picture in picture", tint = Color.White)
+                        }
+                        IconButton(onClick = { setFullscreen(!fullscreen) }) {
+                            Icon(
+                                if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
+                                contentDescription = if (fullscreen) "Exit full screen" else "Full screen",
+                                tint = Color.White,
+                            )
+                        }
+                        session?.let { s ->
+                            if (s.ratePerMinuteMinor > 0L) {
+                                Text(
+                                    "Wallet " + formatMoney(s.walletBalanceMinor, s.currency),
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    modifier = Modifier.padding(start = 8.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+                if (actionNote.isNotBlank()) {
+                    Text(
+                        actionNote,
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier =
+                            Modifier
+                                .align(Alignment.Center)
+                                .padding(top = 120.dp)
+                                .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
                     )
                 }
-            }) { Text("Picture in picture") }
-            AndroidView(factory = { ctx ->
-                MediaRouteButton(ctx).also { CastButtonFactory.setUpMediaRouteButton(ctx, it) }
-            }, modifier = Modifier.size(48.dp))
+            }
         }
-        DeviceSecurity.inspect().warning?.let {
-            Text(
-                it,
-                color = MaterialTheme.colorScheme.secondary,
-                style = MaterialTheme.typography.bodySmall,
-            )
+    }
+
+    if (fullscreen) {
+        videoArea(Modifier.fillMaxSize())
+    } else {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            videoArea(Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+            Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                session?.let { s ->
+                    if (s.ratePerMinuteMinor > 0L) {
+                        val meter = DisplayMeter.estimate(s.sessionTotalMinor, s.ratePerMinuteMinor, localElapsed)
+                        val warning = DisplayMeter.warning(s.timeRemainingSeconds)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column {
+                                Text("RATE / MIN", style = MaterialTheme.typography.labelSmall)
+                                Text(formatMoney(s.ratePerMinuteMinor, s.currency))
+                            }
+                            Column {
+                                Text("SESSION ESTIMATE", style = MaterialTheme.typography.labelSmall)
+                                Text(formatMoney(meter.estimatedTotalMinor, s.currency), color = MaterialTheme.colorScheme.primary)
+                            }
+                            Column {
+                                Text("WALLET", style = MaterialTheme.typography.labelSmall)
+                                Text(formatMoney(s.walletBalanceMinor, s.currency))
+                            }
+                            Column {
+                                Text("TIME LEFT", style = MaterialTheme.typography.labelSmall)
+                                Text(s.timeRemainingSeconds.toString() + "s")
+                            }
+                        }
+                        if (warning != null) {
+                            Text(
+                                if (warning == 60L) "One minute of balance remaining." else "Five minutes of balance remaining.",
+                                color = MaterialTheme.colorScheme.secondary,
+                            )
+                        }
+                    } else {
+                        Text("Free to watch", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+                if (chatEnabled) {
+                    Text("Live chat", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+                    Column(Modifier.fillMaxWidth().heightIn(max = 180.dp).verticalScroll(rememberScrollState())) {
+                        chatMessages.forEach { message ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text("${message.author}: ${message.body}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                                TextButton(onClick = {
+                                    scope.launch {
+                                        runCatching { chatRepo.reportLiveChat(channelId, message.id) }
+                                            .onSuccess { chatNote = "Report submitted." }
+                                            .onFailure { chatNote = "Could not report this message." }
+                                    }
+                                }) { Text("Report") }
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            chatDraft,
+                            { chatDraft = it.take(500) },
+                            Modifier.weight(1f),
+                            singleLine = true,
+                            label = { Text("Message") },
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
+                        )
+                        TextButton(enabled = chatDraft.isNotBlank() && !chatPosting, onClick = {
+                            scope.launch {
+                                chatPosting = true
+                                val text = chatDraft.trim()
+                                runCatching { chatRepo.sendLiveChat(channelId, text) }
+                                    .onSuccess {
+                                        chatDraft = ""
+                                        chatNote = ""
+                                    }.onFailure { chatNote = "Message was not sent." }
+                                chatPosting = false
+                            }
+                        }) { Text("Send") }
+                    }
+                }
+                if (chatNote.isNotBlank()) {
+                    Text(chatNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                DeviceSecurity.inspect().warning?.let {
+                    Text(it, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodySmall)
+                }
+                if (session != null) {
+                    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            }
         }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
     if (showTopUp) {
         AlertDialog(onDismissRequest = {
@@ -544,6 +786,43 @@ fun PlayerScreen(
                 }
             }) { Text("Top up wallet") }
         })
+    }
+}
+
+@Composable
+private fun OverlayChip(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    active: Boolean = false,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = if (active) Color(0xFF22D3EE) else Color.Black.copy(alpha = 0.5f),
+        contentColor = if (active) Color(0xFF020617) else Color.White,
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}
+
+private fun formatClock(ms: Long): String {
+    val totalSeconds = (ms / 1000L).coerceAtLeast(0L)
+    val hours = totalSeconds / 3600
+    val minutes = (totalSeconds % 3600) / 60
+    val seconds = totalSeconds % 60
+    return if (hours > 0) {
+        String.format(Locale.US, "%d:%02d:%02d", hours, minutes, seconds)
+    } else {
+        String.format(Locale.US, "%d:%02d", minutes, seconds)
     }
 }
 

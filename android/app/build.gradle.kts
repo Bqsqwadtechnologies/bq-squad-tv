@@ -45,8 +45,9 @@ android {
         applicationId = "com.bqsqwad.tv"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        // CI release builds pass a rising VERSION_CODE so each upload to Google Play is accepted.
+        versionCode = (System.getenv("VERSION_CODE") ?: localProperties.getProperty("VERSION_CODE"))?.toIntOrNull() ?: 1
+        versionName = System.getenv("VERSION_NAME") ?: localProperties.getProperty("VERSION_NAME") ?: "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField(
