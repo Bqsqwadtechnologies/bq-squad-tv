@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { resolveSessionViewer, withoutGuestWalletWrites } from "@/lib/server/guest-viewer";
 import { z } from "zod";
 import {
   ApiError,
@@ -6,7 +7,7 @@ import {
   encodeFields,
   type FirestoreWrite,
 } from "@/lib/server/firebase-admin";
-import { errorBody, requireUser } from "@/lib/server/api";
+import { errorBody } from "@/lib/server/api";
 import { signSessionLeaseToken, verifySessionLeaseToken } from "@/lib/server/session-lease-token";
 import { releaseSessionLease, renewSessionLease } from "@/lib/server/session-limits";
 import { sessionSpendableBalance, settleSessionHold } from "@/lib/server/session-holds";
@@ -43,7 +44,6 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
     handlers: {
       POST: async ({ request, params }) => {
         try {
-          const user = await requireUser(request);
           const sessionId = params.sessionId;
           if (!/^[A-Za-z0-9_-]{1,100}$/.test(sessionId)) {
             throw new ApiError(400, "INVALID_REQUEST", "Invalid session id.");
@@ -57,6 +57,9 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
           const { clientSequence, playbackState, playbackPositionMs, leaseToken } =
             bodySchema.parse(rawBody);
           const fs = await Firestore.create();
+          // Signed-in viewers as before; signed-out viewers only for their free guest session.
+          const viewer = await resolveSessionViewer(request, fs, sessionId);
+          const user = { uid: viewer.uid };
           const now = new Date();
           const nowIso = now.toISOString();
           const sessionPath = "sessions/" + sessionId;
@@ -544,7 +547,14 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
               },
               currentDocument: { exists: false },
             });
-            return { result: snapshot, writes };
+            return {
+              result: snapshot,
+              // Guests have no wallet, so their free session never writes one.
+              writes: withoutGuestWalletWrites(writes, viewer.guest, [
+                fs.docName(walletPath),
+                fs.docName(holdPath),
+              ]),
+            };
           });
           await recordExpectedStorageEgressProgress(
             fs,

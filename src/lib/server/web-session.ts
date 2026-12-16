@@ -89,6 +89,27 @@ export function clearWebRefreshCookie(): string {
 }
 
 const WEB_SESSION_TTL_MS = COOKIE_MAX_AGE_SECONDS * 1000;
+/**
+ * A refresh token that was just rotated stays usable this long, so two tabs (or a quick
+ * navigation) refreshing at the same moment never sign the viewer out.
+ */
+export const WEB_SESSION_ROTATION_GRACE_MS = 60_000;
+/** Sliding expiry is re-saved at most once a day, which keeps Firestore writes low. */
+const WEB_SESSION_EXTEND_EVERY_MS = 24 * 60 * 60 * 1000;
+
+/** A rotated-away token inside its grace window (same account, still within 30 days). */
+export function isWithinRotationGrace(
+  session: Record<string, unknown> | null | undefined,
+  now: number = Date.now(),
+): boolean {
+  if (!session || session["revoked"] !== true) return false;
+  // Signed out explicitly (or a legacy tombstone): never revive.
+  if (typeof session["revokedAt"] === "string") return false;
+  const rotatedAt =
+    typeof session["rotatedAt"] === "string" ? Date.parse(session["rotatedAt"] as string) : NaN;
+  if (!Number.isFinite(rotatedAt) || now - rotatedAt > WEB_SESSION_ROTATION_GRACE_MS) return false;
+  return typeof session["expiresAt"] !== "number" || (session["expiresAt"] as number) > now;
+}
 
 async function refreshTokenPath(refreshToken: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(refreshToken));
@@ -105,6 +126,7 @@ export async function assertWebRefreshSessionActive(
   const session = await fs.getDoc(await refreshTokenPath(refreshToken));
   // Missing records are accepted only to migrate cookies issued before this
   // server-side session registry was introduced.
+  if (isWithinRotationGrace(session)) return;
   if (
     session &&
     (session["revoked"] === true ||
@@ -140,6 +162,15 @@ export async function rotateWebRefreshSession(
           "Your website session has expired. Sign in again.",
         );
       }
+      // Sliding 30-day window: only re-save when the stored expiry is more than a day old.
+      if (
+        current &&
+        current["uid"] === uid &&
+        typeof current["expiresAt"] === "number" &&
+        current["expiresAt"] > now + WEB_SESSION_TTL_MS - WEB_SESSION_EXTEND_EVERY_MS
+      ) {
+        return { result: undefined, writes: [] };
+      }
       return {
         result: undefined,
         writes: [
@@ -160,8 +191,10 @@ export async function rotateWebRefreshSession(
     return;
   }
   await fs.transact([previousPath, nextPath], ([previous, next]) => {
+    // Another tab already rotated this token a moment ago: accept it instead of signing out.
+    const inGrace = isWithinRotationGrace(previous, now);
     if (
-      previous?.["revoked"] === true ||
+      (previous?.["revoked"] === true && !inGrace) ||
       (previous && (typeof previous["expiresAt"] !== "number" || previous["expiresAt"] <= now))
     ) {
       throw new ApiError(
@@ -177,14 +210,21 @@ export async function rotateWebRefreshSession(
         "Your website session does not match this account.",
       );
     }
-    if (next)
+    if (next) {
+      // A concurrent refresh already registered this exact next token for the same account.
+      if (next["uid"] === uid && next["revoked"] !== true) {
+        return { result: undefined, writes: [] };
+      }
       throw new ApiError(
         409,
         "WEB_SESSION_ROTATION_CONFLICT",
         "The website session could not be rotated.",
       );
+    }
     const writes: FirestoreWrite[] = [];
-    if (previous) {
+    if (previous && inGrace) {
+      // Already rotated by another tab; keep its original rotation time (no grace extension).
+    } else if (previous) {
       writes.push({
         update: {
           name: fs.docName(previousPath),
@@ -196,8 +236,8 @@ export async function rotateWebRefreshSession(
         updateMask: { fieldPaths: ["revoked", "rotatedAt"] },
       });
     } else {
-      // Tombstone legacy tokens on first use so they cannot be replayed after
-      // the new cookie has been issued.
+      // Tombstone legacy tokens on first use so they cannot be replayed after the new
+      // cookie has been issued (after the same short grace as any other rotation).
       writes.push({
         update: {
           name: fs.docName(previousPath),
@@ -205,7 +245,7 @@ export async function rotateWebRefreshSession(
             uid,
             revoked: true,
             createdAt: new Date(now).toISOString(),
-            revokedAt: new Date(now).toISOString(),
+            rotatedAt: new Date(now).toISOString(),
             expiresAt: now + WEB_SESSION_TTL_MS,
           }),
         },

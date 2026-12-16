@@ -2,13 +2,13 @@ package com.bqsqwad.tv.data.notifications
 
 import com.bqsqwad.tv.BuildConfig
 import com.bqsqwad.tv.data.auth.AppNotification
-import com.bqsqwad.tv.data.auth.ProfileApi
 import com.bqsqwad.tv.data.auth.NotificationReadResponse
+import com.bqsqwad.tv.data.auth.ProfileApi
+import com.bqsqwad.tv.data.auth.freshIdToken
 import com.bqsqwad.tv.data.security.FirebaseAppCheckInterceptor
 import com.google.firebase.auth.FirebaseAuth
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
-import com.bqsqwad.tv.data.auth.awaitResult
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
@@ -35,7 +35,7 @@ class NotificationsRepository {
 
     private suspend fun bearer(): String {
         val user = FirebaseAuth.getInstance().currentUser ?: error("Sign in to view notifications.")
-        val token = user.getIdToken(false).awaitResult().token ?: error("Your sign-in needs refreshing.")
+        val token = user.freshIdToken() ?: error("Your sign-in needs refreshing.")
         return "Bearer $token"
     }
 

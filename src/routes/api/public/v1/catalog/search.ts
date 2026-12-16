@@ -6,6 +6,7 @@ import { errorBody, getUserProfile, requireUser } from "@/lib/server/api";
 import { toChannelSummary, visibleChannels } from "./-shared";
 import { isAvailableInRegion } from "@/lib/server/region-availability";
 import { listLiveTitles } from "@/lib/server/published-titles";
+import { cachedValue, cachingFirestore } from "@/lib/server/catalog-cache";
 
 export const Route = createFileRoute("/api/public/v1/catalog/search")({
   server: {
@@ -39,8 +40,11 @@ export const Route = createFileRoute("/api/public/v1/catalog/search")({
           if (language) filters.push({ field: "language", op: "EQUAL", value: language });
 
           const viewerCountry = await viewerCountryFor(fs, viewerUid, request);
+          // Shared catalog reads are cached for a minute so typing a search does not re-read
+          // hundreds of documents on every keystroke.
+          const catalogFs = cachingFirestore(fs);
           let results = visibleChannels(
-            await fs.query("channels", { filters, limit: 200 }),
+            await catalogFs.query("channels", { filters, limit: 200 }),
             adultEligible,
           ).filter((channel) => isAvailableInRegion(channel["regionAvailability"], viewerCountry));
           if (queryText) {
@@ -56,7 +60,7 @@ export const Route = createFileRoute("/api/public/v1/catalog/search")({
           }));
 
           // Approved, live movies, series and videos are searchable by title, category and genre.
-          const liveTitles = await listLiveTitles(fs, {
+          const liveTitles = await listLiveTitles(catalogFs, {
             adultEligible,
             viewerCountry,
             limit: 500,
@@ -100,9 +104,13 @@ export const Route = createFileRoute("/api/public/v1/catalog/search")({
           if (queryText) {
             // The verified BQ SQWAD TV page is created on first search for it.
             if (queryText.length >= 2 && PLATFORM_PAGE_NAME.toLowerCase().includes(queryText)) {
-              await ensurePlatformPage(fs).catch(() => null);
+              await cachedValue(
+                "platform-page:ensure",
+                () => ensurePlatformPage(fs).catch(() => null),
+                10 * 60_000,
+              );
             }
-            const allProducers = await fs.query("producers", { limit: 100 });
+            const allProducers = await catalogFs.query("producers", { limit: 100 });
             matchingProducers = allProducers
               .filter((p) => {
                 const name = String(p["displayName"] || p["name"] || "").toLowerCase();

@@ -49,7 +49,7 @@ class AuthRepository(
 
     private suspend fun currentBearerToken(): String {
         val user = auth.currentUser ?: error("Sign in before continuing.")
-        val token = user.getIdToken(false).awaitResult().token
+        val token = user.freshIdToken()
         return "Bearer " + (token ?: error("Could not obtain a Firebase authentication token."))
     }
 

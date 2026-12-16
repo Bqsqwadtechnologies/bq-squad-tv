@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Firestore } from "@/lib/server/firebase-admin";
+import { cachingFirestore } from "@/lib/server/catalog-cache";
 import { errorBody, requireUser } from "@/lib/server/api";
 import {
   calculateLiveTrendingScore,
@@ -16,7 +17,8 @@ export const Route = createFileRoute("/api/public/v1/catalog/trending")({
       GET: async ({ request }) => {
         try {
           const user = await requireUser(request);
-          const fs = await Firestore.create();
+          // Shared trending data is read once a minute per server, not once per request.
+          const fs = cachingFirestore(await Firestore.create());
           const config = await getTrendingConfig(fs);
 
           const [channels, assets, promotions] = await Promise.all([

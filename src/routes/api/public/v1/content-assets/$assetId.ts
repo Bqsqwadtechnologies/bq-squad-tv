@@ -1,6 +1,7 @@
 import { PLATFORM_PAGE_UID, ensurePlatformPage, isPlatformTitle } from "@/lib/server/platform-page";
 import { viewerCountryFor } from "@/lib/server/residency";
 import { createFileRoute } from "@tanstack/react-router";
+import { optionalViewer } from "@/lib/server/catalog-cache";
 import { isPlaybackChannel } from "@/lib/server/published-titles";
 import { isReleased } from "@/lib/title-schedule";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
@@ -19,7 +20,8 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId")({
     handlers: {
       GET: async ({ request, params }) => {
         try {
-          const user = await requireUser(request);
+          // Signed-out visitors can view published title details (adult titles stay gated).
+          const user = await optionalViewer(request, requireUser);
           const assetId = params.assetId;
           if (!/^[A-Za-z0-9_-]{1,100}$/.test(assetId)) {
             throw new ApiError(400, "ASSET_ID_INVALID", "The content identifier is invalid.");
@@ -33,7 +35,7 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId")({
               "This content is not ready for playback.",
             );
           }
-          const viewerCountry = await viewerCountryFor(fs, user.uid, request);
+          const viewerCountry = await viewerCountryFor(fs, user?.uid ?? null, request);
           const movieOverride = await fs.getDoc("movie_curation_overrides/" + assetId);
           const assetRegion = asset["regionAvailability"] ?? movieOverride?.["regionAvailability"];
           if (!isAvailableInRegion(assetRegion, viewerCountry)) {
@@ -74,6 +76,7 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId")({
               isPrivatePreview =
                 grant.targetType === "asset" &&
                 grant.targetId === assetId &&
+                user !== null &&
                 grant.granteeUid === user.uid &&
                 grant.isPreview === true;
             } catch {
@@ -101,7 +104,7 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId")({
               "This content is not published or available.",
             );
           }
-          const profile = await getUserProfile(fs, user.uid);
+          const profile = user ? await getUserProfile(fs, user.uid) : { adultEligible: false };
           assertContentAgeEligibility(
             profile.adultEligible,
             channel["adultOnly"] === true || asset["adultOnly"] === true,
@@ -263,6 +266,13 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId")({
                     : "unknown",
               currency,
               ratePerMinuteMinor,
+              isFree: ratePerMinuteMinor === 0,
+              pricingMode: ratePerMinuteMinor === 0 ? "free" : "per_minute",
+              viewsCount:
+                typeof asset["viewsCount"] === "number" && asset["viewsCount"] >= 0
+                  ? Math.floor(asset["viewsCount"])
+                  : 0,
+              viewerSignedIn: user !== null,
               rightsCurrent,
               isPrivatePreview,
               producer: producerSummary,

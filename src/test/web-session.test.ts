@@ -8,6 +8,8 @@ import {
 import {
   assertWebRefreshSessionActive,
   clearWebRefreshCookie,
+  isWithinRotationGrace,
+  WEB_SESSION_ROTATION_GRACE_MS,
   readWebRefreshCookie,
   requireSameOrigin,
   revokeWebRefreshSession,
@@ -76,13 +78,56 @@ describe("secure website session cookies", () => {
     expect(clearCookie).toContain("Secure");
   });
 
-  it("rotates refresh tokens and tombstones the previous token", async () => {
-    const { fs } = memoryFirestore();
+  it("rotates refresh tokens and tombstones the previous token after the grace window", async () => {
+    const { fs, documents } = memoryFirestore();
     await rotateWebRefreshSession(fs, "legacy-refresh-token", "next-refresh-token", "uid-1");
+    await expect(assertWebRefreshSessionActive(fs, "next-refresh-token")).resolves.toBeUndefined();
+    // Another tab refreshing at the same moment still has the old token: it keeps working briefly.
+    await expect(
+      assertWebRefreshSessionActive(fs, "legacy-refresh-token"),
+    ).resolves.toBeUndefined();
+    // Once the 60-second grace window has passed, the old token is dead.
+    const stale = new Date(Date.now() - WEB_SESSION_ROTATION_GRACE_MS - 1_000).toISOString();
+    for (const [path, doc] of documents) {
+      if (doc["revoked"] === true) documents.set(path, { ...doc, rotatedAt: stale });
+    }
     await expect(assertWebRefreshSessionActive(fs, "legacy-refresh-token")).rejects.toThrow(
       ApiError,
     );
-    await expect(assertWebRefreshSessionActive(fs, "next-refresh-token")).resolves.toBeUndefined();
+  });
+
+  it("lets two tabs refresh the same session concurrently without signing out", async () => {
+    const { fs } = memoryFirestore();
+    await rotateWebRefreshSession(fs, "first-token", "shared-token", "uid-9");
+    // Tab A rotates shared-token -> tab-a-token; tab B, a moment later, still sends shared-token.
+    await rotateWebRefreshSession(fs, "shared-token", "tab-a-token", "uid-9");
+    await expect(assertWebRefreshSessionActive(fs, "shared-token")).resolves.toBeUndefined();
+    await expect(
+      rotateWebRefreshSession(fs, "shared-token", "tab-b-token", "uid-9"),
+    ).resolves.toBeUndefined();
+    await expect(assertWebRefreshSessionActive(fs, "tab-a-token")).resolves.toBeUndefined();
+    await expect(assertWebRefreshSessionActive(fs, "tab-b-token")).resolves.toBeUndefined();
+  });
+
+  it("never revives a signed-out token inside the grace window", () => {
+    const now = Date.now();
+    expect(
+      isWithinRotationGrace(
+        { revoked: true, rotatedAt: new Date(now - 5_000).toISOString(), expiresAt: now + 1e6 },
+        now,
+      ),
+    ).toBe(true);
+    expect(
+      isWithinRotationGrace(
+        {
+          revoked: true,
+          rotatedAt: new Date(now - 5_000).toISOString(),
+          revokedAt: new Date(now - 1_000).toISOString(),
+          expiresAt: now + 1e6,
+        },
+        now,
+      ),
+    ).toBe(false);
   });
 
   it("revokes the active refresh token on sign-out", async () => {

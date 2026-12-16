@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { resolveSessionViewer, withoutGuestWalletWrites } from "@/lib/server/guest-viewer";
 import { isPlaybackChannel } from "@/lib/server/published-titles";
 import { PROGRESSIVE_EXTENSION } from "@/lib/server/progressive-playback";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
-import { errorBody, requireUser } from "@/lib/server/api";
+import { errorBody } from "@/lib/server/api";
 import { requireSessionOwned } from "../-shared";
 import { assertContentPlaybackRights } from "@/lib/server/content-rights";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
@@ -13,11 +14,12 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/refresh
     handlers: {
       POST: async ({ request, params }) => {
         try {
-          const user = await requireUser(request);
           const sid = params.sessionId;
           if (!/^[A-Za-z0-9_-]{1,100}$/.test(sid))
             throw new ApiError(400, "INVALID_REQUEST", "Invalid session id.");
           const fs = await Firestore.create();
+          const viewer = await resolveSessionViewer(request, fs, sid);
+          const user = { uid: viewer.uid };
           await enforceRateLimit(fs, "session-refresh:" + user.uid, {
             limit: 20,
             windowMs: 60_000,

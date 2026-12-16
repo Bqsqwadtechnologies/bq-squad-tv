@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { resolveSessionViewer, withoutGuestWalletWrites } from "@/lib/server/guest-viewer";
 import {
   ApiError,
   Firestore,
   encodeFields,
   type FirestoreWrite,
 } from "@/lib/server/firebase-admin";
-import { errorBody, requireUser } from "@/lib/server/api";
+import { errorBody } from "@/lib/server/api";
 import { releaseSessionLease } from "@/lib/server/session-limits";
 import { sessionSpendableBalance, settleSessionHold } from "@/lib/server/session-holds";
 import { releaseExpectedStorageEgress } from "@/lib/server/storage/expected-egress";
@@ -27,12 +28,14 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/end")({
     handlers: {
       POST: async ({ request, params }) => {
         try {
-          const user = await requireUser(request);
           const sessionId = params.sessionId;
           if (!/^[A-Za-z0-9_-]{1,100}$/.test(sessionId)) {
             throw new ApiError(400, "INVALID_REQUEST", "Invalid session id.");
           }
           const fs = await Firestore.create();
+          const viewer = await resolveSessionViewer(request, fs, sessionId);
+          const user = { uid: viewer.uid };
+          const guestWalletDocs = [fs.docName("wallets/" + viewer.uid), fs.docName("walletHolds/" + sessionId)];
           const now = new Date();
           const nowIso = now.toISOString();
           const sessionPath = "sessions/" + sessionId;
@@ -82,7 +85,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/end")({
               });
               return {
                 result: toSessionSnapshot(sessionId, session, balance, null),
-                writes: [
+                writes: withoutGuestWalletWrites([
                   {
                     update: {
                       name: fs.docName(walletPath),
@@ -113,7 +116,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/end")({
                     updateMask: { fieldPaths: ["amountMinor", "status", "expiresAt", "updatedAt"] },
                     ...(docs[3] ? {} : { currentDocument: { exists: false } }),
                   },
-                ],
+                ], viewer.guest, guestWalletDocs),
               };
             }
             if (producerPath && !producer) {
@@ -357,7 +360,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/end")({
             }
             return {
               result: toSessionSnapshot(sessionId, { ...session, ...newSession }, newBalance, null),
-              writes,
+              writes: withoutGuestWalletWrites(writes, viewer.guest, guestWalletDocs),
             };
           });
           await releaseExpectedStorageEgress(fs, sessionId).catch(() => undefined);

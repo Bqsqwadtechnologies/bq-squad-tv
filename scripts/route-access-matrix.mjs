@@ -164,8 +164,10 @@ export function classifyRoute(filePath, content) {
     };
   }
 
-  // Check Viewer
+  // Check Viewer. resolveSessionViewer requires a signed-in viewer, except that the
+  // signed-out guest who started a free guest session may control that one session.
   if (
+    content.includes("resolveSessionViewer") ||
     content.includes("requireUser") ||
     content.includes("requireViewer") ||
     content.includes("requireVerifiedViewer") ||

@@ -1,7 +1,9 @@
 package com.bqsqwad.tv.data.session
+
 import android.content.Context
 import com.bqsqwad.tv.BuildConfig
 import com.bqsqwad.tv.data.auth.awaitResult
+import com.bqsqwad.tv.data.auth.freshIdToken
 import com.bqsqwad.tv.data.security.FirebaseAppCheckInterceptor
 import com.google.android.play.core.integrity.IntegrityManagerFactory
 import com.google.android.play.core.integrity.IntegrityTokenRequest
@@ -9,10 +11,10 @@ import com.google.firebase.auth.FirebaseAuth
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import okhttp3.OkHttpClient
-import retrofit2.Retrofit
-import retrofit2.converter.moshi.MoshiConverterFactory
 import org.json.JSONObject
 import retrofit2.HttpException
+import retrofit2.Retrofit
+import retrofit2.converter.moshi.MoshiConverterFactory
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -47,7 +49,7 @@ class SessionRepository {
         // A cached token can be minutes from expiry; fall back to a forced refresh so a signed-in
         // viewer is never told to sign in just because the cached token went stale.
         val token =
-            runCatching { user.getIdToken(false).awaitResult().token }.getOrNull()
+            runCatching { user.freshIdToken() }.getOrNull()
                 ?: runCatching { user.getIdToken(true).awaitResult().token }.getOrNull()
                 ?: throw PlaybackStartException("Check your connection and try again.", "NETWORK")
         return "Bearer " + token

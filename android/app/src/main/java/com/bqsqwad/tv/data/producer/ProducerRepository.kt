@@ -1,6 +1,7 @@
 package com.bqsqwad.tv.data.producer
+
 import com.bqsqwad.tv.BuildConfig
-import com.bqsqwad.tv.data.auth.awaitResult
+import com.bqsqwad.tv.data.auth.freshIdToken
 import com.bqsqwad.tv.data.security.FirebaseAppCheckInterceptor
 import com.google.firebase.auth.FirebaseAuth
 import com.squareup.moshi.Moshi
@@ -26,7 +27,7 @@ class ProducerRepository {
 
     private suspend fun bearer(): String {
         val user = FirebaseAuth.getInstance().currentUser ?: error("Sign in required")
-        val token = user.getIdToken(false).awaitResult().token ?: error("Authentication expired")
+        val token = user.freshIdToken() ?: error("Authentication expired")
         return "Bearer " + token
     }
 

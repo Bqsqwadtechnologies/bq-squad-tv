@@ -1,6 +1,7 @@
 package com.bqsqwad.tv.data.ads
+
 import com.bqsqwad.tv.BuildConfig
-import com.bqsqwad.tv.data.auth.awaitResult
+import com.bqsqwad.tv.data.auth.freshIdToken
 import com.bqsqwad.tv.data.security.FirebaseAppCheckInterceptor
 import com.google.firebase.auth.FirebaseAuth
 import com.squareup.moshi.Moshi
@@ -32,7 +33,7 @@ class AdRepository {
 
     private suspend fun bearer(): String {
         val user = FirebaseAuth.getInstance().currentUser ?: error("Sign in required")
-        return "Bearer " + (user.getIdToken(false).awaitResult().token ?: error("Authentication expired"))
+        return "Bearer " + (user.freshIdToken() ?: error("Authentication expired"))
     }
 
     suspend fun next(

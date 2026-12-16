@@ -166,6 +166,9 @@ export function ContentDetailsPage() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const sessionRef = useRef("");
   const sequenceRef = useRef(0);
+  // Signed lease from the server; every heartbeat must send the latest one.
+  const leaseTokenRef = useRef("");
+  const heartbeatFailuresRef = useRef(0);
   const playbackStateRef = useRef<PlaybackState>("idle");
   const playerShellRef = useRef<HTMLDivElement | null>(null);
   const [controlsVisible, setControlsVisible] = useState(true);
@@ -415,10 +418,9 @@ export function ContentDetailsPage() {
           if (!active) return;
           idAuthToken = await restoreWebSession();
         }
-        if (!idAuthToken) {
-          if (active) setNeedsSignIn(true);
-          throw new Error("Sign in to view content details.");
-        }
+        // Signed-out visitors still see the title and can watch free titles. Paid
+        // playback, comments, ratings and the watchlist ask them to sign in.
+        if (!idAuthToken) idAuthToken = "";
         const params = new URLSearchParams(window.location.search);
         const grantToken =
           params.get("preview") === "true" ? (params.get("previewToken") ?? "") : "";
@@ -480,11 +482,14 @@ export function ContentDetailsPage() {
   }, [assetId]);
 
   useEffect(() => {
-    if (!sessionId || !authToken) return;
+    // Signed-out viewers watching a free title send heartbeats too.
+    if (!sessionId) return;
     const timer = window.setInterval(() => {
       const video = videoRef.current;
       if (!video || !sessionRef.current) return;
-      const clientSequence = ++sequenceRef.current;
+      // The sequence only moves on after the server accepted it, so a retry after a dropped
+      // connection resends the same heartbeat instead of getting out of step.
+      const clientSequence = sequenceRef.current + 1;
       void api("/api/public/v1/sessions/" + encodeURIComponent(sessionRef.current) + "/heartbeat", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -492,9 +497,13 @@ export function ContentDetailsPage() {
           clientSequence,
           playbackState: playbackStateRef.current,
           playbackPositionMs: Math.max(0, Math.floor(video.currentTime * 1000)),
+          leaseToken: leaseTokenRef.current,
         }),
       })
         .then((result) => {
+          sequenceRef.current = clientSequence;
+          heartbeatFailuresRef.current = 0;
+          if (typeof result["leaseToken"] === "string") leaseTokenRef.current = result["leaseToken"];
           if (result["active"] === false) {
             setMessage(
               "This playback session has ended. Check your wallet or viewing limit before starting again.",
@@ -505,6 +514,10 @@ export function ContentDetailsPage() {
           }
         })
         .catch((caught) => {
+          // One missed heartbeat (a network blip) is fine; the server allows 45 seconds.
+          heartbeatFailuresRef.current += 1;
+          if (heartbeatFailuresRef.current < 2) return;
+          heartbeatFailuresRef.current = 0;
           setError(caught instanceof Error ? caught.message : "Playback heartbeat failed.");
           setPlaybackUrl("");
           setSessionId("");
@@ -512,7 +525,7 @@ export function ContentDetailsPage() {
         });
     }, 15000);
     return () => window.clearInterval(timer);
-  }, [sessionId, authToken]);
+  }, [sessionId]);
 
   // Viewing meter ticker
   useEffect(() => {
@@ -535,7 +548,9 @@ export function ContentDetailsPage() {
   // Tapping a poster opens the title with #play: start watching straight away.
   const autoStartedRef = useRef(false);
   useEffect(() => {
-    if (autoStartedRef.current || !content || !authToken) return;
+    if (autoStartedRef.current || !content) return;
+    // Signed-out visitors auto-start only free titles; paid ones need an account.
+    if (!authToken && content.ratePerMinuteMinor > 0 && !isPrivatePreview) return;
     if (typeof window === "undefined" || window.location.hash !== "#play") return;
     if (content.deliveryMode !== "bq_hosted") return;
     autoStartedRef.current = true;
@@ -566,6 +581,8 @@ export function ContentDetailsPage() {
       if (!id || !url) throw new Error("The server did not return a valid playback session.");
       sessionRef.current = id;
       sequenceRef.current = 0;
+      heartbeatFailuresRef.current = 0;
+      leaseTokenRef.current = String(result["leaseToken"] ?? "");
       playbackStateRef.current = "idle";
       setSessionId(id);
       setPlaybackUrl(url);

@@ -17,6 +17,7 @@ import {
   sendPushNotificationToUser,
 } from "@/lib/server/notifications";
 import { createFileRoute } from "@tanstack/react-router";
+import { invalidateCatalogCache } from "@/lib/server/catalog-cache";
 import { Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, requireUser } from "@/lib/server/api";
 import { requireZillionaireModule } from "@/lib/server/roles";
@@ -1539,6 +1540,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
           if (results.some((r) => r.success && r.liveState === "processing")) {
             await wakeModalVideoWorker(fs).catch(() => {});
           }
+
+          // Newly approved titles show on the home page straight away on this server.
+          if (results.some((r) => r.success)) invalidateCatalogCache();
 
           return Response.json({
             success: results.every((r) => r.success),

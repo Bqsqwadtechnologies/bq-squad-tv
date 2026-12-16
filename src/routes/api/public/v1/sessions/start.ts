@@ -4,7 +4,14 @@ import { isPlaybackChannel } from "@/lib/server/published-titles";
 import { isReleased } from "@/lib/title-schedule";
 import { requireVerifiedViewer } from "@/lib/server/access";
 import { createFileRoute } from "@tanstack/react-router";
-import { assertLegalAcceptance } from "@/lib/server/legal-acceptance";
+import { recordUniqueView } from "@/lib/server/unique-views";
+import { legalAcceptanceProblem } from "@/lib/server/legal-acceptance";
+import {
+  SIGN_IN_FOR_PAID_PLAYBACK,
+  guestUidFor,
+  hasBearerToken,
+  withoutGuestWalletWrites,
+} from "@/lib/server/guest-viewer";
 import { z } from "zod";
 import { ApiError, Firestore, encodeFields } from "@/lib/server/firebase-admin";
 import { errorBody, getUserProfile, getWallet, parseBody, requireUser } from "@/lib/server/api";
@@ -95,11 +102,18 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
       POST: async ({ request }) => {
         let rotatedWebCookie: string | null = null;
         try {
-          const { user } = await requireVerifiedViewer(request);
+          // Signed-out visitors may start FREE titles as guests (no wallet, no account).
+          // Paid titles are refused for guests further down, once the price is known.
+          const guest = !hasBearerToken(request);
+          const signedInUser = guest ? null : (await requireVerifiedViewer(request)).user;
+          const user = { uid: signedInUser ? signedInUser.uid : await guestUidFor(request) };
           const body = await parseBody(request, bodySchema);
           const fs = await Firestore.create();
-          await assertLegalAcceptance(fs, user.uid, "public");
-          if (body.clientPlatform === "web") {
+          // Unpublished legal pages are a platform problem: they never block free playback.
+          // A viewer who has not accepted the current terms is still asked to.
+          const legalProblem = guest ? null : await legalAcceptanceProblem(fs, user.uid, "public");
+          if (guest && body.clientPlatform === "web") requireSameOrigin(request);
+          if (body.clientPlatform === "web" && !guest) {
             requireSameOrigin(request);
             const refreshToken = readWebRefreshCookie(request);
             if (!refreshToken) {
@@ -130,7 +144,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
             ? { "set-cookie": rotatedWebCookie, "cache-control": "no-store", pragma: "no-cache" }
             : undefined;
           await enforceRateLimit(fs, "session-start:" + user.uid, { limit: 8, windowMs: 60_000 });
-          await assertRiskStepUp(fs, user.uid, user.authTime);
+          if (signedInUser) await assertRiskStepUp(fs, user.uid, signedInUser.authTime);
 
           const idempotencyDigest = await crypto.subtle.digest(
             "SHA-256",
@@ -195,7 +209,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
             );
           }
 
-          if (body.clientPlatform !== "web") {
+          if (body.clientPlatform !== "web" && !guest) {
             if (isPlayIntegrityConfigured()) {
               if (!body.integrityNonce || !body.integrityToken) {
                 throw new ApiError(
@@ -309,7 +323,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
           // every territory ("*") play even when the edge sends no country.
           // Account country: owner-assigned test country, else the confirmed 10-day IP country
           // (falls back to the hosting edge's geolocation for brand-new accounts).
-          const viewerCountry = await viewerCountryFor(fs, user.uid, request);
+          const viewerCountry = await viewerCountryFor(fs, guest ? null : user.uid, request);
           const rights =
             asset["license"] && typeof asset["license"] === "object"
               ? (asset["license"] as Record<string, unknown>)
@@ -364,6 +378,8 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
               ));
 
           const paidPlayback = !isExplicitOwnerFree && !isPreviewGrant;
+          if (paidPlayback && guest) throw SIGN_IN_FOR_PAID_PLAYBACK();
+          if (paidPlayback && legalProblem) throw legalProblem;
 
           assertContentPlaybackRights({
             contentStatus: asset["contentStatus"] ?? channel["contentStatus"] ?? "published",
@@ -608,6 +624,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
             currency,
             paidPlayback,
             privatePreview: isPreviewGrant,
+            guest,
             dailySpendLimitMinor,
             status: "active",
             active: true,
@@ -717,7 +734,8 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
                 };
                 return {
                   result: undefined,
-                  writes: [
+                  // Guests have no wallet; their free session writes no wallet or hold.
+                  writes: withoutGuestWalletWrites([
                     {
                       update: {
                         name: fs.docName("sessions/" + sessionId),
@@ -774,7 +792,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
                       },
                       currentDocument: { exists: false },
                     },
-                  ],
+                  ], guest, [fs.docName(walletPath), fs.docName(holdPath)]),
                 };
               },
             );
@@ -790,7 +808,13 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
             billedSeconds: 0,
             leaseExp: Math.floor(Date.now() / 1000) + 45,
           });
-          await recordRiskSignal(fs, user.uid, "session_start");
+          if (!guest) await recordRiskSignal(fs, user.uid, "session_start");
+          // One view per viewer per title (account uid, or guest IP + browser hash).
+          if (!isPreviewGrant) {
+            await recordUniqueView(fs, assetId, user.uid).catch((error) =>
+              console.warn("[views] unique view not recorded", String(error).slice(0, 120)),
+            );
+          }
           return Response.json(
             {
               sessionId,

@@ -258,9 +258,12 @@ export async function signInWithGoogleCredential(
   return { idToken, email: result.email ?? "" };
 }
 
-export async function getWebAuthHeaders(idToken: string): Promise<Record<string, string>> {
+/** Request headers for the API. Signed-out visitors (no token) send no authorization. */
+export async function getWebAuthHeaders(
+  idToken: string | null | undefined,
+): Promise<Record<string, string>> {
   return {
-    authorization: `Bearer ${idToken}`,
+    ...(idToken ? { authorization: `Bearer ${idToken}` } : {}),
     ...(await getWebAppCheckHeaders()),
   };
 }

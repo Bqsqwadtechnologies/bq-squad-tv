@@ -84,3 +84,33 @@ export async function assertLegalAcceptance(
     }
   }
 }
+
+/** True when the platform's own legal pages are missing or unfinished (not the viewer's fault). */
+export function isLegalReadinessError(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    (error.code === "LEGAL_PAGES_NOT_READY" || error.code === "LEGAL_PAGE_INCOMPLETE")
+  );
+}
+
+/**
+ * Like assertLegalAcceptance, but a platform-side readiness problem (terms or privacy page
+ * not published yet) is returned instead of thrown, so free playback keeps working while
+ * paid playback can still insist on it. A missing acceptance by the viewer still throws.
+ */
+export async function legalAcceptanceProblem(
+  fs: Firestore,
+  uid: string,
+  audience: LegalAudience = "public",
+): Promise<ApiError | null> {
+  try {
+    await assertLegalAcceptance(fs, uid, audience);
+    return null;
+  } catch (error) {
+    if (isLegalReadinessError(error)) {
+      console.warn("[legal] legal pages not ready; free playback continues", (error as ApiError).code);
+      return error as ApiError;
+    }
+    throw error;
+  }
+}

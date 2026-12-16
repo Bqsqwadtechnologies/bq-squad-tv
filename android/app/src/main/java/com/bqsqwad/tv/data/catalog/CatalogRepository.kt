@@ -1,8 +1,9 @@
 package com.bqsqwad.tv.data.catalog
+
 import android.content.Context
 import androidx.room.Room
 import com.bqsqwad.tv.BuildConfig
-import com.bqsqwad.tv.data.auth.awaitResult
+import com.bqsqwad.tv.data.auth.freshIdToken
 import com.bqsqwad.tv.data.cache.BqTvDatabase
 import com.bqsqwad.tv.data.cache.CachedChannel
 import com.bqsqwad.tv.data.security.FirebaseAppCheckInterceptor
@@ -10,12 +11,12 @@ import com.google.firebase.auth.FirebaseAuth
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import okhttp3.OkHttpClient
-import retrofit2.Retrofit
-import retrofit2.converter.moshi.MoshiConverterFactory
-import java.util.concurrent.TimeUnit
-import java.io.IOException
 import org.json.JSONObject
 import retrofit2.HttpException
+import retrofit2.Retrofit
+import retrofit2.converter.moshi.MoshiConverterFactory
+import java.io.IOException
+import java.util.concurrent.TimeUnit
 
 class CatalogRepository(
     context: Context,
@@ -51,7 +52,7 @@ class CatalogRepository(
 
     private suspend fun bearer(): String {
         val user = FirebaseAuth.getInstance().currentUser ?: return ""
-        val token = user.getIdToken(false).awaitResult().token ?: return ""
+        val token = user.freshIdToken() ?: return ""
         return "Bearer " + token
     }
 

@@ -11,6 +11,7 @@ import {
   TITLE_CATEGORIES,
 } from "@/lib/server/published-titles";
 import { accountCountryFromProfile } from "@/lib/server/residency";
+import { cachedValue, cachingFirestore, optionalViewer } from "@/lib/server/catalog-cache";
 import {
   calculateLiveTrendingScore,
   calculateVodTrendingScore,
@@ -27,18 +28,27 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
     handlers: {
       GET: async ({ request }) => {
         try {
-          const user = await requireUser(request);
+          // Signed-out visitors can browse too: they get the general (non-adult) catalog.
+          const user = await optionalViewer(request, requireUser);
           const fs = await Firestore.create();
-          const [profile, rawProfile] = await Promise.all([
-            getUserProfile(fs, user.uid),
-            fs.getDoc("users/" + user.uid).catch(() => null),
-          ]);
+          const [profile, rawProfile] = user
+            ? await Promise.all([
+                getUserProfile(fs, user.uid),
+                fs.getDoc("users/" + user.uid).catch(() => null),
+              ])
+            : [{ adultEligible: false }, null];
           // Account country: owner-assigned test country, else the confirmed 10-day IP country.
           const viewerCountry = accountCountryFromProfile(rawProfile, request) ?? "";
-          // Approved titles that are not live yet get published or queued (throttled to 1/min).
-          await rescueApprovedTitles(fs).catch((error) =>
-            console.warn("[catalog-home] title rescue failed", String(error).slice(0, 120)),
-          );
+          // Approved titles that are not live yet get published or queued. Runs at most once a
+          // minute per server, not once per visitor.
+          await cachedValue("catalog-home:rescue", async () => {
+            await rescueApprovedTitles(fs).catch((error) =>
+              console.warn("[catalog-home] title rescue failed", String(error).slice(0, 120)),
+            );
+            return true;
+          });
+          // Shared catalog documents are read once a minute and reused for every visitor.
+          const catalogFs = cachingFirestore(fs);
 
           const [
             rawChannels,
@@ -49,39 +59,61 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
             heroSlots,
             movieOverrides,
           ] = await Promise.all([
-            fs
+            catalogFs
               .query("channels", {
                 filters: [{ field: "published", op: "EQUAL", value: true }],
                 limit: 200,
               })
               .catch(() => []),
             // One equality filter needs no composite index; liveness is checked below.
-            fs
+            catalogFs
               .query("contentAssets", {
                 filters: [{ field: "contentStatus", op: "EQUAL", value: "published" }],
                 limit: 500,
               })
               .catch(() => []),
-            fs
+            catalogFs
               .query("trendingPromotions", {
                 filters: [{ field: "status", op: "EQUAL", value: "ACTIVE" }],
                 limit: 50,
               })
               .catch(() => []),
-            getTrendingConfig(fs),
-            getHomeRailsConfig(fs),
-            getHeroBannerSlots(fs, {
+            getTrendingConfig(catalogFs),
+            getHomeRailsConfig(catalogFs),
+            getHeroBannerSlots(catalogFs, {
               country: viewerCountry,
               audience: profile.adultEligible ? "all" : "kids",
             }),
-            fs.query("movie_curation_overrides", { limit: 500 }).catch(() => []),
+            catalogFs.query("movie_curation_overrides", { limit: 500 }).catch(() => []),
           ]);
 
           const channels = visibleChannels(rawChannels, profile.adultEligible).filter((channel) =>
             isAvailableInRegion(channel["regionAvailability"], viewerCountry),
           );
           // Cloudflare-backed live channels go live on their own when the encoder connects.
-          await refreshCloudflareLiveStatus(fs, channels);
+          // The encoder check runs at most every 30 seconds per server and is shared.
+          const liveState = await cachedValue(
+            "catalog-home:live-status",
+            async () => {
+              const all = visibleChannels(rawChannels, true).map((channel) => ({ ...channel }));
+              await refreshCloudflareLiveStatus(fs, all);
+              return new Map(
+                all.map((channel) => [
+                  String(channel.__id),
+                  {
+                    isLive: channel["isLive"],
+                    streamStatus: channel["streamStatus"],
+                    liveCheckedAt: channel["liveCheckedAt"],
+                  },
+                ]),
+              );
+            },
+            30_000,
+          ).catch(() => new Map<string, Record<string, unknown>>());
+          for (const channel of channels) {
+            const state = liveState.get(String(channel.__id));
+            if (state) Object.assign(channel, state);
+          }
           const overrideByAsset = new Map<string, Record<string, unknown>>();
           for (const override of movieOverrides) {
             const assetId = String(override["assetId"] || override["__id"] || "");
@@ -99,7 +131,7 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
           const carriers = new Map<string, Record<string, unknown> | null>();
           await Promise.all(
             carrierIds.map(async (id) => {
-              carriers.set(id, await fs.getDoc("channels/" + id).catch(() => null));
+              carriers.set(id, await catalogFs.getDoc("channels/" + id).catch(() => null));
             }),
           );
           const titleChannelTitle = (channelId: string): string | null => {

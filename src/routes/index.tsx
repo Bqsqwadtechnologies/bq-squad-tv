@@ -187,9 +187,15 @@ function HomePage() {
 
   // Titles go live when processing finishes or their scheduled time arrives; refresh the
   // rails quietly so they appear without a reload. Viewers never see processing progress.
+  // Checks at most every 5 minutes, only while the tab is visible, and once when the viewer
+  // comes back to a tab that has been hidden for over 5 minutes.
   useEffect(() => {
-    const timer = window.setInterval(async () => {
+    const REFRESH_EVERY_MS = 5 * 60_000;
+    let lastRefreshAt = Date.now();
+    const refreshRails = async () => {
       if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastRefreshAt < REFRESH_EVERY_MS) return;
+      lastRefreshAt = Date.now();
       try {
         const token = await restoreWebSession();
         const res = await fetch("/api/public/v1/catalog/home", {
@@ -204,8 +210,13 @@ function HomePage() {
       } catch {
         // keep the current rails
       }
-    }, 60_000);
-    return () => window.clearInterval(timer);
+    };
+    const timer = window.setInterval(refreshRails, 60_000);
+    document.addEventListener("visibilitychange", refreshRails);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshRails);
+    };
   }, []);
 
   return (
