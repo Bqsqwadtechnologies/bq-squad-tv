@@ -155,6 +155,7 @@ import { Route as ApiPublicV1EpgRemindRouteImport } from './routes/api/public/v1
 import { Route as ApiPublicV1ErrorsBeaconRouteImport } from './routes/api/public/v1/errors/beacon'
 import { Route as ApiPublicV1ErrorsReportRouteImport } from './routes/api/public/v1/errors/report'
 import { Route as ApiPublicV1FileBoxIndexRouteImport } from './routes/api/public/v1/file-box/index'
+import { Route as ApiPublicV1HooksRemindersDeliverRouteImport } from './routes/api/public/v1/hooks/reminders-deliver'
 import { Route as ApiPublicV1KycOtpRouteImport } from './routes/api/public/v1/kyc/otp'
 import { Route as ApiPublicV1KycStringsRouteImport } from './routes/api/public/v1/kyc/strings'
 import { Route as ApiPublicV1LegalAcceptanceRouteImport } from './routes/api/public/v1/legal/acceptance'
@@ -271,6 +272,8 @@ import { Route as ApiPublicV1ProducerVerificationDraftRouteImport } from './rout
 import { Route as ApiPublicV1ProducerVerificationUploadIntentRouteImport } from './routes/api/public/v1/producer/verification/upload-intent'
 import { Route as ApiPublicV1ProducersSlugFollowRouteImport } from './routes/api/public/v1/producers/$slug/follow'
 import { Route as ApiPublicV1ProviderVerificationDraftRouteImport } from './routes/api/public/v1/provider/verification/draft'
+import { Route as ApiPublicV1RemindersTitlesIndexRouteImport } from './routes/api/public/v1/reminders/titles/index'
+import { Route as ApiPublicV1RemindersTitlesTitleIdRouteImport } from './routes/api/public/v1/reminders/titles/$titleId'
 import { Route as ApiPublicV1SecurityIntegrityChallengeRouteImport } from './routes/api/public/v1/security/integrity/challenge'
 import { Route as ApiPublicV1SessionsSessionIdEndRouteImport } from './routes/api/public/v1/sessions/$sessionId/end'
 import { Route as ApiPublicV1SessionsSessionIdHeartbeatRouteImport } from './routes/api/public/v1/sessions/$sessionId/heartbeat'
@@ -1205,6 +1208,12 @@ const ApiPublicV1FileBoxIndexRoute = ApiPublicV1FileBoxIndexRouteImport.update({
   path: '/api/public/v1/file-box/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicV1HooksRemindersDeliverRoute =
+  ApiPublicV1HooksRemindersDeliverRouteImport.update({
+    id: '/api/public/v1/hooks/reminders-deliver',
+    path: '/api/public/v1/hooks/reminders-deliver',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1KycOtpRoute = ApiPublicV1KycOtpRouteImport.update({
   id: '/api/public/v1/kyc/otp',
   path: '/api/public/v1/kyc/otp',
@@ -1887,6 +1896,18 @@ const ApiPublicV1ProviderVerificationDraftRoute =
     id: '/draft',
     path: '/draft',
     getParentRoute: () => ApiPublicV1ProviderVerificationRoute,
+  } as any)
+const ApiPublicV1RemindersTitlesIndexRoute =
+  ApiPublicV1RemindersTitlesIndexRouteImport.update({
+    id: '/api/public/v1/reminders/titles/',
+    path: '/api/public/v1/reminders/titles/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicV1RemindersTitlesTitleIdRoute =
+  ApiPublicV1RemindersTitlesTitleIdRouteImport.update({
+    id: '/api/public/v1/reminders/titles/$titleId',
+    path: '/api/public/v1/reminders/titles/$titleId',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicV1SecurityIntegrityChallengeRoute =
   ApiPublicV1SecurityIntegrityChallengeRouteImport.update({
@@ -3050,6 +3071,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/epg/remind': typeof ApiPublicV1EpgRemindRoute
   '/api/public/v1/errors/beacon': typeof ApiPublicV1ErrorsBeaconRoute
   '/api/public/v1/errors/report': typeof ApiPublicV1ErrorsReportRoute
+  '/api/public/v1/hooks/reminders-deliver': typeof ApiPublicV1HooksRemindersDeliverRoute
   '/api/public/v1/kyc/otp': typeof ApiPublicV1KycOtpRoute
   '/api/public/v1/kyc/strings': typeof ApiPublicV1KycStringsRoute
   '/api/public/v1/legal/acceptance': typeof ApiPublicV1LegalAcceptanceRoute
@@ -3169,6 +3191,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/producer/verification/upload-intent': typeof ApiPublicV1ProducerVerificationUploadIntentRoute
   '/api/public/v1/producers/$slug/follow': typeof ApiPublicV1ProducersSlugFollowRoute
   '/api/public/v1/provider/verification/draft': typeof ApiPublicV1ProviderVerificationDraftRoute
+  '/api/public/v1/reminders/titles/$titleId': typeof ApiPublicV1RemindersTitlesTitleIdRoute
   '/api/public/v1/security/integrity/challenge': typeof ApiPublicV1SecurityIntegrityChallengeRoute
   '/api/public/v1/sessions/$sessionId/end': typeof ApiPublicV1SessionsSessionIdEndRoute
   '/api/public/v1/sessions/$sessionId/heartbeat': typeof ApiPublicV1SessionsSessionIdHeartbeatRoute
@@ -3262,6 +3285,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/auth/devices/': typeof ApiPublicV1AuthDevicesIndexRoute
   '/api/public/v1/producer/collaborations/': typeof ApiPublicV1ProducerCollaborationsIndexRoute
   '/api/public/v1/producer/uploads/': typeof ApiPublicV1ProducerUploadsIndexRoute
+  '/api/public/v1/reminders/titles/': typeof ApiPublicV1RemindersTitlesIndexRoute
   '/api/public/v1/zillionaire/blocked-content/': typeof ApiPublicV1ZillionaireBlockedContentIndexRoute
   '/api/public/v1/zillionaire/channels/': typeof ApiPublicV1ZillionaireChannelsIndexRoute
   '/api/public/v1/zillionaire/comments/': typeof ApiPublicV1ZillionaireCommentsIndexRoute
@@ -3484,6 +3508,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/epg/remind': typeof ApiPublicV1EpgRemindRoute
   '/api/public/v1/errors/beacon': typeof ApiPublicV1ErrorsBeaconRoute
   '/api/public/v1/errors/report': typeof ApiPublicV1ErrorsReportRoute
+  '/api/public/v1/hooks/reminders-deliver': typeof ApiPublicV1HooksRemindersDeliverRoute
   '/api/public/v1/kyc/otp': typeof ApiPublicV1KycOtpRoute
   '/api/public/v1/kyc/strings': typeof ApiPublicV1KycStringsRoute
   '/api/public/v1/legal/acceptance': typeof ApiPublicV1LegalAcceptanceRoute
@@ -3602,6 +3627,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/producer/verification/upload-intent': typeof ApiPublicV1ProducerVerificationUploadIntentRoute
   '/api/public/v1/producers/$slug/follow': typeof ApiPublicV1ProducersSlugFollowRoute
   '/api/public/v1/provider/verification/draft': typeof ApiPublicV1ProviderVerificationDraftRoute
+  '/api/public/v1/reminders/titles/$titleId': typeof ApiPublicV1RemindersTitlesTitleIdRoute
   '/api/public/v1/security/integrity/challenge': typeof ApiPublicV1SecurityIntegrityChallengeRoute
   '/api/public/v1/sessions/$sessionId/end': typeof ApiPublicV1SessionsSessionIdEndRoute
   '/api/public/v1/sessions/$sessionId/heartbeat': typeof ApiPublicV1SessionsSessionIdHeartbeatRoute
@@ -3695,6 +3721,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/auth/devices': typeof ApiPublicV1AuthDevicesIndexRoute
   '/api/public/v1/producer/collaborations': typeof ApiPublicV1ProducerCollaborationsIndexRoute
   '/api/public/v1/producer/uploads': typeof ApiPublicV1ProducerUploadsIndexRoute
+  '/api/public/v1/reminders/titles': typeof ApiPublicV1RemindersTitlesIndexRoute
   '/api/public/v1/zillionaire/blocked-content': typeof ApiPublicV1ZillionaireBlockedContentIndexRoute
   '/api/public/v1/zillionaire/channels': typeof ApiPublicV1ZillionaireChannelsIndexRoute
   '/api/public/v1/zillionaire/comments': typeof ApiPublicV1ZillionaireCommentsIndexRoute
@@ -3918,6 +3945,7 @@ export interface FileRoutesById {
   '/api/public/v1/epg/remind': typeof ApiPublicV1EpgRemindRoute
   '/api/public/v1/errors/beacon': typeof ApiPublicV1ErrorsBeaconRoute
   '/api/public/v1/errors/report': typeof ApiPublicV1ErrorsReportRoute
+  '/api/public/v1/hooks/reminders-deliver': typeof ApiPublicV1HooksRemindersDeliverRoute
   '/api/public/v1/kyc/otp': typeof ApiPublicV1KycOtpRoute
   '/api/public/v1/kyc/strings': typeof ApiPublicV1KycStringsRoute
   '/api/public/v1/legal/acceptance': typeof ApiPublicV1LegalAcceptanceRoute
@@ -4037,6 +4065,7 @@ export interface FileRoutesById {
   '/api/public/v1/producer/verification/upload-intent': typeof ApiPublicV1ProducerVerificationUploadIntentRoute
   '/api/public/v1/producers/$slug/follow': typeof ApiPublicV1ProducersSlugFollowRoute
   '/api/public/v1/provider/verification/draft': typeof ApiPublicV1ProviderVerificationDraftRoute
+  '/api/public/v1/reminders/titles/$titleId': typeof ApiPublicV1RemindersTitlesTitleIdRoute
   '/api/public/v1/security/integrity/challenge': typeof ApiPublicV1SecurityIntegrityChallengeRoute
   '/api/public/v1/sessions/$sessionId/end': typeof ApiPublicV1SessionsSessionIdEndRoute
   '/api/public/v1/sessions/$sessionId/heartbeat': typeof ApiPublicV1SessionsSessionIdHeartbeatRoute
@@ -4130,6 +4159,7 @@ export interface FileRoutesById {
   '/api/public/v1/auth/devices/': typeof ApiPublicV1AuthDevicesIndexRoute
   '/api/public/v1/producer/collaborations/': typeof ApiPublicV1ProducerCollaborationsIndexRoute
   '/api/public/v1/producer/uploads/': typeof ApiPublicV1ProducerUploadsIndexRoute
+  '/api/public/v1/reminders/titles/': typeof ApiPublicV1RemindersTitlesIndexRoute
   '/api/public/v1/zillionaire/blocked-content/': typeof ApiPublicV1ZillionaireBlockedContentIndexRoute
   '/api/public/v1/zillionaire/channels/': typeof ApiPublicV1ZillionaireChannelsIndexRoute
   '/api/public/v1/zillionaire/comments/': typeof ApiPublicV1ZillionaireCommentsIndexRoute
@@ -4354,6 +4384,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/epg/remind'
     | '/api/public/v1/errors/beacon'
     | '/api/public/v1/errors/report'
+    | '/api/public/v1/hooks/reminders-deliver'
     | '/api/public/v1/kyc/otp'
     | '/api/public/v1/kyc/strings'
     | '/api/public/v1/legal/acceptance'
@@ -4473,6 +4504,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/producer/verification/upload-intent'
     | '/api/public/v1/producers/$slug/follow'
     | '/api/public/v1/provider/verification/draft'
+    | '/api/public/v1/reminders/titles/$titleId'
     | '/api/public/v1/security/integrity/challenge'
     | '/api/public/v1/sessions/$sessionId/end'
     | '/api/public/v1/sessions/$sessionId/heartbeat'
@@ -4566,6 +4598,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/auth/devices/'
     | '/api/public/v1/producer/collaborations/'
     | '/api/public/v1/producer/uploads/'
+    | '/api/public/v1/reminders/titles/'
     | '/api/public/v1/zillionaire/blocked-content/'
     | '/api/public/v1/zillionaire/channels/'
     | '/api/public/v1/zillionaire/comments/'
@@ -4788,6 +4821,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/epg/remind'
     | '/api/public/v1/errors/beacon'
     | '/api/public/v1/errors/report'
+    | '/api/public/v1/hooks/reminders-deliver'
     | '/api/public/v1/kyc/otp'
     | '/api/public/v1/kyc/strings'
     | '/api/public/v1/legal/acceptance'
@@ -4906,6 +4940,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/producer/verification/upload-intent'
     | '/api/public/v1/producers/$slug/follow'
     | '/api/public/v1/provider/verification/draft'
+    | '/api/public/v1/reminders/titles/$titleId'
     | '/api/public/v1/security/integrity/challenge'
     | '/api/public/v1/sessions/$sessionId/end'
     | '/api/public/v1/sessions/$sessionId/heartbeat'
@@ -4999,6 +5034,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/auth/devices'
     | '/api/public/v1/producer/collaborations'
     | '/api/public/v1/producer/uploads'
+    | '/api/public/v1/reminders/titles'
     | '/api/public/v1/zillionaire/blocked-content'
     | '/api/public/v1/zillionaire/channels'
     | '/api/public/v1/zillionaire/comments'
@@ -5221,6 +5257,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/epg/remind'
     | '/api/public/v1/errors/beacon'
     | '/api/public/v1/errors/report'
+    | '/api/public/v1/hooks/reminders-deliver'
     | '/api/public/v1/kyc/otp'
     | '/api/public/v1/kyc/strings'
     | '/api/public/v1/legal/acceptance'
@@ -5340,6 +5377,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/producer/verification/upload-intent'
     | '/api/public/v1/producers/$slug/follow'
     | '/api/public/v1/provider/verification/draft'
+    | '/api/public/v1/reminders/titles/$titleId'
     | '/api/public/v1/security/integrity/challenge'
     | '/api/public/v1/sessions/$sessionId/end'
     | '/api/public/v1/sessions/$sessionId/heartbeat'
@@ -5433,6 +5471,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/auth/devices/'
     | '/api/public/v1/producer/collaborations/'
     | '/api/public/v1/producer/uploads/'
+    | '/api/public/v1/reminders/titles/'
     | '/api/public/v1/zillionaire/blocked-content/'
     | '/api/public/v1/zillionaire/channels/'
     | '/api/public/v1/zillionaire/comments/'
@@ -5654,6 +5693,7 @@ export interface RootRouteChildren {
   ApiPublicV1EpgRemindRoute: typeof ApiPublicV1EpgRemindRoute
   ApiPublicV1ErrorsBeaconRoute: typeof ApiPublicV1ErrorsBeaconRoute
   ApiPublicV1ErrorsReportRoute: typeof ApiPublicV1ErrorsReportRoute
+  ApiPublicV1HooksRemindersDeliverRoute: typeof ApiPublicV1HooksRemindersDeliverRoute
   ApiPublicV1KycOtpRoute: typeof ApiPublicV1KycOtpRoute
   ApiPublicV1KycStringsRoute: typeof ApiPublicV1KycStringsRoute
   ApiPublicV1LegalAcceptanceRoute: typeof ApiPublicV1LegalAcceptanceRoute
@@ -5754,6 +5794,7 @@ export interface RootRouteChildren {
   ApiPublicV1ProducerUploadsCompleteRoute: typeof ApiPublicV1ProducerUploadsCompleteRoute
   ApiPublicV1ProducerUploadsDraftRoute: typeof ApiPublicV1ProducerUploadsDraftRoute
   ApiPublicV1ProducerUploadsSessionRoute: typeof ApiPublicV1ProducerUploadsSessionRoute
+  ApiPublicV1RemindersTitlesTitleIdRoute: typeof ApiPublicV1RemindersTitlesTitleIdRoute
   ApiPublicV1SecurityIntegrityChallengeRoute: typeof ApiPublicV1SecurityIntegrityChallengeRoute
   ApiPublicV1SessionsSessionIdEndRoute: typeof ApiPublicV1SessionsSessionIdEndRoute
   ApiPublicV1SessionsSessionIdHeartbeatRoute: typeof ApiPublicV1SessionsSessionIdHeartbeatRoute
@@ -5842,6 +5883,7 @@ export interface RootRouteChildren {
   ApiPublicV1AuthDevicesIndexRoute: typeof ApiPublicV1AuthDevicesIndexRoute
   ApiPublicV1ProducerCollaborationsIndexRoute: typeof ApiPublicV1ProducerCollaborationsIndexRoute
   ApiPublicV1ProducerUploadsIndexRoute: typeof ApiPublicV1ProducerUploadsIndexRoute
+  ApiPublicV1RemindersTitlesIndexRoute: typeof ApiPublicV1RemindersTitlesIndexRoute
   ApiPublicV1ZillionaireBlockedContentIndexRoute: typeof ApiPublicV1ZillionaireBlockedContentIndexRoute
   ApiPublicV1ZillionaireCommentsIndexRoute: typeof ApiPublicV1ZillionaireCommentsIndexRoute
   ApiPublicV1ZillionaireContentAssetsIndexRoute: typeof ApiPublicV1ZillionaireContentAssetsIndexRoute
@@ -6932,6 +6974,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1FileBoxIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/hooks/reminders-deliver': {
+      id: '/api/public/v1/hooks/reminders-deliver'
+      path: '/api/public/v1/hooks/reminders-deliver'
+      fullPath: '/api/public/v1/hooks/reminders-deliver'
+      preLoaderRoute: typeof ApiPublicV1HooksRemindersDeliverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/kyc/otp': {
       id: '/api/public/v1/kyc/otp'
       path: '/api/public/v1/kyc/otp'
@@ -7743,6 +7792,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/v1/provider/verification/draft'
       preLoaderRoute: typeof ApiPublicV1ProviderVerificationDraftRouteImport
       parentRoute: typeof ApiPublicV1ProviderVerificationRoute
+    }
+    '/api/public/v1/reminders/titles/': {
+      id: '/api/public/v1/reminders/titles/'
+      path: '/api/public/v1/reminders/titles'
+      fullPath: '/api/public/v1/reminders/titles/'
+      preLoaderRoute: typeof ApiPublicV1RemindersTitlesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/reminders/titles/$titleId': {
+      id: '/api/public/v1/reminders/titles/$titleId'
+      path: '/api/public/v1/reminders/titles/$titleId'
+      fullPath: '/api/public/v1/reminders/titles/$titleId'
+      preLoaderRoute: typeof ApiPublicV1RemindersTitlesTitleIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/security/integrity/challenge': {
       id: '/api/public/v1/security/integrity/challenge'
@@ -9410,6 +9473,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1EpgRemindRoute: ApiPublicV1EpgRemindRoute,
   ApiPublicV1ErrorsBeaconRoute: ApiPublicV1ErrorsBeaconRoute,
   ApiPublicV1ErrorsReportRoute: ApiPublicV1ErrorsReportRoute,
+  ApiPublicV1HooksRemindersDeliverRoute: ApiPublicV1HooksRemindersDeliverRoute,
   ApiPublicV1KycOtpRoute: ApiPublicV1KycOtpRoute,
   ApiPublicV1KycStringsRoute: ApiPublicV1KycStringsRoute,
   ApiPublicV1LegalAcceptanceRoute: ApiPublicV1LegalAcceptanceRoute,
@@ -9533,6 +9597,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1ProducerUploadsDraftRoute: ApiPublicV1ProducerUploadsDraftRoute,
   ApiPublicV1ProducerUploadsSessionRoute:
     ApiPublicV1ProducerUploadsSessionRoute,
+  ApiPublicV1RemindersTitlesTitleIdRoute:
+    ApiPublicV1RemindersTitlesTitleIdRoute,
   ApiPublicV1SecurityIntegrityChallengeRoute:
     ApiPublicV1SecurityIntegrityChallengeRoute,
   ApiPublicV1SessionsSessionIdEndRoute: ApiPublicV1SessionsSessionIdEndRoute,
@@ -9690,6 +9756,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1ProducerCollaborationsIndexRoute:
     ApiPublicV1ProducerCollaborationsIndexRoute,
   ApiPublicV1ProducerUploadsIndexRoute: ApiPublicV1ProducerUploadsIndexRoute,
+  ApiPublicV1RemindersTitlesIndexRoute: ApiPublicV1RemindersTitlesIndexRoute,
   ApiPublicV1ZillionaireBlockedContentIndexRoute:
     ApiPublicV1ZillionaireBlockedContentIndexRoute,
   ApiPublicV1ZillionaireCommentsIndexRoute:

@@ -124,7 +124,11 @@ export function ContentDetailsPage() {
   const [userReaction, setUserReaction] = useState<"like" | "dislike" | null>(null);
   const [sleepTimer, setSleepTimer] = useState<string>("off");
   const [sleepTimerEndsAt, setSleepTimerEndsAt] = useState<number | null>(null);
-  const [reminderActive, setReminderActive] = useState(false);
+  const [reminder, setReminder] = useState<{ remindAt: string; status: string } | null>(null);
+  const [reminderMenuOpen, setReminderMenuOpen] = useState(false);
+  const [reminderCustom, setReminderCustom] = useState("");
+  const [reminderBusy, setReminderBusy] = useState(false);
+  const reminderActive = reminder?.status === "scheduled";
   const [partyModalOpen, setPartyModalOpen] = useState(false);
   const [partyMaxParticipants, setPartyMaxParticipants] = useState(10);
   const [partyBusy, setPartyBusy] = useState(false);
@@ -264,6 +268,94 @@ export function ContentDetailsPage() {
         if (data.userReaction) setUserReaction(data.userReaction);
       })
       .catch(() => {});
+    loadReminder(headers);
+  }
+
+  function loadReminder(headers: HeadersInit) {
+    fetch("/api/public/v1/reminders/titles/" + encodeURIComponent(assetId), {
+      headers,
+      cache: "no-store",
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { reminder?: { remindAt?: string; status?: string } | null } | null) => {
+        const r = data?.reminder;
+        setReminder(
+          r && typeof r.remindAt === "string"
+            ? { remindAt: r.remindAt, status: String(r.status ?? "scheduled") }
+            : null,
+        );
+      })
+      .catch(() => {});
+  }
+
+  async function scheduleReminder(at: Date) {
+    if (reminderBusy) return;
+    setReminderBusy(true);
+    setError("");
+    try {
+      const res = await api("/api/public/v1/reminders/titles", {
+        method: "POST",
+        body: JSON.stringify({
+          titleId: assetId,
+          remindAt: at.toISOString(),
+          ...(content?.title ? { titleName: content.title } : {}),
+        }),
+      });
+      const saved = res["reminder"] as { remindAt?: string } | undefined;
+      setReminder({ remindAt: saved?.remindAt ?? at.toISOString(), status: "scheduled" });
+      setInWatchlist(true);
+      setReminderMenuOpen(false);
+      setMessage(
+        "Reminder set for " +
+          new Date(saved?.remindAt ?? at).toLocaleString([], {
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+            hour: "numeric",
+            minute: "2-digit",
+          }) +
+          ". We'll notify you here and on your phone.",
+      );
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not set the reminder.");
+    } finally {
+      setReminderBusy(false);
+    }
+  }
+
+  async function cancelReminder() {
+    if (reminderBusy) return;
+    setReminderBusy(true);
+    try {
+      await api("/api/public/v1/reminders/titles/" + encodeURIComponent(assetId), {
+        method: "DELETE",
+      });
+      setReminder(null);
+      setReminderMenuOpen(false);
+      setMessage("Reminder cancelled.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not cancel the reminder.");
+    } finally {
+      setReminderBusy(false);
+    }
+  }
+
+  function reminderPresets(): Array<{ label: string; at: Date }> {
+    const now = new Date();
+    const at = (days: number, hour: number) => {
+      const d = new Date(now);
+      d.setDate(d.getDate() + days);
+      d.setHours(hour, 0, 0, 0);
+      return d;
+    };
+    const tonight = at(0, 20);
+    const saturday = at((6 - now.getDay() + 7) % 7 || 7, 10);
+    const presets = [{ label: "In 1 hour", at: new Date(now.getTime() + 60 * 60_000) }];
+    if (tonight.getTime() - now.getTime() > 30 * 60_000)
+      presets.push({ label: "Tonight, 8 PM", at: tonight });
+    presets.push({ label: "Tomorrow, 8 PM", at: at(1, 20) });
+    presets.push({ label: "Saturday, 10 AM", at: saturday });
+    return presets;
   }
 
   useEffect(() => {
@@ -345,6 +437,28 @@ export function ContentDetailsPage() {
           setContent(contentResult.content);
           setNextEpisodeAvailable(contentResult.content.category === "series");
           setComments(commentsResult);
+          if (!grantToken) {
+            fetch(
+              "/api/public/v1/reactions?targetType=video&targetId=" + encodeURIComponent(assetId),
+              { headers },
+            )
+              .then((r) => r.json())
+              .then((data) => {
+                if (typeof data.likeCount === "number") setLikeCount(data.likeCount);
+                if (typeof data.dislikeCount === "number") setDislikeCount(data.dislikeCount);
+                if (data.userReaction) setUserReaction(data.userReaction);
+              })
+              .catch(() => {});
+            loadReminder(headers);
+            fetch("/api/public/v1/watchlist", { headers, cache: "no-store" })
+              .then((r) => (r.ok ? r.json() : null))
+              .then((data: { items?: Array<{ titleId?: string }> } | null) => {
+                if (active && Array.isArray(data?.items)) {
+                  setInWatchlist(data.items.some((item) => item.titleId === assetId));
+                }
+              })
+              .catch(() => {});
+          }
         }
       } catch (caught) {
         if (active) setError(caught instanceof Error ? caught.message : "Could not load content.");
@@ -509,6 +623,23 @@ export function ContentDetailsPage() {
   }
 
   function toggleWatchlist() {
+    const willSave = !inWatchlist;
+    // Save to the account too, so the watchlist matches on the app and other browsers.
+    void api(
+      willSave
+        ? "/api/public/v1/watchlist"
+        : "/api/public/v1/watchlist/" + encodeURIComponent(assetId),
+      willSave
+        ? {
+            method: "POST",
+            body: JSON.stringify({
+              titleId: assetId,
+              ...(content?.title ? { titleName: content.title } : {}),
+              ...(content?.posterUrl?.startsWith("http") ? { posterUrl: content.posterUrl } : {}),
+            }),
+          }
+        : { method: "DELETE" },
+    ).catch(() => undefined);
     setInWatchlist((prev) => {
       const next = !prev;
       try {
@@ -819,29 +950,92 @@ export function ContentDetailsPage() {
               <span>Watch Party</span>
             </button>
 
-            {/* Watchlist Reminder */}
-            <button
-              type="button"
-              onClick={() => {
-                setReminderActive((prev) => !prev);
-                setMessage(
+            {/* Remind Me: schedules a push + in-app reminder for this title */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setReminderMenuOpen((open) => !open)}
+                title={
+                  reminderActive && reminder
+                    ? "Reminder set for " + new Date(reminder.remindAt).toLocaleString()
+                    : "Remind me to watch this"
+                }
+                aria-expanded={reminderMenuOpen}
+                className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
                   reminderActive
-                    ? "Watchlist reminder disabled."
-                    : "Reminder set! You will be notified of new episodes.",
-                );
-              }}
-              title="Toggle reminder"
-              className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-                reminderActive
-                  ? "border-amber-400/40 bg-amber-400/20 text-amber-300"
-                  : "border-white/10 bg-white/5 text-slate-300 hover:text-white"
-              }`}
-            >
-              <Bell size={14} className={reminderActive ? "fill-amber-300" : ""} />
-              <span className="hidden sm:inline">
-                {reminderActive ? "Reminder On" : "Remind Me"}
-              </span>
-            </button>
+                    ? "border-amber-400/40 bg-amber-400/20 text-amber-300"
+                    : "border-white/10 bg-white/5 text-slate-300 hover:text-white"
+                }`}
+              >
+                <Bell size={14} className={reminderActive ? "fill-amber-300" : ""} />
+                <span className="hidden sm:inline">
+                  {reminderActive ? "Reminder On" : "Remind Me"}
+                </span>
+              </button>
+              {reminderMenuOpen && (
+                <div className="absolute left-0 top-full z-30 mt-2 w-64 rounded-2xl border border-white/10 bg-slate-950/95 p-3 text-xs shadow-2xl backdrop-blur">
+                  {reminderActive && reminder && (
+                    <p className="mb-2 rounded-lg bg-amber-400/10 px-2 py-1.5 text-amber-200">
+                      Reminder set for{" "}
+                      {new Date(reminder.remindAt).toLocaleString([], {
+                        weekday: "short",
+                        day: "numeric",
+                        month: "short",
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })}
+                    </p>
+                  )}
+                  <p className="mb-1.5 font-semibold text-slate-300">
+                    {reminderActive ? "Change reminder" : "Remind me to watch"}
+                  </p>
+                  <div className="grid gap-1">
+                    {reminderPresets().map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        disabled={reminderBusy}
+                        onClick={() => void scheduleReminder(preset.at)}
+                        className="rounded-lg px-2 py-1.5 text-left text-slate-200 hover:bg-white/10 disabled:opacity-50"
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                  <label className="mt-2 block text-slate-400">
+                    Pick a time
+                    <input
+                      type="datetime-local"
+                      value={reminderCustom}
+                      onChange={(event) => setReminderCustom(event.target.value)}
+                      className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-slate-100"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    disabled={reminderBusy || !reminderCustom}
+                    onClick={() => {
+                      const at = new Date(reminderCustom);
+                      if (Number.isNaN(at.getTime())) return;
+                      void scheduleReminder(at);
+                    }}
+                    className="mt-2 w-full rounded-lg bg-amber-400 px-2 py-1.5 font-bold text-slate-950 disabled:opacity-50"
+                  >
+                    {reminderBusy ? "Saving..." : "Set reminder"}
+                  </button>
+                  {reminderActive && (
+                    <button
+                      type="button"
+                      disabled={reminderBusy}
+                      onClick={() => void cancelReminder()}
+                      className="mt-1.5 w-full rounded-lg border border-white/10 px-2 py-1.5 text-slate-300 hover:text-white disabled:opacity-50"
+                    >
+                      Cancel reminder
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
 
             <button
               type="button"

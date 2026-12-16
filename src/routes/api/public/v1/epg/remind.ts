@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
+import { queueProgrammeReminder } from "@/lib/server/title-reminders";
 
 const schema = z
   .object({
@@ -30,6 +31,9 @@ export const Route = createFileRoute("/api/public/v1/epg/remind")({
             startTime: body.startTime,
             createdAt: new Date().toISOString(),
           });
+
+          // Queue the alert so it is actually sent about ten minutes before the programme.
+          await queueProgrammeReminder(fs, user.uid, body);
 
           return Response.json({ reminded: true, reminderId });
         } catch (error) {
