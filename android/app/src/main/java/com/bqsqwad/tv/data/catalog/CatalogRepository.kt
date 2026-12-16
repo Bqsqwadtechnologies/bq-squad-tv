@@ -168,6 +168,21 @@ class CatalogRepository(
         }
     }
 
+    /** The viewer's scheduled reminder for this title, or null when none is set. */
+    suspend fun titleReminder(assetId: String): TitleReminder? =
+        api.titleReminder(bearer(), assetId).reminder?.takeIf { it.status == "scheduled" }
+
+    /** Schedules a "Remind Me" alert; [remindAtIso] is an ISO-8601 instant. Also saves the title. */
+    suspend fun scheduleTitleReminder(
+        assetId: String,
+        remindAtIso: String,
+        title: String?,
+    ): TitleReminder? = api.scheduleTitleReminder(bearer(), TitleReminderRequest(assetId, remindAtIso, title)).reminder
+
+    suspend fun cancelTitleReminder(assetId: String) {
+        api.cancelTitleReminder(bearer(), assetId)
+    }
+
     /** Creates a watch party for this title and returns the link friends open to join. */
     suspend fun createWatchParty(
         assetId: String,

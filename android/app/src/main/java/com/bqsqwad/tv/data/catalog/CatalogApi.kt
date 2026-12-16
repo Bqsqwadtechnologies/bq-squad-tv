@@ -144,6 +144,23 @@ data class WatchlistResponse(
     val items: List<WatchlistEntry> = emptyList(),
 )
 
+data class TitleReminderRequest(
+    val titleId: String,
+    val remindAt: String,
+    val titleName: String? = null,
+)
+
+data class TitleReminder(
+    val id: String = "",
+    val titleId: String = "",
+    val remindAt: String = "",
+    val status: String = "",
+)
+
+data class TitleReminderResponse(
+    val reminder: TitleReminder? = null,
+)
+
 data class WatchPartyRequest(
     val targetType: String,
     val targetId: String,
@@ -204,6 +221,24 @@ interface CatalogApi {
 
     @DELETE("v1/watchlist/{titleId}")
     suspend fun removeFromWatchlist(
+        @Header("Authorization") bearer: String,
+        @Path("titleId") titleId: String,
+    ): Map<String, Any?>
+
+    @GET("v1/reminders/titles/{titleId}")
+    suspend fun titleReminder(
+        @Header("Authorization") bearer: String,
+        @Path("titleId") titleId: String,
+    ): TitleReminderResponse
+
+    @POST("v1/reminders/titles")
+    suspend fun scheduleTitleReminder(
+        @Header("Authorization") bearer: String,
+        @Body request: TitleReminderRequest,
+    ): TitleReminderResponse
+
+    @DELETE("v1/reminders/titles/{titleId}")
+    suspend fun cancelTitleReminder(
         @Header("Authorization") bearer: String,
         @Path("titleId") titleId: String,
     ): Map<String, Any?>

@@ -25,6 +25,8 @@ import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPictureAlt
@@ -317,6 +319,8 @@ fun PlayerScreen(
     var dislikeCount by remember(contentAssetId) { mutableIntStateOf(0) }
     var userReaction by remember(contentAssetId) { mutableStateOf<String?>(null) }
     var inWatchlist by remember(contentAssetId) { mutableStateOf(false) }
+    var reminderAt by remember(contentAssetId) { mutableStateOf<String?>(null) }
+    var reminderDialogOpen by remember { mutableStateOf(false) }
     var actionBusy by remember { mutableStateOf(false) }
     var actionNote by remember { mutableStateOf("") }
     LaunchedEffect(contentAssetId) {
@@ -333,6 +337,7 @@ fun PlayerScreen(
             userReaction = it.userReaction
         }
         runCatching { chatRepo.isInWatchlist(id) }.onSuccess { inWatchlist = it }
+        runCatching { chatRepo.titleReminder(id) }.onSuccess { reminderAt = it?.remindAt }
     }
     LaunchedEffect(actionNote) {
         if (actionNote.isNotBlank()) {
@@ -533,6 +538,12 @@ fun PlayerScreen(
                                     }
                                 }
                             })
+                            OverlayChip(
+                                icon = if (reminderAt != null) Icons.Filled.NotificationsActive else Icons.Outlined.NotificationsNone,
+                                label = if (reminderAt != null) "Reminder On" else "Remind Me",
+                                active = reminderAt != null,
+                                onClick = { reminderDialogOpen = true },
+                            )
                             OverlayChip(
                                 icon = if (inWatchlist) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
                                 label = if (inWatchlist) "In Watchlist" else "Add to Watchlist",
@@ -786,6 +797,85 @@ fun PlayerScreen(
                 }
             }) { Text("Top up wallet") }
         })
+    }
+    if (reminderDialogOpen && contentAssetId != null) {
+        // java.util dates so this works on every supported Android version (API 24+).
+        fun at(days: Int, hour: Int): java.util.Date =
+            java.util.Calendar.getInstance().apply {
+                add(java.util.Calendar.DAY_OF_YEAR, days)
+                set(java.util.Calendar.HOUR_OF_DAY, hour)
+                set(java.util.Calendar.MINUTE, 0)
+                set(java.util.Calendar.SECOND, 0)
+                set(java.util.Calendar.MILLISECOND, 0)
+            }.time
+        val nowMs = System.currentTimeMillis()
+        val tonight = at(0, 20)
+        val today = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)
+        val daysToSaturday = ((java.util.Calendar.SATURDAY - today + 7) % 7).let { if (it == 0) 7 else it }
+        val presets = buildList {
+            add("In 1 hour" to java.util.Date(nowMs + 60 * 60_000L))
+            if (tonight.time - nowMs > 30 * 60_000L) add("Tonight, 8 PM" to tonight)
+            add("Tomorrow, 8 PM" to at(1, 20))
+            add("Saturday, 10 AM" to at(daysToSaturday, 10))
+        }
+        val shownFormat = java.text.SimpleDateFormat("EEE d MMM, h:mm a", java.util.Locale.getDefault())
+        val isoFormat =
+            java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US).apply {
+                timeZone = java.util.TimeZone.getTimeZone("UTC")
+            }
+        AlertDialog(
+            onDismissRequest = { reminderDialogOpen = false },
+            title = { Text(if (reminderAt != null) "Change reminder" else "Remind me to watch") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    reminderAt?.let { iso ->
+                        val shown = runCatching { shownFormat.format(isoFormat.parse(iso)!!) }.getOrDefault(iso)
+                        Text("Reminder set for $shown", style = MaterialTheme.typography.bodyMedium)
+                    }
+                    presets.forEach { (label, at) ->
+                        TextButton(
+                            enabled = !actionBusy,
+                            onClick = {
+                                actionBusy = true
+                                scope.launch {
+                                    runCatching {
+                                        chatRepo.scheduleTitleReminder(contentAssetId, isoFormat.format(at), titleName.ifBlank { null })
+                                    }.onSuccess { saved ->
+                                        reminderAt = saved?.remindAt ?: isoFormat.format(at)
+                                        inWatchlist = true
+                                        actionNote = "Reminder set for " + shownFormat.format(at) + "."
+                                        reminderDialogOpen = false
+                                    }.onFailure { actionNote = "The reminder could not be set. Try again." }
+                                    actionBusy = false
+                                }
+                            },
+                        ) { Text(label) }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { reminderDialogOpen = false }) { Text("Close") }
+            },
+            dismissButton = {
+                if (reminderAt != null) {
+                    TextButton(
+                        enabled = !actionBusy,
+                        onClick = {
+                            actionBusy = true
+                            scope.launch {
+                                runCatching { chatRepo.cancelTitleReminder(contentAssetId) }
+                                    .onSuccess {
+                                        reminderAt = null
+                                        actionNote = "Reminder cancelled."
+                                        reminderDialogOpen = false
+                                    }.onFailure { actionNote = "The reminder could not be cancelled. Try again." }
+                                actionBusy = false
+                            }
+                        },
+                    ) { Text("Cancel reminder") }
+                }
+            },
+        )
     }
 }
 
