@@ -68,6 +68,24 @@ type Content = {
   } | null;
 };
 type Comment = { id: string; body: string; viewerNumber: string; createdAt: string | null };
+
+/**
+ * Comments are extra information. A failure loading them must never stop the
+ * video, poster or Watch button from showing, so any error gives an empty list.
+ */
+async function loadCommentsSafely(assetId: string, headers: HeadersInit): Promise<Comment[]> {
+  try {
+    const response = await fetch(
+      "/api/public/v1/content-assets/" + encodeURIComponent(assetId) + "/comments",
+      { headers, cache: "no-store" },
+    );
+    if (!response.ok) return [];
+    const parsed = (await response.json()) as unknown;
+    return Array.isArray(parsed) ? (parsed as Comment[]) : [];
+  } catch {
+    return [];
+  }
+}
 type PlaybackState = "playing" | "paused" | "buffering" | "idle" | "ended";
 
 export const Route = createFileRoute("/content/$assetId")({
@@ -241,18 +259,7 @@ export function ContentDetailsPage() {
       throw new Error(contentResult.error ?? "This content is not available.");
     let commentsResult: Comment[] = [];
     if (!previewToken) {
-      const commentsResponse = await fetch(
-        "/api/public/v1/content-assets/" + encodeURIComponent(assetId) + "/comments",
-        { headers, cache: "no-store" },
-      );
-      const parsedComments = (await commentsResponse.json()) as Comment[] | { error?: string };
-      if (!commentsResponse.ok || !Array.isArray(parsedComments))
-        throw new Error(
-          !Array.isArray(parsedComments)
-            ? (parsedComments.error ?? "Comments are unavailable.")
-            : "Comments are unavailable.",
-        );
-      commentsResult = parsedComments;
+      commentsResult = await loadCommentsSafely(assetId, headers);
     }
     setContent(contentResult.content);
     setNextEpisodeAvailable(contentResult.content.category === "series");
@@ -424,14 +431,7 @@ export function ContentDetailsPage() {
           throw new Error(contentResult.error ?? "This content is not available.");
         let commentsResult: Comment[] = [];
         if (!grantToken) {
-          const commentsResponse = await fetch(
-            "/api/public/v1/content-assets/" + encodeURIComponent(assetId) + "/comments",
-            { headers, cache: "no-store" },
-          );
-          const parsedComments = (await commentsResponse.json()) as Comment[] | { error?: string };
-          if (!commentsResponse.ok || !Array.isArray(parsedComments))
-            throw new Error("Comments are unavailable.");
-          commentsResult = parsedComments;
+          commentsResult = await loadCommentsSafely(assetId, headers);
         }
         if (active) {
           setContent(contentResult.content);
