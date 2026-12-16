@@ -17,6 +17,8 @@ import {
   verifyEmailCode,
 } from "@/lib/firebase-web-auth";
 import { ReferralCard } from "@/components/ReferralCard";
+import { PasswordRequirements } from "@/components/PasswordRequirements";
+import { firstUnmetPasswordRule, passwordMeetsRules } from "@/lib/password-rules";
 
 export const Route = createFileRoute("/account")({
   component: AccountPage,
@@ -435,6 +437,8 @@ function AccountPage() {
           );
         if (!dateOfBirth)
           throw new Error("Enter your date of birth to finish creating your account.");
+        const unmetRule = firstUnmetPasswordRule(password);
+        if (unmetRule) throw new Error(unmetRule);
         for (const slug of ["terms", "privacy-policy"]) {
           const legalResponse = await fetch("/api/public/v1/pages/" + slug, { cache: "no-store" });
           if (!legalResponse.ok)
@@ -1164,10 +1168,14 @@ function AccountPage() {
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                     autoComplete={createAccount ? "new-password" : "current-password"}
-                    minLength={6}
+                    minLength={createAccount ? 8 : 6}
                     required
+                    aria-describedby={createAccount ? "password-requirements" : undefined}
                     className="mt-2 w-full rounded-xl border border-input bg-background px-4 py-3 text-foreground outline-none focus:border-primary shadow-sm"
                   />
+                  {createAccount ? (
+                    <PasswordRequirements password={password} id="password-requirements" />
+                  ) : null}
                 </label>
                 <GoogleSignInButton onCredential={handleGoogleCredential} disabled={busy} />
                 <button
@@ -1176,6 +1184,7 @@ function AccountPage() {
                     busy ||
                     !email.includes("@") ||
                     password.length < 6 ||
+                    (createAccount && !passwordMeetsRules(password)) ||
                     (createAccount && (!dateOfBirth || !legalConsentAccepted))
                   }
                   className="w-full rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 dark:from-cyan-300 dark:to-blue-400 px-4 py-3 font-extrabold text-slate-950 dark:text-[#031039] disabled:opacity-50 shadow-md"

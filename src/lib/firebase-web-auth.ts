@@ -63,7 +63,13 @@ async function firebaseAuthRequest(
     ) {
       throw new Error("Sign-in failed. Check your email and password.");
     }
-    if (message === "WEAK_PASSWORD") throw new Error("Choose a stronger password.");
+    if (
+      message?.startsWith("WEAK_PASSWORD") ||
+      message?.startsWith("PASSWORD_DOES_NOT_MEET_REQUIREMENTS")
+    )
+      throw new Error(
+        "Choose a stronger password: at least 8 characters with a capital letter, a small letter, a number and a symbol.",
+      );
     throw new Error(operation === "signUp" ? "Account creation failed." : "Sign-in failed.");
   }
   return {
@@ -243,8 +249,9 @@ export async function signInWithGoogleCredential(
       ADMIN_ONLY_OPERATION: "Account creation is currently restricted. Please contact support.",
     };
     throw new Error(
-      messages[code] ??
-        "Unable to complete Google sign-in at this time. Please try signing in with your email.",
+      messages[code.split(" ")[0] ?? ""] ??
+        "Unable to complete Google sign-in at this time. Please try signing in with your email." +
+          (code ? ` (Google said: ${code.split(" ")[0]})` : ""),
     );
   }
   const idToken = await establishWebSession(result.idToken, result.refreshToken);
