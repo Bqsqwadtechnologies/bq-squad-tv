@@ -99,6 +99,9 @@ export function ContentDetailsPage() {
   const [content, setContent] = useState<Content | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [wallet, setWallet] = useState<{ balanceMinor: number; currency: string } | null>(null);
+  const [needsTopUp, setNeedsTopUp] = useState(false);
+  // Set from the playback session: true only when this viewing is being charged.
+  const [sessionPaid, setSessionPaid] = useState<boolean | null>(null);
   const [stars, setStars] = useState(0);
   const [comment, setComment] = useState("");
   const [message, setMessage] = useState("");
@@ -238,6 +241,13 @@ export function ContentDetailsPage() {
     const result = (await response.json().catch(() => ({}))) as Record<string, unknown>;
     if (!response.ok) {
       if (response.status === 401) setNeedsSignIn(true);
+      // Only paid titles can run out of balance; free titles never ask for a top-up.
+      if (
+        result["code"] === "INSUFFICIENT_FUNDS" ||
+        result["code"] === "DAILY_SPEND_LIMIT_REACHED" ||
+        result["code"] === "STREAM_WALLET_EXHAUSTED"
+      )
+        setNeedsTopUp(true);
       throw new Error(
         typeof result["error"] === "string"
           ? result["error"]
@@ -538,6 +548,7 @@ export function ContentDetailsPage() {
     setBusy(true);
     setError("");
     setMessage("");
+    setNeedsTopUp(false);
     try {
       const result = await api("/api/public/v1/sessions/start", {
         method: "POST",
@@ -559,10 +570,19 @@ export function ContentDetailsPage() {
       setSessionId(id);
       setPlaybackUrl(url);
       setElapsedSeconds(0);
+      const paid = result["paidPlayback"] !== false && Number(result["ratePerMinuteMinor"]) > 0;
+      setSessionPaid(paid);
+      if (typeof result["walletBalanceMinor"] === "number")
+        setWallet({
+          balanceMinor: result["walletBalanceMinor"],
+          currency: String(result["currency"] ?? content?.currency ?? ""),
+        });
       setMessage(
         isPrivatePreview
           ? "Private preview started. No viewing charges will be applied."
-          : "Playback session started. Charges are based on verified playback time.",
+          : paid
+            ? "Playback session started. Charges are based on verified playback time."
+            : "Free to watch. No charges will be applied.",
       );
 
       if (resumeFrom && resumeFrom > 0) {
@@ -592,6 +612,7 @@ export function ContentDetailsPage() {
       sessionRef.current = "";
       setSessionId("");
       setPlaybackUrl("");
+      setSessionPaid(null);
       setBusy(false);
     }
   }
@@ -894,9 +915,10 @@ export function ContentDetailsPage() {
     return `${m}:${s < 10 ? "0" : ""}${s}`;
   };
 
-  const calculatedCostMinor = content
-    ? Math.floor((content.ratePerMinuteMinor / 60) * elapsedSeconds)
-    : 0;
+  // A title is free when its price is zero or the playback session says it is not charged.
+  const titleIsPaid = Boolean(content) && content!.ratePerMinuteMinor > 0 && sessionPaid !== false;
+  const calculatedCostMinor =
+    content && titleIsPaid ? Math.floor((content.ratePerMinuteMinor / 60) * elapsedSeconds) : 0;
 
   return (
     <main className="min-h-screen bg-[#030b2a] px-4 py-7 text-white sm:px-6">
@@ -1198,6 +1220,14 @@ export function ContentDetailsPage() {
             className="mt-5 rounded-xl border border-rose-300/20 bg-rose-300/5 p-4 text-sm text-rose-200"
           >
             {error}
+            {needsTopUp && titleIsPaid && (
+              <>
+                {" "}
+                <a href="/wallet" className="font-bold underline">
+                  Top up
+                </a>
+              </>
+            )}
             {needsSignIn && (
               <>
                 {" "}
@@ -1271,7 +1301,7 @@ export function ContentDetailsPage() {
                   {content.averageStars.toFixed(1)} / 5 · {content.ratingCount} ratings
                 </p>
                 <p className="mt-3 text-sm font-bold text-cyan-200">
-                  {content.ratePerMinuteMinor > 0
+                  {titleIsPaid
                     ? money(content.ratePerMinuteMinor, content.currency) + " per minute"
                     : "Free viewing"}
                 </p>
@@ -1347,9 +1377,7 @@ export function ContentDetailsPage() {
             {playbackUrl ? (
               <section className="mt-7 rounded-3xl border border-cyan-300/20 bg-[#07143d] p-4 sm:p-6 space-y-4">
                 {/* Low Balance Warning */}
-                {wallet &&
-                content.ratePerMinuteMinor > 0 &&
-                wallet.balanceMinor / content.ratePerMinuteMinor < 5 ? (
+                {wallet && titleIsPaid && wallet.balanceMinor / content.ratePerMinuteMinor < 5 ? (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-amber-200">
                     <div className="flex items-center gap-2.5 text-xs">
                       <AlertTriangle size={18} className="text-amber-400 shrink-0" />

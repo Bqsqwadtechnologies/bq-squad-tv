@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isPlaybackChannel } from "@/lib/server/published-titles";
 import { z } from "zod";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import {
@@ -35,7 +36,7 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId/com
             typeof asset["channelId"] === "string"
               ? await fs.getDoc("channels/" + asset["channelId"])
               : null;
-          if (!channel || channel["published"] !== true)
+          if (!channel || !isPlaybackChannel(channel))
             throw new ApiError(
               404,
               "CONTENT_NOT_AVAILABLE",
@@ -109,7 +110,7 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId/com
             typeof asset["channelId"] === "string"
               ? await fs.getDoc("channels/" + asset["channelId"])
               : null;
-          if (!channel || channel["published"] !== true)
+          if (!channel || !isPlaybackChannel(channel))
             throw new ApiError(
               404,
               "CONTENT_NOT_AVAILABLE",

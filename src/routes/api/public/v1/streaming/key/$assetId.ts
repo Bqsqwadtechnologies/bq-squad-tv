@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isPlaybackChannel } from "@/lib/server/published-titles";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, getUserProfile } from "@/lib/server/api";
 import { assertContentAgeEligibility } from "@/lib/server/content-rating";
@@ -131,7 +132,11 @@ export const Route = createFileRoute("/api/public/v1/streaming/key/$assetId")({
             typeof wallet?.["dailySpendLimitMinor"] === "number"
               ? (wallet["dailySpendLimitMinor"] as number)
               : null;
-          if (balance <= 0 || (dailyLimit !== null && spent >= dailyLimit)) {
+          // Free titles keep playing with an empty wallet; only paid sessions are cut off.
+          if (
+            session["paidPlayback"] !== false &&
+            (balance <= 0 || (dailyLimit !== null && spent >= dailyLimit))
+          ) {
             await fs.patchDoc("sessions/" + sid, {
               active: false,
               status: "ended",
@@ -169,7 +174,7 @@ export const Route = createFileRoute("/api/public/v1/streaming/key/$assetId")({
           ]);
           if (
             !channel ||
-            channel["published"] !== true ||
+            (!isPlaybackChannel(channel) && session["privatePreview"] !== true) ||
             !asset ||
             asset["channelId"] !== channelId ||
             asset["status"] !== "ready" ||

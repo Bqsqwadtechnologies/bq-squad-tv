@@ -140,16 +140,19 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId")({
             typeof channel["ratePerMinuteByCurrency"] === "object"
               ? (channel["ratePerMinuteByCurrency"] as Record<string, unknown>)
               : {};
+          // Titles approved as "Free in every region" never show a price or top-up prompt.
           const ratePerMinuteMinor =
-            typeof rateByCurrency[currency] === "number"
-              ? (rateByCurrency[currency] as number)
-              : typeof channelRates[currency] === "number"
-                ? (channelRates[currency] as number)
-                : typeof asset["ratePerMinuteMinor"] === "number"
-                  ? (asset["ratePerMinuteMinor"] as number)
-                  : typeof channel["ratePerMinuteMinor"] === "number"
-                    ? (channel["ratePerMinuteMinor"] as number)
-                    : 0;
+            asset["pricingMode"] === "free"
+              ? 0
+              : typeof rateByCurrency[currency] === "number"
+                ? (rateByCurrency[currency] as number)
+                : typeof channelRates[currency] === "number"
+                  ? (channelRates[currency] as number)
+                  : typeof asset["ratePerMinuteMinor"] === "number"
+                    ? (asset["ratePerMinuteMinor"] as number)
+                    : typeof channel["ratePerMinuteMinor"] === "number"
+                      ? (channel["ratePerMinuteMinor"] as number)
+                      : 0;
 
           let posterUrl = typeof asset["posterUrl"] === "string" ? asset["posterUrl"] : null;
           const signMedia = async (mediaId: string): Promise<string | null> => {

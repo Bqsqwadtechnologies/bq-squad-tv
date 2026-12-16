@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isPlaybackChannel } from "@/lib/server/published-titles";
 import { z } from "zod";
 import { ApiError, Firestore, encodeFields } from "@/lib/server/firebase-admin";
 import {
@@ -61,7 +62,7 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId/rat
           const channelId =
             typeof visibleAsset["channelId"] === "string" ? visibleAsset["channelId"] : "";
           const visibleChannel = channelId ? await fs.getDoc("channels/" + channelId) : null;
-          if (!visibleChannel || visibleChannel["published"] !== true) {
+          if (!visibleChannel || !isPlaybackChannel(visibleChannel)) {
             throw new ApiError(
               404,
               "CONTENT_NOT_AVAILABLE",
@@ -111,7 +112,7 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId/rat
                 "This published content is not available for rating.",
               );
             }
-            if (!channel || channel["published"] !== true)
+            if (!channel || !isPlaybackChannel(channel))
               throw new ApiError(
                 404,
                 "CONTENT_NOT_AVAILABLE",

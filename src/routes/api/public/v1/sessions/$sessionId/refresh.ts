@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isPlaybackChannel } from "@/lib/server/published-titles";
+import { PROGRESSIVE_EXTENSION } from "@/lib/server/progressive-playback";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, requireUser } from "@/lib/server/api";
 import { requireSessionOwned } from "../-shared";
@@ -56,7 +58,12 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/refresh
             fs.getDoc("channels/" + channelId),
             fs.getDoc("contentAssets/" + assetId),
           ]);
-          if (!channel || channel["published"] !== true || !asset || asset["status"] !== "ready") {
+          if (
+            !channel ||
+            (!isPlaybackChannel(channel) && session["privatePreview"] !== true) ||
+            !asset ||
+            asset["status"] !== "ready"
+          ) {
             throw new ApiError(
               403,
               "STREAM_CONTENT_UNAVAILABLE",
@@ -72,10 +79,15 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/refresh
             viewerCountry:
               typeof session["viewerCountry"] === "string" ? session["viewerCountry"] : "",
             platform: session["clientPlatform"] as "android" | "web" | "android_tv",
-            paidPlayback: true,
+            paidPlayback: session["paidPlayback"] !== false,
           });
           const path = typeof session["storagePath"] === "string" ? session["storagePath"] : "";
-          if (!isSafeStoragePath(path) || !path.toLowerCase().endsWith(".m3u8")) {
+          // Instant-playback sessions stream the uploaded file itself, not an HLS playlist.
+          const progressiveSession = session["playbackProtocol"] === "progressive";
+          const pathAllowed = progressiveSession
+            ? PROGRESSIVE_EXTENSION.test(path)
+            : path.toLowerCase().endsWith(".m3u8");
+          if (!isSafeStoragePath(path) || !pathAllowed) {
             throw new ApiError(
               503,
               "STREAM_MANIFEST_NOT_CONFIGURED",
