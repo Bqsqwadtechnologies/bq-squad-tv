@@ -38,6 +38,12 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.bqsqwad.tv.domain.auth.PasswordRules
 import com.bqsqwad.tv.data.auth.AuthRepository
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -88,6 +94,7 @@ fun SignInScreen(onAuthenticated: () -> Unit) {
         modifier =
             Modifier
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(28.dp),
         verticalArrangement = Arrangement.Center,
     ) {
@@ -128,6 +135,24 @@ fun SignInScreen(onAuthenticated: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             enabled = !verificationPending,
         )
+        if (createAccount && !verificationPending) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                PasswordRules.all.forEach { rule ->
+                    val met = rule.test(password)
+                    Text(
+                        text = (if (met) "✓  " else "○  ") + rule.label,
+                        style = MaterialTheme.typography.bodySmall,
+                        color =
+                            if (met) {
+                                androidx.compose.ui.graphics.Color(0xFF2E9E5B)
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                    )
+                }
+            }
+        }
         Spacer(modifier = Modifier.height(10.dp))
         if (googleClientId.isNotBlank()) {
             OutlinedButton(
@@ -175,7 +200,9 @@ fun SignInScreen(onAuthenticated: () -> Unit) {
         }
         Spacer(modifier = Modifier.height(12.dp))
         Button(
-            enabled = !busy && email.contains("@") && password.length >= 6 && !verificationPending && (!createAccount || legalConsentChecked),
+            enabled =
+                !busy && email.contains("@") && password.length >= 6 && !verificationPending &&
+                    (!createAccount || (legalConsentChecked && PasswordRules.meetsAll(password))),
             onClick = {
                 scope.launch {
                     busy = true
@@ -183,6 +210,7 @@ fun SignInScreen(onAuthenticated: () -> Unit) {
                     try {
                         if (createAccount) {
                             require(legalConsentChecked) { "Read and accept the Terms and Privacy Policy first." }
+                            PasswordRules.firstUnmet(password)?.let { throw IllegalArgumentException(it) }
                             repository.ensurePublicLegalPagesPublished()
                         }
                         val result = repository.signInEmail(email, password, createAccount)
@@ -202,8 +230,10 @@ fun SignInScreen(onAuthenticated: () -> Unit) {
                                     "Enter the six-digit code sent to your email, or request a new one."
                                 }
                         }
+                    } catch (error: IllegalArgumentException) {
+                        message = error.message ?: ErrorMessages.SIGN_IN_FAILED
                     } catch (error: Exception) {
-                        message = ErrorMessages.SIGN_IN_FAILED
+                        message = error.message?.takeIf { it.isNotBlank() && it.length < 200 } ?: ErrorMessages.SIGN_IN_FAILED
                     } finally {
                         busy = false
                     }
@@ -371,7 +401,23 @@ private suspend fun googleSignIn(
     requestBuilder.addCredentialOption(option)
     val request = requestBuilder.build()
     val credentialManager = CredentialManager.create(context)
-    val result = credentialManager.getCredential(context, request)
+    val result =
+        try {
+            credentialManager.getCredential(context, request)
+        } catch (error: GetCredentialCancellationException) {
+            throw IllegalStateException("Google sign-in was cancelled.")
+        } catch (error: NoCredentialException) {
+            throw IllegalStateException(
+                "Google sign-in couldn't start. Add a Google account to this phone in Settings, " +
+                    "or if you already have one, this copy of the app isn't registered with Google yet. " +
+                    "Use email and password for now.",
+            )
+        } catch (error: GetCredentialException) {
+            val detail = error.errorMessage?.toString()?.take(80)
+            throw IllegalStateException(
+                "Google sign-in couldn't be completed" + (if (detail.isNullOrBlank()) "." else " ($detail)."),
+            )
+        }
     val token =
         GoogleIdTokenCredential
             .createFrom(result.credential.data)
