@@ -10,6 +10,7 @@ type GuardClass =
   | "provider"
   | "worker signature"
   | "webhook signature"
+  | "cron secret"
   | "playback token";
 
 type MatrixRoute = { route: string; file: string; type: GuardClass; details: string };
@@ -114,6 +115,18 @@ const EXPECTED_STATUS: Record<GuardClass, Record<Caller, number>> = {
     owner: 401,
   },
   "webhook signature": {
+    anonymous: 401,
+    viewer: 401,
+    "producer A": 401,
+    "producer B": 401,
+    "provider A": 401,
+    "provider B": 401,
+    "delegate with module": 401,
+    "delegate without module": 401,
+    worker: 401,
+    owner: 401,
+  },
+  "cron secret": {
     anonymous: 401,
     viewer: 401,
     "producer A": 401,
