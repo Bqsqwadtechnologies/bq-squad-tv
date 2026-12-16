@@ -11,7 +11,7 @@ import { errorBody, getUserProfile, getWallet, parseBody, requireUser } from "@/
 import { assertContentAgeEligibility } from "@/lib/server/content-rating";
 import { assertContentPlaybackRights, type PlaybackPlatform } from "@/lib/server/content-rights";
 import { consumeIntegrityChallenge } from "@/lib/server/integrity-challenge";
-import { verifyPlayIntegrityToken } from "@/lib/server/play-integrity";
+import { verifyPlayIntegrityToken, isPlayIntegrityConfigured } from "@/lib/server/play-integrity";
 import { getPricingConfig, requireMinorUnitAmount } from "@/lib/server/pricing";
 import { getPlatformSettings } from "@/lib/server/platform-settings";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
@@ -196,15 +196,21 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
           }
 
           if (body.clientPlatform !== "web") {
-            if (!body.integrityNonce || !body.integrityToken) {
-              throw new ApiError(
-                400,
-                "PLAY_INTEGRITY_REQUIRED",
-                "A fresh Google Play Integrity attestation is required.",
-              );
+            if (isPlayIntegrityConfigured()) {
+              if (!body.integrityNonce || !body.integrityToken) {
+                throw new ApiError(
+                  400,
+                  "PLAY_INTEGRITY_REQUIRED",
+                  "A fresh Google Play Integrity attestation is required.",
+                );
+              }
+              await verifyPlayIntegrityToken(body.integrityToken, body.integrityNonce);
+              await consumeIntegrityChallenge(fs, body.integrityNonce, user.uid);
+            } else if (body.integrityNonce) {
+              // Play Integrity is not set up yet (for example, testing a sideloaded APK before the
+              // Play Store release). The one-time challenge is still used up so it cannot be replayed.
+              await consumeIntegrityChallenge(fs, body.integrityNonce, user.uid);
             }
-            await verifyPlayIntegrityToken(body.integrityToken, body.integrityNonce);
-            await consumeIntegrityChallenge(fs, body.integrityNonce, user.uid);
           }
 
           let isPreviewGrant = false;

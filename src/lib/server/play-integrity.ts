@@ -24,6 +24,15 @@ export type PlayIntegrityPayload = {
 
 let cachedAccessToken: { token: string; expiresAt: number } | null = null;
 
+/**
+ * True when the server holds the Google Play service account used to verify that an
+ * Android install came from Google Play. Until it is set, the Android app is treated
+ * like the website: viewers must still sign in, but the install itself is not checked.
+ */
+export function isPlayIntegrityConfigured(): boolean {
+  return Boolean(process.env["GOOGLE_PLAY_SERVICE_ACCOUNT_JSON"]?.trim());
+}
+
 function getPlayIntegrityServiceAccount(): PlayIntegrityServiceAccount {
   const raw = process.env["GOOGLE_PLAY_SERVICE_ACCOUNT_JSON"];
   if (!raw) {

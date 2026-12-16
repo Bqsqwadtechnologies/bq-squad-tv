@@ -77,11 +77,10 @@ class SessionRepository {
             } catch (error: Exception) {
                 if (error is kotlin.coroutines.cancellation.CancellationException) throw error
                 // Google Play could not vouch for this install (for example, the APK was sideloaded
-                // or Play services are missing). The server would refuse playback anyway.
-                throw PlaybackStartException(
-                    "Install BQ SQWAD TV from Google Play and keep Google Play services up to date to watch.",
-                    "PLAY_INTEGRITY_UNAVAILABLE",
-                )
+                // or Play services are missing). The server decides: while Play Integrity is not set
+                // up it allows playback, and once it is set up it refuses this placeholder and the
+                // viewer is told to install from Google Play.
+                PlaybackStartException.PLAY_INTEGRITY_UNAVAILABLE_TOKEN
             }
         val session =
             try {
@@ -138,12 +137,16 @@ class PlaybackStartException(
     val code: String?,
 ) : Exception(message) {
     companion object {
+        /** Sent when Google Play cannot attest this install; the server accepts it only while Play Integrity is not set up. */
+        const val PLAY_INTEGRITY_UNAVAILABLE_TOKEN = "play-integrity-unavailable"
+
         fun messageFor(
             code: String?,
             httpStatus: Int?,
         ): String =
             when (code?.uppercase()) {
-                "PLAY_INTEGRITY_APP_UNRECOGNIZED", "PLAY_INTEGRITY_LICENSE_REQUIRED" ->
+                "PLAY_INTEGRITY_APP_UNRECOGNIZED", "PLAY_INTEGRITY_LICENSE_REQUIRED",
+                "PLAY_INTEGRITY_TOKEN_INVALID", "PLAY_INTEGRITY_REQUEST_INVALID" ->
                     "Install BQ SQWAD TV from Google Play to watch on this phone."
                 "PLAY_INTEGRITY_DEVICE_UNTRUSTED" -> "This device can't play protected videos."
                 "PLAY_INTEGRITY_NOT_CONFIGURED", "PLAY_INTEGRITY_AUTH_FAILED" ->
