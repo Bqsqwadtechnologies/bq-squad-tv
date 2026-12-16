@@ -39,6 +39,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
+import { openReceiptDocument, resendReceiptEmail } from "@/lib/receipt-document";
 import { requestZillionaireStepUp } from "@/lib/zillionaire-step-up";
 
 export const Route = createFileRoute("/zillionaire/viewers")({
@@ -998,16 +999,37 @@ function ZillionaireViewersPage({
                                     </td>
                                     <td className="p-2.5 flex gap-2">
                                       <button
-                                        onClick={() => alert(`Receipt #${r.receiptNumber} viewed`)}
+                                        type="button"
+                                        onClick={() =>
+                                          void openReceiptDocument(token, r.id).catch(
+                                            (err: unknown) =>
+                                              alert(
+                                                err instanceof Error
+                                                  ? err.message
+                                                  : "Could not open the receipt.",
+                                              ),
+                                          )
+                                        }
                                         className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded text-[11px]"
                                       >
                                         View
                                       </button>
                                       <button
+                                        type="button"
                                         onClick={() =>
-                                          alert(
-                                            `Receipt #${r.receiptNumber} resent to ${userDetails.profile.email}`,
-                                          )
+                                          void resendReceiptEmail(token, r.id)
+                                            .then((sent) =>
+                                              alert(
+                                                `Receipt #${sent.receiptNumber ?? r.receiptNumber} resent to ${sent.sentTo ?? userDetails.profile.email}.`,
+                                              ),
+                                            )
+                                            .catch((err: unknown) =>
+                                              alert(
+                                                err instanceof Error
+                                                  ? err.message
+                                                  : "Could not resend the receipt.",
+                                              ),
+                                            )
                                         }
                                         className="px-2 py-1 bg-cyan-950 hover:bg-cyan-900 text-cyan-300 border border-cyan-800 rounded text-[11px]"
                                       >

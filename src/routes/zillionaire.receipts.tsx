@@ -25,6 +25,7 @@ import {
   User,
 } from "lucide-react";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
+import { openReceiptDocument } from "@/lib/receipt-document";
 
 export const Route = createFileRoute("/zillionaire/receipts")({
   component: ZillionaireReceiptsRoute,
@@ -378,15 +379,20 @@ function ZillionaireReceiptsPage({
                     >
                       Inspect
                     </button>
-                    <a
-                      href={`/api/public/v1/zillionaire/receipts/${r.id}/pdf`}
-                      target="_blank"
-                      rel="noreferrer"
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void openReceiptDocument(token, r.id).catch((err: unknown) =>
+                          setActionNotice(
+                            err instanceof Error ? err.message : "Could not open the receipt.",
+                          ),
+                        )
+                      }
                       className="p-1 bg-cyan-950 hover:bg-cyan-900 border border-cyan-800 text-cyan-300 rounded"
                       title="Download PDF / Print Document"
                     >
                       <Download className="w-3.5 h-3.5" />
-                    </a>
+                    </button>
                     <button
                       disabled={resendingId === r.id}
                       onClick={() => handleResendReceipt(r.id)}
@@ -480,15 +486,20 @@ function ZillionaireReceiptsPage({
               </div>
 
               <div className="flex justify-between items-center pt-2">
-                <a
-                  href={`/api/public/v1/zillionaire/receipts/${selectedReceipt.id}/pdf`}
-                  target="_blank"
-                  rel="noreferrer"
+                <button
+                  type="button"
+                  onClick={() =>
+                    void openReceiptDocument(token, selectedReceipt.id).catch((err: unknown) =>
+                      setActionNotice(
+                        err instanceof Error ? err.message : "Could not open the receipt.",
+                      ),
+                    )
+                  }
                   className="px-3 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded text-xs font-bold flex items-center gap-1.5"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download / Print Receipt</span>
-                </a>
+                </button>
 
                 <div className="flex gap-2">
                   <button
