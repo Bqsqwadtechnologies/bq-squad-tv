@@ -365,6 +365,7 @@ export async function loadSourceStorageConfiguration(
     accountGroup: "lovable-default-workspace",
     mode: "active",
     replicaOf: null,
+    healthStatus: "healthy",
   });
   return resolveStorageDestinationConfiguration(legacy, {
     ...process.env,
