@@ -503,7 +503,8 @@ export function ContentDetailsPage() {
         .then((result) => {
           sequenceRef.current = clientSequence;
           heartbeatFailuresRef.current = 0;
-          if (typeof result["leaseToken"] === "string") leaseTokenRef.current = result["leaseToken"];
+          if (typeof result["leaseToken"] === "string")
+            leaseTokenRef.current = result["leaseToken"];
           if (result["active"] === false) {
             setMessage(
               "This playback session has ended. Check your wallet or viewing limit before starting again.",
@@ -1294,20 +1295,25 @@ export function ContentDetailsPage() {
                     >
                       {content.producer.name}
                     </Link>
+                    {content.producer.blueVerified && (
+                      <span
+                        className="inline-flex items-center"
+                        title="Verified creator"
+                        aria-label="Verified creator"
+                        role="img"
+                      >
+                        <BadgeCheck
+                          className="h-4 w-4 fill-blue-500 text-white"
+                          aria-hidden="true"
+                        />
+                      </span>
+                    )}
                     {content.producer.verified && (
                       <span
                         className="inline-flex items-center gap-1 rounded-full bg-cyan-400/10 px-2 py-1 font-semibold text-cyan-200"
                         title="Producer identity approved"
                       >
                         <BadgeCheck className="h-3.5 w-3.5" /> Verified producer
-                      </span>
-                    )}
-                    {content.producer.blueVerified && (
-                      <span
-                        className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-1 font-semibold text-blue-300"
-                        title="Monthly public verification active"
-                      >
-                        <BadgeCheck className="h-3.5 w-3.5" /> Blue tick
                       </span>
                     )}
                   </div>
