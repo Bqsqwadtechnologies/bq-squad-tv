@@ -164,9 +164,30 @@ async function rewritePlaylistForSession(
   return output.join("\n");
 }
 
+/**
+ * CORS for our own sites only. The player's origin is echoed back when it is one of ours
+ * (bqsqwad.com, bqsqwad.tv and their subdomains, preview hosts), so the web and app players
+ * can read playlists and segments across our own subdomains. Other sites get no CORS
+ * headers: a wildcard (*) would let any website embed and read our video streams.
+ */
+function streamingCorsHeaders(request: Request): Record<string, string> {
+  const origin = request.headers.get("origin");
+  if (!origin || origin === "null" || !isAllowedStreamingOrigin(origin)) return { vary: "Origin" };
+  return {
+    "access-control-allow-origin": origin,
+    "access-control-allow-methods": "GET, HEAD, OPTIONS",
+    "access-control-allow-headers": "Range, Content-Type, Authorization, Accept",
+    "access-control-expose-headers": "Content-Length, Content-Range, Accept-Ranges",
+    "access-control-max-age": "86400",
+    vary: "Origin",
+  };
+}
+
 export const Route = createFileRoute("/api/public/v1/streaming/hls/$")({
   server: {
     handlers: {
+      OPTIONS: async ({ request }) =>
+        new Response(null, { status: 204, headers: streamingCorsHeaders(request) }),
       GET: async ({ request, params }) => {
         try {
           const originHeader = request.headers.get("origin") || request.headers.get("referer");
@@ -509,6 +530,7 @@ export const Route = createFileRoute("/api/public/v1/streaming/hls/$")({
                 "content-type": "application/vnd.apple.mpegurl",
                 "cache-control": "private, no-store",
                 "x-content-type-options": "nosniff",
+                ...streamingCorsHeaders(request),
               },
             });
           }
@@ -526,6 +548,8 @@ export const Route = createFileRoute("/api/public/v1/streaming/hls/$")({
             const value = upstream.headers.get(name);
             if (value) headers.set(name, value);
           }
+          for (const [name, value] of Object.entries(streamingCorsHeaders(request)))
+            headers.set(name, value);
           return new Response(upstream.body, { status: upstream.status, headers });
         } catch (error) {
           // Never include signed storage URLs or bearer/playback tokens in diagnostics.

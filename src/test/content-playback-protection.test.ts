@@ -84,3 +84,30 @@ describe("Content and playback protection (Batch 7)", () => {
     expect(isAllowedStreamingOrigin("https://evil-restreamer.org")).toBe(false);
   });
 });
+
+describe("HLS streaming CORS", () => {
+  it("answers preflight for our own sites only, never with a wildcard", async () => {
+    const { Route } = await import("@/routes/api/public/v1/streaming/hls/$");
+    const handlers = (
+      Route.options as unknown as {
+        server: { handlers: { OPTIONS: (ctx: { request: Request }) => Promise<Response> } };
+      }
+    ).server.handlers;
+    const own = await handlers.OPTIONS({
+      request: new Request("https://tv.bqsqwad.com/api/public/v1/streaming/hls/a.m3u8", {
+        method: "OPTIONS",
+        headers: { origin: "https://tv.bqsqwad.com" },
+      }),
+    });
+    expect(own.status).toBe(204);
+    expect(own.headers.get("access-control-allow-origin")).toBe("https://tv.bqsqwad.com");
+    expect(own.headers.get("access-control-allow-methods")).toContain("GET");
+    const other = await handlers.OPTIONS({
+      request: new Request("https://tv.bqsqwad.com/api/public/v1/streaming/hls/a.m3u8", {
+        method: "OPTIONS",
+        headers: { origin: "https://evil.example" },
+      }),
+    });
+    expect(other.headers.get("access-control-allow-origin")).toBeNull();
+  });
+});
