@@ -4,11 +4,13 @@ import { detectCountryFromRequest, headerCountryFromRequest } from "./country-de
 import { DEFAULT_EXCHANGE_RATES, getPricingConfig } from "./pricing";
 import { liveSessionLeases } from "./session-limits";
 
-/** A new country only takes over after this many days in a row of IP sightings. */
-export const RESIDENCY_DAYS = 10;
+/** A new country takes over after this many days in a row of IP sightings (travel detection). */
+export const RESIDENCY_DAYS = 3;
+/** How many calendar days of sightings are kept for support and audit views. */
+const HISTORY_DAYS = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Longest break between sightings that still counts as being in the country "straight". */
-const MAX_GAP_DAYS = 3;
+const MAX_GAP_DAYS = 2;
 
 export type CountryResidency = {
   confirmedCountry: string | null;
@@ -71,7 +73,7 @@ export function advanceResidency(
   const nowIso = new Date(nowMs).toISOString();
   const day = nowIso.slice(0, 10);
   const daily: Record<string, string> = { ...previous.dailyCountries, [day]: detected };
-  const keepAfter = new Date(nowMs - RESIDENCY_DAYS * DAY_MS).toISOString().slice(0, 10);
+  const keepAfter = new Date(nowMs - HISTORY_DAYS * DAY_MS).toISOString().slice(0, 10);
   for (const key of Object.keys(daily)) if (key < keepAfter) delete daily[key];
   const next: CountryResidency = {
     ...previous,
@@ -91,7 +93,7 @@ export function advanceResidency(
     next.candidateSince = null;
   } else {
     // The new country must be seen steadily: a gap of more than MAX_GAP_DAYS without any
-    // sighting (or any sighting of another country) restarts the 10-day count.
+    // sighting (or any sighting of another country) restarts the residency count.
     const lastSeen = previous.lastSeenAt ? Date.parse(previous.lastSeenAt) : NaN;
     const gapTooLong = !Number.isFinite(lastSeen) || nowMs - lastSeen > MAX_GAP_DAYS * DAY_MS;
     if (
@@ -243,7 +245,7 @@ export function accountCountryFromProfile(
   return describe(profile, headerCountryFromRequest(request)).countryCode;
 }
 
-/** Records today's IP sighting, applies the 10-day rule and returns the account country. */
+/** Records today's IP sighting, applies the 3-day rule and returns the account country. */
 export async function resolveAccountCountry(
   fs: Firestore,
   uid: string,
@@ -264,21 +266,11 @@ export async function resolveAccountCountry(
       ? { ...parsed, confirmedCountry: anchor, confirmedAt: new Date().toISOString() }
       : parsed;
   const advanced = advanceResidency(previous, detected);
-  let { next } = advanced;
+  const { next } = advanced;
   const { changed } = advanced;
-  // While the phone number still belongs to the home country, IP sightings elsewhere
-  // (travel or VPN) are recorded but never move the account away from it.
-  if (
-    phoneCountry &&
-    previous.confirmedCountry === phoneCountry &&
-    next.confirmedCountry !== phoneCountry
-  ) {
-    next = {
-      ...next,
-      confirmedCountry: previous.confirmedCountry,
-      confirmedAt: previous.confirmedAt,
-    };
-  }
+  // Travel is followed: once a different country has been seen steadily for RESIDENCY_DAYS
+  // days the account (and its wallet currency) moves there, whatever the phone number says.
+  // A short VPN hop never lasts long enough to switch the account.
   const updatedProfile = { ...(profile ?? {}), countryResidency: next };
   if (changed) {
     const fields: Record<string, unknown> = {
@@ -510,7 +502,7 @@ export async function alignWalletCurrency(
   return result;
 }
 
-/** Account country for region and pricing checks: test country, else 10-day IP country. */
+/** Account country for region and pricing checks: test country, else 3-day IP country. */
 export async function viewerCountryFor(
   fs: Firestore,
   uid: string | null | undefined,

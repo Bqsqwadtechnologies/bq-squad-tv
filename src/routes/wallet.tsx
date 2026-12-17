@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { formatMinorCurrency as formatMoney } from "@/lib/format-money";
 import { createFileRoute } from "@tanstack/react-router";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -15,6 +15,8 @@ type Wallet = {
   accountId?: string | null;
   countryCode?: string | null;
   currency: string;
+  currencySymbol?: string;
+  minorUnitDigits?: number;
   dailySpendLimitMinor: number | null;
   spentTodayMinor: number;
 };
@@ -54,12 +56,64 @@ const DEFAULT_NGN_PACKAGES: Topup[] = [
   { packageId: "ngn_200000", currency: "NGN", amountMinor: 20000000, creditMinor: 20000000 },
 ];
 
-function formatChipAmount(amountMinor: number, currency: string) {
-  if (currency === "NGN") {
-    const whole = Math.round(amountMinor / 100);
-    return `₦${whole.toLocaleString("en-US")}`;
+const GOOGLE_PLAY_URL = "https://play.google.com/store/apps/details?id=com.bqsqwad.tv";
+
+/** Error codes meaning Paystack cannot take this currency on the website. */
+const CURRENCY_FALLBACK_CODES = new Set([
+  "PAYSTACK_CURRENCY_UNSUPPORTED",
+  "PAYMENT_CURRENCY_UNSUPPORTED",
+  "TOPUP_CURRENCY_NOT_CONFIGURED",
+]);
+
+function currencySymbolFor(currency: string, fallback?: string): string {
+  if (fallback) return fallback;
+  if (currency === "NGN") return "₦";
+  try {
+    const part = new Intl.NumberFormat("en", {
+      style: "currency",
+      currency,
+      currencyDisplay: "narrowSymbol",
+    })
+      .formatToParts(0)
+      .find((item) => item.type === "currency");
+    return part?.value ?? currency;
+  } catch {
+    return currency;
   }
-  return formatMoney(amountMinor, currency);
+}
+
+function minorDigitsFor(currency: string, fallback?: number): number {
+  if (typeof fallback === "number" && fallback >= 0) return fallback;
+  if (currency === "XOF") return 0;
+  try {
+    return (
+      new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions()
+        .maximumFractionDigits ?? 2
+    );
+  } catch {
+    return 2;
+  }
+}
+
+function formatChipAmount(amountMinor: number, currency: string, symbol?: string) {
+  const digits = minorDigitsFor(currency);
+  const major = amountMinor / 10 ** digits;
+  const text = Number.isInteger(major)
+    ? major.toLocaleString("en-US")
+    : major.toLocaleString("en-US", {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+      });
+  return `${currencySymbolFor(currency, symbol)}${text}`;
+}
+
+class WalletRequestError extends Error {
+  constructor(
+    message: string,
+    readonly code: string,
+  ) {
+    super(message);
+  }
 }
 
 export const Route = createFileRoute("/wallet")({
@@ -98,7 +152,8 @@ function WalletPage() {
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [detectedCountryCode, setDetectedCountryCode] = useState<string>("");
+  const [walletError, setWalletError] = useState("");
+  const [showAppFallback, setShowAppFallback] = useState(false);
 
   // Pending payment state
   const [pendingReference, setPendingReference] = useState<string>(() => {
@@ -146,66 +201,66 @@ function WalletPage() {
     [],
   );
 
-  const loadWallet = useCallback(async () => {
-    try {
-      const countryRes = await fetchWithAuth("/api/public/v1/profile/country");
-      const countryData = await countryRes.json();
-      if (countryRes.ok && typeof countryData.countryCode === "string")
-        setDetectedCountryCode(countryData.countryCode);
+  // Kept in a ref so choosing an amount never re-creates loadWallet (which used to
+  // reload the whole wallet on every tap).
+  const selectedPackageRef = useRef("");
+  selectedPackageRef.current = selectedPackageId;
 
-      // Country detection may safely initialise an empty wallet's currency.
-      // Load the wallet and its offers only after that server-side resolution.
-      const [walletRes, ledgerRes, topupsRes] = await Promise.all([
-        fetchWithAuth("/api/public/v1/wallet"),
-        fetchWithAuth("/api/public/v1/wallet/ledger?limit=25"),
-        fetchWithAuth("/api/public/v1/wallet/topups"),
-      ]);
-
-      const [walletData, ledgerData, topupData] = await Promise.all([
-        walletRes.json(),
-        ledgerRes.json(),
-        topupsRes.json(),
-      ]);
-
-      if (!walletRes.ok)
-        throw new Error("Your wallet is temporarily unavailable. Please try again shortly.");
-      if (!ledgerRes.ok)
-        throw new Error("Wallet history is temporarily unavailable. Please try again shortly.");
-
-      const loadedWallet = walletData as Wallet;
-      setWallet(loadedWallet);
-      if (loadedWallet.currency !== "NGN") setIsCustom(false);
-      try {
-        localStorage.setItem("bqtv_cached_wallet", JSON.stringify(loadedWallet));
-      } catch {}
-
-      setLedger((ledgerData.items ?? []) as LedgerItem[]);
-
-      const serverOffers = topupsRes.ok && Array.isArray(topupData) ? (topupData as Topup[]) : [];
-      // Never hide the native NGN checkout options because the optional offers
-      // endpoint failed or returned an empty list. The initialize endpoint has
-      // the same safe NGN defaults and validates the final amount server-side.
-      const effective =
-        serverOffers.length > 0
-          ? serverOffers
-          : loadedWallet.currency === "NGN"
-            ? DEFAULT_NGN_PACKAGES
-            : [];
-      setTopups(effective);
-      if (
-        effective.length > 0 &&
-        (!selectedPackageId ||
-          !effective.some((offer: Topup) => offer.packageId === selectedPackageId))
-      ) {
-        setSelectedPackageId(effective[0]?.packageId ?? "");
-      } else if (effective.length === 0) {
-        setSelectedPackageId("");
-        setIsCustom(false);
-      }
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not load your wallet.");
+  const applyTopups = useCallback((offers: Topup[], walletCurrency: string) => {
+    const effective =
+      offers.length > 0 ? offers : walletCurrency === "NGN" ? DEFAULT_NGN_PACKAGES : [];
+    setTopups(effective);
+    const current = selectedPackageRef.current;
+    if (effective.length === 0) {
+      setSelectedPackageId("");
+      setIsCustom(true);
+    } else if (!current || !effective.some((offer) => offer.packageId === current)) {
+      setSelectedPackageId(effective[0]?.packageId ?? "");
     }
-  }, [fetchWithAuth, selectedPackageId]);
+  }, []);
+
+  const fetchTopups = useCallback(async (): Promise<Topup[]> => {
+    try {
+      const response = await fetchWithAuth("/api/public/v1/wallet/topups");
+      const data = (await response.json().catch(() => [])) as unknown;
+      return response.ok && Array.isArray(data) ? (data as Topup[]) : [];
+    } catch {
+      return [];
+    }
+  }, [fetchWithAuth]);
+
+  const loadWallet = useCallback(async () => {
+    setWalletError("");
+    // Wallet, history and offers load together. The wallet endpoint itself follows the
+    // account's country, so there is no separate country round trip first.
+    const ledgerPromise = fetchWithAuth("/api/public/v1/wallet/ledger?limit=25")
+      .then(async (response) => {
+        const data = (await response.json().catch(() => ({}))) as { items?: LedgerItem[] };
+        if (response.ok) setLedger(data.items ?? []);
+      })
+      .catch(() => undefined);
+    const topupsPromise = fetchTopups();
+    try {
+      const walletRes = await fetchWithAuth("/api/public/v1/wallet");
+      const walletData = (await walletRes.json().catch(() => ({}))) as Wallet;
+      if (!walletRes.ok || typeof walletData.currency !== "string")
+        throw new Error("Your wallet is temporarily unavailable. Please try again shortly.");
+      setWallet(walletData);
+      try {
+        localStorage.setItem("bqtv_cached_wallet", JSON.stringify(walletData));
+      } catch {}
+      let offers = await topupsPromise;
+      // A wallet that just moved to a new country's currency gets offers in that currency.
+      const offerCurrency = offers[0]?.walletCurrency ?? offers[0]?.currency;
+      if (offers.length > 0 && offerCurrency && offerCurrency !== walletData.currency) {
+        offers = await fetchTopups();
+      }
+      applyTopups(offers, walletData.currency);
+    } catch (caught) {
+      setWalletError(caught instanceof Error ? caught.message : "Could not load your wallet.");
+    }
+    await ledgerPromise;
+  }, [applyTopups, fetchTopups, fetchWithAuth]);
 
   const verifyPaymentReference = useCallback(
     async (ref: string) => {
@@ -259,17 +314,19 @@ function WalletPage() {
           return;
         }
 
-        const account = await getWebAccount();
-        if (account && active) {
-          const userEmail = account.email ?? "";
-          setEmail(userEmail);
-          setVerified(account.emailVerified);
-          try {
-            localStorage.setItem("bqtv_cached_email", userEmail);
-          } catch {}
-        }
+        const accountPromise = getWebAccount()
+          .then((account) => {
+            if (!account || !active) return;
+            const userEmail = account.email ?? "";
+            setEmail(userEmail);
+            setVerified(account.emailVerified);
+            try {
+              localStorage.setItem("bqtv_cached_email", userEmail);
+            } catch {}
+          })
+          .catch(() => undefined);
 
-        await loadWallet();
+        await Promise.all([loadWallet(), accountPromise]);
 
         const query = new URLSearchParams(window.location.search);
         const ref = query.get("reference") ?? query.get("trxref");
@@ -303,18 +360,23 @@ function WalletPage() {
     let customMinor: number | undefined;
     if (isCustom || pkgId === "custom") {
       const parsed = Number(customAmountNgn);
-      if (isNaN(parsed) || parsed < 200) {
-        setError(
-          "Enter a valid custom amount in your wallet currency. For currencies without website checkout, use the BQ SQWAD TV app.",
-        );
+      if (!Number.isFinite(parsed) || parsed <= 0) {
+        setError("Enter the amount you want to add.");
         return;
       }
-      customMinor = Math.round(parsed * 100);
+      if (currentCurrency === "NGN" && parsed < 200) {
+        setError("The minimum top-up is ₦200.");
+        return;
+      }
+      customMinor = Math.round(
+        parsed * 10 ** minorDigitsFor(currentCurrency, wallet?.minorUnitDigits),
+      );
     }
 
     setBusyPackage(pkgId);
     setError("");
     setMessage("");
+    setShowAppFallback(false);
     try {
       const response = await fetchWithAuth("/api/public/v1/payments/paystack/initialize", {
         method: "POST",
@@ -330,10 +392,14 @@ function WalletPage() {
         reference?: string;
         error?: string;
         message?: string;
+        code?: string;
       };
 
       if (!response.ok || !result.authorizationUrl) {
-        throw new Error(result.message ?? result.error ?? "Could not start checkout.");
+        throw new WalletRequestError(
+          result.message ?? result.error ?? "Could not start checkout.",
+          result.code ?? "",
+        );
       }
 
       if (result.reference) {
@@ -345,21 +411,25 @@ function WalletPage() {
 
       window.location.assign(result.authorizationUrl);
     } catch (caught) {
-      const message = caught instanceof Error ? caught.message : "";
-      const normalizedMessage = message.toUpperCase();
-      setError(
-        normalizedMessage.includes("CURRENCY") ||
-          normalizedMessage.includes("PAYSTACK") ||
-          normalizedMessage.includes("TOPUP") ||
-          normalizedMessage.includes("FIRESTORE")
-          ? "Paystack cannot complete this website top-up. Please download the BQ SQWAD TV app from Google Play and fund your wallet in the app."
-          : "Website checkout is temporarily unavailable. Please try again shortly.",
-      );
+      const code = caught instanceof WalletRequestError ? caught.code : "";
+      if (CURRENCY_FALLBACK_CODES.has(code)) {
+        // Paystack refused this currency: offer the verified store app instead.
+        setShowAppFallback(true);
+      } else {
+        setError(
+          caught instanceof Error && caught.message
+            ? caught.message
+            : "Website checkout is temporarily unavailable. Please try again shortly.",
+        );
+      }
       setBusyPackage("");
     }
   }
 
-  const currentCurrency = wallet?.currency || "NGN";
+  const currentCurrency = wallet?.currency || "";
+  const currentSymbol = currentCurrency
+    ? currencySymbolFor(currentCurrency, wallet?.currencySymbol)
+    : "";
 
   // Check whether signed in (token, email, or cached wallet)
   const isSignedIn = Boolean(email || wallet || !busy);
@@ -431,7 +501,7 @@ function WalletPage() {
                 <div>
                   <p className="text-sm text-blue-100/60">Available balance</p>
                   <p className="mt-2 text-4xl font-black tabular-nums">
-                    {formatMoney(wallet ? wallet.balanceMinor : 0, wallet?.currency || "USD")}
+                    {wallet ? formatMoney(wallet.balanceMinor, wallet.currency) : "—"}
                   </p>
                   {email ? (
                     <p className="mt-2 break-all text-xs text-blue-100/45">{email}</p>
@@ -447,11 +517,6 @@ function WalletPage() {
                       >
                         Copy
                       </button>
-                    </p>
-                  ) : null}
-                  {wallet?.countryCode ? (
-                    <p className="mt-1 text-xs text-blue-100/50">
-                      Country: {wallet.countryCode} · Wallet currency: {currentCurrency}
                     </p>
                   ) : null}
                 </div>
@@ -487,176 +552,155 @@ function WalletPage() {
                 </p>
               ) : (
                 <div id="topups" className="mt-8 scroll-mt-6">
-                  <h2 className="text-lg font-bold">Add wallet credits</h2>
-                  <div className="mt-3 rounded-xl border border-cyan-300/20 bg-cyan-300/5 p-3 text-sm text-blue-50">
-                    <p className="font-semibold">
-                      Detected country:{" "}
-                      {detectedCountryCode
-                        ? new Intl.DisplayNames(["en"], { type: "region" }).of(
-                            detectedCountryCode,
-                          ) +
-                          " (" +
-                          detectedCountryCode +
-                          ")"
-                        : "Checking your location…"}
-                    </p>
-                    <p className="mt-1 text-xs text-blue-100/70">
-                      Your wallet is shown in {currentCurrency}. If Paystack does not support that
-                      currency, checkout will be converted to USD where available. The payment
-                      provider will charge in the currency shown at checkout; your wallet will still
-                      receive the displayed local-currency credit.
-                    </p>
-                  </div>
-                  <p className="mt-1 text-xs text-blue-100/60">
-                    Top-up amounts are displayed in your wallet currency ({currentCurrency}).
-                  </p>
-
-                  {/* Currency-specific top-up offers supplied by the wallet API */}
-                  <div className="mt-4">
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-cyan-300/80">
-                      Choose amount · {currentCurrency}
-                    </p>
-                    {topups.length > 0 ? (
-                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
-                        {topups.map((offer) => {
-                          const isSelected = !isCustom && selectedPackageId === offer.packageId;
-                          return (
-                            <button
-                              key={offer.packageId}
-                              type="button"
-                              onClick={() => {
-                                setSelectedPackageId(offer.packageId);
-                                setIsCustom(false);
-                              }}
-                              className={
-                                isSelected
-                                  ? "rounded-xl border border-cyan-300 bg-cyan-400/20 p-3 text-center font-bold text-white ring-2 ring-cyan-400/30"
-                                  : "rounded-xl border border-white/10 bg-[#030b2a]/60 p-3 text-center text-blue-100/80 hover:border-white/20 hover:bg-white/5"
-                              }
-                            >
-                              <span className="text-xs font-extrabold sm:text-sm">
-                                {formatChipAmount(
-                                  offer.displayAmountMinor ?? offer.amountMinor,
-                                  offer.walletCurrency ?? wallet?.currency ?? offer.currency,
-                                )}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <p className="rounded-xl border border-amber-300/20 bg-amber-300/5 p-3 text-sm text-amber-100">
-                        Website checkout is not available for {currentCurrency}. Please download the
-                        BQ SQWAD TV app and fund your wallet there.
+                  <h2 className="text-lg font-bold">Top up</h2>
+                  {!wallet ? (
+                    <div className="mt-3 rounded-xl border border-white/10 bg-[#030b2a]/40 p-4 text-sm text-blue-100/70">
+                      {walletError ? (
+                        <>
+                          <p>{walletError}</p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setBusy(true);
+                              void loadWallet().finally(() => setBusy(false));
+                            }}
+                            className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-cyan-300 px-4 text-sm font-extrabold text-[#031039]"
+                          >
+                            Try again
+                          </button>
+                        </>
+                      ) : (
+                        <p>Loading top-up amounts…</p>
+                      )}
+                    </div>
+                  ) : (
+                    <>
+                      <p className="mt-1 text-xs text-blue-100/60">
+                        Amounts are in {currentCurrency} ({currentSymbol}). Pay securely with
+                        Paystack.
                       </p>
-                    )}
-                  </div>
 
-                  {currentCurrency === "NGN" ? (
-                    <div className="mt-4 rounded-2xl border border-white/10 bg-[#030b2a]/40 p-4">
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={isCustom}
-                          onChange={(e) => setIsCustom(e.target.checked)}
-                          className="rounded border-white/20 bg-black/40 text-cyan-400 focus:ring-cyan-400"
-                        />
-                        <span className="text-sm font-semibold text-white">
-                          Enter a custom amount (₦200 minimum)
-                        </span>
-                      </label>
-                      {isCustom ? (
-                        <div className="mt-3 flex flex-wrap items-center gap-3">
-                          <div className="relative">
-                            <span className="absolute left-3 top-2.5 text-sm font-bold text-slate-400">
-                              ₦
-                            </span>
-                            <input
-                              type="number"
-                              min="200"
-                              step="50"
-                              value={customAmountNgn}
-                              onChange={(e) => setCustomAmountNgn(e.target.value)}
-                              placeholder="e.g. 750"
-                              className="w-40 rounded-xl border border-white/15 bg-black/50 py-2 pl-8 pr-3 text-sm font-bold text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none"
-                            />
-                          </div>
-                          <span className="text-xs text-blue-100/50">Minimum ₦200</span>
+                      {topups.length > 0 ? (
+                        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
+                          {topups.map((offer) => {
+                            const isSelected = !isCustom && selectedPackageId === offer.packageId;
+                            const offerCurrency = offer.walletCurrency ?? currentCurrency;
+                            return (
+                              <button
+                                key={offer.packageId}
+                                type="button"
+                                aria-pressed={isSelected}
+                                onClick={() => {
+                                  setSelectedPackageId(offer.packageId);
+                                  setIsCustom(false);
+                                  setShowAppFallback(false);
+                                }}
+                                className={
+                                  isSelected
+                                    ? "rounded-xl border border-cyan-300 bg-cyan-400/20 p-3 text-center font-bold text-white ring-2 ring-cyan-400/30"
+                                    : "rounded-xl border border-white/10 bg-[#030b2a]/60 p-3 text-center text-blue-100/80 hover:border-white/20 hover:bg-white/5"
+                                }
+                              >
+                                <span className="text-xs font-extrabold sm:text-sm">
+                                  {formatChipAmount(
+                                    offer.displayAmountMinor ??
+                                      offer.creditMinor ??
+                                      offer.amountMinor,
+                                    offerCurrency,
+                                    offerCurrency === currentCurrency ? currentSymbol : undefined,
+                                  )}
+                                </span>
+                              </button>
+                            );
+                          })}
                         </div>
                       ) : null}
-                    </div>
-                  ) : null}
 
-                  {/* Primary Checkout Button */}
-                  <div className="mt-5">
-                    <button
-                      type="button"
-                      disabled={busyPackage !== "" || (!isCustom && !selectedPackageId)}
-                      onClick={() => void purchase()}
-                      className="inline-flex min-h-12 w-full sm:w-auto items-center justify-center rounded-xl bg-cyan-300 px-6 py-3 font-extrabold text-[#031039] hover:bg-cyan-200 disabled:opacity-50"
-                    >
-                      {busyPackage !== "" ? "Opening checkout…" : "Continue to Paystack"}
-                    </button>
-                  </div>
-
-                  {/* Configured Packages List (if any custom from API) */}
-                  {topups.length > 0 && (
-                    <div className="mt-8 border-t border-white/10 pt-6">
-                      <h3 className="text-sm font-semibold text-blue-100/70 mb-3">
-                        Available packages
-                      </h3>
-                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                        {topups.map((item) => (
-                          <article
-                            key={item.packageId}
-                            className="rounded-2xl border border-white/10 bg-[#030b2a]/55 p-4"
-                          >
-                            <p className="text-xs uppercase tracking-[0.14em] text-cyan-200">
-                              {item.packageId}
-                            </p>
-                            <p className="mt-2 text-xl font-extrabold">
-                              {formatMoney(
-                                item.creditMinor,
-                                item.walletCurrency ?? wallet?.currency ?? item.currency,
-                              )}{" "}
-                              credit
-                            </p>
-                            <p className="mt-1 text-sm text-blue-100/60">
-                              Pay {formatMoney(item.amountMinor, item.currency)}
-                            </p>
-                            {item.converted ? (
-                              <p className="mt-2 text-[11px] leading-5 text-cyan-100/70">
-                                Converted from {item.walletCurrency} to USD for Paystack. Estimated
-                                rate: 1 USD ={" "}
-                                {item.exchangeRate?.toLocaleString(undefined, {
-                                  maximumFractionDigits: 4,
-                                })}{" "}
-                                {item.walletCurrency}. Rates by{" "}
-                                <a
-                                  href="https://www.exchangerate-api.com"
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="underline"
-                                >
-                                  exchange-rate source
-                                </a>
-                                .
-                              </p>
+                      <div className="mt-4 rounded-2xl border border-white/10 bg-[#030b2a]/40 p-4">
+                        {topups.length > 0 ? (
+                          <label className="flex cursor-pointer items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={isCustom}
+                              onChange={(e) => {
+                                setIsCustom(e.target.checked);
+                                setShowAppFallback(false);
+                              }}
+                              className="rounded border-white/20 bg-black/40 text-cyan-400 focus:ring-cyan-400"
+                            />
+                            <span className="text-sm font-semibold text-white">
+                              Enter a custom amount
+                            </span>
+                          </label>
+                        ) : (
+                          <p className="text-sm font-semibold text-white">Enter an amount</p>
+                        )}
+                        {isCustom || topups.length === 0 ? (
+                          <div className="mt-3 flex flex-wrap items-center gap-3">
+                            <div className="relative">
+                              <span className="absolute left-3 top-2.5 text-sm font-bold text-slate-400">
+                                {currentSymbol}
+                              </span>
+                              <input
+                                type="number"
+                                inputMode="decimal"
+                                min="0"
+                                aria-label={`Top-up amount in ${currentCurrency}`}
+                                value={customAmountNgn}
+                                onChange={(e) => {
+                                  setCustomAmountNgn(e.target.value);
+                                  setShowAppFallback(false);
+                                }}
+                                placeholder="0"
+                                className="w-44 rounded-xl border border-white/15 bg-black/50 py-2 pl-10 pr-3 text-sm font-bold text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none"
+                              />
+                            </div>
+                            {currentCurrency === "NGN" ? (
+                              <span className="text-xs text-blue-100/50">Minimum ₦200</span>
                             ) : null}
-                            <button
-                              type="button"
-                              disabled={busyPackage !== ""}
-                              onClick={() => void purchase(item.packageId)}
-                              className="mt-4 w-full rounded-xl bg-cyan-300 px-4 py-2.5 text-sm font-extrabold text-[#031039] disabled:opacity-50"
-                            >
-                              {busyPackage === item.packageId
-                                ? "Opening checkout…"
-                                : "Top up with Paystack"}
-                            </button>
-                          </article>
-                        ))}
+                          </div>
+                        ) : null}
                       </div>
-                    </div>
+
+                      <div className="mt-5">
+                        <button
+                          type="button"
+                          disabled={
+                            busyPackage !== "" ||
+                            (!isCustom && topups.length > 0 && !selectedPackageId)
+                          }
+                          onClick={() =>
+                            void purchase(isCustom || topups.length === 0 ? "custom" : undefined)
+                          }
+                          className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-cyan-300 px-6 py-3 font-extrabold text-[#031039] hover:bg-cyan-200 disabled:opacity-50 sm:w-auto"
+                        >
+                          {busyPackage !== "" ? "Opening Paystack…" : "Pay"}
+                        </button>
+                      </div>
+
+                      {showAppFallback ? (
+                        <div
+                          role="alert"
+                          className="mt-5 rounded-xl border border-amber-300/25 bg-amber-300/10 p-4 text-sm text-amber-100"
+                        >
+                          <p className="font-bold">
+                            Paystack can't take {currentCurrency} payments here yet
+                          </p>
+                          <p className="mt-1 text-amber-100/80">
+                            Download the BQ SQWAD TV app from Google Play or your verified app store
+                            and top up your wallet in the app.
+                          </p>
+                          <a
+                            href={GOOGLE_PLAY_URL}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-cyan-300 px-4 text-sm font-extrabold text-[#031039]"
+                          >
+                            Get it on Google Play
+                          </a>
+                        </div>
+                      ) : null}
+                    </>
                   )}
                 </div>
               )}

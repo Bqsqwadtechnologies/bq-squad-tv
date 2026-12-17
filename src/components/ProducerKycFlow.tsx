@@ -453,22 +453,37 @@ export function ProducerKycFlow({
           }),
         });
 
-        if (intentRes.ok) {
-          const intentData = await intentRes.json();
-          if (intentData.signedUrl) {
-            await fetch(intentData.signedUrl, {
-              method: "PUT",
-              headers: { "Content-Type": item.file.type || "application/pdf" },
-              body: item.file,
-            }).catch(() => {});
-          }
-          if (intentData.uploadId) {
-            evidenceUploadIds.push(intentData.uploadId);
-            documentRoleMap[intentData.uploadId] = item.role;
-            if (item.role === "selfie_liveness") {
-              faceCaptureUploadId = intentData.uploadId;
-            }
-          }
+        const intentData = (await intentRes.json().catch(() => ({}))) as {
+          signedUrl?: string;
+          uploadId?: string;
+          message?: string;
+          error?: string | { message?: string };
+        };
+        if (!intentRes.ok || !intentData.uploadId || !intentData.signedUrl) {
+          const reason =
+            intentData.message ||
+            (typeof intentData.error === "string" ? intentData.error : intentData.error?.message);
+          throw new Error(
+            reason || "A verification document could not be prepared for upload. Please try again.",
+          );
+        }
+        // The file must really reach private storage; otherwise the submission is rejected later.
+        const putRes = await fetch(intentData.signedUrl, {
+          method: "PUT",
+          headers: { "Content-Type": item.file.type || "application/pdf" },
+          body: item.file,
+        }).catch(() => null);
+        if (!putRes || !putRes.ok) {
+          throw new Error(
+            "Your " +
+              item.role.replace(/_/g, " ") +
+              " could not be uploaded. Check your connection and try again.",
+          );
+        }
+        evidenceUploadIds.push(intentData.uploadId);
+        documentRoleMap[intentData.uploadId] = item.role;
+        if (item.role === "selfie_liveness") {
+          faceCaptureUploadId = intentData.uploadId;
         }
       }
 
@@ -516,9 +531,13 @@ export function ProducerKycFlow({
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error?.message || data.message || "Verification submission failed.");
+        throw new Error(
+          data.message ||
+            (typeof data.error === "string" ? data.error : data.error?.message) ||
+            "Verification submission failed.",
+        );
       }
 
       setSuccess(true);

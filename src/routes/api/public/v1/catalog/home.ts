@@ -38,7 +38,7 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
                 fs.getDoc("users/" + user.uid).catch(() => null),
               ])
             : [{ adultEligible: false }, null];
-          // Account country: owner-assigned test country, else the confirmed 10-day IP country.
+          // Account country: owner-assigned test country, else the confirmed 3-day IP country.
           const viewerCountry = accountCountryFromProfile(rawProfile, request) ?? "";
           // Approved titles that are not live yet get published or queued. Runs at most once a
           // minute per server, not once per visitor.

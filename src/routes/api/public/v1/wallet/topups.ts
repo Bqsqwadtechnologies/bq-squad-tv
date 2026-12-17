@@ -18,7 +18,11 @@ export const Route = createFileRoute("/api/public/v1/wallet/topups")({
           } catch {
             pricing = getDefaultPricingConfig();
           }
-          pricing = (await withPaystackExchangeRates(pricing, wallet.currency)) as typeof pricing;
+          // A slow or failed rate refresh must not hide the top-up amounts.
+          const basePricing = pricing;
+          pricing = (await withPaystackExchangeRates(basePricing, wallet.currency).catch(
+            () => basePricing as unknown as Record<string, unknown>,
+          )) as typeof basePricing;
           const byCurrency = pricing["walletTopupsByCurrency"];
           const currencyOffers =
             byCurrency && typeof byCurrency === "object" && !Array.isArray(byCurrency)

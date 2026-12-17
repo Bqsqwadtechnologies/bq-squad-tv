@@ -418,7 +418,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/$uid/")({
 
           if (body.action === "change_country") {
             // Assigns a test country: catalogue visibility, prices and wallet currency follow it
-            // immediately. "AUTO" removes it so the 10-day IP rule applies again.
+            // immediately. "AUTO" removes it so the 3-day IP rule applies again.
             const auto = body.country.toUpperCase() === "AUTO";
             const nextCountry = auto ? null : normalizeCountryCode(body.country);
             if (!auto && !nextCountry) {

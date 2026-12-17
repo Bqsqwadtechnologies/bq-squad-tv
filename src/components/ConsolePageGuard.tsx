@@ -480,6 +480,14 @@ function AccessPasswordUnlockView({
   );
 }
 
+// Google sign-in started outside /account finishes there: email verification, profile setup
+// and terms acceptance run in that one flow, which then returns the user to this page.
+// A bare reload skipped those steps and could leave a blank page behind.
+function continueThroughAccount() {
+  const here = window.location.pathname + window.location.search + window.location.hash;
+  window.location.replace("/account?next=" + encodeURIComponent(here));
+}
+
 function NeutralSignInPortal() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -506,7 +514,7 @@ function NeutralSignInPortal() {
     setError("");
     try {
       await signInWithGoogleCredential(credential);
-      window.location.reload();
+      continueThroughAccount();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Google sign-in could not be completed.");
     } finally {
@@ -901,7 +909,7 @@ function ConsoleAuthPortal({
     setSuccess("");
     try {
       await signInWithGoogleCredential(credential);
-      window.location.reload();
+      continueThroughAccount();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Google sign-in could not be completed.");
     } finally {

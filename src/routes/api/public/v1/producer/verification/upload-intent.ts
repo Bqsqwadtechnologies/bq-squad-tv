@@ -29,8 +29,9 @@ export const Route = createFileRoute("/api/public/v1/producer/verification/uploa
             );
           const body = await parseBody(request, schema);
           const fs = await Firestore.create();
+          // Each submission uploads up to four documents; leave room for a few retries.
           await enforceRateLimit(fs, "producer-verification-upload:" + user.uid, {
-            limit: 8,
+            limit: 30,
             windowMs: 24 * 60 * 60_000,
           });
           const leaf = body.filename.split(/[\\/]/).pop() ?? "";

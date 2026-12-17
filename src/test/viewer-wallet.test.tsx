@@ -68,6 +68,37 @@ describe("Viewer wallet (V5-05 Batch 7)", () => {
     expect(screen.getByText("Today’s usage")).toBeInTheDocument();
     expect(screen.getByText("Recent transactions")).toBeInTheDocument();
     expect(screen.getByText("Viewing charge")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Top up with Paystack" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pay" })).toBeInTheDocument();
+  });
+});
+
+describe("Viewer wallet currency fallback", () => {
+  it("shows the verified-app-store fallback only after Paystack refuses the currency", async () => {
+    vi.unstubAllGlobals();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/wallet"))
+          return new Response(JSON.stringify({ ...wallet, currency: "EUR" }), { status: 200 });
+        if (url.includes("/wallet/ledger"))
+          return new Response(JSON.stringify(ledger), { status: 200 });
+        if (url.endsWith("/wallet/topups")) return new Response("[]", { status: 200 });
+        if (url.endsWith("/paystack/initialize"))
+          return new Response(
+            JSON.stringify({ code: "PAYSTACK_CURRENCY_UNSUPPORTED", message: "no" }),
+            { status: 400 },
+          );
+        return new Response("{}", { status: 200 });
+      }),
+    );
+    const { fireEvent } = await import("@testing-library/react");
+    const Wallet = Route as any;
+    render(<Wallet />);
+    const input = await screen.findByLabelText("Top-up amount in EUR");
+    expect(screen.queryByText("Get it on Google Play")).not.toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "20" } });
+    fireEvent.click(screen.getByRole("button", { name: "Pay" }));
+    await waitFor(() => expect(screen.getByText("Get it on Google Play")).toBeInTheDocument());
   });
 });

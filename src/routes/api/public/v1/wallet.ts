@@ -24,7 +24,7 @@ export const Route = createFileRoute("/api/public/v1/wallet")({
             fs.getDoc("users/" + user.uid),
           ]);
           let wallet = initialWallet;
-          // Record today's IP sighting at most every few hours (feeds the 10-day country rule).
+          // Record today's IP sighting at most every few hours (feeds the 3-day country rule).
           const residency = parseResidency(profile?.["countryResidency"]);
           const lastSeen = residency.lastSeenAt ? Date.parse(residency.lastSeenAt) : NaN;
           let resolvedProfile = profile;
@@ -36,7 +36,7 @@ export const Route = createFileRoute("/api/public/v1/wallet")({
             await resolveAccountCountry(fs, user.uid, request, profile).catch(() => null);
             resolvedProfile = await fs.getDoc("users/" + user.uid);
           }
-          // Account country = owner test country, else the confirmed 10-day IP country.
+          // Account country = owner test country, else the confirmed 3-day IP country.
           const countryCode = accountCountryFromProfile(resolvedProfile, request);
           if (countryCode && currencyForCountry(countryCode) !== wallet.currency) {
             const aligned = await alignWalletCurrency(

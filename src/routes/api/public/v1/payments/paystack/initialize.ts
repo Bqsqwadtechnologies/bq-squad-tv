@@ -16,6 +16,15 @@ const schema = z.object({
   customAmountMinor: z.number().int().positive().optional(),
 });
 
+/** Paystack cannot take this currency: the client shows the verified-app-store fallback. */
+function currencyUnsupported(currency: string): ApiError {
+  return new ApiError(
+    400,
+    "PAYSTACK_CURRENCY_UNSUPPORTED",
+    `Website checkout can't take ${currency} payments yet. Download the BQ SQWAD TV app from Google Play or your verified app store to top up.`,
+  );
+}
+
 async function markPaymentStatus(
   fs: Firestore,
   path: string,
@@ -92,11 +101,7 @@ export const Route = createFileRoute("/api/public/v1/payments/paystack/initializ
                 (error.code === "PAYMENT_CURRENCY_UNSUPPORTED" ||
                   error.code === "TOPUP_CURRENCY_NOT_CONFIGURED")
               ) {
-                throw new ApiError(
-                  503,
-                  "PAYSTACK_RATE_UNAVAILABLE",
-                  "Website top-ups are briefly unavailable while exchange rates refresh. Please try again in a minute.",
-                );
+                throw currencyUnsupported(walletCurrency);
               }
               throw error;
             }
@@ -212,6 +217,8 @@ export const Route = createFileRoute("/api/public/v1/payments/paystack/initializ
                 providerMessage,
               );
             if (currencyRefused && attemptIndex < attempts.length - 1) continue;
+            // Paystack refused every currency we can offer: point the viewer to the store app.
+            if (currencyRefused) throw currencyUnsupported(walletCurrency);
             await recordRiskSignal(fs, user.uid, "failed_payment");
             throw new ApiError(
               502,

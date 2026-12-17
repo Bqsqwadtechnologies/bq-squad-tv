@@ -318,7 +318,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
           // A user-selected account country is suitable for currency defaults, not proof of licensed
           // territory, so only the hosting edge's geolocation header is trusted. Titles licensed for
           // every territory ("*") play even when the edge sends no country.
-          // Account country: owner-assigned test country, else the confirmed 10-day IP country
+          // Account country: owner-assigned test country, else the confirmed 3-day IP country
           // (falls back to the hosting edge's geolocation for brand-new accounts).
           const viewerCountry = await viewerCountryFor(fs, guest ? null : user.uid, request);
           const rights =

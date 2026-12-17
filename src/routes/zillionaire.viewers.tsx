@@ -1272,7 +1272,7 @@ function ZillionaireViewersPage({
                             <p className="text-slate-300 text-[11px]">
                               Set a test country for this account. Titles, prices and wallet
                               currency switch straight away. Enter AUTO to go back to the automatic
-                              IP country (10 days in a country before it changes).
+                              IP country (3 days in a new country before it changes).
                             </p>
                             <button
                               onClick={() => {
