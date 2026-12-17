@@ -16,6 +16,10 @@ describe("Google Play purchase account binding", () => {
   });
 });
 
+// Built-in naira top-ups (bq_topup_*) are always added; these tests cover configured rows only.
+const configuredProducts = (...args: Parameters<typeof getGooglePlayProducts>) =>
+  getGooglePlayProducts(...args).filter((item) => !item.productId.startsWith("bq_topup_"));
+
 describe("Google Play localized wallet products", () => {
   const config = {
     googlePlayProducts: [
@@ -31,15 +35,15 @@ describe("Google Play localized wallet products", () => {
   };
 
   it("returns the configured wallet value in the user's currency", () => {
-    expect(getGooglePlayProducts(config, "USD")[0]).toMatchObject({
+    expect(configuredProducts(config, "USD")[0]).toMatchObject({
       creditMinor: 499,
       currency: "USD",
     });
-    expect(getGooglePlayProducts(config, "NGN")[0]).toMatchObject({
+    expect(configuredProducts(config, "NGN")[0]).toMatchObject({
       creditMinor: 50000,
       currency: "NGN",
     });
-    expect(getGooglePlayProducts(config, "JPY")[0]).toMatchObject({
+    expect(configuredProducts(config, "JPY")[0]).toMatchObject({
       creditMinor: 500,
       currency: "JPY",
     });
@@ -51,7 +55,7 @@ describe("Google Play localized wallet products", () => {
         { active: true, productId: "wallet.old", title: "Old", credits: 5, creditMinor: 500 },
       ],
     };
-    expect(getGooglePlayProducts(legacy, "USD")).toEqual([]);
-    expect(getGooglePlayProducts(legacy, "NGN")).toHaveLength(1);
+    expect(configuredProducts(legacy, "USD")).toEqual([]);
+    expect(configuredProducts(legacy, "NGN")).toHaveLength(1);
   });
 });
