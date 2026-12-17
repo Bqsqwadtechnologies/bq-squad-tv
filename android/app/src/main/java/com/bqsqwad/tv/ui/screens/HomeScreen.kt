@@ -44,6 +44,13 @@ import com.bqsqwad.tv.data.catalog.ChannelSummary
 import com.bqsqwad.tv.data.catalog.isTitle
 import kotlinx.coroutines.launch
 import com.google.firebase.auth.FirebaseAuth
+import com.bqsqwad.tv.ui.components.WatchNowChip
+
+// Kept while the app is open so going back to Home shows the rails at once instead of
+// reloading; fresh data still loads quietly in the background.
+private object HomeCatalogCache {
+    @Volatile var last: CatalogHomeResponse? = null
+}
 
 @Composable
 fun HomeScreen(
@@ -64,8 +71,8 @@ fun HomeScreen(
     val context = LocalContext.current
     val repo = remember(context) { CatalogRepository(context) }
     val scope = rememberCoroutineScope()
-    var catalog by remember { mutableStateOf<CatalogHomeResponse?>(null) }
-    var loading by remember { mutableStateOf(true) }
+    var catalog by remember { mutableStateOf(HomeCatalogCache.last) }
+    var loading by remember { mutableStateOf(HomeCatalogCache.last == null) }
     var error by remember { mutableStateOf<String?>(null) }
     var showNotifications by remember { mutableStateOf(false) }
     val profileInitial = remember { (FirebaseAuth.getInstance().currentUser?.displayName?.trim()?.firstOrNull()
@@ -73,11 +80,15 @@ fun HomeScreen(
 
     fun refresh() {
         scope.launch {
-            loading = true
+            // Only show the loading bar the first time; afterwards keep the rails on screen.
+            loading = catalog == null
             error = null
             runCatching { repo.home() }
-                .onSuccess { catalog = it }
-                .onFailure { error = com.bqsqwad.tv.ui.ErrorMessages.TRY_AGAIN }
+                .onSuccess {
+                    catalog = it
+                    HomeCatalogCache.last = it
+                }
+                .onFailure { if (catalog == null) error = com.bqsqwad.tv.ui.ErrorMessages.TRY_AGAIN }
             loading = false
         }
     }
@@ -360,6 +371,8 @@ private fun CatalogRail(
                         maxLines = 1,
                     )
                     if (item.isLive) Text("● LIVE", color = Color(0xFFFF5368), style = MaterialTheme.typography.labelSmall)
+                    Spacer(Modifier.height(6.dp))
+                    WatchNowChip(live = item.isLive)
                 }
             }
         }

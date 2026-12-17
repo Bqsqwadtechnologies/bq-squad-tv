@@ -164,6 +164,8 @@ fun LibraryScreen(onItem: (ChannelSummary) -> Unit = {}) {
                                 Column(Modifier.padding(10.dp)) {
                                     Text(channel.title, maxLines = 2, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                     Text(channel.category, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                                    Spacer(Modifier.height(6.dp))
+                                    com.bqsqwad.tv.ui.components.WatchNowChip(live = channel.isLive)
                                 }
                             }
                         }
@@ -387,7 +389,7 @@ private fun ChannelListCard(
                 Text(channel.title, fontWeight = FontWeight.Bold)
                 Text(channel.category, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
-            if (channel.isLive) Text("LIVE", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
+            com.bqsqwad.tv.ui.components.WatchNowChip(live = channel.isLive)
         }
     }
 }

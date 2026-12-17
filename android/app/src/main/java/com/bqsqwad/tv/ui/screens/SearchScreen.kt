@@ -70,7 +70,7 @@ import kotlinx.coroutines.launch
                         item.category + (item.language?.let { " • " + it } ?: ""),
                     )
                 }, trailingContent = {
-                    if (item.isLive)Text("LIVE", color = MaterialTheme.colorScheme.error)
+                    com.bqsqwad.tv.ui.components.WatchNowChip(live = item.isLive)
                 }, modifier = Modifier.clickable { onChannel(item.id) })
             }
         }
