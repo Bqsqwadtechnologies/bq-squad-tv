@@ -9,12 +9,30 @@ import { writeAuditLog } from "@/lib/server/audit";
 const schema = z
   .object({
     approved: z.boolean().optional(),
-    action: z.enum(["approve", "reject", "request_evidence", "suspend", "revoke"]).optional(),
-    reason: z.string().trim().min(3).max(1000),
+    action: z
+      .enum([
+        "approve",
+        "reject",
+        "request_evidence",
+        "suspend",
+        "revoke",
+        "grant_blue_tick",
+        "revoke_blue_tick",
+      ])
+      .optional(),
+    // The Blue Tick actions accept an optional note; every other review needs a reason.
+    reason: z.string().trim().max(1000).optional().default(""),
   })
   .refine((value) => value.action !== undefined || value.approved !== undefined, {
     message: "Choose a verification review action.",
-  });
+  })
+  .refine(
+    (value) =>
+      value.action === "grant_blue_tick" ||
+      value.action === "revoke_blue_tick" ||
+      value.reason.length >= 3,
+    { message: "Give a reason of at least 3 characters.", path: ["reason"] },
+  );
 
 export const Route = createFileRoute("/api/public/v1/zillionaire/producers/$uid/verification")({
   server: {
@@ -119,6 +137,55 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/producers/$uid/
               "INDEPENDENT_REVIEW_REQUIRED",
               "A different authorized reviewer must review this submission.",
             );
+          }
+          if (body.action === "grant_blue_tick" || body.action === "revoke_blue_tick") {
+            const granting = body.action === "grant_blue_tick";
+            const now = new Date().toISOString();
+            const previousStatus =
+              typeof producer["publicVerificationStatus"] === "string"
+                ? producer["publicVerificationStatus"]
+                : "INACTIVE";
+            const reason =
+              body.reason ||
+              (granting
+                ? "Blue Tick granted by an administrator"
+                : "Blue Tick revoked by an administrator");
+            await fs.patchDoc(
+              "producers/" + uid,
+              granting
+                ? {
+                    publicVerificationStatus: "ACTIVE",
+                    publicVerificationUntil: "2999-12-31T00:00:00.000Z",
+                    publicVerificationGrantedAt: now,
+                    publicVerificationGrantedBy: reviewer.uid,
+                    publicVerificationSource: "admin",
+                    updatedAt: now,
+                  }
+                : {
+                    publicVerificationStatus: "REVOKED",
+                    publicVerificationUntil: null,
+                    publicVerificationRevokedAt: now,
+                    publicVerificationRevokedBy: reviewer.uid,
+                    updatedAt: now,
+                  },
+            );
+            await writeAuditLog(fs, {
+              actorUid: reviewer.uid,
+              action: "producer.blue_tick_" + (granting ? "granted" : "revoked"),
+              targetType: "producer",
+              targetId: uid,
+              reason,
+              metadata: {
+                fromStatus: previousStatus,
+                toStatus: granting ? "ACTIVE" : "REVOKED",
+              },
+            });
+            return Response.json({
+              uid,
+              action: body.action,
+              blueTick: granting ? "ACTIVE" : "REVOKED",
+              updatedAt: now,
+            });
           }
           const action = body.action ?? (body.approved ? "approve" : "reject");
           const currentStatus =

@@ -25,6 +25,7 @@ import {
   CreditCard,
   Search,
   Filter,
+  BadgeCheck,
 } from "lucide-react";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
 import { formatMinorCurrency as formatMoney } from "@/lib/format-money";
@@ -63,6 +64,9 @@ interface ProducerItem {
   } | null;
   submittedAt: string | null;
   verifiedAt: string | null;
+  ownerUid?: string;
+  blueTickActive?: boolean;
+  blueTickUntil?: string | null;
 }
 
 interface ProducerDetailData {
@@ -302,6 +306,79 @@ function ZillionaireProducersContent({
       setReviewBusy(false);
     }
   };
+
+  const [blueTickBusyId, setBlueTickBusyId] = useState("");
+
+  async function changeBlueTick(p: ProducerItem) {
+    const granting = !p.blueTickActive;
+    const note = window.prompt(
+      granting
+        ? `Grant the Blue Tick to ${p.displayName}? Add an optional reason:`
+        : `Revoke the Blue Tick from ${p.displayName}? Add an optional reason:`,
+      "",
+    );
+    if (note === null) return;
+    setBlueTickBusyId(p.id);
+    setError("");
+    try {
+      const headers = await getWebAuthHeaders(token);
+      headers["Content-Type"] = "application/json";
+      const res = await fetch(`/api/public/v1/zillionaire/producers/${p.id}/verification`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          action: granting ? "grant_blue_tick" : "revoke_blue_tick",
+          reason: note.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || "Could not change the Blue Tick.");
+      setSuccessMessage(
+        granting
+          ? `Blue Tick granted to ${p.displayName}.`
+          : `Blue Tick revoked from ${p.displayName}.`,
+      );
+      if (selectedProducer?.id === p.id) setSelectedProducer({ ...p, blueTickActive: granting });
+      void fetchProducers();
+      setTimeout(() => setSuccessMessage(""), 5000);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Could not change the Blue Tick.");
+    } finally {
+      setBlueTickBusyId("");
+    }
+  }
+
+  function blueTickButton(p: ProducerItem) {
+    return (
+      <button
+        type="button"
+        disabled={blueTickBusyId === p.id}
+        onClick={() => void changeBlueTick(p)}
+        className={`px-2.5 py-1 rounded-lg border font-bold text-xs transition disabled:opacity-50 ${
+          p.blueTickActive
+            ? "border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300"
+            : "border-sky-500/30 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300"
+        }`}
+        title={p.blueTickActive ? "Remove the public Blue Tick" : "Give the public Blue Tick"}
+      >
+        {blueTickBusyId === p.id
+          ? "Saving…"
+          : p.blueTickActive
+            ? "Revoke Blue Tick"
+            : "Grant Blue Tick"}
+      </button>
+    );
+  }
+
+  function blueTickStatus(p: ProducerItem) {
+    return p.blueTickActive ? (
+      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-sky-300">
+        <BadgeCheck size={13} className="text-sky-400" aria-hidden="true" /> Blue Tick ACTIVE
+      </span>
+    ) : (
+      <span className="text-[10px] font-bold text-slate-500">Blue Tick INACTIVE</span>
+    );
+  }
 
   const handleOpenDetail = async (p: ProducerItem) => {
     setDetailLoading(true);
@@ -567,7 +644,7 @@ function ZillionaireProducersContent({
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
             <input
               type="text"
-              placeholder="Search by producer name, @username, company or UID..."
+              placeholder="Search by name, @username, business, producer ID or account UID..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && void fetchProducers()}
@@ -598,6 +675,7 @@ function ZillionaireProducersContent({
                 <th className="py-3 px-3">Producer Entity</th>
                 <th className="py-3 px-3">Entity Type</th>
                 <th className="py-3 px-3">Verification</th>
+                <th className="py-3 px-3">Blue Tick</th>
                 <th className="py-3 px-3">Payout Account</th>
                 <th className="py-3 px-3">Status</th>
                 <th className="py-3 px-3 text-right">Actions</th>
@@ -606,7 +684,7 @@ function ZillionaireProducersContent({
             <tbody className="divide-y divide-slate-800/60">
               {producers.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-500">
+                  <td colSpan={7} className="py-8 text-center text-slate-500">
                     No producer accounts match criteria.
                   </td>
                 </tr>
@@ -640,6 +718,7 @@ function ZillionaireProducersContent({
                         label={p.verificationStatus}
                       />
                     </td>
+                    <td className="py-3 px-3">{blueTickStatus(p)}</td>
                     <td className="py-3 px-3">
                       {p.payoutAccount ? (
                         <div className="flex flex-col text-[11px]">
@@ -675,6 +754,7 @@ function ZillionaireProducersContent({
                         >
                           Verify
                         </button>
+                        {blueTickButton(p)}
                         <button
                           onClick={() => handleOpenDetail(p)}
                           className="px-2.5 py-1 rounded-lg border border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 font-bold text-xs transition"
@@ -759,6 +839,13 @@ function ZillionaireProducersContent({
                   <span className="text-slate-400">Current Status:</span>
                   <span className="font-mono text-purple-300 font-bold">
                     {selectedProducer.verificationStatus}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-400">Public Blue Tick:</span>
+                  <span className="flex items-center gap-2">
+                    {blueTickStatus(selectedProducer)}
+                    {blueTickButton(selectedProducer)}
                   </span>
                 </div>
               </div>

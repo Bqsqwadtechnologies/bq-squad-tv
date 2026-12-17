@@ -17,7 +17,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/producers/")({
           const q = url.searchParams.get("q")?.toLowerCase().trim();
           const status = url.searchParams.get("status")?.toUpperCase().trim();
 
-          const producers = (await fs.query("producers", { limit: 100 })).filter(isRealProducer);
+          const producers = (await fs.query("producers", { limit: 1000 })).filter(isRealProducer);
 
           let mapped = producers.map((p) => {
             const uid = String(p.__id || p["id"] || p["uid"] || "");
@@ -39,6 +39,15 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/producers/")({
               payoutAccount: p["payoutAccount"] || null,
               submittedAt: p["verificationSubmittedAt"] || p["submittedAt"] || null,
               verifiedAt: p["verifiedAt"] || null,
+              ownerUid: String(p["uid"] || p["ownerUid"] || uid),
+              blueTickActive:
+                p["publicVerificationStatus"] === "ACTIVE" &&
+                typeof p["publicVerificationUntil"] === "string" &&
+                Date.parse(p["publicVerificationUntil"] as string) > Date.now(),
+              blueTickUntil:
+                typeof p["publicVerificationUntil"] === "string"
+                  ? p["publicVerificationUntil"]
+                  : null,
             };
           });
 
@@ -56,6 +65,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/producers/")({
                 p.displayName.toLowerCase().includes(q) ||
                 p.username.toLowerCase().includes(q) ||
                 p.companyName.toLowerCase().includes(q) ||
+                p.legalName.toLowerCase().includes(q) ||
+                p.ownerUid.toLowerCase().includes(q) ||
                 p.id.toLowerCase().includes(q),
             );
           }
