@@ -317,7 +317,7 @@ fun AccountScreen(
         ProfileAction("Watch history", "Recent viewing sessions", onHistory)
         ProfileAction("Notifications", "Account and programme updates", onNotifications)
         ProfileAction("Studio & dashboards", "Zillionaire Dashboard, Producer and Provider consoles", onConsoles)
-        ProfileAction("Producer summary", "Your channels and earnings", onProducer)
+        ProfileAction("Producer Console", "Opens on the website, already signed in", onProducer)
         ProfileAction("Terms of service", "Platform terms and conditions", { uriHandler.openUri("https://tv.bqsqwad.com/legal/terms") })
         ProfileAction("Privacy notice", "Privacy policy and personal data notice", { uriHandler.openUri("https://tv.bqsqwad.com/legal/privacy-policy") })
         ProfileAction("Account deletion", "Permanently delete account and data", { uriHandler.openUri("https://tv.bqsqwad.com/account-deletion") })

@@ -69,6 +69,7 @@ fun BqSqwadTvApp(
     val auth = remember { AuthRepository() }
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     var maintenanceMessage by remember { mutableStateOf<String?>(null) }
     var maintenanceActive by remember { mutableStateOf(false) }
     var forceUpdateUrl by remember { mutableStateOf<String?>(null) }
@@ -276,7 +277,7 @@ fun BqSqwadTvApp(
                 composable("account") {
                     AccountScreen(
                         onWallet = { nav.navigate("wallet") },
-                        onProducer = { nav.navigate("producer") },
+                        onProducer = { openConsole(context, "/producer") },
                         onSettings = { nav.navigate("settings") },
                         onHistory = { nav.navigate("history") },
                         onNotifications = { nav.navigate("notifications") },
@@ -360,13 +361,7 @@ fun BqSqwadTvApp(
                 composable("history") { HistoryScreen(onBack = { nav.popBackStack() }) }
                 composable("notifications") { NotificationsScreen(onBack = { nav.popBackStack() }) }
                 composable("wallet") { WalletScreen(onBack = { nav.popBackStack() }) }
-                composable("producer") { ProducerScreen(onBack = { nav.popBackStack() }) }
-                composable("consoles") {
-                    ConsolesScreen(
-                        onBack = { nav.popBackStack() },
-                        onProducerSummary = { nav.navigate("producer") },
-                    )
-                }
+                composable("consoles") { ConsolesScreen(onBack = { nav.popBackStack() }) }
             }
         }
     }

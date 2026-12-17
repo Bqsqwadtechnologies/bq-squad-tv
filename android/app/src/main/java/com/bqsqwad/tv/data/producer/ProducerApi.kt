@@ -1,6 +1,8 @@
 package com.bqsqwad.tv.data.producer
+import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
+import retrofit2.http.POST
 
 /** Matches GET v1/producer/mobile-summary (only producers and the owner can read it). */
 data class ProducerChannel(
@@ -30,7 +32,18 @@ data class AccountAccess(
     val providerId: String? = null,
 )
 
+/** Matches POST v1/auth/web/handoff: a one-time website link that signs this account in. */
+data class WebHandoffRequest(val next: String)
+
+data class WebHandoffResponse(val url: String = "")
+
 interface ProducerApi {
+    @POST("v1/auth/web/handoff")
+    suspend fun webHandoff(
+        @Header("Authorization") bearer: String,
+        @Body request: WebHandoffRequest,
+    ): WebHandoffResponse
+
     @GET("v1/producer/mobile-summary")
     suspend fun summary(
         @Header("Authorization") bearer: String,

@@ -19,29 +19,46 @@ import androidx.compose.ui.unit.dp
 import com.bqsqwad.tv.data.producer.AccountAccess
 import com.bqsqwad.tv.data.producer.ProducerRepository
 import com.bqsqwad.tv.domain.live.ConsoleAccess
+import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 
 private const val SITE = "https://tv.bqsqwad.com"
 
 /**
- * Opens a website console inside the app using a Chrome Custom Tab. Custom Tabs share the
- * browser's sign-in, so Google sign-in works (it is blocked inside plain WebViews) and the
- * person returns to the app with Back.
+ * Opens a website console (Producer, Provider or Zillionaire) in a Chrome Custom Tab. The
+ * consoles live on the website; the app asks the server for a one-time link so the person
+ * arrives already signed in with the same account. If that link can't be made (offline, signed
+ * out), the plain address opens and the website asks them to sign in. Back returns to the app.
  */
 fun openConsole(context: Context, path: String) {
-    val uri = Uri.parse(SITE + path)
+    val appContext = context.applicationContext
+    CoroutineScope(Dispatchers.Main).launch {
+        val handoff =
+            if (FirebaseAuth.getInstance().currentUser == null) {
+                null
+            } else {
+                withTimeoutOrNull(8_000) {
+                    runCatching { ProducerRepository().webHandoffUrl(path) }.getOrNull()
+                }?.takeIf { it.startsWith("https://") }
+            }
+        launchSite(context, appContext, Uri.parse(handoff ?: (SITE + path)))
+    }
+}
+
+private fun launchSite(context: Context, appContext: Context, uri: Uri) {
     try {
         CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(context, uri)
     } catch (notFound: ActivityNotFoundException) {
-        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        runCatching { appContext.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 }
 
 @Composable
-fun ConsolesScreen(
-    onBack: () -> Unit,
-    onProducerSummary: () -> Unit,
-) {
+fun ConsolesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val repo = remember { ProducerRepository() }
     var access by remember { mutableStateOf<AccountAccess?>(null) }
@@ -94,8 +111,7 @@ fun ConsolesScreen(
                     }
                 }
                 if (consoles.producer) {
-                    ConsoleCard("Producer summary", "Your channels and earnings at a glance.", onProducerSummary)
-                    ConsoleCard("Producer Console", "Upload titles, manage channels and track earnings.") {
+                    ConsoleCard("Producer Console", "Opens on the website: upload titles, manage channels, see earnings and payouts.") {
                         openConsole(context, "/producer")
                     }
                 }

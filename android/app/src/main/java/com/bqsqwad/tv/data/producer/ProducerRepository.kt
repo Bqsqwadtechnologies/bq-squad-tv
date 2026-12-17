@@ -35,4 +35,7 @@ class ProducerRepository {
     suspend fun summary(): ProducerSummary = api.summary(bearer())
 
     suspend fun access(): AccountAccess = api.access(bearer())
+
+    /** A website link that opens [path] already signed in as this account. Valid once, for two minutes. */
+    suspend fun webHandoffUrl(path: String): String = api.webHandoff(bearer(), WebHandoffRequest(path)).url
 }
