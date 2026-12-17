@@ -4,9 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: "Version name shown to users (leave blank for 1.0.<run number>)"
+        description: "Version name shown to users (leave blank for 1.0.0)"
         required: false
         default: ""
+      version_code:
+        description: "Version code for Google Play (must be higher than the last uploaded build)"
+        required: false
+        default: "1"
 
 permissions:
   contents: read
@@ -102,8 +106,8 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           API_BASE_URL: https://tv.bqsqwad.com/api/public
-          VERSION_CODE: ${{ github.run_number }}
-          VERSION_NAME: ${{ github.event.inputs.version_name || format('1.0.{0}', github.run_number) }}
+          VERSION_CODE: ${{ github.event.inputs.version_code || '1' }}
+          VERSION_NAME: ${{ github.event.inputs.version_name || '1.0.0' }}
         run: gradle -p android :app:assembleRelease :app:bundleRelease --no-daemon --stacktrace
 
       - name: Check signature and record fingerprints
@@ -114,7 +118,7 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK" | tee release-info/apk-signature.txt
           {
             echo "### Release build"
-            echo "- Version: ${{ github.event.inputs.version_name || format('1.0.{0}', github.run_number) }} (code ${{ github.run_number }})"
+            echo "- Version: ${{ github.event.inputs.version_name || '1.0.0' }} (code ${{ github.event.inputs.version_code || '1' }})"
             echo "- APK: $(basename "$APK") ($(du -h "$APK" | cut -f1))"
             echo "- AAB: $(basename "$AAB") ($(du -h "$AAB" | cut -f1))"
             echo '```'

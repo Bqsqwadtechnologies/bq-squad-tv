@@ -1,6 +1,7 @@
 package com.bqsqwad.tv.data.wallet
 
 import com.bqsqwad.tv.BuildConfig
+import com.bqsqwad.tv.data.auth.awaitResult
 import com.bqsqwad.tv.data.auth.freshIdToken
 import com.bqsqwad.tv.data.security.FirebaseAppCheckInterceptor
 import com.google.firebase.auth.FirebaseAuth
@@ -34,7 +35,11 @@ class WalletRepository {
 
     private suspend fun bearer(): String {
         val user = FirebaseAuth.getInstance().currentUser ?: error("Sign in is required.")
-        val token = user.freshIdToken() ?: error("Could not refresh authentication.")
+        // Keep the viewer signed in: fall back to a forced token refresh instead of failing.
+        val token =
+            runCatching { user.freshIdToken() }.getOrNull()
+                ?: runCatching { user.getIdToken(true).awaitResult().token }.getOrNull()
+                ?: error("Check your connection and try again. You're still signed in.")
         return "Bearer " + token
     }
 

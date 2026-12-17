@@ -32,7 +32,7 @@ object LiveErrorCopy {
     const val OFFLINE = "This channel is not broadcasting right now. Check the schedule and come back."
     const val NOT_SET_UP = "This channel has no live stream set up yet."
     const val PAID = "Paid live channels are not open yet. Free live channels can be watched now."
-    const val SIGN_IN = "Please sign in again to watch live TV."
+    const val SIGN_IN = "We couldn't confirm your account just now. You're still signed in. Try again in a moment."
     const val VERIFY = "Verify your email address to watch live TV."
     const val KIDS = "This channel is not available in Kids mode."
     const val AGE = "This channel is for adults only."

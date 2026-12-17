@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getPaystackTopup } from "@/lib/server/paystack";
-import { getGooglePlayProducts } from "@/lib/server/google-play";
+import { STANDARD_GOOGLE_PLAY_TOPUPS, getGooglePlayProducts } from "@/lib/server/google-play";
 
 describe("website and Android payment product configuration", () => {
   it("accepts only configured integer-kobo Paystack top-ups", () => {
@@ -33,7 +33,7 @@ describe("website and Android payment product configuration", () => {
         { productId: "bad_amount", title: "Bad", credits: 10, creditMinor: 10.5, active: true },
       ],
     });
-    expect(products).toEqual([
+    expect(products.filter((item) => !item.productId.startsWith("bq_topup_"))).toEqual([
       {
         productId: "wallet_100",
         title: "Wallet 100",
@@ -46,7 +46,25 @@ describe("website and Android payment product configuration", () => {
     ]);
   });
 
-  it("returns no Play products when pricing is not configured", () => {
-    expect(getGooglePlayProducts({})).toEqual([]);
+  it("offers the standard naira top-ups, smallest first, when pricing is not configured", () => {
+    const products = getGooglePlayProducts({});
+    expect(products.map((item) => [item.productId, item.creditMinor])).toEqual([
+      ["bq_topup_200", 20000],
+      ["bq_topup_500", 50000],
+      ["bq_topup_50000", 5000000],
+      ["bq_topup_100000", 10000000],
+    ]);
+  });
+
+  it("lets pricing config override or hide a standard top-up", () => {
+    const products = getGooglePlayProducts({
+      googlePlayProducts: [{ ...STANDARD_GOOGLE_PLAY_TOPUPS[0], active: false }],
+    });
+    expect(products.some((item) => item.productId === "bq_topup_200")).toBe(false);
+    expect(products).toHaveLength(STANDARD_GOOGLE_PLAY_TOPUPS.length - 1);
+  });
+
+  it("does not offer naira-only top-ups to wallets in other currencies", () => {
+    expect(getGooglePlayProducts({}, "USD")).toEqual([]);
   });
 });

@@ -6,7 +6,7 @@ package com.bqsqwad.tv.ui
  */
 object ErrorMessages {
     const val NETWORK = "Check your connection and try again."
-    const val SIGN_IN_EXPIRED = "Please sign in again."
+    const val SIGN_IN_EXPIRED = "We couldn't confirm your account just now. You're still signed in. Try again in a moment."
     const val COUNTRY_UNAVAILABLE = "This content is not available in your country."
     const val NOT_ENOUGH_BALANCE = "Your balance is not enough for this action."
     const val TRY_AGAIN = "We could not load this. Try again."

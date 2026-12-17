@@ -159,10 +159,10 @@ class PlaybackStartException(
                 "RATE_LIMITED" -> "Too many attempts. Wait a minute and try again."
                 "AGE_RESTRICTED", "ADULT_CONTENT_RESTRICTED", "AGE_VERIFICATION_REQUIRED" -> "This video is for adults only."
                 "KIDS_MODE_RESTRICTED" -> "This video is not available in Kids mode."
-                "UNAUTHENTICATED", "AUTH_EXPIRED", "SESSION_REVOKED" -> "Please sign in again to watch."
+                "UNAUTHENTICATED", "AUTH_EXPIRED", "SESSION_REVOKED" -> "We couldn't confirm your account just now. You're still signed in. Try again in a moment."
                 else ->
                     when (httpStatus) {
-                        401 -> "Please sign in again to watch."
+                        401 -> "We couldn't confirm your account just now. You're still signed in. Try again in a moment."
                         402 -> "Your balance is not enough. Top up to watch."
                         404 -> "This video is not available right now."
                         429 -> "Too many attempts. Wait a minute and try again."

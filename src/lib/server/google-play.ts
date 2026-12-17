@@ -92,48 +92,85 @@ export type GooglePlayProduct = {
   active: boolean;
 };
 
+/**
+ * Standard naira top-ups offered on Android. Google Play sets and returns the price shown to
+ * each buyer; these rows only say how much wallet credit each product adds. Each product ID
+ * must also exist as an active one-time product in Play Console. An entry in
+ * config/pricing.googlePlayProducts with the same productId overrides (or, with
+ * active: false, hides) the built-in row.
+ */
+export const STANDARD_GOOGLE_PLAY_TOPUPS = [
+  { naira: 200, productId: "bq_topup_200" },
+  { naira: 500, productId: "bq_topup_500" },
+  { naira: 50_000, productId: "bq_topup_50000" },
+  { naira: 100_000, productId: "bq_topup_100000" },
+].map(({ naira, productId }) => ({
+  productId,
+  title: "₦" + String(naira).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + " top-up",
+  description: "",
+  credits: naira,
+  creditMinorByCurrency: { NGN: naira * 100 },
+  active: true,
+}));
+
 export function getGooglePlayProducts(
   config: Record<string, unknown>,
   requestedCurrency = "NGN",
 ): GooglePlayProduct[] {
   const currency = requireCurrency(requestedCurrency);
-  const raw = config["googlePlayProducts"];
-  if (!Array.isArray(raw)) return [];
-  return raw.flatMap((item): GooglePlayProduct[] => {
-    if (!item || typeof item !== "object") return [];
-    const row = item as Record<string, unknown>;
-    if (
-      row["active"] !== true ||
-      typeof row["productId"] !== "string" ||
-      !/^[A-Za-z0-9._-]{1,150}$/.test(row["productId"]) ||
-      typeof row["title"] !== "string" ||
-      typeof row["credits"] !== "number" ||
-      !Number.isSafeInteger(row["credits"]) ||
-      row["credits"] < 1 ||
-      (row["creditMinorByCurrency"] === undefined &&
-        (currency !== "NGN" || typeof row["creditMinor"] !== "number"))
-    )
-      return [];
-    const perCurrency =
-      row["creditMinorByCurrency"] && typeof row["creditMinorByCurrency"] === "object"
-        ? (row["creditMinorByCurrency"] as Record<string, unknown>)
-        : {};
-    const creditMinor =
-      perCurrency[currency] ?? (currency === "NGN" ? row["creditMinor"] : undefined);
-    if (typeof creditMinor !== "number" || !Number.isSafeInteger(creditMinor) || creditMinor < 1)
-      return [];
-    return [
-      {
-        productId: row["productId"],
-        title: row["title"],
-        description: typeof row["description"] === "string" ? row["description"] : "",
-        credits: row["credits"],
-        creditMinor,
-        currency,
-        active: true,
-      },
-    ];
-  });
+  const configured = Array.isArray(config["googlePlayProducts"])
+    ? (config["googlePlayProducts"] as unknown[])
+    : [];
+  const configuredIds = new Set(
+    configured.flatMap((item) =>
+      item &&
+      typeof item === "object" &&
+      typeof (item as Record<string, unknown>)["productId"] === "string"
+        ? [(item as Record<string, unknown>)["productId"] as string]
+        : [],
+    ),
+  );
+  const raw = [
+    ...configured,
+    ...STANDARD_GOOGLE_PLAY_TOPUPS.filter((item) => !configuredIds.has(item.productId)),
+  ];
+  return raw
+    .flatMap((item): GooglePlayProduct[] => {
+      if (!item || typeof item !== "object") return [];
+      const row = item as Record<string, unknown>;
+      if (
+        row["active"] !== true ||
+        typeof row["productId"] !== "string" ||
+        !/^[A-Za-z0-9._-]{1,150}$/.test(row["productId"]) ||
+        typeof row["title"] !== "string" ||
+        typeof row["credits"] !== "number" ||
+        !Number.isSafeInteger(row["credits"]) ||
+        row["credits"] < 1 ||
+        (row["creditMinorByCurrency"] === undefined &&
+          (currency !== "NGN" || typeof row["creditMinor"] !== "number"))
+      )
+        return [];
+      const perCurrency =
+        row["creditMinorByCurrency"] && typeof row["creditMinorByCurrency"] === "object"
+          ? (row["creditMinorByCurrency"] as Record<string, unknown>)
+          : {};
+      const creditMinor =
+        perCurrency[currency] ?? (currency === "NGN" ? row["creditMinor"] : undefined);
+      if (typeof creditMinor !== "number" || !Number.isSafeInteger(creditMinor) || creditMinor < 1)
+        return [];
+      return [
+        {
+          productId: row["productId"],
+          title: row["title"],
+          description: typeof row["description"] === "string" ? row["description"] : "",
+          credits: row["credits"],
+          creditMinor,
+          currency,
+          active: true,
+        },
+      ];
+    })
+    .sort((a, b) => a.creditMinor - b.creditMinor);
 }
 
 export async function googlePlayAccountId(uid: string): Promise<string> {

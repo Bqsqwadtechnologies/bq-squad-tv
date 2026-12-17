@@ -49,8 +49,11 @@ class AuthRepository(
 
     private suspend fun currentBearerToken(): String {
         val user = auth.currentUser ?: error("Sign in before continuing.")
-        val token = user.freshIdToken()
-        return "Bearer " + (token ?: error("Could not obtain a Firebase authentication token."))
+        // Keep the viewer signed in: fall back to a forced token refresh instead of failing.
+        val token =
+            runCatching { user.freshIdToken() }.getOrNull()
+                ?: runCatching { user.getIdToken(true).awaitResult().token }.getOrNull()
+        return "Bearer " + (token ?: error("Check your connection and try again. You're still signed in."))
     }
 
     suspend fun loadThemePreference(): String? {

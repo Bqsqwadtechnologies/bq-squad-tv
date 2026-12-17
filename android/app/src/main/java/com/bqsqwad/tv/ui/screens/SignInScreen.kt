@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -137,6 +138,22 @@ fun SignInScreen(onAuthenticated: () -> Unit) {
         )
         if (createAccount && !verificationPending) {
             Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text =
+                    if (PasswordRules.meetsAll(password)) {
+                        "Your password meets all the requirements."
+                    } else {
+                        "Make sure your password meets all of these requirements:"
+                    },
+                style = MaterialTheme.typography.bodyMedium,
+                color =
+                    if (PasswordRules.meetsAll(password)) {
+                        androidx.compose.ui.graphics.Color(0xFF2E9E5B)
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+            )
+            Spacer(modifier = Modifier.height(4.dp))
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 PasswordRules.all.forEach { rule ->
                     val met = rule.test(password)
@@ -182,6 +199,12 @@ fun SignInScreen(onAuthenticated: () -> Unit) {
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) {
+                Image(
+                    painter = painterResource(com.bqsqwad.tv.R.drawable.ic_google_logo),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(modifier = Modifier.width(10.dp))
                 Text("Continue with Google")
             }
         } else {
@@ -190,6 +213,12 @@ fun SignInScreen(onAuthenticated: () -> Unit) {
                 onClick = {},
                 modifier = Modifier.fillMaxWidth(),
             ) {
+                Image(
+                    painter = painterResource(com.bqsqwad.tv.R.drawable.ic_google_logo),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(modifier = Modifier.width(10.dp))
                 Text(if (googleConfigLoading) "Google sign-in loading…" else "Google sign-in not configured")
             }
             if (googleConfigError || (!googleConfigLoading && googleClientId.isBlank())) {
@@ -202,7 +231,7 @@ fun SignInScreen(onAuthenticated: () -> Unit) {
         Button(
             enabled =
                 !busy && email.contains("@") && password.length >= 6 && !verificationPending &&
-                    (!createAccount || (legalConsentChecked && PasswordRules.meetsAll(password))),
+                    (!createAccount || legalConsentChecked),
             onClick = {
                 scope.launch {
                     busy = true
@@ -210,7 +239,12 @@ fun SignInScreen(onAuthenticated: () -> Unit) {
                     try {
                         if (createAccount) {
                             require(legalConsentChecked) { "Read and accept the Terms and Privacy Policy first." }
-                            PasswordRules.firstUnmet(password)?.let { throw IllegalArgumentException(it) }
+                            if (!PasswordRules.meetsAll(password)) {
+                                throw IllegalArgumentException(
+                                    "Your password doesn't meet the requirements yet. " +
+                                        (PasswordRules.firstUnmet(password) ?: ""),
+                                )
+                            }
                             repository.ensurePublicLegalPagesPublished()
                         }
                         val result = repository.signInEmail(email, password, createAccount)
