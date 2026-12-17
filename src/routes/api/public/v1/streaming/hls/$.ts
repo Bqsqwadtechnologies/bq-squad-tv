@@ -27,7 +27,11 @@ import {
   PROGRESSIVE_EXTENSION,
   withSourceBinding,
 } from "@/lib/server/progressive-playback";
-import { resolveAssetStreamBinding } from "@/lib/server/storage/asset-binding";
+import {
+  LEGACY_SOURCE_DESTINATION_ID,
+  LEGACY_STREAM_DESTINATION_ID,
+  resolveAssetStreamBinding,
+} from "@/lib/server/storage/asset-binding";
 import { getPlatformFlags } from "@/lib/server/flags";
 import { signHlsObjectsDirectly } from "@/lib/server/storage/direct-signing";
 import { rewritePlaylistWithSignedObjects } from "@/lib/server/streaming/direct-playlist";
@@ -388,15 +392,22 @@ export const Route = createFileRoute("/api/public/v1/streaming/hls/$")({
           const storageConfig = sourceView
             ? await loadSourceStorageConfiguration(fs, sourceView)
             : await loadStreamStorageConfiguration(fs, asset, assetId);
+          const destinationIdForHealth = storageConfig.metadata.destinationId;
+          const isLegacyDestination =
+            destinationIdForHealth === LEGACY_SOURCE_DESTINATION_ID ||
+            destinationIdForHealth === LEGACY_STREAM_DESTINATION_ID ||
+            destinationIdForHealth === "lovable-source-legacy" ||
+            destinationIdForHealth === "lovable-stream-legacy";
+          // Only block playback when a non-legacy destination is known to be broken.
+          // "unknown" (never health-checked) and "degraded" destinations can still serve.
+          const destinationKnownBroken =
+            storageConfig.metadata.healthStatus === "unreachable" ||
+            storageConfig.metadata.healthStatus === "misconfigured";
           if (
             storageConfig.configurationStatus !== "configured" ||
             !storageConfig.metadata.enabled ||
             storageConfig.metadata.mode === "retired" ||
-            (sourceView
-              ? typeof sourceView["sourceDestinationId"] === "string" &&
-                storageConfig.metadata.healthStatus !== "healthy"
-              : typeof asset["streamDestinationId"] === "string" &&
-                storageConfig.metadata.healthStatus !== "healthy")
+            (!isLegacyDestination && destinationKnownBroken)
           ) {
             throw new ApiError(
               503,
