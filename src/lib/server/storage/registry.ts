@@ -337,6 +337,17 @@ export function resolveStorageDestinationConfiguration(
   metadata: StorageDestinationMetadata,
   env: Record<string, string | undefined> = process.env,
 ): StorageDestinationConfiguration {
+  // The project's own Lovable Cloud storage exposes its URL as VITE_SUPABASE_URL on some
+  // deployments. Accept it for every destination that uses the default SUPABASE prefix,
+  // not only the legacy buckets, so newly approved Lovable destinations play too.
+  if (
+    metadata.providerType === "lovable_storage" &&
+    metadata.secretPrefix === "SUPABASE" &&
+    !env["SUPABASE_URL"]?.trim() &&
+    env["VITE_SUPABASE_URL"]?.trim()
+  ) {
+    env = { ...env, SUPABASE_URL: env["VITE_SUPABASE_URL"] };
+  }
   if (!metadata.enabled) {
     return { metadata, configurationStatus: "disabled", missingSecretNames: [] };
   }
@@ -402,6 +413,26 @@ export function resolveStorageDestinationConfiguration(
       endpoint,
     },
   };
+}
+
+/**
+ * Whether an approved storage destination may serve playback (video, posters, thumbnails).
+ * Any enabled, configured destination that is not retired and not known to be broken can
+ * serve: "healthy", "degraded" and "unknown" (approved but not yet health-checked) all play.
+ * Draining destinations still serve the titles already stored on them.
+ */
+export function isPlayableStorageDestination(
+  configuration: StorageDestinationConfiguration,
+): boolean {
+  const metadata = configuration.metadata;
+  return (
+    configuration.configurationStatus === "configured" &&
+    metadata.enabled &&
+    metadata.mode !== "retired" &&
+    metadata.healthStatus !== "unreachable" &&
+    metadata.healthStatus !== "misconfigured" &&
+    metadata.paidEgressEnabled !== true
+  );
 }
 
 export function isStorageDestinationEligible(

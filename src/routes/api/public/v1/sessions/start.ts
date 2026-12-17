@@ -3,6 +3,7 @@ import { viewerCountryFor } from "@/lib/server/residency";
 import { isPlaybackChannel } from "@/lib/server/published-titles";
 import { isReleased } from "@/lib/title-schedule";
 import { requireVerifiedViewer } from "@/lib/server/access";
+import { isPlayableStorageDestination } from "@/lib/server/storage/registry";
 import { createFileRoute } from "@tanstack/react-router";
 import { recordUniqueView } from "@/lib/server/unique-views";
 import { legalAcceptanceProblem } from "@/lib/server/legal-acceptance";
@@ -42,11 +43,7 @@ import {
   reserveExpectedStorageEgress,
   releaseExpectedStorageEgress,
 } from "@/lib/server/storage/expected-egress";
-import {
-  LEGACY_SOURCE_DESTINATION_ID,
-  LEGACY_STREAM_DESTINATION_ID,
-  resolveAssetStreamBinding,
-} from "@/lib/server/storage/asset-binding";
+import { resolveAssetStreamBinding } from "@/lib/server/storage/asset-binding";
 import {
   assertWebRefreshSessionActive,
   readWebRefreshCookie,
@@ -537,15 +534,8 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
             ? await loadSourceStorageConfiguration(fs, withSourceBinding(asset))
             : await loadStreamStorageConfiguration(fs, asset, assetId, sessionId);
           const assetBinding = resolveAssetStreamBinding(asset, assetId);
-          if (
-            streamConfiguration.configurationStatus !== "configured" ||
-            !streamConfiguration.metadata.enabled ||
-            streamConfiguration.metadata.mode !== "active" ||
-            streamConfiguration.metadata.paidEgressEnabled === true ||
-            (streamConfiguration.metadata.destinationId !== LEGACY_STREAM_DESTINATION_ID &&
-              streamConfiguration.metadata.destinationId !== LEGACY_SOURCE_DESTINATION_ID &&
-              streamConfiguration.metadata.healthStatus !== "healthy")
-          ) {
+          // Any approved storage location plays, not only the original Lovable bucket.
+          if (!isPlayableStorageDestination(streamConfiguration)) {
             throw new ApiError(
               503,
               "STREAM_DESTINATION_UNAVAILABLE",

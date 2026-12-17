@@ -1,5 +1,6 @@
 import { PLATFORM_PAGE_UID, ensurePlatformPage, isPlatformTitle } from "@/lib/server/platform-page";
 import { viewerCountryFor } from "@/lib/server/residency";
+import { isPlayableStorageDestination } from "@/lib/server/storage/registry";
 import { createFileRoute } from "@tanstack/react-router";
 import { optionalViewer } from "@/lib/server/catalog-cache";
 import { isPlaybackChannel } from "@/lib/server/published-titles";
@@ -164,13 +165,7 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId")({
             const binding = resolveAssetMediaBinding(media, assetId);
             if (!binding.objectKey) return null;
             const storage = await loadStreamStorageConfiguration(fs, media, assetId);
-            if (
-              storage.configurationStatus !== "configured" ||
-              !storage.metadata.enabled ||
-              storage.metadata.mode !== "active" ||
-              storage.metadata.healthStatus !== "healthy"
-            )
-              return null;
+            if (!isPlayableStorageDestination(storage)) return null;
             const signed = await createStorageDownloadTarget(storage, binding.objectKey, 300);
             return signed.signedUrl;
           };

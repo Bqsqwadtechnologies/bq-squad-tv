@@ -1,3 +1,4 @@
+import { isPlayableStorageDestination } from "@/lib/server/storage/registry";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
@@ -63,13 +64,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/replica
             sessionId + ":replica:" + sequence,
             [body.failedDestinationId],
           );
-          if (
-            configuration.configurationStatus !== "configured" ||
-            !configuration.metadata.enabled ||
-            configuration.metadata.mode !== "active" ||
-            configuration.metadata.healthStatus !== "healthy" ||
-            configuration.metadata.paidEgressEnabled === true
-          ) {
+          if (!isPlayableStorageDestination(configuration)) {
             throw new ApiError(
               503,
               "STREAM_REPLICAS_UNAVAILABLE",

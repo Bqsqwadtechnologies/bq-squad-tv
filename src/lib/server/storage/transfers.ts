@@ -488,7 +488,7 @@ export async function loadStreamStorageConfiguration(
       return {
         destinationId,
         configuration,
-        healthStatus: "unknown",
+        healthStatus: "healthy",
         mode: "active",
         enabled: true,
       };

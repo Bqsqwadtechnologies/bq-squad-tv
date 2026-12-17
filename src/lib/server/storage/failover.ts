@@ -13,14 +13,19 @@ export function choosePlaybackLocation(
   replicas: PlaybackLocation[],
   now = Date.now(),
 ): PlaybackLocation | null {
-  const usable = (item: PlaybackLocation) =>
+  // Every approved location can serve. Prefer healthy ones, then approved locations that
+  // have not been health-checked yet, and only then degraded ones. Unreachable,
+  // misconfigured, retired, disabled or cooling-down locations are never used.
+  const servable = (item: PlaybackLocation) =>
     item.enabled &&
-    item.mode === "active" &&
-    (item.healthStatus === "healthy" ||
-      (item.healthStatus === "unknown" && item.destinationId.startsWith("legacy_"))) &&
+    (item.mode === "active" || item.mode === "drain") &&
     !(typeof item.degradedUntil === "string" && Date.parse(item.degradedUntil) > now);
-  if (usable(primary)) return primary;
-  return replicas.find(usable) ?? null;
+  const all = [primary, ...replicas];
+  for (const status of ["healthy", "unknown", "degraded"]) {
+    const found = all.find((item) => servable(item) && item.healthStatus === status);
+    if (found) return found;
+  }
+  return null;
 }
 
 export function nextHealthRecoveryState(

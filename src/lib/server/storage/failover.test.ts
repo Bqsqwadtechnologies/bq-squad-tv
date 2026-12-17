@@ -14,13 +14,32 @@ describe("storage playback failover", () => {
     const replicas = [location("lov-replica-1", "healthy")];
     expect(choosePlaybackLocation(primary, replicas)?.destinationId).toBe("lov-replica-1");
   });
-  it("does not select disabled, draining or degraded replicas", () => {
+  it("never selects disabled, retired, unreachable or misconfigured locations", () => {
     expect(
       choosePlaybackLocation(location("b2", "unreachable"), [
-        { ...location("r1", "healthy"), mode: "drain" },
-        { ...location("r2", "degraded"), mode: "active" },
+        { ...location("r1", "healthy"), enabled: false },
+        { ...location("r2", "healthy"), mode: "retired" },
+        location("r3", "misconfigured"),
       ]),
     ).toBeNull();
+  });
+  it("plays from any approved location, preferring healthy, then unchecked, then degraded", () => {
+    expect(
+      choosePlaybackLocation(location("p", "degraded"), [
+        location("r1", "unknown"),
+        location("r2", "healthy"),
+      ])?.destinationId,
+    ).toBe("r2");
+    expect(
+      choosePlaybackLocation(location("p", "degraded"), [location("r1", "unknown")])?.destinationId,
+    ).toBe("r1");
+    expect(choosePlaybackLocation(location("p", "unknown"), [])?.destinationId).toBe("p");
+    expect(choosePlaybackLocation(location("p", "degraded"), [])?.destinationId).toBe("p");
+    expect(
+      choosePlaybackLocation(location("p", "unreachable"), [
+        { ...location("r1", "healthy"), mode: "drain" },
+      ])?.destinationId,
+    ).toBe("r1");
   });
   it("requires three consecutive clean checks before recovery", () => {
     let state = { status: "degraded", cleanChecks: 0 };
