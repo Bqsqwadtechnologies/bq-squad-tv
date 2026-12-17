@@ -13,6 +13,7 @@
   "UPLOAD_FAILED": "There was a problem uploading your file. Please check the format and try again.",
   "PAYMENT_FAILED": "There was a problem processing your payment. Please try again or use another payment method.",
   "INVALID_REQUEST": "The submitted request was incomplete or invalid.",
+  "OWNER_PASSWORD_RECONFIRM_REQUIRED": "Enter your Zillionaire access password to confirm it's you. No need to sign out.",
   "STEP_UP_REQUIRED": "Please sign in again to confirm your identity before continuing.",
   "RATE_LIMITED": "Too many requests. Please slow down and try again shortly.",
   "LEGAL_ACCEPTANCE_REQUIRED": "Please review and accept our updated terms to continue.",

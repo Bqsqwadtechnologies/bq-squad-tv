@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-import { ApiError, Firestore } from "@/lib/server/firebase-admin";
+import { ApiError, Firestore, encodeFields } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 
 const reactionSchema = z.object({
@@ -134,6 +134,27 @@ export const Route = createFileRoute("/api/public/v1/reactions")({
             dislikeCount: newDislikes,
             updatedAt: now,
           });
+
+          // Keep the like count on the title itself so every card can show it before playback.
+          if (
+            (body.targetType === "video" || body.targetType === "episode") &&
+            /^[A-Za-z0-9_-]{1,100}$/.test(body.targetId)
+          ) {
+            try {
+              await fs.commit([
+                {
+                  update: {
+                    name: fs.docName("contentAssets/" + body.targetId),
+                    fields: encodeFields({ likesCount: newLikes }),
+                  },
+                  updateMask: { fieldPaths: ["likesCount"] },
+                  currentDocument: { exists: true },
+                },
+              ]);
+            } catch {
+              // The reaction itself is saved; the card count catches up on the next like.
+            }
+          }
 
           return Response.json({
             success: true,

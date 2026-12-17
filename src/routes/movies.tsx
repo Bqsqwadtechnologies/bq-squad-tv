@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { WatchNowBadge } from "@/components/WatchNowBadge";
+import { TitleStats } from "@/components/TitleStats";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Film, LoaderCircle, Star } from "lucide-react";
+import { ArrowLeft, Film, LoaderCircle } from "lucide-react";
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
 import { BrandWatermark } from "@/components/BrandWatermark";
 
@@ -15,6 +16,8 @@ type FeaturedContent = {
   posterUrl: string | null;
   averageStars: number;
   ratingCount: number;
+  viewsCount?: number;
+  likesCount?: number;
 };
 
 export const Route = createFileRoute("/movies")({
@@ -184,12 +187,13 @@ function MoviesPage() {
                   <p className="mt-1 truncate text-[11px] text-slate-500">
                     {item.channelTitle} · {item.genre || item.category}
                   </p>
-                  {item.ratingCount > 0 ? (
-                    <p className="mt-2 flex items-center gap-1 text-[11px] font-semibold text-amber-600">
-                      <Star size={12} fill="currentColor" /> {item.averageStars.toFixed(1)} (
-                      {item.ratingCount})
-                    </p>
-                  ) : null}
+                  <TitleStats
+                    className="mt-2"
+                    viewsCount={item.viewsCount}
+                    likesCount={item.likesCount}
+                    averageStars={item.averageStars}
+                    ratingCount={item.ratingCount}
+                  />
                   <WatchNowBadge className="mt-2" />
                 </div>
               </Link>

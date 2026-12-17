@@ -433,3 +433,61 @@ export function requireStepUp(request: Request, uid: string, scope: StepUpScope)
       "Re-authenticate to continue this sensitive action.",
     );
 }
+
+/**
+ * How long an owner password unlock counts as "you just confirmed it's you". Unlocking the
+ * Zillionaire dashboard with the access password (and authenticator code when MFA is on)
+ * re-proves identity, so the owner does not have to sign out of their account and back in.
+ */
+export const OWNER_RECONFIRM_WINDOW_SECONDS = 15 * 60;
+export const OWNER_RECONFIRM_CODE = "OWNER_PASSWORD_RECONFIRM_REQUIRED";
+
+function unlockTokenIssuedAt(request: Request, uid: string): number | null {
+  const token = extractUnlockToken(request);
+  if (!token || !parseAndVerifyUnlockToken(token, uid).valid) return null;
+  try {
+    const payload = JSON.parse(
+      Buffer.from(token.split(".")[0] ?? "", "base64url").toString("utf8"),
+    ) as UnlockTokenPayload;
+    return Number.isSafeInteger(payload.iat) ? payload.iat : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * True when the caller recently proved who they are: either a fresh account sign-in
+ * (within 5 minutes) or a fresh, signed Zillionaire unlock with the owner access password.
+ */
+export function hasRecentOwnerConfirmation(
+  request: Request,
+  user: { uid: string; authTime?: number | null },
+  nowMs: number = Date.now(),
+): boolean {
+  const nowSeconds = Math.floor(nowMs / 1000);
+  const authTime = user.authTime;
+  if (
+    typeof authTime === "number" &&
+    Number.isSafeInteger(authTime) &&
+    authTime > 0 &&
+    authTime <= nowSeconds + 30 &&
+    nowSeconds - authTime <= 300
+  )
+    return true;
+  const issuedAt = unlockTokenIssuedAt(request, user.uid);
+  return (
+    issuedAt !== null &&
+    issuedAt <= nowSeconds + 30 &&
+    nowSeconds - issuedAt <= OWNER_RECONFIRM_WINDOW_SECONDS
+  );
+}
+
+export function requireRecentOwnerConfirmation(
+  request: Request,
+  user: { uid: string; authTime?: number | null },
+  message = "Enter your Zillionaire access password to confirm this action.",
+): void {
+  if (!hasRecentOwnerConfirmation(request, user)) {
+    throw new ApiError(401, OWNER_RECONFIRM_CODE, message);
+  }
+}

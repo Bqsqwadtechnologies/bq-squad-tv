@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
+import { zillionaireFetch } from "@/lib/zillionaire-reconfirm";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   FileText,
@@ -158,7 +159,7 @@ function DocumentsHubDashboard({ token, account }: { token: string; account: Con
     setLoading(true);
     setErrorMessage(null);
     try {
-      const res = await fetch("/api/public/v1/zillionaire/pages/", {
+      const res = await zillionaireFetch("/api/public/v1/zillionaire/pages/", {
         headers: await getWebAuthHeaders(token),
       });
       const data = await res.json();
@@ -233,7 +234,7 @@ function DocumentsHubDashboard({ token, account }: { token: string; account: Con
     setStatusMessage(null);
     setErrorMessage(null);
     try {
-      const res = await fetch("/api/public/v1/zillionaire/pages/", {
+      const res = await zillionaireFetch("/api/public/v1/zillionaire/pages/", {
         method: "POST",
         headers: { ...(await getWebAuthHeaders(token)), "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -269,7 +270,7 @@ function DocumentsHubDashboard({ token, account }: { token: string; account: Con
     setErrorMessage(null);
     try {
       // Save the edited content first; never publish stale server-side text.
-      const draftResponse = await fetch("/api/public/v1/zillionaire/pages/", {
+      const draftResponse = await zillionaireFetch("/api/public/v1/zillionaire/pages/", {
         method: "POST",
         headers: { ...(await getWebAuthHeaders(token)), "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -292,7 +293,7 @@ function DocumentsHubDashboard({ token, account }: { token: string; account: Con
         throw new Error(draftData.error || "Could not save the edited document.");
 
       const nowIso = new Date().toISOString();
-      const res = await fetch("/api/public/v1/zillionaire/pages/publish", {
+      const res = await zillionaireFetch("/api/public/v1/zillionaire/pages/publish", {
         method: "POST",
         headers: { ...(await getWebAuthHeaders(token)), "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -328,7 +329,7 @@ function DocumentsHubDashboard({ token, account }: { token: string; account: Con
     setStatusMessage(null);
     setErrorMessage(null);
     try {
-      const res = await fetch("/api/public/v1/zillionaire/pages/unpublish", {
+      const res = await zillionaireFetch("/api/public/v1/zillionaire/pages/unpublish", {
         method: "POST",
         headers: { ...(await getWebAuthHeaders(token)), "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -353,7 +354,7 @@ function DocumentsHubDashboard({ token, account }: { token: string; account: Con
     setStatusMessage(null);
     setErrorMessage(null);
     try {
-      const res = await fetch("/api/public/v1/zillionaire/pages/publish-defaults", {
+      const res = await zillionaireFetch("/api/public/v1/zillionaire/pages/publish-defaults", {
         method: "POST",
         headers: { ...(await getWebAuthHeaders(token)), "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -377,7 +378,7 @@ function DocumentsHubDashboard({ token, account }: { token: string; account: Con
     setStatusMessage(null);
     setErrorMessage(null);
     try {
-      const res = await fetch("/api/public/v1/zillionaire/pages/rollback", {
+      const res = await zillionaireFetch("/api/public/v1/zillionaire/pages/rollback", {
         method: "POST",
         headers: { ...(await getWebAuthHeaders(token)), "Content-Type": "application/json" },
         body: JSON.stringify({

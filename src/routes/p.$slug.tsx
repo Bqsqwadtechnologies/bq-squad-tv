@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { TitleStats } from "@/components/TitleStats";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   BadgeCheck,
@@ -17,7 +18,6 @@ import {
   Sparkles,
   ArrowLeft,
   Tv,
-  Star,
 } from "lucide-react";
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
 
@@ -49,6 +49,8 @@ interface TitleItem {
   posterUrl: string | null;
   averageStars: number;
   ratingCount: number;
+  viewsCount?: number;
+  likesCount?: number;
   releaseDate: string | null;
 }
 
@@ -509,10 +511,12 @@ function PublicProducerProfilePage() {
                       </div>
 
                       <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-2 mt-2 border-t border-border/50">
-                        <span className="flex items-center gap-1 text-amber-400">
-                          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                          {t.averageStars > 0 ? t.averageStars.toFixed(1) : "New"}
-                        </span>
+                        <TitleStats
+                          viewsCount={t.viewsCount}
+                          likesCount={t.likesCount}
+                          averageStars={t.averageStars}
+                          ratingCount={t.ratingCount}
+                        />
                         {t.releaseDate && <span>{new Date(t.releaseDate).getFullYear()}</span>}
                       </div>
                     </div>

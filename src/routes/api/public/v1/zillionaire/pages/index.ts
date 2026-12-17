@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { requireRecentOwnerConfirmation } from "@/lib/server/zillionaire-access";
 import { z } from "zod";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
@@ -111,16 +112,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/pages/")({
       POST: async ({ request }) => {
         try {
           const user = await requireUser(request);
-          if (
-            !Number.isSafeInteger(user.authTime) ||
-            Math.floor(Date.now() / 1000) - user.authTime > 300
-          ) {
-            throw new ApiError(
-              401,
-              "STEP_UP_REQUIRED",
-              "Sign in again before editing or saving a legal draft.",
-            );
-          }
+          requireRecentOwnerConfirmation(request, user);
           const body = await parseBody(request, saveSchema);
           const fs = await Firestore.create();
           const access = await requireZillionaireModule(fs, user, "system");

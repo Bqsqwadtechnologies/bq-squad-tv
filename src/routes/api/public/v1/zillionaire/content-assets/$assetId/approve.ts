@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { requireRecentOwnerConfirmation } from "@/lib/server/zillionaire-access";
 import { z } from "zod";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
@@ -24,16 +25,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
           const assetId = params.assetId;
           if (!/^[A-Za-z0-9_-]{1,100}$/.test(assetId))
             throw new ApiError(400, "ASSET_ID_INVALID", "The asset id is invalid.");
-          if (
-            !Number.isSafeInteger(user.authTime) ||
-            Math.floor(Date.now() / 1000) - user.authTime > 300
-          ) {
-            throw new ApiError(
-              403,
-              "RECENT_SIGN_IN_REQUIRED",
-              "Sign in again before approving processed content.",
-            );
-          }
+          requireRecentOwnerConfirmation(request, user);
           const fs = await Firestore.create();
           await requireZillionaireModule(fs, user, "content");
           const asset = await fs.getDoc("contentAssets/" + assetId);

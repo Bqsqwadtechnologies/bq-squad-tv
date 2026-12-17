@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { requireRecentOwnerConfirmation } from "@/lib/server/zillionaire-access";
 import { z } from "zod";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
@@ -39,14 +40,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/storage/backups
       POST: async ({ request }) => {
         try {
           const user = await requireUser(request);
-          const age = Math.floor(Date.now() / 1000) - user.authTime;
-          if (!Number.isSafeInteger(user.authTime) || age < 0 || age > 300) {
-            throw new ApiError(
-              401,
-              "STEP_UP_REQUIRED",
-              "Sign in again before restoring storage settings.",
-            );
-          }
+          requireRecentOwnerConfirmation(request, user);
           const body = await parseBody(request, schema);
           if (
             !body.objectKey.startsWith("config-backups/") ||

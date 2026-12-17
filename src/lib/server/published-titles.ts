@@ -308,6 +308,8 @@ export type TitleSummary = {
   durationSeconds: number;
   averageStars: number;
   ratingCount: number;
+  viewsCount: number;
+  likesCount: number;
   pricingMode: "free" | "per_minute";
   publishedAt: string | null;
 };
@@ -329,6 +331,8 @@ export function toTitleSummary(asset: Doc, id: string, channelTitle: string): Ti
     durationSeconds: Number(asset["durationSeconds"] || 0),
     averageStars: Number(asset["averageStars"] || 0),
     ratingCount: Number(asset["ratingCount"] || 0),
+    viewsCount: Math.max(0, Math.floor(Number(asset["viewsCount"] || 0))),
+    likesCount: Math.max(0, Math.floor(Number(asset["likesCount"] || 0))),
     pricingMode: asset["pricingMode"] === "per_minute" ? "per_minute" : "free",
     publishedAt: typeof asset["publishedAt"] === "string" ? asset["publishedAt"] : null,
   };

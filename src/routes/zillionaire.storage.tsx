@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { zillionaireFetch } from "@/lib/zillionaire-reconfirm";
 import { createFileRoute } from "@tanstack/react-router";
 import { Database, LoaderCircle, ShieldCheck } from "lucide-react";
 import { getWebAuthHeaders, signInWithEmailPassword } from "@/lib/firebase-web-auth";
@@ -214,16 +215,19 @@ function AdminStorageContent({ initialToken }: { initialToken: string }) {
     setRestoreTicketId("");
     setRestorePreview("");
     try {
-      const response = await fetch("/api/public/v1/zillionaire/storage/backups/restore", {
-        method: "POST",
-        headers: { ...(await getWebAuthHeaders(token)), "content-type": "application/json" },
-        body: JSON.stringify({
-          action: "preview",
-          destinationId: restoreDestinationId,
-          objectKey: restoreObjectKey.trim(),
-          reason: restoreReason.trim(),
-        }),
-      });
+      const response = await zillionaireFetch(
+        "/api/public/v1/zillionaire/storage/backups/restore",
+        {
+          method: "POST",
+          headers: { ...(await getWebAuthHeaders(token)), "content-type": "application/json" },
+          body: JSON.stringify({
+            action: "preview",
+            destinationId: restoreDestinationId,
+            objectKey: restoreObjectKey.trim(),
+            reason: restoreReason.trim(),
+          }),
+        },
+      );
       const data = (await response.json()) as {
         previewed?: boolean;
         ticketId?: string;
@@ -252,17 +256,20 @@ function AdminStorageContent({ initialToken }: { initialToken: string }) {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/public/v1/zillionaire/storage/backups/restore", {
-        method: "POST",
-        headers: { ...(await getWebAuthHeaders(token)), "content-type": "application/json" },
-        body: JSON.stringify({
-          action: "apply",
-          destinationId: restoreDestinationId,
-          objectKey: restoreObjectKey.trim(),
-          ticketId: restoreTicketId,
-          reason: restoreReason.trim(),
-        }),
-      });
+      const response = await zillionaireFetch(
+        "/api/public/v1/zillionaire/storage/backups/restore",
+        {
+          method: "POST",
+          headers: { ...(await getWebAuthHeaders(token)), "content-type": "application/json" },
+          body: JSON.stringify({
+            action: "apply",
+            destinationId: restoreDestinationId,
+            objectKey: restoreObjectKey.trim(),
+            ticketId: restoreTicketId,
+            reason: restoreReason.trim(),
+          }),
+        },
+      );
       const data = (await response.json()) as {
         applied?: boolean;
         restoredCount?: number;
@@ -297,7 +304,7 @@ function AdminStorageContent({ initialToken }: { initialToken: string }) {
     setError("");
     setMessage("Saving original-file retention setting…");
     try {
-      const response = await fetch("/api/public/v1/zillionaire/storage/pins", {
+      const response = await zillionaireFetch("/api/public/v1/zillionaire/storage/pins", {
         method: "POST",
         headers: { ...(await getWebAuthHeaders(token)), "content-type": "application/json" },
         body: JSON.stringify({
@@ -513,7 +520,7 @@ function AdminStorageContent({ initialToken }: { initialToken: string }) {
     setError("");
     setMessage("Updating the shared account allowance…");
     try {
-      const response = await fetch(
+      const response = await zillionaireFetch(
         "/api/public/v1/zillionaire/storage/groups/" +
           encodeURIComponent(budgetGroupId) +
           "/budget",

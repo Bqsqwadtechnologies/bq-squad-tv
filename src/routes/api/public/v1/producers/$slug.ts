@@ -50,6 +50,8 @@ export const Route = createFileRoute("/api/public/v1/producers/$slug")({
             episodeTitle: t["episodeTitle"] || null,
             averageStars: typeof t["averageStars"] === "number" ? t["averageStars"] : 0,
             ratingCount: typeof t["ratingCount"] === "number" ? t["ratingCount"] : 0,
+            viewsCount: typeof t["viewsCount"] === "number" ? t["viewsCount"] : 0,
+            likesCount: typeof t["likesCount"] === "number" ? t["likesCount"] : 0,
             releaseDate: t["releaseDate"] || null,
           }));
 

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { WatchNowBadge } from "@/components/WatchNowBadge";
+import { TitleStats } from "@/components/TitleStats";
 import {
   Search,
   ArrowLeft,
@@ -27,6 +28,10 @@ type SearchItem = {
   isLive?: boolean;
   currentProgramme?: string | null;
   pricePerMinute?: string;
+  viewsCount?: number;
+  likesCount?: number;
+  averageStars?: number;
+  ratingCount?: number;
 };
 
 const categories = ["All", "Live TV", "Movies", "Series", "Kids"];
@@ -294,6 +299,16 @@ function SearchPage() {
                         {item.category}
                         {item.genre ? ` · ${item.genre}` : ""}
                       </p>
+                      {item.kind === "title" ? (
+                        <TitleStats
+                          tone="dark"
+                          className="mt-1.5"
+                          viewsCount={item.viewsCount}
+                          likesCount={item.likesCount}
+                          averageStars={item.averageStars}
+                          ratingCount={item.ratingCount}
+                        />
+                      ) : null}
                       <WatchNowBadge className="mt-2" />
                     </div>
                   </div>

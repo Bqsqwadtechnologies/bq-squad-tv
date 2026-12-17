@@ -11,6 +11,7 @@ import {
   TITLE_CATEGORIES,
 } from "@/lib/server/published-titles";
 import { accountCountryFromProfile } from "@/lib/server/residency";
+import { ensureLikeCounts, titleStatsFromAsset } from "@/lib/server/title-stats";
 import { cachedValue, cachingFirestore, optionalViewer } from "@/lib/server/catalog-cache";
 import {
   calculateLiveTrendingScore,
@@ -156,6 +157,9 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
           });
           const summaries = channels.map(toChannelSummary);
 
+          // Likes, views and ratings are shown on every card before the viewer presses play.
+          await ensureLikeCounts(catalogFs, fs, regionAllowedAssets).catch(() => null);
+
           // 1. Organic scored trending calculation
           const organicItems: TrendingItem[] = [];
           for (const ch of channels) {
@@ -211,6 +215,7 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
                 rank: 0,
                 viewerCount: uniqueViewers,
                 isLive: false,
+                ...titleStatsFromAsset(asset),
               });
             }
           }
@@ -249,8 +254,7 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
                   : typeof asset["thumbnailUrl"] === "string"
                     ? asset["thumbnailUrl"]
                     : null,
-              averageStars: typeof asset["averageStars"] === "number" ? asset["averageStars"] : 0,
-              ratingCount: typeof asset["ratingCount"] === "number" ? asset["ratingCount"] : 0,
+              ...titleStatsFromAsset(asset),
               featureRank: typeof asset["featureRank"] === "number" ? asset["featureRank"] : 10_000,
               publishedAt: typeof asset["publishedAt"] === "string" ? asset["publishedAt"] : null,
               pricingMode: asset["pricingMode"] === "per_minute" ? "per_minute" : "free",

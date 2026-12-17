@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { restoreWebSession, getWebAuthHeaders } from "@/lib/firebase-web-auth";
 import { WatchNowBadge } from "@/components/WatchNowBadge";
+import { TitleStats } from "@/components/TitleStats";
 
 export const Route = createFileRoute("/")({
   component: HomePage,
@@ -50,6 +51,10 @@ type ContentItem = {
   duration?: string;
   progressPercent?: number;
   targetType?: string;
+  viewsCount?: number;
+  likesCount?: number;
+  averageStars?: number;
+  ratingCount?: number;
 };
 
 type HomeSnapshot = {
@@ -591,6 +596,15 @@ function HomePage() {
                         {item.title}
                       </h3>
                       <p className="text-[11px] text-slate-500">{item.category}</p>
+                      {item.targetType !== "channel" ? (
+                        <TitleStats
+                          className="mt-1.5"
+                          viewsCount={item.viewsCount}
+                          likesCount={item.likesCount}
+                          averageStars={item.averageStars}
+                          ratingCount={item.ratingCount}
+                        />
+                      ) : null}
                       <WatchNowBadge className="mt-2" />
                     </div>
                   </div>
@@ -634,6 +648,13 @@ function HomePage() {
                       {item.title}
                     </h3>
                     <p className="line-clamp-1 text-[11px] text-slate-500">{item.category}</p>
+                    <TitleStats
+                      className="mt-1.5"
+                      viewsCount={item.viewsCount}
+                      likesCount={item.likesCount}
+                      averageStars={item.averageStars}
+                      ratingCount={item.ratingCount}
+                    />
                     <WatchNowBadge className="mt-2" />
                   </div>
                 </Link>
@@ -750,6 +771,13 @@ function TitleRail({
                 {item.title}
               </h3>
               <p className="line-clamp-1 text-[11px] text-slate-600">{item.category}</p>
+              <TitleStats
+                className="mt-1.5"
+                viewsCount={item.viewsCount}
+                likesCount={item.likesCount}
+                averageStars={item.averageStars}
+                ratingCount={item.ratingCount}
+              />
               <WatchNowBadge className="mt-2" />
             </div>
           </Link>

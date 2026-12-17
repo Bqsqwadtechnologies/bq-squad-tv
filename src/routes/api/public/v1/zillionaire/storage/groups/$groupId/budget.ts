@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { requireRecentOwnerConfirmation } from "@/lib/server/zillionaire-access";
 import { z } from "zod";
 import { ApiError, Firestore, encodeFields } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
@@ -18,24 +19,13 @@ const schema = z.object({
   reason: z.string().trim().min(3).max(500),
 });
 
-function requireStepUp(authTime: number): void {
-  const age = Math.floor(Date.now() / 1000) - authTime;
-  if (!Number.isSafeInteger(authTime) || age < 0 || age > 300) {
-    throw new ApiError(
-      401,
-      "STEP_UP_REQUIRED",
-      "Sign in again to confirm this sensitive storage action.",
-    );
-  }
-}
-
 export const Route = createFileRoute("/api/public/v1/zillionaire/storage/groups/$groupId/budget")({
   server: {
     handlers: {
       PUT: async ({ request, params }) => {
         try {
           const user = await requireUser(request);
-          requireStepUp(user.authTime);
+          requireRecentOwnerConfirmation(request, user);
           const body = await parseBody(request, schema);
           const groupId = params.groupId;
           if (!/^[a-zA-Z0-9][a-zA-Z0-9:_-]{1,99}$/.test(groupId)) {

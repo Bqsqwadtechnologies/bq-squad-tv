@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { requireRecentOwnerConfirmation } from "@/lib/server/zillionaire-access";
 import { z } from "zod";
 import {
   ApiError,
@@ -25,16 +26,6 @@ const schema = z
   })
   .strict();
 
-function requireStepUp(authTime: number): void {
-  const age = Math.floor(Date.now() / 1000) - authTime;
-  if (!Number.isSafeInteger(authTime) || age < 0 || age > 300) {
-    throw new ApiError(
-      401,
-      "STEP_UP_REQUIRED",
-      "Sign in again to confirm this sensitive storage action.",
-    );
-  }
-}
 function safeBytes(value: unknown): number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
 }
@@ -48,7 +39,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/storage/replica
         let budgetReserved = 0;
         try {
           const user = await requireUser(request);
-          requireStepUp(user.authTime);
+          requireRecentOwnerConfirmation(request, user);
           const body = await parseBody(request, schema);
           const access = await requireZillionaireModule(fs, user, "system");
           if (!access.isZillionaireOwner)

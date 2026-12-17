@@ -1,19 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { requireRecentOwnerConfirmation } from "@/lib/server/zillionaire-access";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, requireUser } from "@/lib/server/api";
 import { requireZillionaireModule } from "@/lib/server/roles";
 import { discoverStorageDestinations } from "@/lib/server/storage/discovery";
-
-function requireStepUp(authTime: number): void {
-  const age = Math.floor(Date.now() / 1000) - authTime;
-  if (!Number.isSafeInteger(authTime) || age < 0 || age > 300) {
-    throw new ApiError(
-      401,
-      "STEP_UP_REQUIRED",
-      "Sign in again to confirm this sensitive storage action.",
-    );
-  }
-}
 
 export const Route = createFileRoute("/api/public/v1/zillionaire/storage/discover")({
   server: {
@@ -21,7 +11,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/storage/discove
       GET: async ({ request }) => {
         try {
           const user = await requireUser(request);
-          requireStepUp(user.authTime);
+          requireRecentOwnerConfirmation(request, user);
           const fs = await Firestore.create();
           const access = await requireZillionaireModule(fs, user, "system");
           if (!access.isZillionaireOwner)

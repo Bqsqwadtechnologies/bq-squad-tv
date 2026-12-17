@@ -90,6 +90,10 @@ export const Route = createFileRoute("/api/public/v1/catalog/search")({
               currentProgramme: null,
               language: null,
               isFree: title.pricingMode === "free",
+              viewsCount: title.viewsCount,
+              likesCount: title.likesCount,
+              averageStars: title.averageStars,
+              ratingCount: title.ratingCount,
             }));
 
           // Rule N10: Search by producer name returns the producer page

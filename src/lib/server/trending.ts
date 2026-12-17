@@ -15,6 +15,10 @@ export interface TrendingItem {
   promotedLabel?: string;
   promotionBadge?: string;
   pricePerMinute?: string;
+  viewsCount?: number;
+  likesCount?: number;
+  averageStars?: number;
+  ratingCount?: number;
 }
 
 export interface TrendingConfig {
