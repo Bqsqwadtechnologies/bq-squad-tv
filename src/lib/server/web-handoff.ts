@@ -7,7 +7,7 @@ export const HANDOFF_TTL_MS = 2 * 60 * 1000;
 
 export function safeHandoffPath(next: unknown): string {
   if (typeof next !== "string" || !next.startsWith("/") || next.startsWith("//")) return "/";
-  if (next.includes("\\") || /[\u0000-\u001f]/.test(next)) return "/";
+  if (next.includes("\\") || [...next].some((ch) => ch.charCodeAt(0) < 32)) return "/";
   const pathOnly = next.split(/[?#]/)[0] ?? "/";
   const allowed = ALLOWED_PREFIXES.some(
     (prefix) => pathOnly === prefix || pathOnly.startsWith(prefix + "/"),
