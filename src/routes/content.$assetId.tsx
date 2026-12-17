@@ -179,7 +179,18 @@ export function ContentDetailsPage() {
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
-    const onChange = () => setIsFullscreen(document.fullscreenElement === playerShellRef.current);
+    const onChange = () => {
+      const active = document.fullscreenElement === playerShellRef.current;
+      setIsFullscreen(active);
+      // Leaving full screen with the phone's back button or swipe must also release landscape.
+      if (!active) {
+        try {
+          (window.screen.orientation as unknown as { unlock?: () => void })?.unlock?.();
+        } catch {
+          // Not supported on this browser.
+        }
+      }
+    };
     document.addEventListener("fullscreenchange", onChange);
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
@@ -190,11 +201,22 @@ export function ContentDetailsPage() {
       (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
     if (document.fullscreenElement) {
       await document.exitFullscreen().catch(() => undefined);
+      try {
+        (window.screen.orientation as unknown as { unlock?: () => void })?.unlock?.();
+      } catch {
+        // Not supported on this browser.
+      }
       return;
     }
-    if (shell?.requestFullscreen) {
+    const legacyShell = shell as
+      (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> | void }) | null;
+    if (shell?.requestFullscreen || legacyShell?.webkitRequestFullscreen) {
       // Full screen on the whole player box so our buttons stay on top of the video.
-      await shell.requestFullscreen().catch(() => video?.webkitEnterFullscreen?.());
+      // Hiding the navigation bar keeps mobile Chrome's bars from covering the controls.
+      const enter = shell?.requestFullscreen
+        ? () => shell.requestFullscreen({ navigationUI: "hide" })
+        : async () => legacyShell?.webkitRequestFullscreen?.();
+      await enter().catch(() => video?.webkitEnterFullscreen?.());
       try {
         await (
           window.screen.orientation as unknown as { lock?: (o: string) => Promise<void> }
@@ -1445,7 +1467,9 @@ export function ContentDetailsPage() {
                   ref={playerShellRef}
                   data-testid="player-shell"
                   className={`relative overflow-hidden bg-black ${
-                    isFullscreen ? "flex h-full w-full items-center justify-center" : "rounded-2xl"
+                    isFullscreen
+                      ? "fixed inset-0 z-[9999] flex h-[100dvh] w-screen items-center justify-center"
+                      : "rounded-2xl"
                   }`}
                   onClick={(event) => {
                     // One tap clears the screen; the next tap brings every control back.
