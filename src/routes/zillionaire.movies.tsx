@@ -1048,6 +1048,26 @@ function ZillionaireMoviesPage({
                         >
                           <ShieldAlert className="w-3.5 h-3.5" />
                         </button>
+                        {a.status !== "DELETED" && (
+                          <button
+                            onClick={async () => {
+                              const reason = window.prompt(
+                                `Delete "${a.title}"? It is removed from viewers now and can be restored for 30 days.\n\nReason (at least 3 characters):`,
+                              );
+                              if (!reason || reason.trim().length < 3) return;
+                              await executeAction(a.id, {
+                                action: "delete",
+                                reason: reason.trim(),
+                              });
+                            }}
+                            disabled={submittingAction}
+                            title="Delete Video"
+                            aria-label={`Delete ${a.title}`}
+                            className="p-1.5 bg-rose-950 text-rose-300 hover:bg-rose-900 border border-rose-800 rounded disabled:opacity-50"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
                     ),
                   },

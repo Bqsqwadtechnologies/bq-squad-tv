@@ -477,6 +477,38 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
     }
   };
 
+  // Removes an approved (or any) video or episode from viewers. It can be restored for 30 days
+  // from Catalogue & Takedowns.
+  const deleteTitle = async (item: ApprovalItem) => {
+    const reason = window.prompt(
+      `Delete "${item.title}"? It is removed from viewers now and can be restored for 30 days.\n\nReason (at least 3 characters):`,
+    );
+    if (!reason || reason.trim().length < 3) return;
+    setActionBusy(true);
+    setActionError("");
+    setActionMessage("");
+    try {
+      const res = await fetch(
+        `/api/public/v1/zillionaire/content-assets/${encodeURIComponent(item.rawId)}/actions`,
+        {
+          method: "POST",
+          headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+          body: JSON.stringify({ action: "delete", reason: reason.trim() }),
+        },
+      );
+      const result = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
+      if (!res.ok)
+        throw new Error(result.message ?? result.error ?? "The title could not be deleted.");
+      setActionMessage(`"${item.title}" was deleted and is no longer visible to viewers.`);
+      setActiveItem(null);
+      await fetchItems(true);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "The title could not be deleted.");
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
   if (!canReview) {
     return (
       <div className="rounded-3xl border border-rose-500/30 bg-rose-950/20 p-12 text-center text-rose-200">
@@ -1507,6 +1539,18 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
               >
                 {actionBusy ? "Processing..." : "Reject with Reason"}
               </button>
+
+              {activeItem.id !== "bulk" &&
+                (activeItem.itemType === "video" || activeItem.itemType === "episode") && (
+                  <button
+                    type="button"
+                    disabled={actionBusy}
+                    onClick={() => void deleteTitle(activeItem)}
+                    className="px-3.5 py-2 rounded-xl bg-rose-950 hover:bg-rose-900 text-rose-300 border border-rose-800 text-xs font-bold transition disabled:opacity-50"
+                  >
+                    {actionBusy ? "Processing..." : "Delete Title"}
+                  </button>
+                )}
 
               {activeItem.status === "approved" && (
                 <button
