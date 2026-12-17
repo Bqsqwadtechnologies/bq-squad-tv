@@ -123,6 +123,66 @@ export function advanceResidency(
   return { next, changed, switched };
 }
 
+// Country calling codes for the account's verified phone number. Codes shared by several
+// countries (such as +1) are left out on purpose: they cannot identify a home country.
+const DIAL_CODE_COUNTRY: Readonly<Record<string, string>> = {
+  "234": "NG",
+  "233": "GH",
+  "254": "KE",
+  "27": "ZA",
+  "256": "UG",
+  "255": "TZ",
+  "250": "RW",
+  "251": "ET",
+  "237": "CM",
+  "225": "CI",
+  "221": "SN",
+  "229": "BJ",
+  "228": "TG",
+  "226": "BF",
+  "223": "ML",
+  "227": "NE",
+  "232": "SL",
+  "231": "LR",
+  "220": "GM",
+  "260": "ZM",
+  "263": "ZW",
+  "265": "MW",
+  "258": "MZ",
+  "20": "EG",
+  "212": "MA",
+  "44": "GB",
+  "353": "IE",
+  "49": "DE",
+  "33": "FR",
+  "34": "ES",
+  "39": "IT",
+  "31": "NL",
+  "91": "IN",
+  "971": "AE",
+  "966": "SA",
+  "61": "AU",
+  "55": "BR",
+};
+
+/** Home country from the account's phone number (for example +234… → NG), when it is clear. */
+export function phoneCountryFromProfile(profile: Record<string, unknown> | null): string | null {
+  const raw = profile?.["phone"] ?? profile?.["phoneNumber"];
+  if (typeof raw !== "string") return null;
+  const compact = raw.replace(/[\s()-]/g, "");
+  const digits = compact.startsWith("+")
+    ? compact.slice(1)
+    : compact.startsWith("00")
+      ? compact.slice(2)
+      : "";
+  if (!/^\d{7,15}$/.test(digits)) return null;
+  for (const length of [3, 2]) {
+    const country = DIAL_CODE_COUNTRY[digits.slice(0, length)];
+    if (country) return country;
+  }
+  return null;
+}
+
 export type AccountCountry = {
   countryCode: string | null;
   currency: string;
@@ -152,7 +212,8 @@ function describe(
   // the detected IP country, so existing Nigerian accounts never drop to USD when the
   // request carries no usable geolocation.
   const legacyCountry = normalizeCountryCode(profile?.["countryCode"]);
-  const country = residency.confirmedCountry ?? legacyCountry ?? detected;
+  const phoneCountry = phoneCountryFromProfile(profile);
+  const country = residency.confirmedCountry ?? legacyCountry ?? phoneCountry ?? detected;
   let remaining: number | null = null;
   if (residency.candidateCountry && residency.candidateSince) {
     const elapsed = Date.now() - Date.parse(residency.candidateSince);
@@ -163,7 +224,7 @@ function describe(
     currency: currencyForCountry(country),
     source: residency.confirmedCountry
       ? "residency"
-      : legacyCountry
+      : legacyCountry || phoneCountry
         ? "profile"
         : detected
           ? "ip"
@@ -192,8 +253,32 @@ export async function resolveAccountCountry(
   const profile = existingProfile !== undefined ? existingProfile : await fs.getDoc("users/" + uid);
   const detected = await detectCountryFromRequest(request);
   if (normalizeCountryCode(profile?.["countryTestOverride"])) return describe(profile, detected);
-  const previous = parseResidency(profile?.["countryResidency"]);
-  const { next, changed } = advanceResidency(previous, detected);
+  const parsed = parseResidency(profile?.["countryResidency"]);
+  // A VPN exit country must never become the account country. The account's saved country,
+  // then its phone number's country, anchors the account before the first IP sighting
+  // counts, so a Nigerian account browsing through a US VPN stays Nigerian (and in NGN).
+  const phoneCountry = phoneCountryFromProfile(profile);
+  const anchor = normalizeCountryCode(profile?.["countryCode"]) ?? phoneCountry;
+  const previous: CountryResidency =
+    !parsed.confirmedCountry && anchor
+      ? { ...parsed, confirmedCountry: anchor, confirmedAt: new Date().toISOString() }
+      : parsed;
+  const advanced = advanceResidency(previous, detected);
+  let { next } = advanced;
+  const { changed } = advanced;
+  // While the phone number still belongs to the home country, IP sightings elsewhere
+  // (travel or VPN) are recorded but never move the account away from it.
+  if (
+    phoneCountry &&
+    previous.confirmedCountry === phoneCountry &&
+    next.confirmedCountry !== phoneCountry
+  ) {
+    next = {
+      ...next,
+      confirmedCountry: previous.confirmedCountry,
+      confirmedAt: previous.confirmedAt,
+    };
+  }
   const updatedProfile = { ...(profile ?? {}), countryResidency: next };
   if (changed) {
     const fields: Record<string, unknown> = {

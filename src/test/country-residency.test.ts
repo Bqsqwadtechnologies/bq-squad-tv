@@ -56,3 +56,16 @@ describe("processing progress", () => {
     expect(overallProgress("verify", 100, mid)).toBeLessThanOrEqual(99);
   });
 });
+
+describe("phone number home country", () => {
+  it("reads the country calling code of the account phone", async () => {
+    const { phoneCountryFromProfile } = await import("../lib/server/residency");
+    expect(phoneCountryFromProfile({ phone: "+234 803 123 4567" })).toBe("NG");
+    expect(phoneCountryFromProfile({ phone: "00233241234567" })).toBe("GH");
+    expect(phoneCountryFromProfile({ phoneNumber: "+447911123456" })).toBe("GB");
+    // +1 is shared by many countries and local numbers have no country code.
+    expect(phoneCountryFromProfile({ phone: "+12025550123" })).toBeNull();
+    expect(phoneCountryFromProfile({ phone: "08031234567" })).toBeNull();
+    expect(phoneCountryFromProfile(null)).toBeNull();
+  });
+});
