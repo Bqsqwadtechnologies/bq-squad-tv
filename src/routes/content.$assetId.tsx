@@ -270,13 +270,11 @@ export function ContentDetailsPage() {
     const contentResult = (await contentResponse.json()) as { content?: Content; error?: string };
     if (!contentResponse.ok || !contentResult.content)
       throw new Error(contentResult.error ?? "This content is not available.");
-    let commentsResult: Comment[] = [];
-    if (!previewToken) {
-      commentsResult = await loadCommentsSafely(assetId, headers);
-    }
+    // Show the title straight away; comments, reactions and reminders load alongside.
     setContent(contentResult.content);
     setNextEpisodeAvailable(contentResult.content.category === "series");
-    setComments(commentsResult);
+    if (!previewToken) void loadCommentsSafely(assetId, headers).then(setComments);
+    else setComments([]);
     // Load reaction counts once for this content item.
     fetch("/api/public/v1/reactions?targetType=video&targetId=" + encodeURIComponent(assetId), {
       headers,
@@ -410,68 +408,94 @@ export function ContentDetailsPage() {
     let active = true;
     void (async () => {
       try {
-        // A slow network or a cold server can make the first restore fail even though the
-        // viewer is signed in, so try a few times before saying they need to sign in.
-        let idAuthToken = await restoreWebSession();
-        for (let attempt = 1; !idAuthToken && attempt < 3; attempt += 1) {
-          await new Promise((resolve) => setTimeout(resolve, attempt * 700));
-          if (!active) return;
-          idAuthToken = await restoreWebSession();
-        }
-        // Signed-out visitors still see the title and can watch free titles. Paid
-        // playback, comments, ratings and the watchlist ask them to sign in.
-        if (!idAuthToken) idAuthToken = "";
         const params = new URLSearchParams(window.location.search);
         const grantToken =
           params.get("preview") === "true" ? (params.get("previewToken") ?? "") : "";
         if (active) {
-          setAuthToken(idAuthToken);
           setPreviewToken(grantToken);
           setIsPrivatePreview(Boolean(grantToken));
         }
-        const headers = await getWebAuthHeaders(idAuthToken);
-        const previewQuery = grantToken ? "?previewToken=" + encodeURIComponent(grantToken) : "";
-        const contentResponse = await fetch(
-          "/api/public/v1/content-assets/" + encodeURIComponent(assetId) + previewQuery,
-          { headers, cache: "no-store" },
-        );
-        const contentResult = (await contentResponse.json()) as {
-          content?: Content;
-          error?: string;
-        };
-        if (!contentResponse.ok || !contentResult.content)
-          throw new Error(contentResult.error ?? "This content is not available.");
-        let commentsResult: Comment[] = [];
-        if (!grantToken) {
-          commentsResult = await loadCommentsSafely(assetId, headers);
-        }
-        if (active) {
+
+        // Loads the title, then comments, reactions, reminder and watchlist all at once.
+        // Only the title itself is waited for, so the page and player appear quickly.
+        const loadFor = async (idAuthToken: string) => {
+          const headers = await getWebAuthHeaders(idAuthToken);
+          const previewQuery = grantToken ? "?previewToken=" + encodeURIComponent(grantToken) : "";
+          const commentsPromise = grantToken
+            ? Promise.resolve<Comment[]>([])
+            : loadCommentsSafely(assetId, headers);
+          const contentResponse = await fetch(
+            "/api/public/v1/content-assets/" + encodeURIComponent(assetId) + previewQuery,
+            { headers, cache: "no-store" },
+          );
+          const contentResult = (await contentResponse.json()) as {
+            content?: Content;
+            error?: string;
+          };
+          if (!contentResponse.ok || !contentResult.content)
+            throw new Error(contentResult.error ?? "This content is not available.");
+          if (!active) return;
+          setError("");
           setContent(contentResult.content);
           setNextEpisodeAvailable(contentResult.content.category === "series");
-          setComments(commentsResult);
-          if (!grantToken) {
+          void commentsPromise.then((items) => {
+            if (active) setComments(items);
+          });
+          if (grantToken) return;
+          void Promise.allSettled([
             fetch(
               "/api/public/v1/reactions?targetType=video&targetId=" + encodeURIComponent(assetId),
               { headers },
             )
               .then((r) => r.json())
               .then((data) => {
+                if (!active) return;
                 if (typeof data.likeCount === "number") setLikeCount(data.likeCount);
                 if (typeof data.dislikeCount === "number") setDislikeCount(data.dislikeCount);
                 if (data.userReaction) setUserReaction(data.userReaction);
-              })
-              .catch(() => {});
-            loadReminder(headers);
-            fetch("/api/public/v1/watchlist", { headers, cache: "no-store" })
-              .then((r) => (r.ok ? r.json() : null))
-              .then((data: { items?: Array<{ titleId?: string }> } | null) => {
-                if (active && Array.isArray(data?.items)) {
-                  setInWatchlist(data.items.some((item) => item.titleId === assetId));
-                }
-              })
-              .catch(() => {});
+              }),
+            Promise.resolve(loadReminder(headers)),
+            idAuthToken
+              ? fetch("/api/public/v1/watchlist", { headers, cache: "no-store" })
+                  .then((r) => (r.ok ? r.json() : null))
+                  .then((data: { items?: Array<{ titleId?: string }> } | null) => {
+                    if (active && Array.isArray(data?.items)) {
+                      setInWatchlist(data.items.some((item) => item.titleId === assetId));
+                    }
+                  })
+              : Promise.resolve(),
+          ]);
+        };
+
+        const idAuthToken = await restoreWebSession();
+        if (!active) return;
+        if (idAuthToken) {
+          setAuthToken(idAuthToken);
+          await loadFor(idAuthToken);
+          return;
+        }
+        // No session yet. Signed-out visitors still see the title and can watch free titles,
+        // so show it now instead of waiting. A slow network or cold server can make the first
+        // restore fail for a signed-in viewer, so keep trying quietly and reload once signed in.
+        setAuthToken("");
+        let signedOutError: unknown = null;
+        try {
+          await loadFor("");
+        } catch (caught) {
+          // Some titles need a signed-in viewer; wait for the session retries below.
+          signedOutError = caught;
+        }
+        for (let attempt = 1; attempt < 3; attempt += 1) {
+          await new Promise((resolve) => setTimeout(resolve, attempt * 700));
+          if (!active) return;
+          const retried = await restoreWebSession();
+          if (retried && active) {
+            setAuthToken(retried);
+            await loadFor(retried);
+            return;
           }
         }
+        if (signedOutError) throw signedOutError;
       } catch (caught) {
         if (active) setError(caught instanceof Error ? caught.message : "Could not load content.");
       }
