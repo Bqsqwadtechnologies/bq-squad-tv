@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { WatchNowBadge } from "@/components/WatchNowBadge";
 import {
   Search,
   ArrowLeft,
@@ -293,19 +294,22 @@ function SearchPage() {
                         {item.category}
                         {item.genre ? ` · ${item.genre}` : ""}
                       </p>
+                      <WatchNowBadge className="mt-2" />
                     </div>
                   </div>
                 );
                 const cardClass =
                   "group overflow-hidden rounded-2xl border border-white/10 bg-[#0C1738] transition hover:border-[#00D8F5]/50 hover:shadow-lg";
                 return item.kind === "title" ? (
-                  <a
+                  <Link
                     key={"title:" + item.id}
-                    href={"/content/" + encodeURIComponent(item.id) + "#play"}
+                    to="/content/$assetId"
+                    params={{ assetId: item.id }}
+                    hash="play"
                     className={cardClass}
                   >
                     {body}
-                  </a>
+                  </Link>
                 ) : (
                   <Link
                     key={"channel:" + item.id}

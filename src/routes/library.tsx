@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { WatchNowBadge } from "@/components/WatchNowBadge";
 import { RequireSignIn } from "@/components/RequireSignIn";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -371,11 +372,10 @@ function LibraryPage() {
                     to="/content/$assetId"
                     params={{ assetId: item.id }}
                     hash="play"
-                    className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition bg-black/30"
+                    className="absolute inset-0 flex items-end justify-start p-2"
+                    aria-label={`Watch ${item.title} now`}
                   >
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg">
-                      <Play className="h-5 w-5 fill-current ml-0.5" />
-                    </div>
+                    <WatchNowBadge />
                   </Link>
 
                   {/* Progress bar for continue watching */}

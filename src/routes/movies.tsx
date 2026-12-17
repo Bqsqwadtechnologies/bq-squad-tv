@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { WatchNowBadge } from "@/components/WatchNowBadge";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Film, LoaderCircle, Star } from "lucide-react";
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
 import { BrandWatermark } from "@/components/BrandWatermark";
@@ -92,9 +93,9 @@ function MoviesPage() {
           >
             <ArrowLeft size={17} /> Home
           </a>
-          <a href="/account" className="text-sm font-semibold text-blue-700">
+          <Link to="/account" className="text-sm font-semibold text-blue-700">
             Profile
-          </a>
+          </Link>
         </header>
         <section className="mt-8 rounded-3xl border border-blue-100 bg-white p-5 shadow-sm sm:p-8">
           <div className="flex items-center gap-3 text-blue-700">
@@ -143,9 +144,9 @@ function MoviesPage() {
           {signedIn === false ? (
             <p className="mt-6 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-slate-700">
               Sign in to browse published titles.{" "}
-              <a href="/account" className="font-bold text-blue-700 underline">
+              <Link to="/account" className="font-bold text-blue-700 underline">
                 Sign in or create an account
-              </a>
+              </Link>
               .
             </p>
           ) : null}
@@ -156,9 +157,11 @@ function MoviesPage() {
           ) : null}
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
             {visibleItems.map((item) => (
-              <a
+              <Link
                 key={item.id}
-                href={"/content/" + encodeURIComponent(item.id) + "#play"}
+                to="/content/$assetId"
+                params={{ assetId: item.id }}
+                hash="play"
                 className="group overflow-hidden rounded-2xl border border-blue-100 bg-white transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-lg"
               >
                 <div className="relative aspect-[3/4] overflow-hidden bg-gradient-to-br from-blue-100 to-cyan-100">
@@ -187,8 +190,9 @@ function MoviesPage() {
                       {item.ratingCount})
                     </p>
                   ) : null}
+                  <WatchNowBadge className="mt-2" />
                 </div>
-              </a>
+              </Link>
             ))}
           </div>
         </section>
