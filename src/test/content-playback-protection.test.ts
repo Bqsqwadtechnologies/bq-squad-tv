@@ -72,6 +72,9 @@ describe("Content and playback protection (Batch 7)", () => {
   it("enforces hotlink protection origins strictly", () => {
     expect(isAllowedStreamingOrigin(null)).toBe(true);
     expect(isAllowedStreamingOrigin("https://bqsqwad.tv/watch")).toBe(true);
+    expect(isAllowedStreamingOrigin("https://tv.bqsqwad.com/content/movie123")).toBe(true);
+    expect(isAllowedStreamingOrigin("https://bqsqwad.com")).toBe(true);
+    expect(isAllowedStreamingOrigin("https://evilbqsqwad.com/")).toBe(false);
     expect(isAllowedStreamingOrigin("https://app.bqsqwad.tv/channels/ch1")).toBe(true);
     expect(isAllowedStreamingOrigin("http://localhost:5173/")).toBe(true);
     expect(isAllowedStreamingOrigin("android-app://com.bqsqwad.tv")).toBe(true);

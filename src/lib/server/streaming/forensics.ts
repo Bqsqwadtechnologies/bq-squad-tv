@@ -51,6 +51,8 @@ export function isAllowedStreamingOrigin(originOrReferer: string | null): boolea
       host === "127.0.0.1" ||
       host === "bqsqwad.tv" ||
       host.endsWith(".bqsqwad.tv") ||
+      host === "bqsqwad.com" ||
+      host.endsWith(".bqsqwad.com") ||
       host.endsWith(".lovable.app") ||
       host.endsWith(".lovableproject.com") ||
       url.protocol === "android-app:"
