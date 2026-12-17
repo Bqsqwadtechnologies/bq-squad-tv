@@ -14,7 +14,9 @@ import {
  */
 
 /** Files at least this large use the split upload. */
-export const MULTIPART_THRESHOLD_BYTES = 48 * 1024 * 1024;
+// Split anything over 20 MB into parallel parts: mid-size videos now upload several pieces
+// at once instead of one long single request.
+export const MULTIPART_THRESHOLD_BYTES = 20 * 1024 * 1024;
 const CONCURRENCY = 6;
 const MAX_ATTEMPTS_PER_PART = 6;
 const SIGN_BATCH = 50;

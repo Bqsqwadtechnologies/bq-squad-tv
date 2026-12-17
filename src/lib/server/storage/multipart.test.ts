@@ -44,10 +44,10 @@ function configuration(
 afterEach(() => vi.unstubAllGlobals());
 
 describe("split (multipart) uploads", () => {
-  it("uses 16 MiB pieces and grows them only for huge files", () => {
+  it("uses 8 MiB pieces and grows them only for huge files", () => {
     expect(planMultipartUpload(100 * 1024 * 1024)).toEqual({
       partSize: MULTIPART_DEFAULT_PART_BYTES,
-      partCount: 7,
+      partCount: 13,
     });
     const huge = planMultipartUpload(40 * 1024 * 1024 * 1024);
     expect(huge.partCount).toBeLessThanOrEqual(10_000);

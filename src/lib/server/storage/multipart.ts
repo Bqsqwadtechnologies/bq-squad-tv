@@ -13,7 +13,8 @@ import type { StorageDestinationConfiguration } from "./registry";
 const MIB = 1024 * 1024;
 /** Backblaze accepts pieces of at least 5 MB (except the last) and at most 10,000 pieces. */
 export const MULTIPART_MIN_PART_BYTES = 5 * MIB;
-export const MULTIPART_DEFAULT_PART_BYTES = 16 * MIB;
+// 8 MB parts keep six uploads running in parallel even for mid-size videos.
+export const MULTIPART_DEFAULT_PART_BYTES = 8 * MIB;
 export const MULTIPART_MAX_PARTS = 10_000;
 /** Largest single video the split upload accepts. */
 export const MULTIPART_MAX_FILE_BYTES = 50 * 1024 * MIB;
@@ -22,7 +23,7 @@ export const MULTIPART_SIGN_BATCH = 100;
 
 export type MultipartPlan = { partSize: number; partCount: number };
 
-/** Piece size and count for a file: 16 MiB pieces, larger only when the file needs it. */
+/** Piece size and count for a file: 8 MiB pieces, larger only when the file needs it. */
 export function planMultipartUpload(sizeBytes: number): MultipartPlan {
   if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1)
     throw new ApiError(400, "UPLOAD_SIZE_INVALID", "The upload size is invalid.");
