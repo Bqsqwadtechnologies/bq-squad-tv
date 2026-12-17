@@ -12,7 +12,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -59,6 +58,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -128,7 +128,9 @@ fun PlayerScreen(
     var chatPosting by remember { mutableStateOf(false) }
     val player = remember {
       val loadControl = DefaultLoadControl.Builder()
-          .setBufferDurationsMs(15_000, 50_000, 1_000, 3_000)
+          // Start as soon as half a second is buffered so tapping a title plays at once.
+          .setBufferDurationsMs(15_000, 50_000, 500, 2_000)
+          .setPrioritizeTimeOverSizeThresholds(true)
           .build()
       ExoPlayer.Builder(context).setLoadControl(loadControl).build().apply { playWhenReady = true }
   }
@@ -383,18 +385,50 @@ fun PlayerScreen(
         }
     }
 
-    fun setFullscreen(on: Boolean) {
+    // Full screen from the button turns the phone to match the video (sideways for wide
+    // videos, upright for vertical ones). Turning the phone sideways also fills the screen,
+    // and turning it back upright returns to the normal view.
+    var fullscreenFromRotation by remember { mutableStateOf(false) }
+    var holdPortraitUntil by remember { mutableLongStateOf(0L) }
+    fun setFullscreen(on: Boolean, fromRotation: Boolean = false) {
         fullscreen = on
+        fullscreenFromRotation = on && fromRotation
         activity?.let {
             val ctl = WindowCompat.getInsetsController(it.window, it.window.decorView)
             if (on) {
                 ctl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 ctl.hide(WindowInsetsCompat.Type.systemBars())
-                it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                if (!fromRotation) {
+                    val size = player.videoSize
+                    val verticalVideo = size.width > 0 && size.height > size.width
+                    it.requestedOrientation =
+                        if (verticalVideo) ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                        else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                }
             } else {
                 ctl.show(WindowInsetsCompat.Type.systemBars())
-                it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                if (fromRotation) {
+                    it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                } else {
+                    // Leaving with the button while held sideways: stand the screen up, then
+                    // free rotation again shortly after so turning sideways works next time.
+                    it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                    holdPortraitUntil = System.currentTimeMillis() + 2_500L
+                    scope.launch {
+                        delay(2_500L)
+                        if (!fullscreen) it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                    }
+                }
             }
+        }
+    }
+    val screenOrientation = LocalConfiguration.current.orientation
+    LaunchedEffect(screenOrientation) {
+        val landscape = screenOrientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        if (landscape && !fullscreen && System.currentTimeMillis() > holdPortraitUntil) {
+            setFullscreen(true, fromRotation = true)
+        } else if (!landscape && fullscreen && fullscreenFromRotation) {
+            setFullscreen(false, fromRotation = true)
         }
     }
 
@@ -582,13 +616,14 @@ fun PlayerScreen(
                     }
                     IconButton(
                         onClick = { if (playing) player.pause() else player.play() },
-                        modifier = Modifier.size(64.dp).background(Color.Black.copy(alpha = 0.45f), CircleShape),
+                        modifier = Modifier.size(60.dp),
                     ) {
+                        // Plain white icon, no dark circle, so it doesn't cover the picture.
                         Icon(
                             if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                             contentDescription = if (playing) "Pause" else "Play",
-                            tint = Color.White,
-                            modifier = Modifier.size(44.dp),
+                            tint = Color.White.copy(alpha = 0.9f),
+                            modifier = Modifier.size(40.dp),
                         )
                     }
                     IconButton(onClick = { player.seekTo(player.currentPosition + 10_000L) }) {
