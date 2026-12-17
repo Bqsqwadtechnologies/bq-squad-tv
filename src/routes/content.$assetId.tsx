@@ -178,9 +178,23 @@ export function ContentDetailsPage() {
   const [videoDuration, setVideoDuration] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
+  // Turning a phone sideways while a video plays fills the screen, like YouTube, even when
+  // the browser refuses real full screen without a tap.
+  const [phoneLandscape, setPhoneLandscape] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const query = window.matchMedia("(orientation: landscape) and (max-height: 540px)");
+    const update = () => setPhoneLandscape(query.matches);
+    update();
+    query.addEventListener?.("change", update);
+    return () => query.removeEventListener?.("change", update);
+  }, []);
+
   useEffect(() => {
     const onChange = () => {
-      const active = document.fullscreenElement === playerShellRef.current;
+      const doc = document as Document & { webkitFullscreenElement?: Element | null };
+      const current = document.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+      const active = current !== null && current === playerShellRef.current;
       setIsFullscreen(active);
       // Leaving full screen with the phone's back button or swipe must also release landscape.
       if (!active) {
@@ -192,15 +206,26 @@ export function ContentDetailsPage() {
       }
     };
     document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
+    // Older Android WebViews and Samsung Internet only send the prefixed event.
+    document.addEventListener("webkitfullscreenchange", onChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", onChange);
+      document.removeEventListener("webkitfullscreenchange", onChange);
+    };
   }, []);
 
   async function togglePlayerFullscreen() {
     const shell = playerShellRef.current;
     const video = videoRef.current as
       (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
-    if (document.fullscreenElement) {
-      await document.exitFullscreen().catch(() => undefined);
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    if (document.fullscreenElement || doc.webkitFullscreenElement) {
+      if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
+      else await Promise.resolve(doc.webkitExitFullscreen?.()).catch(() => undefined);
+      setIsFullscreen(false);
       try {
         (window.screen.orientation as unknown as { unlock?: () => void })?.unlock?.();
       } catch {
@@ -216,11 +241,20 @@ export function ContentDetailsPage() {
       const enter = shell?.requestFullscreen
         ? () => shell.requestFullscreen({ navigationUI: "hide" })
         : async () => legacyShell?.webkitRequestFullscreen?.();
-      await enter().catch(() => video?.webkitEnterFullscreen?.());
+      const entered = await enter()
+        .then(() => true)
+        .catch(() => {
+          video?.webkitEnterFullscreen?.();
+          return false;
+        });
+      if (entered) setIsFullscreen(true);
       try {
+        // Rotate to match the video: sideways for wide videos, upright for vertical ones.
+        const portraitVideo =
+          !!video && video.videoWidth > 0 && video.videoHeight > video.videoWidth;
         await (
           window.screen.orientation as unknown as { lock?: (o: string) => Promise<void> }
-        ).lock?.("landscape");
+        ).lock?.(portraitVideo ? "portrait" : "landscape");
       } catch {
         // Orientation lock is optional (desktop browsers refuse it).
       }
@@ -1470,7 +1504,7 @@ export function ContentDetailsPage() {
                   ref={playerShellRef}
                   data-testid="player-shell"
                   className={`relative overflow-hidden bg-black ${
-                    isFullscreen
+                    isFullscreen || (phoneLandscape && !!playbackUrl)
                       ? "fixed inset-0 z-[9999] flex h-[100dvh] w-screen items-center justify-center"
                       : "rounded-2xl"
                   }`}
@@ -1493,7 +1527,7 @@ export function ContentDetailsPage() {
                     autoPlay
                     playsInline
                     className={
-                      isFullscreen
+                      isFullscreen || (phoneLandscape && !!playbackUrl)
                         ? "h-full w-full bg-black object-contain"
                         : "aspect-video w-full bg-black"
                     }
@@ -1663,7 +1697,7 @@ export function ContentDetailsPage() {
                           type="button"
                           aria-label="Back 10 seconds"
                           onClick={() => seekBy(-10)}
-                          className="rounded-full bg-black/40 p-2.5"
+                          className="rounded-full p-2.5 text-white/85 drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]"
                         >
                           <RotateCcw size={24} />
                         </button>
@@ -1671,19 +1705,19 @@ export function ContentDetailsPage() {
                           type="button"
                           aria-label={videoPaused ? "Play video" : "Pause video"}
                           onClick={togglePlayPause}
-                          className="rounded-full bg-black/55 p-4"
+                          className="rounded-full p-3 text-white/90 drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)] transition hover:text-white"
                         >
                           {videoPaused ? (
-                            <Play size={32} className="fill-current" />
+                            <Play size={30} strokeWidth={1.5} className="fill-current" />
                           ) : (
-                            <Pause size={32} className="fill-current" />
+                            <Pause size={30} strokeWidth={1.5} className="fill-current" />
                           )}
                         </button>
                         <button
                           type="button"
                           aria-label="Forward 10 seconds"
                           onClick={() => seekBy(10)}
-                          className="rounded-full bg-black/40 p-2.5"
+                          className="rounded-full p-2.5 text-white/85 drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]"
                         >
                           <RotateCw size={24} />
                         </button>

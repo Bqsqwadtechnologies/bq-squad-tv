@@ -14,6 +14,32 @@ type HlsVideoProps = Omit<VideoHTMLAttributes<HTMLVideoElement>, "src"> & {
   forceHls?: boolean;
 };
 
+// Fetch the HLS engine as soon as a player page opens, so tapping play doesn't wait for it.
+let hlsModule: Promise<typeof import("hls.js")> | null = null;
+function loadHlsEngine() {
+  hlsModule ??= import("hls.js");
+  return hlsModule;
+}
+if (typeof window !== "undefined")
+  void loadHlsEngine().catch(() => {
+    hlsModule = null;
+  });
+
+/**
+ * Start playing as soon as the first frames arrive. Phones block autoplay with sound when
+ * the stream starts after a network request, which looked like "the video is slow"; in that
+ * case start muted so the picture moves immediately (the viewer can unmute).
+ */
+function startNow(video: HTMLVideoElement) {
+  const attempt = video.play();
+  if (!attempt) return;
+  attempt.catch((error: unknown) => {
+    if ((error as { name?: string })?.name !== "NotAllowedError") return;
+    video.muted = true;
+    void video.play().catch(() => undefined);
+  });
+}
+
 function isHlsSource(src: string): boolean {
   try {
     const path = new URL(src, "https://local.invalid").pathname.toLowerCase();
@@ -29,7 +55,7 @@ function isHlsSource(src: string): boolean {
  * when required so it never runs during server rendering.
  */
 export const HlsVideo = forwardRef<HTMLVideoElement, HlsVideoProps>(function HlsVideo(
-  { src, onStreamError, forceHls = false, ...videoProps },
+  { src, onStreamError, forceHls = false, autoPlay, ...videoProps },
   forwardedRef,
 ) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -48,7 +74,9 @@ export const HlsVideo = forwardRef<HTMLVideoElement, HlsVideoProps>(function Hls
         );
       };
       video.addEventListener("error", onNativeError);
+      video.preload = "auto";
       video.src = src;
+      if (autoPlay) startNow(video);
       return () => {
         video.removeEventListener("error", onNativeError);
         video.removeAttribute("src");
@@ -57,7 +85,7 @@ export const HlsVideo = forwardRef<HTMLVideoElement, HlsVideoProps>(function Hls
     }
     let destroyed = false;
     let instance: { destroy: () => void } | null = null;
-    void import("hls.js").then(({ default: Hls }) => {
+    void loadHlsEngine().then(({ default: Hls }) => {
       if (destroyed) return;
       if (!Hls.isSupported()) {
         errorRef.current?.(
@@ -65,7 +93,20 @@ export const HlsVideo = forwardRef<HTMLVideoElement, HlsVideoProps>(function Hls
         );
         return;
       }
-      const hls = new Hls({ enableWorker: true, lowLatencyMode: true });
+      // Tuned for on-demand titles: start on a quick first rendition and fetch the first
+      // segment early, then let quality climb. (Low-latency mode is for live and slows VOD.)
+      const hls = new Hls({
+        enableWorker: true,
+        lowLatencyMode: false,
+        startFragPrefetch: true,
+        capLevelToPlayerSize: true,
+        testBandwidth: false,
+        abrEwmaDefaultEstimate: 1_500_000,
+        maxBufferLength: 30,
+        backBufferLength: 30,
+        fragLoadingMaxRetry: 4,
+        manifestLoadingMaxRetry: 3,
+      });
       instance = hls;
       let mediaRecoveries = 0;
       hls.on(Hls.Events.ERROR, (_event, data) => {
@@ -84,14 +125,16 @@ export const HlsVideo = forwardRef<HTMLVideoElement, HlsVideoProps>(function Hls
         }
         hls.destroy();
       });
-      hls.loadSource(src);
+      if (autoPlay) hls.once(Hls.Events.MANIFEST_PARSED, () => startNow(video));
       hls.attachMedia(video);
+      hls.loadSource(src);
     });
     return () => {
       destroyed = true;
       instance?.destroy();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- autoplay is read when the source changes
   }, [src, forceHls]);
 
-  return <video ref={videoRef} {...videoProps} />;
+  return <video ref={videoRef} autoPlay={autoPlay} preload="auto" {...videoProps} />;
 });
