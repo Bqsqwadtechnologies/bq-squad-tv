@@ -144,6 +144,41 @@ export async function getAdminAccessToken(
   return payload.access_token;
 }
 
+/**
+ * Mints a Firebase custom sign-in token for an existing account. The website exchanges it
+ * with Firebase for a normal session, so a person already signed in to the app can open a
+ * website console without signing in again. Valid for at most one hour (Firebase's limit).
+ */
+export async function createFirebaseCustomToken(uid: string): Promise<string> {
+  const serviceAccount = getServiceAccount();
+  const now = Math.floor(Date.now() / 1000);
+  const unsigned =
+    `${base64UrlEncode(JSON.stringify({ alg: "RS256", typ: "JWT" }))}.` +
+    base64UrlEncode(
+      JSON.stringify({
+        iss: serviceAccount.client_email,
+        sub: serviceAccount.client_email,
+        aud: "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit",
+        iat: now,
+        exp: now + 300,
+        uid,
+      }),
+    );
+  const key = await crypto.subtle.importKey(
+    "pkcs8",
+    toArrayBuffer(pemToBytes(serviceAccount.private_key)),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign(
+    "RSASSA-PKCS1-v1_5",
+    key,
+    toArrayBuffer(new TextEncoder().encode(unsigned)),
+  );
+  return `${unsigned}.${base64UrlEncodeBytes(new Uint8Array(signature))}`;
+}
+
 // ---- Firestore value codecs ----
 
 export type FirestoreValue = Record<string, unknown>;

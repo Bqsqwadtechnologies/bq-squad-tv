@@ -11,6 +11,7 @@ export const PUBLIC_ROUTE_ALLOWLIST = new Set([
   "/api/public/v1/auth/web/session",
   "/api/public/v1/auth/web/session/logout",
   "/api/public/v1/auth/web/session/refresh",
+  "/api/public/v1/auth/web/handoff/redeem",
   "/api/public/v1/config/client",
   "/api/public/v1/contact",
   "/api/public/v1/partner/enquiry",

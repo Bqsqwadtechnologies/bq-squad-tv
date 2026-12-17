@@ -114,6 +114,43 @@ export async function createAccountWithEmailPassword(
   return { idToken, email: auth.email };
 }
 
+/**
+ * Finishes an app-to-website hand-off: swaps the one-time code from the app for a sign-in
+ * token, signs in with Firebase, and starts the normal website session. Returns where to go.
+ */
+export async function signInWithHandoffCode(code: string): Promise<string> {
+  const redeem = await fetch("/api/public/v1/auth/web/handoff/redeem", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ code }),
+  });
+  const redeemed = (await redeem.json().catch(() => ({}))) as {
+    customToken?: string;
+    next?: string;
+    message?: string;
+  };
+  if (!redeem.ok || !redeemed.customToken) {
+    throw new Error(redeemed.message || "This sign-in link did not work. Please sign in.");
+  }
+  const response = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=${firebaseApiKey}`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(await getWebAppCheckHeaders()) },
+      body: JSON.stringify({ token: redeemed.customToken, returnSecureToken: true }),
+    },
+  );
+  const result = (await response.json()) as FirebaseAuthResponse;
+  if (!response.ok || !result.idToken || !result.refreshToken) {
+    throw new Error(
+      `We couldn't sign you in from the app${result.error?.message ? ` (${result.error.message})` : ""}. Please sign in.`,
+    );
+  }
+  await establishWebSession(result.idToken, result.refreshToken);
+  return redeemed.next || "/";
+}
+
 export async function restoreWebSession(): Promise<string | null> {
   if (activeIdToken && Date.now() < activeIdTokenExpiresAt) return activeIdToken;
   // Several components can mount together and ask for a token. Refresh tokens

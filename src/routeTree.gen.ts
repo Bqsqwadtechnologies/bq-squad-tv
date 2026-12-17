@@ -41,6 +41,7 @@ import { Route as SportsRouteImport } from './routes/sports'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
+import { Route as AuthHandoffRouteImport } from './routes/auth.handoff'
 import { Route as ChannelsChannelIdRouteImport } from './routes/channels.$channelId'
 import { Route as ContentAssetIdRouteImport } from './routes/content.$assetId'
 import { Route as HelpDataProtectionRouteImport } from './routes/help.data-protection'
@@ -246,6 +247,7 @@ import { Route as ApiPublicV1AuthEmailSendCodeRouteImport } from './routes/api/p
 import { Route as ApiPublicV1AuthEmailVerifyCodeRouteImport } from './routes/api/public/v1/auth/email/verify-code'
 import { Route as ApiPublicV1AuthSessionRevokeAllRouteImport } from './routes/api/public/v1/auth/session/revoke-all'
 import { Route as ApiPublicV1AuthWebConfigRouteImport } from './routes/api/public/v1/auth/web/config'
+import { Route as ApiPublicV1AuthWebHandoffRouteImport } from './routes/api/public/v1/auth/web/handoff'
 import { Route as ApiPublicV1AuthWebMeRouteImport } from './routes/api/public/v1/auth/web/me'
 import { Route as ApiPublicV1AuthWebSessionRouteImport } from './routes/api/public/v1/auth/web/session'
 import { Route as ApiPublicV1ChangeRequestsIdRollbackRouteImport } from './routes/api/public/v1/change-requests/$id/rollback'
@@ -388,6 +390,7 @@ import { Route as ApiPublicV1ZillionaireTrendingPromotionsRouteImport } from './
 import { Route as ApiPublicV1ZillionaireUploadIndexRouteImport } from './routes/api/public/v1/zillionaire/upload/index'
 import { Route as ApiPublicV1ZillionaireUsersIndexRouteImport } from './routes/api/public/v1/zillionaire/users/index'
 import { Route as ApiPublicV1ZillionaireWorkersWorkerIdRouteImport } from './routes/api/public/v1/zillionaire/workers/$workerId'
+import { Route as ApiPublicV1AuthWebHandoffRedeemRouteImport } from './routes/api/public/v1/auth/web/handoff/redeem'
 import { Route as ApiPublicV1AuthWebSessionLogoutRouteImport } from './routes/api/public/v1/auth/web/session/logout'
 import { Route as ApiPublicV1AuthWebSessionRefreshRouteImport } from './routes/api/public/v1/auth/web/session/refresh'
 import { Route as ApiPublicV1ProducerChannelsChannelIdAssetsRouteImport } from './routes/api/public/v1/producer/channels/$channelId/assets'
@@ -603,6 +606,11 @@ const WalletRoute = WalletRouteImport.update({
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
   id: '/auth/callback',
   path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthHandoffRoute = AuthHandoffRouteImport.update({
+  id: '/auth/handoff',
+  path: '/auth/handoff',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ChannelsChannelIdRoute = ChannelsChannelIdRouteImport.update({
@@ -1742,6 +1750,12 @@ const ApiPublicV1AuthWebConfigRoute =
     path: '/api/public/v1/auth/web/config',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1AuthWebHandoffRoute =
+  ApiPublicV1AuthWebHandoffRouteImport.update({
+    id: '/api/public/v1/auth/web/handoff',
+    path: '/api/public/v1/auth/web/handoff',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1AuthWebMeRoute = ApiPublicV1AuthWebMeRouteImport.update({
   id: '/api/public/v1/auth/web/me',
   path: '/api/public/v1/auth/web/me',
@@ -2593,6 +2607,12 @@ const ApiPublicV1ZillionaireWorkersWorkerIdRoute =
     path: '/$workerId',
     getParentRoute: () => ApiPublicV1ZillionaireWorkersRoute,
   } as any)
+const ApiPublicV1AuthWebHandoffRedeemRoute =
+  ApiPublicV1AuthWebHandoffRedeemRouteImport.update({
+    id: '/redeem',
+    path: '/redeem',
+    getParentRoute: () => ApiPublicV1AuthWebHandoffRoute,
+  } as any)
 const ApiPublicV1AuthWebSessionLogoutRoute =
   ApiPublicV1AuthWebSessionLogoutRouteImport.update({
     id: '/logout',
@@ -2963,6 +2983,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/wallet': typeof WalletRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/auth/handoff': typeof AuthHandoffRoute
   '/channels/$channelId': typeof ChannelsChannelIdRoute
   '/content/$assetId': typeof ContentAssetIdRoute
   '/help/data-protection': typeof HelpDataProtectionRoute
@@ -3167,6 +3188,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/auth/email/verify-code': typeof ApiPublicV1AuthEmailVerifyCodeRoute
   '/api/public/v1/auth/session/revoke-all': typeof ApiPublicV1AuthSessionRevokeAllRoute
   '/api/public/v1/auth/web/config': typeof ApiPublicV1AuthWebConfigRoute
+  '/api/public/v1/auth/web/handoff': typeof ApiPublicV1AuthWebHandoffRouteWithChildren
   '/api/public/v1/auth/web/me': typeof ApiPublicV1AuthWebMeRoute
   '/api/public/v1/auth/web/session': typeof ApiPublicV1AuthWebSessionRouteWithChildren
   '/api/public/v1/change-requests/$id/rollback': typeof ApiPublicV1ChangeRequestsIdRollbackRoute
@@ -3310,6 +3332,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/zillionaire/support/': typeof ApiPublicV1ZillionaireSupportIndexRoute
   '/api/public/v1/zillionaire/upload/': typeof ApiPublicV1ZillionaireUploadIndexRoute
   '/api/public/v1/zillionaire/users/': typeof ApiPublicV1ZillionaireUsersIndexRoute
+  '/api/public/v1/auth/web/handoff/redeem': typeof ApiPublicV1AuthWebHandoffRedeemRoute
   '/api/public/v1/auth/web/session/logout': typeof ApiPublicV1AuthWebSessionLogoutRoute
   '/api/public/v1/auth/web/session/refresh': typeof ApiPublicV1AuthWebSessionRefreshRoute
   '/api/public/v1/producer/channels/$channelId/assets': typeof ApiPublicV1ProducerChannelsChannelIdAssetsRoute
@@ -3400,6 +3423,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/wallet': typeof WalletRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/auth/handoff': typeof AuthHandoffRoute
   '/channels/$channelId': typeof ChannelsChannelIdRoute
   '/content/$assetId': typeof ContentAssetIdRoute
   '/help/data-protection': typeof HelpDataProtectionRoute
@@ -3603,6 +3627,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/auth/email/verify-code': typeof ApiPublicV1AuthEmailVerifyCodeRoute
   '/api/public/v1/auth/session/revoke-all': typeof ApiPublicV1AuthSessionRevokeAllRoute
   '/api/public/v1/auth/web/config': typeof ApiPublicV1AuthWebConfigRoute
+  '/api/public/v1/auth/web/handoff': typeof ApiPublicV1AuthWebHandoffRouteWithChildren
   '/api/public/v1/auth/web/me': typeof ApiPublicV1AuthWebMeRoute
   '/api/public/v1/auth/web/session': typeof ApiPublicV1AuthWebSessionRouteWithChildren
   '/api/public/v1/change-requests/$id/rollback': typeof ApiPublicV1ChangeRequestsIdRollbackRoute
@@ -3746,6 +3771,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/zillionaire/support': typeof ApiPublicV1ZillionaireSupportIndexRoute
   '/api/public/v1/zillionaire/upload': typeof ApiPublicV1ZillionaireUploadIndexRoute
   '/api/public/v1/zillionaire/users': typeof ApiPublicV1ZillionaireUsersIndexRoute
+  '/api/public/v1/auth/web/handoff/redeem': typeof ApiPublicV1AuthWebHandoffRedeemRoute
   '/api/public/v1/auth/web/session/logout': typeof ApiPublicV1AuthWebSessionLogoutRoute
   '/api/public/v1/auth/web/session/refresh': typeof ApiPublicV1AuthWebSessionRefreshRoute
   '/api/public/v1/producer/channels/$channelId/assets': typeof ApiPublicV1ProducerChannelsChannelIdAssetsRoute
@@ -3837,6 +3863,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/wallet': typeof WalletRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/auth/handoff': typeof AuthHandoffRoute
   '/channels/$channelId': typeof ChannelsChannelIdRoute
   '/content/$assetId': typeof ContentAssetIdRoute
   '/help/data-protection': typeof HelpDataProtectionRoute
@@ -4041,6 +4068,7 @@ export interface FileRoutesById {
   '/api/public/v1/auth/email/verify-code': typeof ApiPublicV1AuthEmailVerifyCodeRoute
   '/api/public/v1/auth/session/revoke-all': typeof ApiPublicV1AuthSessionRevokeAllRoute
   '/api/public/v1/auth/web/config': typeof ApiPublicV1AuthWebConfigRoute
+  '/api/public/v1/auth/web/handoff': typeof ApiPublicV1AuthWebHandoffRouteWithChildren
   '/api/public/v1/auth/web/me': typeof ApiPublicV1AuthWebMeRoute
   '/api/public/v1/auth/web/session': typeof ApiPublicV1AuthWebSessionRouteWithChildren
   '/api/public/v1/change-requests/$id/rollback': typeof ApiPublicV1ChangeRequestsIdRollbackRoute
@@ -4184,6 +4212,7 @@ export interface FileRoutesById {
   '/api/public/v1/zillionaire/support/': typeof ApiPublicV1ZillionaireSupportIndexRoute
   '/api/public/v1/zillionaire/upload/': typeof ApiPublicV1ZillionaireUploadIndexRoute
   '/api/public/v1/zillionaire/users/': typeof ApiPublicV1ZillionaireUsersIndexRoute
+  '/api/public/v1/auth/web/handoff/redeem': typeof ApiPublicV1AuthWebHandoffRedeemRoute
   '/api/public/v1/auth/web/session/logout': typeof ApiPublicV1AuthWebSessionLogoutRoute
   '/api/public/v1/auth/web/session/refresh': typeof ApiPublicV1AuthWebSessionRefreshRoute
   '/api/public/v1/producer/channels/$channelId/assets': typeof ApiPublicV1ProducerChannelsChannelIdAssetsRoute
@@ -4276,6 +4305,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/wallet'
     | '/auth/callback'
+    | '/auth/handoff'
     | '/channels/$channelId'
     | '/content/$assetId'
     | '/help/data-protection'
@@ -4480,6 +4510,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/auth/email/verify-code'
     | '/api/public/v1/auth/session/revoke-all'
     | '/api/public/v1/auth/web/config'
+    | '/api/public/v1/auth/web/handoff'
     | '/api/public/v1/auth/web/me'
     | '/api/public/v1/auth/web/session'
     | '/api/public/v1/change-requests/$id/rollback'
@@ -4623,6 +4654,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/support/'
     | '/api/public/v1/zillionaire/upload/'
     | '/api/public/v1/zillionaire/users/'
+    | '/api/public/v1/auth/web/handoff/redeem'
     | '/api/public/v1/auth/web/session/logout'
     | '/api/public/v1/auth/web/session/refresh'
     | '/api/public/v1/producer/channels/$channelId/assets'
@@ -4713,6 +4745,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/wallet'
     | '/auth/callback'
+    | '/auth/handoff'
     | '/channels/$channelId'
     | '/content/$assetId'
     | '/help/data-protection'
@@ -4916,6 +4949,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/auth/email/verify-code'
     | '/api/public/v1/auth/session/revoke-all'
     | '/api/public/v1/auth/web/config'
+    | '/api/public/v1/auth/web/handoff'
     | '/api/public/v1/auth/web/me'
     | '/api/public/v1/auth/web/session'
     | '/api/public/v1/change-requests/$id/rollback'
@@ -5059,6 +5093,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/support'
     | '/api/public/v1/zillionaire/upload'
     | '/api/public/v1/zillionaire/users'
+    | '/api/public/v1/auth/web/handoff/redeem'
     | '/api/public/v1/auth/web/session/logout'
     | '/api/public/v1/auth/web/session/refresh'
     | '/api/public/v1/producer/channels/$channelId/assets'
@@ -5149,6 +5184,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/wallet'
     | '/auth/callback'
+    | '/auth/handoff'
     | '/channels/$channelId'
     | '/content/$assetId'
     | '/help/data-protection'
@@ -5353,6 +5389,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/auth/email/verify-code'
     | '/api/public/v1/auth/session/revoke-all'
     | '/api/public/v1/auth/web/config'
+    | '/api/public/v1/auth/web/handoff'
     | '/api/public/v1/auth/web/me'
     | '/api/public/v1/auth/web/session'
     | '/api/public/v1/change-requests/$id/rollback'
@@ -5496,6 +5533,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/support/'
     | '/api/public/v1/zillionaire/upload/'
     | '/api/public/v1/zillionaire/users/'
+    | '/api/public/v1/auth/web/handoff/redeem'
     | '/api/public/v1/auth/web/session/logout'
     | '/api/public/v1/auth/web/session/refresh'
     | '/api/public/v1/producer/channels/$channelId/assets'
@@ -5587,6 +5625,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   WalletRoute: typeof WalletRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
+  AuthHandoffRoute: typeof AuthHandoffRoute
   ChannelsChannelIdRoute: typeof ChannelsChannelIdRoute
   ContentAssetIdRoute: typeof ContentAssetIdRoute
   LegalSlugRoute: typeof LegalSlugRoute
@@ -5780,6 +5819,7 @@ export interface RootRouteChildren {
   ApiPublicV1AuthEmailVerifyCodeRoute: typeof ApiPublicV1AuthEmailVerifyCodeRoute
   ApiPublicV1AuthSessionRevokeAllRoute: typeof ApiPublicV1AuthSessionRevokeAllRoute
   ApiPublicV1AuthWebConfigRoute: typeof ApiPublicV1AuthWebConfigRoute
+  ApiPublicV1AuthWebHandoffRoute: typeof ApiPublicV1AuthWebHandoffRouteWithChildren
   ApiPublicV1AuthWebMeRoute: typeof ApiPublicV1AuthWebMeRoute
   ApiPublicV1AuthWebSessionRoute: typeof ApiPublicV1AuthWebSessionRouteWithChildren
   ApiPublicV1ChangeRequestsIdRollbackRoute: typeof ApiPublicV1ChangeRequestsIdRollbackRoute
@@ -6174,6 +6214,13 @@ declare module '@tanstack/react-router' {
       path: '/auth/callback'
       fullPath: '/auth/callback'
       preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth/handoff': {
+      id: '/auth/handoff'
+      path: '/auth/handoff'
+      fullPath: '/auth/handoff'
+      preLoaderRoute: typeof AuthHandoffRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/channels/$channelId': {
@@ -7611,6 +7658,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1AuthWebConfigRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/auth/web/handoff': {
+      id: '/api/public/v1/auth/web/handoff'
+      path: '/api/public/v1/auth/web/handoff'
+      fullPath: '/api/public/v1/auth/web/handoff'
+      preLoaderRoute: typeof ApiPublicV1AuthWebHandoffRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/auth/web/me': {
       id: '/api/public/v1/auth/web/me'
       path: '/api/public/v1/auth/web/me'
@@ -8605,6 +8659,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1ZillionaireWorkersWorkerIdRouteImport
       parentRoute: typeof ApiPublicV1ZillionaireWorkersRoute
     }
+    '/api/public/v1/auth/web/handoff/redeem': {
+      id: '/api/public/v1/auth/web/handoff/redeem'
+      path: '/redeem'
+      fullPath: '/api/public/v1/auth/web/handoff/redeem'
+      preLoaderRoute: typeof ApiPublicV1AuthWebHandoffRedeemRouteImport
+      parentRoute: typeof ApiPublicV1AuthWebHandoffRoute
+    }
     '/api/public/v1/auth/web/session/logout': {
       id: '/api/public/v1/auth/web/session/logout'
       path: '/logout'
@@ -9299,6 +9360,20 @@ const ApiPublicV1ZillionaireWorkersRouteWithChildren =
     ApiPublicV1ZillionaireWorkersRouteChildren,
   )
 
+interface ApiPublicV1AuthWebHandoffRouteChildren {
+  ApiPublicV1AuthWebHandoffRedeemRoute: typeof ApiPublicV1AuthWebHandoffRedeemRoute
+}
+
+const ApiPublicV1AuthWebHandoffRouteChildren: ApiPublicV1AuthWebHandoffRouteChildren =
+  {
+    ApiPublicV1AuthWebHandoffRedeemRoute: ApiPublicV1AuthWebHandoffRedeemRoute,
+  }
+
+const ApiPublicV1AuthWebHandoffRouteWithChildren =
+  ApiPublicV1AuthWebHandoffRoute._addFileChildren(
+    ApiPublicV1AuthWebHandoffRouteChildren,
+  )
+
 interface ApiPublicV1AuthWebSessionRouteChildren {
   ApiPublicV1AuthWebSessionLogoutRoute: typeof ApiPublicV1AuthWebSessionLogoutRoute
   ApiPublicV1AuthWebSessionRefreshRoute: typeof ApiPublicV1AuthWebSessionRefreshRoute
@@ -9364,6 +9439,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   WalletRoute: WalletRoute,
   AuthCallbackRoute: AuthCallbackRoute,
+  AuthHandoffRoute: AuthHandoffRoute,
   ChannelsChannelIdRoute: ChannelsChannelIdRoute,
   ContentAssetIdRoute: ContentAssetIdRoute,
   LegalSlugRoute: LegalSlugRoute,
@@ -9576,6 +9652,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1AuthEmailVerifyCodeRoute: ApiPublicV1AuthEmailVerifyCodeRoute,
   ApiPublicV1AuthSessionRevokeAllRoute: ApiPublicV1AuthSessionRevokeAllRoute,
   ApiPublicV1AuthWebConfigRoute: ApiPublicV1AuthWebConfigRoute,
+  ApiPublicV1AuthWebHandoffRoute: ApiPublicV1AuthWebHandoffRouteWithChildren,
   ApiPublicV1AuthWebMeRoute: ApiPublicV1AuthWebMeRoute,
   ApiPublicV1AuthWebSessionRoute: ApiPublicV1AuthWebSessionRouteWithChildren,
   ApiPublicV1ChangeRequestsIdRollbackRoute:
