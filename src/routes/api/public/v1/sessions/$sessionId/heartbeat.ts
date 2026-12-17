@@ -585,7 +585,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
                   seq: clientSequence,
                   positionMs: playbackPositionMs,
                   billedSeconds: integer(response["billedSeconds"]),
-                  leaseExp: Math.floor(Date.now() / 1000) + 45,
+                  leaseExp: Math.floor(Date.now() / 1000) + 120,
                 })
               : null;
           return Response.json({
