@@ -16,6 +16,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { restoreWebSession, getWebAuthHeaders } from "@/lib/firebase-web-auth";
+import { WatchNowBadge } from "@/components/WatchNowBadge";
 
 export const Route = createFileRoute("/")({
   component: HomePage,
@@ -51,6 +52,52 @@ type ContentItem = {
   targetType?: string;
 };
 
+type HomeSnapshot = {
+  currencySymbol: string;
+  balanceText: string | null;
+  watchTimeHours: string;
+  trendingItems: ContentItem[];
+  forYouItems: ContentItem[];
+  newItems: ContentItem[];
+  categoryRails: Array<{ category: string; items: ContentItem[] }>;
+  recentActivities: Array<{ id: string; title: string; timestamp: string; points: string }>;
+};
+
+// Kept for the whole visit so going back to Home shows the rails instantly instead of
+// blanking and loading everything again. Fresh data still loads quietly in the background.
+let homeSnapshot: HomeSnapshot | null = null;
+const HOME_SNAPSHOT_KEY = "bq_home_snapshot_v1";
+function readHomeSnapshot(): HomeSnapshot | null {
+  if (homeSnapshot) return homeSnapshot;
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(HOME_SNAPSHOT_KEY);
+    if (raw) homeSnapshot = JSON.parse(raw) as HomeSnapshot;
+  } catch {
+    homeSnapshot = null;
+  }
+  return homeSnapshot;
+}
+function saveHomeSnapshot(patch: Partial<HomeSnapshot>) {
+  homeSnapshot = {
+    currencySymbol: "₦",
+    balanceText: null,
+    watchTimeHours: "0.0",
+    trendingItems: [],
+    forYouItems: [],
+    newItems: [],
+    categoryRails: [],
+    recentActivities: [],
+    ...homeSnapshot,
+    ...patch,
+  };
+  try {
+    window.sessionStorage.setItem(HOME_SNAPSHOT_KEY, JSON.stringify(homeSnapshot));
+  } catch {
+    // storage full or blocked; the in-memory copy still works
+  }
+}
+
 const quickTiles = [
   { label: "Movies", icon: Film, href: "/movies" },
   { label: "Series", icon: Clapperboard, href: "/series" },
@@ -60,28 +107,32 @@ const quickTiles = [
 
 function HomePage() {
   const navigate = useNavigate();
-  const [catalogState, setCatalogState] = useState<"loading" | "ready" | "error">("loading");
-  const [currencySymbol, setCurrencySymbol] = useState("₦");
-  const [balanceText, setBalanceText] = useState<string | null>(null);
-  const [watchTimeHours, setWatchTimeHours] = useState("0.0");
+  const [cached] = useState(() => readHomeSnapshot());
+  const [catalogState, setCatalogState] = useState<"loading" | "ready" | "error">(
+    cached ? "ready" : "loading",
+  );
+  const [currencySymbol, setCurrencySymbol] = useState(cached?.currencySymbol ?? "₦");
+  const [balanceText, setBalanceText] = useState<string | null>(cached?.balanceText ?? null);
+  const [watchTimeHours, setWatchTimeHours] = useState(cached?.watchTimeHours ?? "0.0");
 
   // Content items loaded from catalog or real continue-watching storage
   const [continueWatchingItems, setContinueWatchingItems] = useState<ContentItem[]>([]);
-  const [trendingItems, setTrendingItems] = useState<ContentItem[]>([]);
-  const [forYouItems, setForYouItems] = useState<ContentItem[]>([]);
-  const [newItems, setNewItems] = useState<ContentItem[]>([]);
+  const [trendingItems, setTrendingItems] = useState<ContentItem[]>(cached?.trendingItems ?? []);
+  const [forYouItems, setForYouItems] = useState<ContentItem[]>(cached?.forYouItems ?? []);
+  const [newItems, setNewItems] = useState<ContentItem[]>(cached?.newItems ?? []);
   const [categoryRails, setCategoryRails] = useState<
     Array<{ category: string; items: ContentItem[] }>
-  >([]);
+  >(cached?.categoryRails ?? []);
   const [recentActivities, setRecentActivities] = useState<
     Array<{ id: string; title: string; timestamp: string; points: string }>
-  >([]);
+  >(cached?.recentActivities ?? []);
 
   useEffect(() => {
     let active = true;
     async function loadCatalog() {
       try {
-        setCatalogState("loading");
+        // Returning to Home keeps the last rails on screen while fresh ones load.
+        if (!readHomeSnapshot()) setCatalogState("loading");
 
         // Load saved library / continue watching from localStorage
         try {
@@ -106,11 +157,21 @@ function HomePage() {
           }
         } catch {}
 
+        // Start the catalog request straight away, alongside config and wallet, instead of
+        // waiting for them one after another.
+        const catalogRequest = (async () => {
+          const catalogToken = await restoreWebSession();
+          return fetch("/api/public/v1/catalog/home", {
+            headers: catalogToken ? await getWebAuthHeaders(catalogToken) : {},
+            cache: "no-store",
+          });
+        })();
         const configRes = await fetch("/api/public/v1/config/client", { cache: "no-store" });
         if (configRes.ok) {
           const cfg = (await configRes.json()) as { currencySymbol?: string };
           if (active && cfg.currencySymbol) {
             setCurrencySymbol(cfg.currencySymbol);
+            saveHomeSnapshot({ currencySymbol: cfg.currencySymbol });
           }
         }
 
@@ -130,9 +191,14 @@ function HomePage() {
                 currencySymbol?: string;
               };
               // The server formats the balance in the wallet's own currency (₦, $, …).
-              if (typeof wData.formattedBalance === "string")
+              if (typeof wData.formattedBalance === "string") {
                 setBalanceText(wData.formattedBalance);
-              if (wData.currencySymbol) setCurrencySymbol(wData.currencySymbol);
+                saveHomeSnapshot({ balanceText: wData.formattedBalance });
+              }
+              if (wData.currencySymbol) {
+                setCurrencySymbol(wData.currencySymbol);
+                saveHomeSnapshot({ currencySymbol: wData.currencySymbol });
+              }
             }
 
             if (active && historyRes.ok) {
@@ -142,36 +208,42 @@ function HomePage() {
                   (acc: number, item: any) => acc + (item.durationSeconds || 0),
                   0,
                 );
-                setWatchTimeHours((totalSeconds / 3600).toFixed(1));
-                setRecentActivities(
-                  hData.items.slice(0, 5).map((item: any) => ({
-                    id: item.id,
-                    title: item.description || "Viewing session",
-                    timestamp: item.createdAt
-                      ? new Date(item.createdAt).toLocaleDateString()
-                      : "Recent",
-                    points: item.formattedAmount || `-${item.amountMinor / 100}`,
-                  })),
-                );
+                const hours = (totalSeconds / 3600).toFixed(1);
+                setWatchTimeHours(hours);
+                const activities = hData.items.slice(0, 5).map((item: any) => ({
+                  id: item.id,
+                  title: item.description || "Viewing session",
+                  timestamp: item.createdAt
+                    ? new Date(item.createdAt).toLocaleDateString()
+                    : "Recent",
+                  points: item.formattedAmount || `-${item.amountMinor / 100}`,
+                }));
+                setRecentActivities(activities);
+                saveHomeSnapshot({ watchTimeHours: hours, recentActivities: activities });
               }
             }
           }
         } catch {}
 
-        const catalogToken = await restoreWebSession();
-        const res = await fetch("/api/public/v1/catalog/home", {
-          headers: catalogToken ? await getWebAuthHeaders(catalogToken) : {},
-          cache: "no-store",
-        });
+        const res = await catalogRequest;
         if (res.ok) {
           const data = await res.json();
           if (active && data) {
-            setTrendingItems(Array.isArray(data.trending) ? data.trending : []);
+            const trending = Array.isArray(data.trending) ? data.trending : [];
+            const fresh = Array.isArray(data.newArrivals) ? data.newArrivals : [];
+            const rails = Array.isArray(data.categoryRails) ? data.categoryRails : [];
+            setTrendingItems(trending);
             if (Array.isArray(data.featuredContent)) {
               setForYouItems(data.featuredContent);
             }
-            setNewItems(Array.isArray(data.newArrivals) ? data.newArrivals : []);
-            setCategoryRails(Array.isArray(data.categoryRails) ? data.categoryRails : []);
+            setNewItems(fresh);
+            setCategoryRails(rails);
+            saveHomeSnapshot({
+              trendingItems: trending,
+              newItems: fresh,
+              categoryRails: rails,
+              ...(Array.isArray(data.featuredContent) ? { forYouItems: data.featuredContent } : {}),
+            });
           }
         }
         if (active) setCatalogState("ready");
@@ -464,16 +536,14 @@ function HomePage() {
         </section>
 
         {/* New on BQ SQWAD TV: newest approved titles first */}
-        {newItems.length > 0 ? (
-          <TitleRail title="New on BQ SQWAD TV" items={newItems} seeAll="/movies" />
-        ) : null}
+        {newItems.length > 0 ? <TitleRail title="New on BQ SQWAD TV" items={newItems} /> : null}
 
         {categoryRails.map((rail) => (
           <TitleRail
             key={rail.category}
             title={rail.category}
             items={rail.items}
-            seeAll={`/movies?genre=${encodeURIComponent(rail.category)}`}
+            genre={rail.category}
           />
         ))}
 
@@ -492,13 +562,18 @@ function HomePage() {
           {trendingItems.length > 0 ? (
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-4">
               {trendingItems.map((item, idx) => (
-                <a
+                <Link
                   key={item.id}
-                  href={
-                    item.targetType === "channel"
-                      ? `/channels/${encodeURIComponent(item.channelId ?? item.id)}`
-                      : `/content/${encodeURIComponent(item.id)}#play`
-                  }
+                  {...(item.targetType === "channel"
+                    ? {
+                        to: "/channels/$channelId" as const,
+                        params: { channelId: item.channelId ?? item.id },
+                      }
+                    : {
+                        to: "/content/$assetId" as const,
+                        params: { assetId: item.id },
+                        hash: "play",
+                      })}
                   className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-blue-400 hover:shadow-md active:scale-95"
                 >
                   <div className="relative aspect-[2/3] w-full bg-gradient-to-t from-slate-100 to-slate-200 flex items-end p-3">
@@ -516,9 +591,10 @@ function HomePage() {
                         {item.title}
                       </h3>
                       <p className="text-[11px] text-slate-500">{item.category}</p>
+                      <WatchNowBadge className="mt-2" />
                     </div>
                   </div>
-                </a>
+                </Link>
               ))}
             </div>
           ) : (
@@ -558,6 +634,7 @@ function HomePage() {
                       {item.title}
                     </h3>
                     <p className="line-clamp-1 text-[11px] text-slate-500">{item.category}</p>
+                    <WatchNowBadge className="mt-2" />
                   </div>
                 </Link>
               ))}
@@ -627,19 +704,23 @@ function HomePage() {
 function TitleRail({
   title,
   items,
-  seeAll,
+  genre,
 }: {
   title: string;
   items: ContentItem[];
-  seeAll: string;
+  genre?: string;
 }) {
   return (
     <section className="mt-10 sm:mt-12">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold sm:text-xl text-slate-900">{title}</h2>
-        <a href={seeAll} className="text-xs font-bold text-blue-600 transition hover:underline">
+        <Link
+          to="/movies"
+          search={(genre ? { genre } : {}) as never}
+          className="text-xs font-bold text-blue-600 transition hover:underline"
+        >
           See All &gt;
-        </a>
+        </Link>
       </div>
       <div className="mt-4 flex snap-x gap-3 overflow-x-auto pb-2">
         {items.map((item) => (
@@ -669,6 +750,7 @@ function TitleRail({
                 {item.title}
               </h3>
               <p className="line-clamp-1 text-[11px] text-slate-600">{item.category}</p>
+              <WatchNowBadge className="mt-2" />
             </div>
           </Link>
         ))}
