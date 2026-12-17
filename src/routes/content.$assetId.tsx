@@ -265,7 +265,10 @@ export function ContentDetailsPage() {
     if (response.status === 401) response = await send();
     const result = (await response.json().catch(() => ({}))) as Record<string, unknown>;
     if (!response.ok) {
-      if (response.status === 401) setNeedsSignIn(true);
+      // Free titles can be watched signed out, so a stream or lease error on a free title
+      // must not tell the visitor to sign in. Only paid titles prompt for sign-in.
+      const titleIsFree = Boolean(content) && content!.ratePerMinuteMinor <= 0;
+      if (response.status === 401 && !titleIsFree) setNeedsSignIn(true);
       // Only paid titles can run out of balance; free titles never ask for a top-up.
       if (
         result["code"] === "INSUFFICIENT_FUNDS" ||
@@ -561,7 +564,7 @@ export function ContentDetailsPage() {
           }
         })
         .catch((caught) => {
-          // One missed heartbeat (a network blip) is fine; the server allows 45 seconds.
+          // One missed heartbeat (a network blip) is fine; the server issues 120-second leases.
           heartbeatFailuresRef.current += 1;
           if (heartbeatFailuresRef.current < 2) return;
           heartbeatFailuresRef.current = 0;
@@ -988,9 +991,9 @@ export function ContentDetailsPage() {
     <main className="min-h-screen bg-[#030b2a] px-4 py-7 text-white sm:px-6">
       <div className="mx-auto max-w-5xl">
         <div className="flex items-center justify-between">
-          <a href="/" className="inline-flex items-center gap-2 text-sm font-bold text-cyan-200">
+          <Link to="/" className="inline-flex items-center gap-2 text-sm font-bold text-cyan-200">
             <ArrowLeft size={16} /> Back to BQ SQWAD TV
-          </a>
+          </Link>
           <div className="flex flex-wrap items-center gap-2">
             {/* Reactions: Like & Dislike */}
             <div className="flex items-center rounded-xl border border-white/10 bg-white/5 p-0.5 text-xs font-semibold">
@@ -1287,17 +1290,17 @@ export function ContentDetailsPage() {
             {needsTopUp && titleIsPaid && (
               <>
                 {" "}
-                <a href="/wallet" className="font-bold underline">
+                <Link to="/wallet" className="font-bold underline">
                   Top up
-                </a>
+                </Link>
               </>
             )}
             {needsSignIn && (
               <>
                 {" "}
-                <a href="/account" className="font-bold underline">
+                <Link to="/account" className="font-bold underline">
                   Sign in
-                </a>
+                </Link>
               </>
             )}
           </p>
