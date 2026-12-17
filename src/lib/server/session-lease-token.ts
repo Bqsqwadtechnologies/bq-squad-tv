@@ -50,7 +50,7 @@ export async function signSessionLeaseToken(
     claims.billedSeconds < 0 ||
     !Number.isSafeInteger(claims.leaseExp) ||
     claims.leaseExp <= Math.floor(Date.now() / 1000) ||
-    claims.leaseExp - Math.floor(Date.now() / 1000) > 60
+    claims.leaseExp - Math.floor(Date.now() / 1000) > 300
   ) {
     throw new ApiError(
       400,
@@ -96,8 +96,9 @@ export async function verifySessionLeaseToken(
     !Number.isSafeInteger(claims.billedSeconds) ||
     claims.billedSeconds < 0 ||
     !Number.isSafeInteger(claims.leaseExp) ||
-    claims.leaseExp <= nowSeconds ||
-    claims.leaseExp > nowSeconds + 60
+    // 30s grace for clock drift / paused buffers; leases may run up to 300s ahead.
+    claims.leaseExp <= nowSeconds - 30 ||
+    claims.leaseExp > nowSeconds + 300
   ) {
     throw new ApiError(401, "SESSION_LEASE_INVALID", "The playback lease is invalid or expired.");
   }
