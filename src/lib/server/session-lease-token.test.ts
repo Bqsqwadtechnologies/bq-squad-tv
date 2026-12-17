@@ -33,6 +33,17 @@ describe("signed session lease", () => {
       verifySessionLeaseToken(token + "x", "session_123", now, secret),
     ).rejects.toThrow();
     await expect(verifySessionLeaseToken(token, "session_other", now, secret)).rejects.toThrow();
-    await expect(verifySessionLeaseToken(token, "session_123", now + 46, secret)).rejects.toThrow();
+    // Leases get a 30-second grace window after expiry, then are rejected.
+    await expect(
+      verifySessionLeaseToken(token, "session_123", now + 70, secret),
+    ).resolves.toBeTruthy();
+    await expect(verifySessionLeaseToken(token, "session_123", now + 76, secret)).rejects.toThrow();
+  });
+
+  it("issues and accepts 120-second leases", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const claims = { sid: "session_123", seq: 0, positionMs: 0, billedSeconds: 0, leaseExp: now + 120 };
+    const token = await signSessionLeaseToken(claims, secret);
+    await expect(verifySessionLeaseToken(token, claims.sid, now, secret)).resolves.toEqual(claims);
   });
 });
