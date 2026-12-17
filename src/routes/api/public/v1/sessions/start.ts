@@ -182,7 +182,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
                 seq: integer(priorSession["lastClientSequence"]) ?? 0,
                 positionMs: integer(priorSession["lastPlaybackPositionMs"]) ?? 0,
                 billedSeconds: integer(priorSession["billedSeconds"]) ?? 0,
-                leaseExp: Math.floor(Date.now() / 1000) + 45,
+                leaseExp: Math.floor(Date.now() / 1000) + 120,
               });
               return Response.json(
                 {
@@ -806,7 +806,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
             seq: 0,
             positionMs: 0,
             billedSeconds: 0,
-            leaseExp: Math.floor(Date.now() / 1000) + 45,
+            leaseExp: Math.floor(Date.now() / 1000) + 120,
           });
           if (!guest) await recordRiskSignal(fs, user.uid, "session_start");
           // One view per viewer per title (account uid, or guest IP + browser hash).
