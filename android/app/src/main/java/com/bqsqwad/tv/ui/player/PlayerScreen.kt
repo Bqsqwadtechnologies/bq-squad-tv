@@ -98,6 +98,8 @@ fun PlayerScreen(
     onTopUp: () -> Unit = {},
     contentAssetId: String? = null,
     onSignIn: () -> Unit = {},
+    /** Opens the next episode's player (channelId, assetId) when this one finishes. */
+    onPlayNext: (String, String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
@@ -130,6 +132,31 @@ fun PlayerScreen(
     val viewerUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
     var retryCount by remember(channelId) { mutableIntStateOf(0) }
     val chatRepo = remember(context) { CatalogRepository(context) }
+    // Series: the next approved episode plays automatically after a 5-second countdown.
+    var nextEpisode by remember(contentAssetId) {
+        mutableStateOf<com.bqsqwad.tv.data.catalog.NextEpisode?>(null)
+    }
+    var videoEnded by remember(contentAssetId) { mutableStateOf(false) }
+    var nextCountdown by remember(contentAssetId) { mutableIntStateOf(-1) }
+    LaunchedEffect(contentAssetId) {
+        val id = contentAssetId ?: return@LaunchedEffect
+        nextEpisode = runCatching { chatRepo.nextEpisode(id) }.getOrNull()
+    }
+    LaunchedEffect(videoEnded, nextEpisode) {
+        val next = nextEpisode ?: return@LaunchedEffect
+        if (!videoEnded) return@LaunchedEffect
+        nextCountdown = 5
+        while (nextCountdown > 0) {
+            delay(1000L)
+            if (nextCountdown < 0) return@LaunchedEffect
+            nextCountdown--
+        }
+        if (nextCountdown == 0) {
+            nextCountdown = -1
+            session?.let { s -> runCatching { repo.end(s.sessionId) } }
+            onPlayNext(next.channelId, next.id)
+        }
+    }
     var chatEnabled by remember(channelId) { mutableStateOf(false) }
     var chatMessages by remember(channelId) { mutableStateOf<List<LiveChatMessage>>(emptyList()) }
     var chatDraft by remember(channelId) { mutableStateOf("") }
@@ -201,6 +228,7 @@ fun PlayerScreen(
 
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     duration = player.duration.coerceAtLeast(0L)
+                    if (playbackState == Player.STATE_ENDED) videoEnded = true
                 }
 
                 override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
@@ -860,13 +888,39 @@ fun PlayerScreen(
             dismissButton = { TextButton(onClick = { showSignIn = false }) { Text("Not now") } },
         )
     }
+    val upNext = nextEpisode
+    if (upNext != null && nextCountdown >= 0) {
+        AlertDialog(
+            onDismissRequest = { nextCountdown = -1 },
+            title = { Text("Next episode in ${nextCountdown}s") },
+            text = {
+                val label =
+                    if (upNext.seasonNumber != null && upNext.episodeNumber != null) {
+                        "S${upNext.seasonNumber} E${upNext.episodeNumber} · ${upNext.title}"
+                    } else {
+                        upNext.title
+                    }
+                Text(label)
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    nextCountdown = -1
+                    scope.launch {
+                        session?.let { s -> runCatching { repo.end(s.sessionId) } }
+                        onPlayNext(upNext.channelId, upNext.id)
+                    }
+                }) { Text("Play now") }
+            },
+            dismissButton = { TextButton(onClick = { nextCountdown = -1 }) { Text("Cancel") } },
+        )
+    }
     if (showTopUp) {
         AlertDialog(onDismissRequest = {
         }, title = {
             Text(
-                "Wallet balance exhausted",
+                "Not enough balance",
             )
-        }, text = { Text("Playback is paused. Add credits to continue watching.") }, confirmButton = {
+        }, text = { Text("You don't have enough balance to keep watching. Top up your wallet to continue.") }, confirmButton = {
             TextButton(onClick = {
                 scope.launch {
                     session?.let { s ->

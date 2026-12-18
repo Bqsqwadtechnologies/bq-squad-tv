@@ -287,6 +287,11 @@ fun BqSqwadTvApp(
                         onTopUp = { nav.navigate("wallet") },
                         onSignIn = { nav.navigate("signin") },
                         contentAssetId = entry.arguments?.getString("assetId"),
+                        onPlayNext = { nextChannel, nextAsset ->
+                            nav.navigate("title/${android.net.Uri.encode(nextChannel)}/${android.net.Uri.encode(nextAsset)}") {
+                                popUpTo("title/{channelId}/{assetId}") { inclusive = true }
+                            }
+                        },
                     )
                 }
                 composable(

@@ -144,6 +144,10 @@ class CatalogRepository(
 
     suspend fun title(assetId: String): TitleDetail? = api.title(bearer(), assetId).content
 
+    /** The next approved, live episode after [assetId], so it can play automatically. */
+    suspend fun nextEpisode(assetId: String): NextEpisode? =
+        api.title(bearer(), assetId).nextEpisode?.takeIf { it.id.isNotBlank() && it.channelId.isNotBlank() }
+
     suspend fun reactions(assetId: String): ReactionSummary = api.reactions(bearer(), "video", assetId)
 
     /** [reaction] is "like", "dislike" or "none" (to clear the vote), matching the website. */

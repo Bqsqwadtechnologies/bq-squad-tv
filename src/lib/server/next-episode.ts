@@ -4,6 +4,7 @@ import { isReleased } from "@/lib/title-schedule";
 
 export type NextEpisode = {
   id: string;
+  channelId: string;
   title: string;
   seasonNumber: number | null;
   episodeNumber: number | null;
@@ -46,6 +47,7 @@ export function pickNextEpisode(
       continue;
     return {
       id: row.id,
+      channelId: typeof doc["channelId"] === "string" ? doc["channelId"] : "",
       title:
         (typeof doc["episodeTitle"] === "string" && doc["episodeTitle"]) ||
         (typeof doc["title"] === "string" ? doc["title"] : "Next episode"),

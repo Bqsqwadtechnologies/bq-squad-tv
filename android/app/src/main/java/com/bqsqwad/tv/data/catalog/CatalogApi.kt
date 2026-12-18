@@ -186,6 +186,16 @@ data class TitleDetail(
 
 data class TitleDetailResponse(
     val content: TitleDetail? = null,
+    /** The next approved, live episode in the same series; null when there isn't one. */
+    val nextEpisode: NextEpisode? = null,
+)
+
+data class NextEpisode(
+    val id: String = "",
+    val channelId: String = "",
+    val title: String = "",
+    val seasonNumber: Int? = null,
+    val episodeNumber: Int? = null,
 )
 
 interface CatalogApi {
