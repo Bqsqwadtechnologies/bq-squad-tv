@@ -1230,9 +1230,9 @@ function KycReviewBody({ token, isOwner }: { token: string; isOwner?: boolean })
                     ) : (
                       <p className="text-xs text-slate-400">
                         Not scanned yet. The scan checks file metadata for editing apps and AI
-                        generators, tiny or blank photos, a selfie that is the same file as the
-                        ID, and documents or ID numbers already used by another account. A clear
-                        fake is rejected and sent back to the applicant with the reason.
+                        generators, tiny or blank photos, a selfie that is the same file as the ID,
+                        and documents or ID numbers already used by another account. A clear fake is
+                        rejected and sent back to the applicant with the reason.
                       </p>
                     )}
                     {scanSettings && (

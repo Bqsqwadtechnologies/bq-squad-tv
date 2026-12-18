@@ -328,6 +328,7 @@ import { Route as ApiPublicV1ZillionaireKycBulkActionRouteImport } from './route
 import { Route as ApiPublicV1ZillionaireKycCountryRulesRouteImport } from './routes/api/public/v1/zillionaire/kyc/country-rules'
 import { Route as ApiPublicV1ZillionaireKycDetailRouteImport } from './routes/api/public/v1/zillionaire/kyc/detail'
 import { Route as ApiPublicV1ZillionaireKycExportCaseRouteImport } from './routes/api/public/v1/zillionaire/kyc/export-case'
+import { Route as ApiPublicV1ZillionaireKycFakeScanRouteImport } from './routes/api/public/v1/zillionaire/kyc/fake-scan'
 import { Route as ApiPublicV1ZillionaireKycOperationsRouteImport } from './routes/api/public/v1/zillionaire/kyc/operations'
 import { Route as ApiPublicV1ZillionaireKycPayoutAccountsRouteImport } from './routes/api/public/v1/zillionaire/kyc/payout-accounts'
 import { Route as ApiPublicV1ZillionaireKycQueueRouteImport } from './routes/api/public/v1/zillionaire/kyc/queue'
@@ -2235,6 +2236,12 @@ const ApiPublicV1ZillionaireKycExportCaseRoute =
     path: '/api/public/v1/zillionaire/kyc/export-case',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1ZillionaireKycFakeScanRoute =
+  ApiPublicV1ZillionaireKycFakeScanRouteImport.update({
+    id: '/api/public/v1/zillionaire/kyc/fake-scan',
+    path: '/api/public/v1/zillionaire/kyc/fake-scan',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1ZillionaireKycOperationsRoute =
   ApiPublicV1ZillionaireKycOperationsRouteImport.update({
     id: '/api/public/v1/zillionaire/kyc/operations',
@@ -3259,6 +3266,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/zillionaire/kyc/country-rules': typeof ApiPublicV1ZillionaireKycCountryRulesRoute
   '/api/public/v1/zillionaire/kyc/detail': typeof ApiPublicV1ZillionaireKycDetailRoute
   '/api/public/v1/zillionaire/kyc/export-case': typeof ApiPublicV1ZillionaireKycExportCaseRoute
+  '/api/public/v1/zillionaire/kyc/fake-scan': typeof ApiPublicV1ZillionaireKycFakeScanRoute
   '/api/public/v1/zillionaire/kyc/operations': typeof ApiPublicV1ZillionaireKycOperationsRoute
   '/api/public/v1/zillionaire/kyc/payout-accounts': typeof ApiPublicV1ZillionaireKycPayoutAccountsRoute
   '/api/public/v1/zillionaire/kyc/queue': typeof ApiPublicV1ZillionaireKycQueueRoute
@@ -3698,6 +3706,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/zillionaire/kyc/country-rules': typeof ApiPublicV1ZillionaireKycCountryRulesRoute
   '/api/public/v1/zillionaire/kyc/detail': typeof ApiPublicV1ZillionaireKycDetailRoute
   '/api/public/v1/zillionaire/kyc/export-case': typeof ApiPublicV1ZillionaireKycExportCaseRoute
+  '/api/public/v1/zillionaire/kyc/fake-scan': typeof ApiPublicV1ZillionaireKycFakeScanRoute
   '/api/public/v1/zillionaire/kyc/operations': typeof ApiPublicV1ZillionaireKycOperationsRoute
   '/api/public/v1/zillionaire/kyc/payout-accounts': typeof ApiPublicV1ZillionaireKycPayoutAccountsRoute
   '/api/public/v1/zillionaire/kyc/queue': typeof ApiPublicV1ZillionaireKycQueueRoute
@@ -4139,6 +4148,7 @@ export interface FileRoutesById {
   '/api/public/v1/zillionaire/kyc/country-rules': typeof ApiPublicV1ZillionaireKycCountryRulesRoute
   '/api/public/v1/zillionaire/kyc/detail': typeof ApiPublicV1ZillionaireKycDetailRoute
   '/api/public/v1/zillionaire/kyc/export-case': typeof ApiPublicV1ZillionaireKycExportCaseRoute
+  '/api/public/v1/zillionaire/kyc/fake-scan': typeof ApiPublicV1ZillionaireKycFakeScanRoute
   '/api/public/v1/zillionaire/kyc/operations': typeof ApiPublicV1ZillionaireKycOperationsRoute
   '/api/public/v1/zillionaire/kyc/payout-accounts': typeof ApiPublicV1ZillionaireKycPayoutAccountsRoute
   '/api/public/v1/zillionaire/kyc/queue': typeof ApiPublicV1ZillionaireKycQueueRoute
@@ -4581,6 +4591,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/kyc/country-rules'
     | '/api/public/v1/zillionaire/kyc/detail'
     | '/api/public/v1/zillionaire/kyc/export-case'
+    | '/api/public/v1/zillionaire/kyc/fake-scan'
     | '/api/public/v1/zillionaire/kyc/operations'
     | '/api/public/v1/zillionaire/kyc/payout-accounts'
     | '/api/public/v1/zillionaire/kyc/queue'
@@ -5020,6 +5031,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/kyc/country-rules'
     | '/api/public/v1/zillionaire/kyc/detail'
     | '/api/public/v1/zillionaire/kyc/export-case'
+    | '/api/public/v1/zillionaire/kyc/fake-scan'
     | '/api/public/v1/zillionaire/kyc/operations'
     | '/api/public/v1/zillionaire/kyc/payout-accounts'
     | '/api/public/v1/zillionaire/kyc/queue'
@@ -5460,6 +5472,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/kyc/country-rules'
     | '/api/public/v1/zillionaire/kyc/detail'
     | '/api/public/v1/zillionaire/kyc/export-case'
+    | '/api/public/v1/zillionaire/kyc/fake-scan'
     | '/api/public/v1/zillionaire/kyc/operations'
     | '/api/public/v1/zillionaire/kyc/payout-accounts'
     | '/api/public/v1/zillionaire/kyc/queue'
@@ -5877,6 +5890,7 @@ export interface RootRouteChildren {
   ApiPublicV1ZillionaireKycCountryRulesRoute: typeof ApiPublicV1ZillionaireKycCountryRulesRoute
   ApiPublicV1ZillionaireKycDetailRoute: typeof ApiPublicV1ZillionaireKycDetailRoute
   ApiPublicV1ZillionaireKycExportCaseRoute: typeof ApiPublicV1ZillionaireKycExportCaseRoute
+  ApiPublicV1ZillionaireKycFakeScanRoute: typeof ApiPublicV1ZillionaireKycFakeScanRoute
   ApiPublicV1ZillionaireKycOperationsRoute: typeof ApiPublicV1ZillionaireKycOperationsRoute
   ApiPublicV1ZillionaireKycPayoutAccountsRoute: typeof ApiPublicV1ZillionaireKycPayoutAccountsRoute
   ApiPublicV1ZillionaireKycQueueRoute: typeof ApiPublicV1ZillionaireKycQueueRoute
@@ -8225,6 +8239,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1ZillionaireKycExportCaseRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/zillionaire/kyc/fake-scan': {
+      id: '/api/public/v1/zillionaire/kyc/fake-scan'
+      path: '/api/public/v1/zillionaire/kyc/fake-scan'
+      fullPath: '/api/public/v1/zillionaire/kyc/fake-scan'
+      preLoaderRoute: typeof ApiPublicV1ZillionaireKycFakeScanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/zillionaire/kyc/operations': {
       id: '/api/public/v1/zillionaire/kyc/operations'
       path: '/api/public/v1/zillionaire/kyc/operations'
@@ -9747,6 +9768,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1ZillionaireKycDetailRoute: ApiPublicV1ZillionaireKycDetailRoute,
   ApiPublicV1ZillionaireKycExportCaseRoute:
     ApiPublicV1ZillionaireKycExportCaseRoute,
+  ApiPublicV1ZillionaireKycFakeScanRoute:
+    ApiPublicV1ZillionaireKycFakeScanRoute,
   ApiPublicV1ZillionaireKycOperationsRoute:
     ApiPublicV1ZillionaireKycOperationsRoute,
   ApiPublicV1ZillionaireKycPayoutAccountsRoute:
@@ -9963,13 +9986,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

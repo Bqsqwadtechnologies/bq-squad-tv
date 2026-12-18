@@ -183,11 +183,7 @@ export function detectMimeType(buf: Uint8Array): string | null {
   if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "image/jpeg";
   if (buf.length >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47)
     return "image/png";
-  if (
-    buf.length >= 12 &&
-    ascii(buf, 0, 4) === "RIFF" &&
-    ascii(buf, 8, 12) === "WEBP"
-  )
+  if (buf.length >= 12 && ascii(buf, 0, 4) === "RIFF" && ascii(buf, 8, 12) === "WEBP")
     return "image/webp";
   if (buf.length >= 5 && ascii(buf, 0, 5) === "%PDF-") return "application/pdf";
   return null;
@@ -502,9 +498,7 @@ async function claimFingerprint(
   const owner = typeof existing?.["uid"] === "string" ? (existing["uid"] as string) : null;
   if (owner && owner !== uid) return owner;
   if (!owner) {
-    await fs
-      .setDoc(path, { uid, kind, createdAt: new Date().toISOString() })
-      .catch(() => {});
+    await fs.setDoc(path, { uid, kind, createdAt: new Date().toISOString() }).catch(() => {});
   }
   return null;
 }
@@ -604,7 +598,12 @@ export async function runKycFakeScan(
 
   // Same file already used by a different account.
   for (const r of reports) {
-    const other = await claimFingerprint(fs, fingerprintKey(`file:${r.sha256}`), options.uid, "file");
+    const other = await claimFingerprint(
+      fs,
+      fingerprintKey(`file:${r.sha256}`),
+      options.uid,
+      "file",
+    );
     if (other) {
       flags.push({
         code: "FILE_USED_BY_ANOTHER_ACCOUNT",
@@ -617,7 +616,8 @@ export async function runKycFakeScan(
 
   // Same ID number already used by a different account.
   const country = String(profile["kycCountry"] || "");
-  let idHash = typeof profile["idNumberHash"] === "string" ? (profile["idNumberHash"] as string) : "";
+  let idHash =
+    typeof profile["idNumberHash"] === "string" ? (profile["idNumberHash"] as string) : "";
   if (options.idNumber && country) {
     idHash = idNumberFingerprint(country, options.idNumber);
     const typeId = options.idTypeId || (profile["idTypeId"] as string | undefined);

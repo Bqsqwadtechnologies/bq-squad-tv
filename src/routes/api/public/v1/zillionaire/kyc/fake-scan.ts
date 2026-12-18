@@ -80,7 +80,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/fake-scan")
         try {
           const { user, fs, isOwner } = await requireKycReviewer(request);
           if (!isOwner) {
-            throw new ApiError(403, "FORBIDDEN", "Only the platform owner can change these settings.");
+            throw new ApiError(
+              403,
+              "FORBIDDEN",
+              "Only the platform owner can change these settings.",
+            );
           }
           const body = await parseBody(request, settingsSchema);
           const settings = await updateFakeScanSettings(
