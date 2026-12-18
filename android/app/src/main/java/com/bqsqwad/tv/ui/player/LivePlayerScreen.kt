@@ -1,6 +1,8 @@
 package com.bqsqwad.tv.ui.player
 
 import android.app.Activity
+import android.content.pm.ActivityInfo
+import androidx.activity.compose.BackHandler
 import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -14,6 +16,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
@@ -66,6 +72,33 @@ fun LivePlayerScreen(
     var loading by remember(channelId) { mutableStateOf(true) }
     var buffering by remember { mutableStateOf(false) }
     var attempt by remember(channelId) { mutableIntStateOf(0) }
+    var fullscreen by remember { mutableStateOf(false) }
+
+    // Full screen hides the system bars and turns the phone sideways; leaving restores both.
+    fun setFullscreen(on: Boolean) {
+        fullscreen = on
+        activity?.let {
+            val ctl = WindowCompat.getInsetsController(it.window, it.window.decorView)
+            if (on) {
+                ctl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                ctl.hide(WindowInsetsCompat.Type.systemBars())
+                it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            } else {
+                ctl.show(WindowInsetsCompat.Type.systemBars())
+                it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
+        }
+    }
+    BackHandler(enabled = fullscreen) { setFullscreen(false) }
+    DisposableEffect(activity) {
+        onDispose {
+            activity?.let {
+                WindowCompat.getInsetsController(it.window, it.window.decorView)
+                    .show(WindowInsetsCompat.Type.systemBars())
+                it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
+        }
+    }
 
     fun play(url: String, protocol: String?) {
         player.setMediaItem(mediaItemFor(url, protocol))
@@ -129,7 +162,7 @@ fun LivePlayerScreen(
     }
 
     Column(Modifier.fillMaxSize().background(Color.Black)) {
-        Row(
+        if (!fullscreen) Row(
             Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -145,7 +178,7 @@ fun LivePlayerScreen(
                 )
             }
         }
-        if (!title.isNullOrBlank()) {
+        if (!fullscreen && !title.isNullOrBlank()) {
             Text(
                 title,
                 color = Color.White,
@@ -154,7 +187,8 @@ fun LivePlayerScreen(
             )
         }
         Box(
-            Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black),
+            (if (fullscreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+                .background(Color.Black),
             contentAlignment = Alignment.Center,
         ) {
             AndroidView(
@@ -162,8 +196,14 @@ fun LivePlayerScreen(
                     PlayerView(viewContext).apply {
                         useController = true
                         setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                        // Fill the box edge to edge (crop, never stretch) like the main player.
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
                         this.player = player
                     }
+                },
+                update = { view ->
+                    view.setFullscreenButtonState(fullscreen)
+                    view.setFullscreenButtonClickListener { on -> setFullscreen(on) }
                 },
                 modifier = Modifier.fillMaxSize(),
             )

@@ -428,7 +428,7 @@ function ChannelPage() {
                   controls
                   playsInline
                   muted={isMuted}
-                  className="absolute inset-0 z-20 h-full w-full bg-black"
+                  className="absolute inset-0 z-20 h-full w-full bg-black object-cover"
                   onPlay={() => setIsPlaying(true)}
                   onPause={() => setIsPlaying(false)}
                   forceHls={playbackIsHls}

@@ -1147,7 +1147,7 @@ function UploadStudioContent({
                 )}
                 {previewUrl && (
                   <div className="mt-4 overflow-hidden rounded-xl border border-slate-700 bg-black">
-                    <video src={previewUrl} controls playsInline className="aspect-video w-full" />
+                    <video src={previewUrl} controls playsInline className="aspect-video w-full bg-black object-cover" />
                   </div>
                 )}
               </div>

@@ -903,7 +903,7 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
                           preload="metadata"
                           playsInline
                           poster={posterUrl || undefined}
-                          className="w-full max-h-72 rounded-xl bg-black border border-white/10"
+                          className="aspect-video w-full max-h-72 rounded-xl bg-black object-cover border border-white/10"
                         >
                           <source
                             src={previewUrl}
@@ -942,7 +942,7 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
                         controls
                         src={previewUrl}
                         poster={posterUrl || undefined}
-                        className="w-full max-h-60 rounded-xl bg-black border border-white/10"
+                        className="aspect-video w-full max-h-60 rounded-xl bg-black object-cover border border-white/10"
                       />
                     );
                   }

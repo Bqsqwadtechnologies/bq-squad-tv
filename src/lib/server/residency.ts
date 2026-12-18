@@ -315,7 +315,7 @@ async function liveUsdRates(): Promise<Record<string, number>> {
   }
 }
 
-/** Rates per 1 USD: owner-configured rates win, then today's market rate, then defaults. */
+/** Rates per 1 USD: owner-configured rates win, then today's market rate. */
 async function usdRates(fs: Firestore, currencies: string[]): Promise<Record<string, number>> {
   let configured: Record<string, number> = {};
   try {
@@ -331,8 +331,10 @@ async function usdRates(fs: Firestore, currencies: string[]): Promise<Record<str
   for (const [code, value] of Object.entries(configured)) {
     if (DEFAULT_EXCHANGE_RATES[code] !== value) explicit[code] = value;
   }
+  // Moving real money between currencies never uses the built-in fallback table: those numbers
+  // can be months old. Without today's market rate (or one the owner set) the move waits and
+  // is retried on the next visit, so nobody gains or loses from a stale rate.
   const rates: Record<string, number> = {
-    ...DEFAULT_EXCHANGE_RATES,
     ...(await liveUsdRates()),
     ...explicit,
   };

@@ -980,7 +980,7 @@ function ProducerUploadInner({
                       controls
                       playsInline
                       preload="metadata"
-                      className="aspect-video w-full rounded-lg bg-black"
+                      className="aspect-video w-full rounded-lg bg-black object-cover"
                     />
                   </div>
                 )}
