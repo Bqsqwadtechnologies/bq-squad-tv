@@ -276,8 +276,8 @@ export const Route = createFileRoute("/api/public/v1/storage/complete")({
                 : "bq-sqwad-source-media",
             storageReservationStatus: reservationId ? "committed" : "legacy_unreserved",
           });
-          const directPublishNow =
-            asset["isPlatformAsset"] === true && asset["directPublish"] === true && !isDuplicate;
+          // Every upload waits in Zillionaire → Approvals; nothing goes live straight from upload.
+          const directPublishNow = false;
           // Owner direct-publish with conversion off: live immediately on the uploaded file.
           const instantLive =
             !conversionOn && directPublishNow

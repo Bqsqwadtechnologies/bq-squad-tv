@@ -409,17 +409,9 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/$assetId/comple
           const completedAsset = await fs.getDoc("contentAssets/" + assetId);
           const completedLicense = completedAsset?.["license"] as
             Record<string, unknown> | undefined;
-          const publishDirectly = Boolean(
-            completedAsset?.["isPlatformAsset"] === true &&
-            completedAsset?.["directPublish"] === true &&
-            completedAsset?.["duplicateDetected"] !== true &&
-            completedAsset?.["rightsReviewStatus"] === "verified" &&
-            completedLicense?.["status"] === "verified" &&
-            completedLicense?.["verificationStatus"] === "verified" &&
-            completedLicense?.["commercialStreamingAllowed"] === true &&
-            Array.isArray(completedLicense?.["territoryCodes"]) &&
-            completedLicense["territoryCodes"].length > 0,
-          );
+          // Every upload waits in Zillionaire → Approvals; finishing processing never publishes
+          // a title on its own. Only an approval (below) makes it go live.
+          const publishDirectly = false;
           const completedAt = new Date().toISOString();
           // A reviewer may approve while the video is still processing. That approval is the
           // go-live decision, so the title becomes watchable the moment processing finishes.

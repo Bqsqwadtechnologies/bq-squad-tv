@@ -727,64 +727,68 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
                 return {
                   result: undefined,
                   // Guests have no wallet; their free session writes no wallet or hold.
-                  writes: withoutGuestWalletWrites([
-                    {
-                      update: {
-                        name: fs.docName("sessions/" + sessionId),
-                        fields: encodeFields(committedSessionFields),
+                  writes: withoutGuestWalletWrites(
+                    [
+                      {
+                        update: {
+                          name: fs.docName("sessions/" + sessionId),
+                          fields: encodeFields(committedSessionFields),
+                        },
+                        currentDocument: { exists: false },
                       },
-                      currentDocument: { exists: false },
-                    },
-                    {
-                      update: {
-                        name: fs.docName(idempotencyPath),
-                        fields: encodeFields({ uid: user.uid, sessionId, createdAt: nowIso }),
+                      {
+                        update: {
+                          name: fs.docName(idempotencyPath),
+                          fields: encodeFields({ uid: user.uid, sessionId, createdAt: nowIso }),
+                        },
+                        currentDocument: { exists: false },
                       },
-                      currentDocument: { exists: false },
-                    },
-                    {
-                      update: {
-                        name: fs.docName(activeSessionsPath),
-                        fields: encodeFields({ sessions: liveSessions, updatedAt: nowIso }),
+                      {
+                        update: {
+                          name: fs.docName(activeSessionsPath),
+                          fields: encodeFields({ sessions: liveSessions, updatedAt: nowIso }),
+                        },
+                        updateMask: { fieldPaths: ["sessions", "updatedAt"] },
+                        ...(docs[1] ? {} : { currentDocument: { exists: false } }),
                       },
-                      updateMask: { fieldPaths: ["sessions", "updatedAt"] },
-                      ...(docs[1] ? {} : { currentDocument: { exists: false } }),
-                    },
-                    {
-                      update: {
-                        name: fs.docName(walletPath),
-                        fields: encodeFields({
-                          balanceMinor: currentBalance,
-                          heldBalanceMinor: hold.heldBalanceMinor,
-                          currency,
-                          updatedAt: nowIso,
-                        }),
+                      {
+                        update: {
+                          name: fs.docName(walletPath),
+                          fields: encodeFields({
+                            balanceMinor: currentBalance,
+                            heldBalanceMinor: hold.heldBalanceMinor,
+                            currency,
+                            updatedAt: nowIso,
+                          }),
+                        },
+                        updateMask: {
+                          fieldPaths: ["balanceMinor", "heldBalanceMinor", "currency", "updatedAt"],
+                        },
+                        ...(docs[2] ? {} : { currentDocument: { exists: false } }),
                       },
-                      updateMask: {
-                        fieldPaths: ["balanceMinor", "heldBalanceMinor", "currency", "updatedAt"],
+                      {
+                        update: {
+                          name: fs.docName(holdPath),
+                          fields: encodeFields({
+                            uid: user.uid,
+                            sessionId,
+                            amountMinor: hold.holdMinor,
+                            currency,
+                            status: hold.holdMinor > 0 ? "active" : "released",
+                            expiresAt:
+                              hold.holdMinor > 0
+                                ? new Date(now.getTime() + 120_000).toISOString()
+                                : null,
+                            createdAt: nowIso,
+                            updatedAt: nowIso,
+                          }),
+                        },
+                        currentDocument: { exists: false },
                       },
-                      ...(docs[2] ? {} : { currentDocument: { exists: false } }),
-                    },
-                    {
-                      update: {
-                        name: fs.docName(holdPath),
-                        fields: encodeFields({
-                          uid: user.uid,
-                          sessionId,
-                          amountMinor: hold.holdMinor,
-                          currency,
-                          status: hold.holdMinor > 0 ? "active" : "released",
-                          expiresAt:
-                            hold.holdMinor > 0
-                              ? new Date(now.getTime() + 120_000).toISOString()
-                              : null,
-                          createdAt: nowIso,
-                          updatedAt: nowIso,
-                        }),
-                      },
-                      currentDocument: { exists: false },
-                    },
-                  ], guest, [fs.docName(walletPath), fs.docName(holdPath)]),
+                    ],
+                    guest,
+                    [fs.docName(walletPath), fs.docName(holdPath)],
+                  ),
                 };
               },
             );

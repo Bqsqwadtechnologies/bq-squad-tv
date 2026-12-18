@@ -364,7 +364,8 @@ function UploadStudioContent({
         ageRating,
         licenseType,
         copyrightHolderName: copyrightHolderName.trim(),
-        directPublish: true,
+        // Every upload goes to Zillionaire → Approvals before it goes live.
+        directPublish: false,
         regionAvailability: {
           mode: visibilityMode,
           countries: visibilityCountries,
@@ -528,9 +529,7 @@ function UploadStudioContent({
       setNotice(
         (current) =>
           current ||
-          (completed.status === "ready"
-            ? "Upload received. The video is live and viewers can watch it now."
-            : "Upload received. Viewers can watch it as soon as it is approved."),
+          "Upload received and sent to Zillionaire → Approvals. Viewers can watch it as soon as it is approved.",
       );
       setFile(null);
       setTitle("");
@@ -540,9 +539,7 @@ function UploadStudioContent({
       setOwnershipConfirmed(false);
       setCopyrightConfirmed(false);
       showPercent(100);
-      setProgressLabel(
-        completed.status === "ready" ? "Upload complete · live now" : "Upload complete",
-      );
+      setProgressLabel("Upload complete · sent to Approvals");
       finishBackgroundUpload(STUDIO_UPLOAD_JOB, { assetId: intent.assetId });
       await loadData();
     } catch (caught) {

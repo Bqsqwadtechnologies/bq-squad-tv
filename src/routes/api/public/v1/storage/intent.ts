@@ -269,9 +269,9 @@ export const Route = createFileRoute("/api/public/v1/storage/intent")({
               channelId === "bq_sqwad_library" ||
               channel?.["ownerUid"] === "platform" ||
               channel?.["type"] === "platform";
-            const isOwner = access.isZillionaireOwner;
-            const canDirectPublish = isOwner;
-            const directPublish = Boolean(body.directPublish && canDirectPublish);
+            // Every upload, including the owner's, waits in Zillionaire → Approvals and only
+            // goes live after it is approved there. Direct publishing is switched off.
+            const directPublish = false;
 
             const regionMode = body.regionAvailability?.mode || "GLOBAL";
             const selectedCountries = body.regionAvailability?.countries || [];
