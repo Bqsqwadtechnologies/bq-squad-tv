@@ -105,7 +105,8 @@ export interface ConsoleNavGroup {
   items: ConsoleNavItem[];
 }
 
-const CONSOLE_PAGE_HELP: Record<string, { description: string; keywords: string }> = {
+/** Description and search words for every console page; the Where is Everything directory reads it too. */
+export const CONSOLE_PAGE_HELP: Record<string, { description: string; keywords: string }> = {
   "/zillionaire": {
     description:
       "Platform overview with live activity, revenue, viewers, watch time and attention items.",

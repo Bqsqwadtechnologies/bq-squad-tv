@@ -47,6 +47,7 @@ import {
   ConsoleWelcomeBanner,
   ConsoleCard,
   ConsoleStatusBadge,
+  CONSOLE_PAGE_HELP,
 } from "@/components/ConsoleShell";
 
 export const Route = createFileRoute("/zillionaire/where-is-everything")({
@@ -97,7 +98,7 @@ const SECTIONS: ConsoleSection[] = [
     module: "system",
     description: "Complete master index of all console screens, permissions, and features.",
     whatLivesThere: [
-      "Directory of all 40+ management screens",
+      "Directory of every management screen, including newly added ones",
       "Module permission breakdown for team operators",
       "Quick-jump navigation to every tool",
     ],
@@ -476,6 +477,85 @@ const SECTIONS: ConsoleSection[] = [
   },
 ];
 
+const CATEGORY_WORDS: Array<[ConsoleSection["category"], RegExp]> = [
+  [
+    "finance",
+    /payment|wallet|payout|receipt|price|pricing|finance|split|collaboration|revenue|money|refund/,
+  ],
+  [
+    "marketing",
+    /promotion|referral|ads|announcement|notification|campaign|trending|rails|search-tuning/,
+  ],
+  ["legal", /copyright|privacy|strike|appeal|blocked|pages|legal|rights|dmca/],
+  ["users", /viewer|producer|provider|team|kyc|support|identity/],
+  [
+    "content",
+    /movie|series|channel|live|upload|file-box|comment|calendar|sports|geo|delivery|approval/,
+  ],
+];
+
+function titleFromPath(path: string): string {
+  const last = path.split("?")[0]!.split("/").filter(Boolean).pop() ?? "overview";
+  return last
+    .split("-")
+    .map((word) =>
+      word.length <= 3 && word === "kyc" ? "KYC" : word.charAt(0).toUpperCase() + word.slice(1),
+    )
+    .join(" ");
+}
+
+/**
+ * Every Zillionaire page in the console menu appears here, even ones added after this list
+ * was written: hand-written entries come first, and any other menu page is added from its
+ * menu description and search words.
+ */
+const ALL_SECTIONS: Array<ConsoleSection & { keywords: string }> = (() => {
+  const known = new Set(SECTIONS.map((s) => s.path));
+  const withWords = SECTIONS.map((s) => ({
+    ...s,
+    keywords: CONSOLE_PAGE_HELP[s.path]?.keywords ?? "",
+  }));
+  const extra = Object.entries(CONSOLE_PAGE_HELP)
+    .filter(([path]) => path.startsWith("/zillionaire") && !known.has(path))
+    .map(([path, help]) => {
+      const slug = path.toLowerCase();
+      const category = CATEGORY_WORDS.find(([, re]) => re.test(slug))?.[0] ?? "system";
+      return {
+        id: "menu-" + slug.replace(/[^a-z0-9]+/g, "-"),
+        name: titleFromPath(path),
+        path,
+        category,
+        module: category === "users" ? "users" : category === "system" ? "system" : category,
+        description: help.description,
+        whatLivesThere: [help.description],
+        whoCanAccess: "Operators with access to this module, and the Owner",
+        icon: ChevronRight,
+        keywords: help.keywords,
+      } satisfies ConsoleSection & { keywords: string };
+    });
+  return [...withWords, ...extra];
+})();
+
+function matchesSearch(section: (typeof ALL_SECTIONS)[number], query: string): boolean {
+  const haystack = [
+    section.name,
+    section.path,
+    section.description,
+    section.module,
+    section.keywords,
+    section.whoCanAccess,
+    ...section.whatLivesThere,
+  ]
+    .join(" ")
+    .toLowerCase();
+  // Every word typed must appear somewhere, in any order ("payout bank" finds Payouts).
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => haystack.includes(word));
+}
+
 function WhereIsEverythingRoute() {
   return (
     <ConsolePageGuard
@@ -493,53 +573,48 @@ function WhereIsEverythingDashboard({ account }: { account: ConsoleAccount }) {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
   const categories = [
-    { id: "all", label: "All Sections", count: SECTIONS.length },
+    { id: "all", label: "All Sections", count: ALL_SECTIONS.length },
     {
       id: "overview",
       label: "Overview & Queue",
-      count: SECTIONS.filter((s) => s.category === "overview").length,
+      count: ALL_SECTIONS.filter((s) => s.category === "overview").length,
     },
     {
       id: "content",
       label: "Content & Broadcast",
-      count: SECTIONS.filter((s) => s.category === "content").length,
+      count: ALL_SECTIONS.filter((s) => s.category === "content").length,
     },
     {
       id: "users",
       label: "Users & Identity",
-      count: SECTIONS.filter((s) => s.category === "users").length,
+      count: ALL_SECTIONS.filter((s) => s.category === "users").length,
     },
     {
       id: "finance",
       label: "Finance & Payouts",
-      count: SECTIONS.filter((s) => s.category === "finance").length,
+      count: ALL_SECTIONS.filter((s) => s.category === "finance").length,
+    },
+    {
+      id: "marketing",
+      label: "Marketing & Growth",
+      count: ALL_SECTIONS.filter((s) => s.category === "marketing").length,
     },
     {
       id: "legal",
       label: "Legal & Documents",
-      count: SECTIONS.filter((s) => s.category === "legal").length,
+      count: ALL_SECTIONS.filter((s) => s.category === "legal").length,
     },
     {
       id: "system",
       label: "System & Ops",
-      count: SECTIONS.filter((s) => s.category === "system").length,
+      count: ALL_SECTIONS.filter((s) => s.category === "system").length,
     },
   ];
 
   const filteredSections = useMemo(() => {
-    return SECTIONS.filter((s) => {
+    return ALL_SECTIONS.filter((s) => {
       if (selectedCategory !== "all" && s.category !== selectedCategory) return false;
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        return (
-          s.name.toLowerCase().includes(q) ||
-          s.path.toLowerCase().includes(q) ||
-          s.description.toLowerCase().includes(q) ||
-          s.module.toLowerCase().includes(q) ||
-          s.whatLivesThere.some((item) => item.toLowerCase().includes(q))
-        );
-      }
-      return true;
+      return searchQuery.trim() ? matchesSearch(s, searchQuery) : true;
     });
   }, [selectedCategory, searchQuery]);
 
@@ -595,6 +670,12 @@ function WhereIsEverythingDashboard({ account }: { account: ConsoleAccount }) {
             />
           </div>
         </div>
+
+        {filteredSections.length === 0 && (
+          <p className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+            Nothing matches “{searchQuery}”. Try one word, such as “payout”, “upload” or “viewer”.
+          </p>
+        )}
 
         {/* Sections Grid */}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
