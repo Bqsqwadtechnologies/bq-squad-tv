@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { PosterAndSchedulePicker } from "@/components/PosterAndSchedulePicker";
+import { CountryVisibilityPicker, type VisibilityMode } from "@/components/CountryVisibilityPicker";
 import { localDateTimeToIso, scheduleProblem } from "@/lib/title-schedule";
 import {
   OFFLINE_MESSAGE,
@@ -117,6 +118,9 @@ interface UploadFormData {
   evidenceUploadSessionId: string;
   copyrightHolderName: string;
   licenseType: "owned" | "licensed" | "public_domain";
+  // Countries that can watch this title
+  visibilityMode: VisibilityMode;
+  visibilityCountries: string[];
 }
 
 const initialForm: UploadFormData = {
@@ -147,6 +151,8 @@ const initialForm: UploadFormData = {
   evidenceUploadSessionId: "",
   copyrightHolderName: "",
   licenseType: "owned",
+  visibilityMode: "GLOBAL",
+  visibilityCountries: [],
 };
 
 interface SubmittedTitle {
@@ -628,6 +634,9 @@ function ProducerUploadInner({
         throw new Error("Proof of rights document or evidence path is required.");
       }
 
+      if (form.visibilityMode === "WHITELIST" && form.visibilityCountries.length === 0) {
+        throw new Error("Pick at least one country that can watch this video.");
+      }
       const res = await fetch("/api/public/v1/producer/uploads/", {
         method: "POST",
         headers: {
@@ -641,6 +650,10 @@ function ProducerUploadInner({
           episodeNumber: form.episodeNumber ? Number(form.episodeNumber) : undefined,
           productionYear: year,
           posterUrl: form.posterUrl || undefined,
+          regionAvailability: {
+            mode: form.visibilityMode,
+            countries: form.visibilityMode === "GLOBAL" ? [] : form.visibilityCountries,
+          },
           ...(scheduledPublishAt ? { scheduledPublishAt } : {}),
         }),
       });
@@ -1401,6 +1414,14 @@ function ProducerUploadInner({
                     </select>
                   </div>
                 </div>
+
+                <CountryVisibilityPicker
+                  mode={form.visibilityMode}
+                  countries={form.visibilityCountries}
+                  onChange={(mode, countries) =>
+                    setForm((f) => ({ ...f, visibilityMode: mode, visibilityCountries: countries }))
+                  }
+                />
 
                 {/* Proof of rights upload */}
                 <div className="border border-border rounded-xl p-5 bg-background space-y-3">

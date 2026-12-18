@@ -1,5 +1,6 @@
 import { verifyPreviewToken } from "@/lib/server/preview-grants";
 import { viewerCountryFor } from "@/lib/server/residency";
+import { isAvailableInRegion } from "@/lib/server/region-availability";
 import { isPlaybackChannel } from "@/lib/server/published-titles";
 import { isReleased } from "@/lib/title-schedule";
 import { requireVerifiedViewer } from "@/lib/server/access";
@@ -380,6 +381,10 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
             throw legalProblem;
           }
 
+          // The countries the uploader chose for this title.
+          if (!isPreviewGrant && !isAvailableInRegion(asset["regionAvailability"], viewerCountry)) {
+            throw new ApiError(403, "GEO_BLOCKED", "This video is not available in your country.");
+          }
           assertContentPlaybackRights({
             contentStatus: asset["contentStatus"] ?? channel["contentStatus"] ?? "published",
             license: rights,

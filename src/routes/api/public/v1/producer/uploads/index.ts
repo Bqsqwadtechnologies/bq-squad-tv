@@ -59,6 +59,19 @@ const submitSchema = z.object({
     .min(1)
     .max(250)
     .default(["US", "NG", "GB", "GH", "KE", "ZA", "CA"]),
+  /** Countries that can watch this title, chosen by the producer. */
+  regionAvailability: z
+    .object({
+      mode: z.enum(["GLOBAL", "WHITELIST", "BLACKLIST"]),
+      countries: z
+        .array(z.string().regex(/^[A-Z]{2}$/))
+        .max(250)
+        .default([]),
+    })
+    .refine((r) => r.mode !== "WHITELIST" || r.countries.length > 0, {
+      message: "Pick at least one country that can watch this video.",
+    })
+    .default({ mode: "GLOBAL", countries: [] }),
   platforms: z
     .array(z.enum(["android", "web", "android_tv"]))
     .min(1)
@@ -287,6 +300,15 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/")({
             contentStatus: "pending_review",
             rightsReviewStatus: "pending",
 
+            // Where viewers can watch it (the producer's choice; enforced at catalogue and playback).
+            regionAvailability: {
+              mode: body.regionAvailability.mode,
+              countries:
+                body.regionAvailability.mode === "GLOBAL"
+                  ? []
+                  : [...new Set(body.regionAvailability.countries)],
+            },
+
             // Rights & Declarations
             license: {
               status: "pending",
@@ -296,7 +318,10 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/")({
               ownershipDeclaration: true,
               copyrightDeclaration: true,
               evidencePath: rightsEvidencePath,
-              territoryCodes: body.territoryCodes,
+              territoryCodes:
+                body.regionAvailability.mode === "WHITELIST"
+                  ? [...new Set(body.regionAvailability.countries)]
+                  : ["*"],
               platforms: body.platforms,
               submittedAt: now,
             },
