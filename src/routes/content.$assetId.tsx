@@ -177,6 +177,11 @@ export function ContentDetailsPage() {
   const [videoTime, setVideoTime] = useState(0);
   const [videoDuration, setVideoDuration] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  // Every video fills the player like a TV, whatever shape it was filmed in. "Fit" shows the
+  // whole picture with bars. Pinch, Ctrl + scroll or double-click zooms in either mode.
+  const [fillScreen, setFillScreen] = useState(true);
+  const [videoZoom, setVideoZoom] = useState(1);
+  const pinchRef = useRef<{ distance: number; zoom: number } | null>(null);
 
   // Turning a phone sideways while a video plays fills the screen, like YouTube, even when
   // the browser refuses real full screen without a tap.
@@ -1513,6 +1518,36 @@ export function ContentDetailsPage() {
                     if ((event.target as HTMLElement).closest("button, a, input")) return;
                     setControlsVisible((visible) => !visible);
                   }}
+                  onDoubleClick={(event) => {
+                    if ((event.target as HTMLElement).closest("button, a, input")) return;
+                    setVideoZoom((zoom) => (zoom > 1 ? 1 : 2));
+                  }}
+                  onWheel={(event) => {
+                    if (!event.ctrlKey) return;
+                    setVideoZoom((zoom) =>
+                      Math.min(4, Math.max(1, zoom * (event.deltaY < 0 ? 1.1 : 0.9))),
+                    );
+                  }}
+                  onTouchStart={(event) => {
+                    if (event.touches.length !== 2) return;
+                    const [a, b] = [event.touches[0]!, event.touches[1]!];
+                    pinchRef.current = {
+                      distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+                      zoom: videoZoom,
+                    };
+                  }}
+                  onTouchMove={(event) => {
+                    const start = pinchRef.current;
+                    if (!start || event.touches.length !== 2 || start.distance === 0) return;
+                    const [a, b] = [event.touches[0]!, event.touches[1]!];
+                    const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+                    setVideoZoom(
+                      Math.min(4, Math.max(1, (start.zoom * distance) / start.distance)),
+                    );
+                  }}
+                  onTouchEnd={() => {
+                    pinchRef.current = null;
+                  }}
                 >
                   <BrandWatermark />
                   {content.contentRating && (
@@ -1526,11 +1561,14 @@ export function ContentDetailsPage() {
                     onStreamError={(text) => setError(text)}
                     autoPlay
                     playsInline
-                    className={
+                    className={`${
                       isFullscreen || (phoneLandscape && !!playbackUrl)
-                        ? "h-full w-full bg-black object-contain"
-                        : "aspect-video w-full bg-black"
-                    }
+                        ? "h-full w-full"
+                        : "aspect-video w-full"
+                    } bg-black transition-transform duration-150 ${
+                      fillScreen ? "object-cover" : "object-contain"
+                    }`}
+                    style={{ transform: videoZoom > 1 ? `scale(${videoZoom})` : undefined }}
                     onPlay={() => {
                       playbackStateRef.current = "playing";
                       setVideoPaused(false);
@@ -1754,6 +1792,17 @@ export function ContentDetailsPage() {
                           className="rounded-lg p-1.5"
                         >
                           {videoMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={fillScreen ? "Fit the whole picture" : "Fill the screen"}
+                          onClick={() => {
+                            setFillScreen((fill) => !fill);
+                            setVideoZoom(1);
+                          }}
+                          className="rounded-lg px-1.5 py-1 text-xs font-semibold"
+                        >
+                          {fillScreen ? "Fit" : "Fill"}
                         </button>
                         <button
                           type="button"

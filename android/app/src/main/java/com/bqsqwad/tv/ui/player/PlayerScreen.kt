@@ -56,6 +56,7 @@ import com.bqsqwad.tv.data.catalog.LiveChatMessage
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
@@ -112,6 +113,10 @@ fun PlayerScreen(
     var panX by remember { mutableFloatStateOf(0f) }
     var panY by remember { mutableFloatStateOf(0f) }
     var locked by remember { mutableStateOf(false) }
+    // Every video fills the whole screen by default (like a TV), whatever shape it was filmed in.
+    // "Fit" shows the whole picture with bars; pinch or double-tap still zooms in either mode.
+    var fillScreen by remember { mutableStateOf(true) }
+    var videoAspect by remember { mutableFloatStateOf(16f / 9f) }
     var quality by remember { mutableStateOf("Auto") }
     var playing by remember { mutableStateOf(false) }
     var position by remember { mutableLongStateOf(0L) }
@@ -196,6 +201,12 @@ fun PlayerScreen(
 
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     duration = player.duration.coerceAtLeast(0L)
+                }
+
+                override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+                    if (videoSize.width > 0 && videoSize.height > 0) {
+                        videoAspect = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
+                    }
                 }
             }
         player.addListener(listener)
@@ -502,17 +513,29 @@ fun PlayerScreen(
                     }
                 }
             } else {
-                AndroidView(
-                    factory = { TextureView(it) },
-                    modifier =
-                        Modifier.fillMaxSize().graphicsLayer {
-                            scaleX = zoom
-                            scaleY = zoom
-                            translationX = panX
-                            translationY = panY
-                        },
-                    update = { player.setVideoTextureView(it) },
-                )
+                BoxWithConstraints(
+                    Modifier.fillMaxSize().clipToBounds(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    // Size the picture to its real shape, then grow it to cover the screen (Fill)
+                    // or to fit inside it (Fit). Nothing is stretched or squashed.
+                    val boxAspect = if (maxHeight.value > 0f) maxWidth.value / maxHeight.value else videoAspect
+                    val widerThanBox = videoAspect > boxAspect
+                    val coverByHeight = if (fillScreen) widerThanBox else !widerThanBox
+                    val pictureWidth = if (coverByHeight) maxHeight * videoAspect else maxWidth
+                    val pictureHeight = if (coverByHeight) maxHeight else maxWidth / videoAspect
+                    AndroidView(
+                        factory = { TextureView(it) },
+                        modifier =
+                            Modifier.requiredSize(pictureWidth, pictureHeight).graphicsLayer {
+                                scaleX = zoom
+                                scaleY = zoom
+                                translationX = panX
+                                translationY = panY
+                            },
+                        update = { player.setVideoTextureView(it) },
+                    )
+                }
             }
             Image(
                 painter = painterResource(com.bqsqwad.tv.R.drawable.bq_sqwad_tv_mark),
@@ -678,6 +701,12 @@ fun PlayerScreen(
                             }
                             player.trackSelectionParameters = b.build()
                         }) { Text(quality, color = Color.White) }
+                        TextButton(onClick = {
+                            fillScreen = !fillScreen
+                            zoom = 1f
+                            panX = 0f
+                            panY = 0f
+                        }) { Text(if (fillScreen) "Fit" else "Fill", color = Color.White) }
                         if (contentAssetId == null) {
                             TextButton(onClick = { player.seekToDefaultPosition() }) { Text("Go Live", color = Color.White) }
                         }
