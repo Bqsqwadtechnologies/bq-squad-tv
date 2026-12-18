@@ -47,6 +47,18 @@ import {
 } from "@/lib/friendly-upload-error";
 import { computeUploadFingerprint } from "@/lib/media-fingerprint";
 import { fastUpload } from "@/lib/multipart-upload";
+import {
+  beginBackgroundUpload,
+  dismissBackgroundUpload,
+  failBackgroundUpload,
+  finishBackgroundUpload,
+  getBackgroundUpload,
+  updateBackgroundUpload,
+  useBackgroundUpload,
+} from "@/lib/background-uploads";
+
+/** The Upload Studio's video upload keeps running if the operator leaves this page. */
+const STUDIO_UPLOAD_JOB = "zillionaire-video";
 import { prepareVideoForUpload } from "@/lib/prepare-video-upload";
 import { isValidProductionYear } from "@/lib/production-year";
 
@@ -144,6 +156,28 @@ function UploadStudioContent({
   const [notice, setNotice] = useState("");
   // A video already stored in the File Box, reused instead of uploading again.
   const [reuseAsset, setReuseAsset] = useState<{ id: string; title: string } | null>(null);
+
+  // An upload started earlier keeps going while the operator is on other pages; coming back
+  // shows its real percentage again, and the list refreshes once it has finished.
+  const backgroundUpload = useBackgroundUpload(STUDIO_UPLOAD_JOB);
+  useEffect(() => {
+    if (!backgroundUpload) return;
+    if (backgroundUpload.state === "running") {
+      setBusy(true);
+      setProgressLabel(`Uploading ${backgroundUpload.fileName}… ${backgroundUpload.percent}%`);
+    } else if (backgroundUpload.state === "done") {
+      setBusy(false);
+      setProgressLabel("Upload complete");
+      dismissBackgroundUpload(STUDIO_UPLOAD_JOB);
+      void loadData();
+    } else if (backgroundUpload.state === "failed") {
+      setBusy(false);
+      setProgressLabel("");
+      if (backgroundUpload.error) setError(backgroundUpload.error);
+      dismissBackgroundUpload(STUDIO_UPLOAD_JOB);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [backgroundUpload?.state, backgroundUpload?.percent]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -290,27 +324,32 @@ function UploadStudioContent({
     }
 
     setBusy(true);
+    // Operators only see the file name and the real percentage, which never moves backwards.
+    const shownName = file.name;
+    let shownPercent = 0;
+    const showPercent = (percent: number) => {
+      shownPercent = Math.min(100, Math.max(shownPercent, Math.round(percent)));
+      setProgressLabel(`Uploading ${shownName}… ${shownPercent}%`);
+      updateBackgroundUpload(STUDIO_UPLOAD_JOB, { percent: shownPercent });
+    };
+    beginBackgroundUpload({
+      id: STUDIO_UPLOAD_JOB,
+      fileName: shownName,
+      href: "/zillionaire/upload-studio",
+    });
+    showPercent(0);
     try {
       const headers = await getWebAuthHeaders(token);
       // Make the file play straight after approval with no server converter: MOV/MKV are
       // repackaged as MP4 here in the browser (seconds, no quality change).
-      setProgressLabel("Preparing your video so it plays everywhere…");
-      const prepared = await prepareVideoForUpload(uploadFile, (percent, stage) =>
-        setProgressLabel(
-          stage === "checking"
-            ? "Checking your video…"
-            : stage === "repackaging"
-              ? `Repackaging your video as MP4… ${percent}%`
-              : `Converting your video on this device so it plays everywhere… ${percent}%`,
-        ),
-      );
+      const prepared = await prepareVideoForUpload(uploadFile, (percent, stage) => {
+        if (stage !== "checking") showPercent(Math.min(4, Math.round(percent / 25)));
+      });
       uploadFile = prepared.file;
       if (prepared.note) setNotice(prepared.note);
       const extension = uploadFile.name.split(".").pop()?.toLowerCase() ?? "";
       const mimeType = mimeByExtension[extension] || "";
-      setProgressLabel("Checking your File Box for this video…");
       const fileHash = await computeUploadFingerprint(uploadFile);
-      setProgressLabel("Preparing a secure private upload…");
       const intentBody = {
         title: title.trim(),
         description: description.trim(),
@@ -385,7 +424,6 @@ function UploadStudioContent({
         intent = created;
         const attempt = preferPrimaryStorage ? "primary" : "pool";
         try {
-          setProgressLabel("Uploading your video to private storage… 0%");
           let loadedBytes = 0;
           const storedResponse = await fastUpload({
             target: { kind: "asset", id: created.assetId },
@@ -397,11 +435,9 @@ function UploadStudioContent({
             // Avoid provider-specific x-upsert headers that can fail B2 CORS preflight.
             putHeaders: { "content-type": mimeType },
             apiHeaders: headers,
-            onProgress: (percent, loaded, total) => {
+            onProgress: (percent, loaded) => {
               loadedBytes = loaded;
-              setProgressLabel(
-                `Uploading your video to private storage… ${Math.round(percent * 0.95)}% (${(loaded / 1_048_576).toFixed(1)} of ${(total / 1_048_576).toFixed(1)} MB)`,
-              );
+              showPercent(4 + percent * 0.91);
             },
           });
           if (!storedResponse.ok) {
@@ -424,7 +460,6 @@ function UploadStudioContent({
             ...describeTransferFailure(transferError, created.signedUrl!, uploadFile.size),
           });
           if (!preferPrimaryStorage) {
-            setProgressLabel("Switching to another storage location and retrying…");
             // Remove the empty entry the failed attempt left behind (best effort).
             await fetch(
               "/api/public/v1/zillionaire/content-assets/" +
@@ -444,17 +479,13 @@ function UploadStudioContent({
           // Both direct routes failed. Send the file through our own website,
           // which passes it on to the same private storage.
           if (uploadFile.size > RELAY_MAX_BYTES) throw transferError;
-          setProgressLabel("Trying a backup upload route… 0%");
           try {
             await relayUpload({
               target: { assetId: created.assetId },
               file: uploadFile,
               contentType: mimeType,
               headers,
-              onProgress: (percent, loaded, total) =>
-                setProgressLabel(
-                  `Uploading through the backup route… ${Math.round(percent * 0.95)}% (${(loaded / 1_048_576).toFixed(1)} of ${(total / 1_048_576).toFixed(1)} MB)`,
-                ),
+              onProgress: (percent) => showPercent(4 + percent * 0.91),
             });
           } catch (relayError) {
             void reportUploadDiagnostic(headers, {
@@ -471,7 +502,7 @@ function UploadStudioContent({
         }
       }
       if (!intent.assetId) throw new Error("The upload could not be started. Please try again.");
-      setProgressLabel("Verifying the uploaded video… 97%");
+      showPercent(97);
       const completeResponse = await fetch("/api/public/v1/storage/complete", {
         method: "POST",
         headers: { ...headers, "content-type": "application/json" },
@@ -508,15 +539,22 @@ function UploadStudioContent({
       setScheduledLocal("");
       setOwnershipConfirmed(false);
       setCopyrightConfirmed(false);
+      showPercent(100);
       setProgressLabel(
         completed.status === "ready" ? "Upload complete · live now" : "Upload complete",
       );
+      finishBackgroundUpload(STUDIO_UPLOAD_JOB, { assetId: intent.assetId });
       await loadData();
     } catch (caught) {
       setError(friendlyThrownError(caught));
       setProgressLabel("");
+      failBackgroundUpload(STUDIO_UPLOAD_JOB, friendlyThrownError(caught));
     } finally {
       setBusy(false);
+      // Ended without an upload (e.g. reused an existing File Box video): clear the corner card.
+      if (getBackgroundUpload(STUDIO_UPLOAD_JOB)?.state === "running") {
+        dismissBackgroundUpload(STUDIO_UPLOAD_JOB);
+      }
     }
   }
 
