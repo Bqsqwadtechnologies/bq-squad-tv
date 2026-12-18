@@ -10,6 +10,17 @@ import {
 } from "@/lib/friendly-upload-error";
 import { computeUploadFingerprint } from "@/lib/media-fingerprint";
 import { fastUpload } from "@/lib/multipart-upload";
+import {
+  beginBackgroundUpload,
+  consumeBackgroundUpload,
+  failBackgroundUpload,
+  finishBackgroundUpload,
+  updateBackgroundUpload,
+  useBackgroundUpload,
+} from "@/lib/background-uploads";
+
+/** The producer's video upload keeps running if they leave this page. */
+const VIDEO_UPLOAD_JOB = "producer-video";
 import { prepareVideoForUpload } from "@/lib/prepare-video-upload";
 import {
   RELAY_MAX_BYTES,
@@ -175,13 +186,42 @@ function ProducerUploadInner({
   const [scheduledLocal, setScheduledLocal] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadProgress, setUploadProgressState] = useState(0);
   const [uploadFileName, setUploadFileName] = useState<string | null>(null);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [selectedMediaFile, setSelectedMediaFile] = useState<File | null>(null);
   const [mediaPreviewUrl, setMediaPreviewUrl] = useState("");
 
   const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // A video upload started earlier keeps going in the background: show its real progress
+  // and attach the file once it has finished, even if the producer left this page meanwhile.
+  const backgroundVideo = useBackgroundUpload(VIDEO_UPLOAD_JOB);
+  useEffect(() => {
+    if (!backgroundVideo) return;
+    if (backgroundVideo.state === "running") {
+      setUploadingMedia(true);
+      setUploadFileName(backgroundVideo.fileName);
+      setUploadProgressState(backgroundVideo.percent);
+      return;
+    }
+    if (backgroundVideo.state === "done" && !backgroundVideo.consumed && backgroundVideo.result) {
+      consumeBackgroundUpload(VIDEO_UPLOAD_JOB);
+      setUploadingMedia(false);
+      setUploadProgressState(100);
+      setUploadFileName(backgroundVideo.fileName);
+      const { storagePath, uploadSessionId } = backgroundVideo.result;
+      updateForm("mediaStoragePath", storagePath ?? "");
+      updateForm("mediaUploadSessionId", uploadSessionId ?? "");
+      return;
+    }
+    if (backgroundVideo.state === "failed" && !backgroundVideo.consumed) {
+      consumeBackgroundUpload(VIDEO_UPLOAD_JOB);
+      setUploadingMedia(false);
+      if (backgroundVideo.error) setSubmitError(backgroundVideo.error);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [backgroundVideo?.state, backgroundVideo?.percent, backgroundVideo?.consumed]);
 
   useEffect(() => {
     if (!selectedMediaFile) {
@@ -328,20 +368,31 @@ function ProducerUploadInner({
     if (kind === "video") setSelectedMediaFile(pickedFile);
     setUploadingMedia(true);
     setUploadFileName(pickedFile.name);
-    setUploadProgress(0);
+    setUploadProgressState(0);
+    const background = kind === "video";
+    if (background)
+      beginBackgroundUpload({
+        id: VIDEO_UPLOAD_JOB,
+        fileName: pickedFile.name,
+        href: "/producer/upload",
+      });
+    // Producers only see the file name and the real percentage.
+    const setUploadProgress = (percent: number) => {
+      // Never jumps backwards, even when a part is re-sent or another route takes over.
+      setUploadProgressState((previous) => Math.max(previous, percent));
+      if (background) updateBackgroundUpload(VIDEO_UPLOAD_JOB, { percent });
+    };
     try {
       // Videos are prepared in the browser (MOV/MKV repackaged as MP4) so they play straight
       // after approval with no server converter.
       let file: File = pickedFile;
       if (kind === "video") {
-        setUploadFileName(`Preparing ${pickedFile.name} so it plays everywhere…`);
         const prepared = await prepareVideoForUpload(pickedFile, (percent, stage) => {
           if (stage !== "checking") setUploadProgress(Math.min(4, Math.round(percent / 25)));
         });
         file = prepared.file;
         setSelectedMediaFile(file);
-        setUploadFileName(prepared.note ? `${file.name} — ${prepared.note}` : file.name);
-        setUploadProgress(0);
+        setUploadFileName(file.name);
       }
       const uploadFile = file;
       const mediaKind = kind === "video" ? "video" : "evidence";
@@ -416,7 +467,6 @@ function ProducerUploadInner({
             // Both direct routes failed: send the file through our own website,
             // which passes it on to the same private storage.
             if (file.size > RELAY_MAX_BYTES) throw directError;
-            setUploadProgress(0);
             try {
               await relayUpload({
                 target: { uploadSessionId },
@@ -457,6 +507,12 @@ function ProducerUploadInner({
         );
       setUploadProgress(100);
       if (kind === "video") {
+        // Hand the result to the background record; whichever copy of the page is open
+        // attaches it (this one, or a fresh one if the producer left and came back).
+        finishBackgroundUpload(VIDEO_UPLOAD_JOB, {
+          storagePath: String(complete.storagePath ?? ""),
+          uploadSessionId: String(session.uploadSessionId ?? ""),
+        });
         updateForm("mediaStoragePath", complete.storagePath);
         updateForm("mediaUploadSessionId", session.uploadSessionId ?? "");
         if (!form.title) {
@@ -470,6 +526,7 @@ function ProducerUploadInner({
     } catch (err) {
       setSubmitError(friendlyThrownError(err));
       if (kind === "video") {
+        failBackgroundUpload(VIDEO_UPLOAD_JOB, friendlyThrownError(err));
         updateForm("mediaStoragePath", "");
         updateForm("mediaUploadSessionId", "");
       } else {

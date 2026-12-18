@@ -2,6 +2,7 @@ import { DeltaResult } from "@/lib/delta";
 import { BackButton } from "./BackButton";
 import React, { useState, useEffect, useMemo, ReactNode } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { BackgroundUploadsIndicator } from "@/components/BackgroundUploadsIndicator";
 import { getActiveWebIdToken, getWebAuthHeaders } from "@/lib/firebase-web-auth";
 import {
   LayoutDashboard,
@@ -1337,6 +1338,7 @@ export function ConsoleShell({
           : "bg-background text-foreground light"
       }`}
     >
+      <BackgroundUploadsIndicator />
       {/* "View As" Banner for Owner support */}
       {viewAs && (
         <div className="sticky top-0 z-50 flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/40 bg-gradient-to-r from-amber-950/90 to-amber-900/90 px-4 py-2.5 text-xs font-semibold text-amber-200 shadow-lg backdrop-blur">
