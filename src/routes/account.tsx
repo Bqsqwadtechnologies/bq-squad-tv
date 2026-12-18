@@ -31,6 +31,12 @@ export const Route = createFileRoute("/account")({
 });
 
 function sanitizeViewerError(error: unknown, fallback: string): string {
+  if (
+    error instanceof DOMException &&
+    (error.name === "TimeoutError" || error.name === "AbortError")
+  ) {
+    return "Signing in is taking too long. Check your internet connection and try again.";
+  }
   if (error instanceof Error && error.message) {
     const msg = error.message;
     if (

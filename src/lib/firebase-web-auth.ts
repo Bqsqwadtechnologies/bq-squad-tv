@@ -43,6 +43,7 @@ async function firebaseAuthRequest(
     `https://identitytoolkit.googleapis.com/v1/accounts:${operation}?key=${firebaseApiKey}`,
     {
       method: "POST",
+      signal: AbortSignal.timeout(20_000),
       headers: { "content-type": "application/json", ...(await getWebAppCheckHeaders()) },
       body: JSON.stringify({ email: email.trim(), password, returnSecureToken: true }),
     },
@@ -83,6 +84,7 @@ async function establishWebSession(idToken: string, refreshToken: string): Promi
   const response = await fetch("/api/public/v1/auth/web/session", {
     method: "POST",
     credentials: "same-origin",
+    signal: AbortSignal.timeout(20_000),
     headers: { "content-type": "application/json", ...(await getWebAppCheckHeaders()) },
     body: JSON.stringify({ idToken, refreshToken }),
   });
@@ -263,6 +265,7 @@ export async function signInWithGoogleCredential(
     `https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=${firebaseApiKey}`,
     {
       method: "POST",
+      signal: AbortSignal.timeout(20_000),
       headers: { "content-type": "application/json", ...(await getWebAppCheckHeaders()) },
       body: JSON.stringify({
         postBody,
