@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { minorUnitDigits } from "@/lib/server/currency";
 import { z } from "zod";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
@@ -111,6 +112,24 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
                 ratingCount: Number(a["ratingCount"] || 0),
                 commentsCount: Number(a["commentsCount"] || 0),
                 featured: Boolean(a["featured"]),
+                pricingMode:
+                  a["pricingMode"] === "free" || a["isFree"] === true ? "free" : "per_minute",
+                basePricePerMinuteUsdMinor:
+                  typeof a["basePricePerMinuteUsdMinor"] === "number"
+                    ? a["basePricePerMinuteUsdMinor"]
+                    : null,
+                // Local prices set by hand, in normal money (e.g. 50 for ₦50).
+                currencyPriceOverrides: Object.fromEntries(
+                  Object.entries(
+                    (a["currencyPriceOverrides"] as Record<string, number> | undefined) || {},
+                  ).flatMap(([currency, minor]) => {
+                    try {
+                      return [[currency, minor / 10 ** minorUnitDigits(currency)]];
+                    } catch {
+                      return [];
+                    }
+                  }),
+                ),
                 storageLocation:
                   (storage["primaryRegion"] as string) ||
                   (a["storagePool"] as string) ||

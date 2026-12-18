@@ -5,6 +5,10 @@ import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { requireZillionaireModule } from "@/lib/server/roles";
 import { requireStepUp } from "@/lib/server/zillionaire-access";
 import { removeTitleCompletely } from "@/lib/server/storage/remove-title";
+import { getPricingConfig } from "@/lib/server/pricing";
+import { buildTitlePricing, parseBasePriceUsdMinor } from "@/lib/server/title-pricing";
+import { invalidateCatalogCache } from "@/lib/server/catalog-cache";
+import { minorUnitDigits } from "@/lib/server/currency";
 
 const actionSchema = z.discriminatedUnion("action", [
   z.object({
@@ -58,6 +62,19 @@ const actionSchema = z.discriminatedUnion("action", [
     claimant: z.string().trim().min(1).max(200),
     complaintRef: z.string().trim().min(1).max(100),
     reason: z.string().trim().min(3).max(1000),
+  }),
+  z.object({
+    action: z.literal("set_pricing"),
+    pricingMode: z.enum(["free", "per_minute"]),
+    /** Price per minute in US cents, converted into every region's currency. */
+    basePricePerMinuteUsdMinor: z.number().int().optional(),
+    /** Optional fixed local price per minute, by currency, in normal money (e.g. 50 for ₦50). */
+    currencyOverrides: z
+      .record(z.string().regex(/^[A-Z]{3}$/), z.number().positive().max(10_000_000))
+      .default({}),
+    /** true = only show the regional prices, don't save. */
+    preview: z.boolean().default(false),
+    reason: z.string().trim().max(1000).default("Price changed in Zillionaire"),
   }),
   z.object({
     action: z.literal("hard_delete"),
@@ -242,6 +259,117 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
               createdAt: now,
             });
             return Response.json({ success: true, channelId: body.channelId });
+          }
+
+          if (body.action === "set_pricing") {
+            // Change a title's price at any time, even while it is live. People already
+            // watching pay the new price from their next billed second.
+            const config = await getPricingConfig(fs);
+            const pricing =
+              body.pricingMode === "free"
+                ? buildTitlePricing("free", 0, config)
+                : buildTitlePricing(
+                    "per_minute",
+                    parseBasePriceUsdMinor(body.basePricePerMinuteUsdMinor),
+                    config,
+                  );
+            const overrides: Record<string, number> = {};
+            if (body.pricingMode !== "free") {
+              for (const [currency, major] of Object.entries(body.currencyOverrides)) {
+                const minor = Math.round(major * 10 ** minorUnitDigits(currency));
+                if (minor >= 1) overrides[currency] = minor;
+              }
+            }
+            for (const [currency, minor] of Object.entries(overrides)) {
+              if (!(currency in pricing.ratePerMinuteByCurrency)) continue;
+              pricing.ratePerMinuteByCurrency[currency] = minor;
+              const region = pricing.regions.find((r) => r.currency === currency);
+              if (region) {
+                region.ratePerMinuteMinor = minor;
+                region.ratePerMinute = minor / 10 ** minorUnitDigits(currency);
+                region.fixed = true;
+                for (const country of region.countries) {
+                  if (country in pricing.ratePerMinuteByCountry)
+                    pricing.ratePerMinuteByCountry[country] = minor;
+                }
+              }
+            }
+            // Regions the title is approved to be watched in.
+            const availability =
+              asset["regionAvailability"] && typeof asset["regionAvailability"] === "object"
+                ? (asset["regionAvailability"] as { mode?: string; countries?: unknown })
+                : null;
+            const availableCountries =
+              availability?.mode === "WHITELIST" && Array.isArray(availability.countries)
+                ? (availability.countries as unknown[]).map((c) => String(c).toUpperCase())
+                : null;
+            const blockedCountries =
+              availability?.mode === "BLACKLIST" && Array.isArray(availability.countries)
+                ? new Set((availability.countries as unknown[]).map((c) => String(c).toUpperCase()))
+                : null;
+            const regions = pricing.regions
+              .map((region) => ({
+                ...region,
+                countries: region.countries.filter(
+                  (country) =>
+                    (!availableCountries || availableCountries.includes(country)) &&
+                    !blockedCountries?.has(country),
+                ),
+              }))
+              .filter(
+                (region) =>
+                  (!availableCountries && !blockedCountries) || region.countries.length > 0,
+              );
+            if (body.preview) {
+              return Response.json({
+                preview: true,
+                pricingMode: pricing.pricingMode,
+                regions,
+                availability: availableCountries
+                  ? "selected"
+                  : blockedCountries
+                    ? "except"
+                    : "worldwide",
+              });
+            }
+            const viewerCurrency =
+              typeof asset["currency"] === "string" ? (asset["currency"] as string) : "USD";
+            const update = {
+              pricingMode: pricing.pricingMode,
+              pricingRule: pricing.pricingMode === "free" ? "exempt" : "custom",
+              isFree: pricing.pricingMode === "free",
+              basePricePerMinuteUsdMinor: pricing.basePricePerMinuteUsdMinor,
+              ratePerMinuteByCurrency: pricing.ratePerMinuteByCurrency,
+              ratePerMinuteByCountry: pricing.ratePerMinuteByCountry,
+              ratePerMinuteMinor:
+                pricing.ratePerMinuteByCurrency[viewerCurrency] ??
+                pricing.ratePerMinuteByCurrency["USD"] ??
+                0,
+              pricePerMinuteMinor: pricing.basePricePerMinuteUsdMinor,
+              currencyPriceOverrides: overrides,
+              pricingSetAt: now,
+              pricingSetBy: actor.uid,
+              updatedAt: now,
+            };
+            await fs.set(`contentAssets/${assetId}`, { ...asset, ...update });
+            await fs.set(`auditLog/${auditId}`, {
+              actorUid: actor.uid,
+              action: "content.price_changed",
+              targetId: assetId,
+              before: {
+                pricingMode: asset["pricingMode"] ?? null,
+                basePricePerMinuteUsdMinor: asset["basePricePerMinuteUsdMinor"] ?? null,
+              },
+              after: {
+                pricingMode: update.pricingMode,
+                basePricePerMinuteUsdMinor: update.basePricePerMinuteUsdMinor,
+                currencyPriceOverrides: overrides,
+              },
+              reason: body.reason,
+              createdAt: now,
+            });
+            invalidateCatalogCache();
+            return Response.json({ success: true, pricingMode: pricing.pricingMode, regions });
           }
 
           if (body.action === "change_age_rating") {

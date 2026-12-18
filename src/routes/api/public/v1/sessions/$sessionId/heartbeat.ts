@@ -8,6 +8,8 @@ import {
   type FirestoreWrite,
 } from "@/lib/server/firebase-admin";
 import { errorBody } from "@/lib/server/api";
+import { getPricingConfig } from "@/lib/server/pricing";
+import { liveTitleRateMinor } from "@/lib/server/live-title-rate";
 import { signSessionLeaseToken, verifySessionLeaseToken } from "@/lib/server/session-lease-token";
 import { releaseSessionLease, renewSessionLease } from "@/lib/server/session-limits";
 import { sessionSpendableBalance, settleSessionHold } from "@/lib/server/session-holds";
@@ -127,6 +129,35 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
             playbackSecondsForEgress,
           );
 
+          // Live price: a price change made in Zillionaire applies to people already watching,
+          // from their next billed second. Earlier minutes keep the price they were watched at.
+          const sessionAssetId =
+            typeof initialSession["contentAssetId"] === "string"
+              ? (initialSession["contentAssetId"] as string)
+              : "";
+          const liveRate =
+            sessionAssetId && initialSession["privatePreview"] !== true
+              ? await (async () => {
+                  try {
+                    const [assetDoc, pricingConfig] = await Promise.all([
+                      fs.getDoc("contentAssets/" + sessionAssetId),
+                      getPricingConfig(fs),
+                    ]);
+                    return liveTitleRateMinor(
+                      assetDoc,
+                      pricingConfig,
+                      sessionAssetId,
+                      String(initialSession["channelId"] ?? ""),
+                      typeof initialSession["currency"] === "string"
+                        ? (initialSession["currency"] as string)
+                        : "NGN",
+                    );
+                  } catch {
+                    return null;
+                  }
+                })()
+              : null;
+
           const response = await fs.transact(readPaths, (docs) => {
             const session = requireSessionOwned(docs[0] ?? null, sessionId, user.uid);
             const wallet = docs[1] ?? {};
@@ -182,8 +213,16 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
               playbackPositionMs,
               elapsed,
             );
-            const rate = integer(session["ratePerMinuteMinor"]);
-            const previousBilledSeconds = integer(session["billedSeconds"]);
+            const sessionRate = integer(session["ratePerMinuteMinor"]);
+            const rate = liveRate ?? sessionRate;
+            const rateChanged = rate !== sessionRate;
+            const totalBilledSeconds = integer(session["billedSeconds"]);
+            // Seconds billed at the current price; a price change starts a new segment so the
+            // minutes already watched are never re-priced.
+            const segmentStartSeconds = rateChanged
+              ? totalBilledSeconds
+              : Math.min(totalBilledSeconds, integer(session["rateSegmentStartSeconds"]));
+            const previousBilledSeconds = totalBilledSeconds - segmentStartSeconds;
             const balance = integer(wallet["balanceMinor"]);
             const heldBalance = integer(wallet["heldBalanceMinor"]);
             const ownHold =
@@ -259,8 +298,11 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
               charge.chargeMinor,
             );
             const newSession = {
-              billedSeconds: charge.billedSeconds,
+              billedSeconds: segmentStartSeconds + charge.billedSeconds,
               sessionTotalMinor: newSessionTotal,
+              ratePerMinuteMinor: rate,
+              rateSegmentStartSeconds: segmentStartSeconds,
+              ...(rateChanged ? { paidPlayback: rate > 0, priceChangedAt: nowIso } : {}),
               lastHeartbeatAt: nowIso,
               lastClientSequence: clientSequence,
               lastPlaybackState: playbackState,
@@ -534,12 +576,19 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
                 });
               }
             }
-            const snapshot = toSessionSnapshot(
-              sessionId,
-              { ...session, ...newSession },
-              newBalance,
-              null,
-            );
+            const snapshot = {
+              ...toSessionSnapshot(sessionId, { ...session, ...newSession }, newBalance, null),
+              ...(rateChanged ? { priceChanged: true } : {}),
+              ...(!active && !missedTwoHeartbeats
+                ? {
+                    endReason: "WALLET_LIMIT",
+                    code: "INSUFFICIENT_FUNDS",
+                    message: viewer.guest
+                      ? "This video is now paid. Sign in and top up your wallet to keep watching."
+                      : "You don't have enough balance to keep watching. Top up your wallet to continue.",
+                  }
+                : {}),
+            };
             writes.push({
               update: {
                 name: fs.docName(receiptPath),

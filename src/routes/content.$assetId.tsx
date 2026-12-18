@@ -595,7 +595,9 @@ export function ContentDetailsPage() {
             leaseTokenRef.current = result["leaseToken"];
           if (result["active"] === false) {
             setMessage(
-              "This playback session has ended. Check your wallet or viewing limit before starting again.",
+              typeof result["message"] === "string"
+                ? (result["message"] as string)
+                : "This playback session has ended. Check your wallet or viewing limit before starting again.",
             );
             setPlaybackUrl("");
             setSessionId("");

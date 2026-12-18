@@ -48,6 +48,7 @@ import {
 } from "lucide-react";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
 import { BrandWatermark } from "@/components/BrandWatermark";
+import { TitlePriceEditor } from "@/components/zillionaire/TitlePriceEditor";
 import type {
   ShelfDefinition,
   FeaturedHero,
@@ -133,6 +134,9 @@ interface ContentAsset {
   ratingAverage: number;
   ratingCount: number;
   commentsCount: number;
+  pricingMode?: "free" | "per_minute";
+  basePricePerMinuteUsdMinor?: number | null;
+  currencyPriceOverrides?: Record<string, number>;
   featured: boolean;
   storageLocation: string;
   rightsStatus: string;
@@ -186,6 +190,7 @@ function ZillionaireMoviesPage({
 
   // Edit Details Modal
   const [editingAsset, setEditingAsset] = useState<ContentAsset | null>(null);
+  const [pricingAsset, setPricingAsset] = useState<ContentAsset | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDesc, setEditDesc] = useState("");
   const [editCategory, setEditCategory] = useState("general");
@@ -1004,6 +1009,17 @@ function ZillionaireMoviesPage({
                           className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded"
                         >
                           <Edit className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => setPricingAsset(a)}
+                          title="Change price (works while live)"
+                          className="rounded bg-emerald-950 px-2 py-1 text-[10px] font-bold text-emerald-200 hover:bg-emerald-900"
+                        >
+                          {a.pricingMode === "free"
+                            ? "Free"
+                            : a.basePricePerMinuteUsdMinor
+                              ? `$${(a.basePricePerMinuteUsdMinor / 100).toFixed(2)}/min`
+                              : "Price"}
                         </button>
                         {a.status === "ready" && a.contentStatus !== "published" && (
                           <button
@@ -1937,6 +1953,18 @@ function ZillionaireMoviesPage({
               </div>
             </div>
           </div>
+        )}
+
+        {pricingAsset && (
+          <TitlePriceEditor
+            title={pricingAsset}
+            token={token}
+            onClose={() => setPricingAsset(null)}
+            onSaved={() => {
+              setActionFeedback("Price updated. It applies now, including to people watching.");
+              void fetchAssets();
+            }}
+          />
         )}
 
         {/* Modal: Edit Details */}
