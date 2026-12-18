@@ -17,8 +17,18 @@ import {
 // Split anything over 20 MB into parallel parts: mid-size videos now upload several pieces
 // at once instead of one long single request.
 export const MULTIPART_THRESHOLD_BYTES = 20 * 1024 * 1024;
-const CONCURRENCY = 6;
-const MAX_ATTEMPTS_PER_PART = 6;
+/** Parts sent at once. Bigger files get more lanes so a slow lane doesn't hold the rest up. */
+function concurrencyFor(totalBytes: number): number {
+  if (totalBytes >= 2 * 1024 * 1024 * 1024) return 10;
+  if (totalBytes >= 300 * 1024 * 1024) return 8;
+  return 6;
+}
+/** Storage refusals (not network drops) allowed per part before the upload stops. */
+const MAX_ATTEMPTS_PER_PART = 8;
+/** A part that makes no progress for this long is restarted (stuck connection). */
+const STALL_TIMEOUT_MS = 45_000;
+/** How long the upload keeps waiting for the internet to come back before giving up. */
+const MAX_OFFLINE_WAIT_MS = 30 * 60_000;
 const SIGN_BATCH = 50;
 /** Re-sign piece links well before Backblaze's one-hour expiry. */
 const LINK_LIFETIME_MS = 45 * 60_000;
@@ -69,6 +79,36 @@ function wait(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
+function isOnline(): boolean {
+  return typeof navigator === "undefined" || navigator.onLine !== false;
+}
+
+/** Resolves when the browser is back online (or after a short pause if it can't tell). */
+function waitForOnline(signal?: AbortSignal): Promise<void> {
+  if (isOnline()) return wait(2_000, signal);
+  return new Promise((resolve, reject) => {
+    const done = () => {
+      window.removeEventListener("online", done);
+      clearInterval(poll);
+      resolve();
+    };
+    // Some phones never fire "online"; check every few seconds as well.
+    const poll = setInterval(() => {
+      if (isOnline()) done();
+    }, 3_000);
+    window.addEventListener("online", done);
+    signal?.addEventListener(
+      "abort",
+      () => {
+        window.removeEventListener("online", done);
+        clearInterval(poll);
+        reject(new Error("Upload cancelled."));
+      },
+      { once: true },
+    );
+  });
+}
+
 export async function multipartUpload(options: {
   target: MultipartTarget;
   file: Blob;
@@ -87,11 +127,16 @@ export async function multipartUpload(options: {
   const links = new Map<number, Signed>();
   const loadedByPart = new Map<number, number>();
   let lastHost = "";
+  // The bar never moves backwards: a part that is re-sent after a dropped connection
+  // keeps its place until the real bytes overtake it again.
+  let shown = 0;
+  let completedParts = 0;
   const report = () => {
     let loaded = 0;
     for (const value of loadedByPart.values()) loaded += value;
     loaded = Math.min(loaded, total);
-    options.onProgress?.(Math.min(99, Math.floor((loaded / total) * 100)), loaded, total);
+    shown = Math.max(shown, loaded);
+    options.onProgress?.(Math.min(99, Math.floor((shown / total) * 100)), shown, total);
   };
 
   async function signFrom(first: number): Promise<void> {
@@ -127,24 +172,55 @@ export async function multipartUpload(options: {
     const begin = (partNumber - 1) * partSize;
     const blob = file.slice(begin, Math.min(begin + partSize, total));
     let lastError: unknown = null;
-    for (let attempt = 1; attempt <= MAX_ATTEMPTS_PER_PART; attempt++) {
+    let refusals = 0;
+    let transientDrops = 0;
+    let offlineSince = 0;
+    let attempt = 0;
+    while (refusals < MAX_ATTEMPTS_PER_PART) {
+      attempt++;
       if (signal?.aborted) throw new Error("Upload cancelled.");
+      // No internet: pause this part (without using up retries) until it comes back.
+      if (!isOnline()) {
+        offlineSince = offlineSince || Date.now();
+        if (Date.now() - offlineSince > MAX_OFFLINE_WAIT_MS)
+          throw new UploadNetworkError(lastHost, 0, total);
+        await waitForOnline(signal);
+        continue;
+      }
+      offlineSince = 0;
+      // Each try has its own controller so a stuck connection can be restarted.
+      const attemptControl = new AbortController();
+      const onOuterAbort = () => attemptControl.abort();
+      signal?.addEventListener("abort", onOuterAbort, { once: true });
+      let stallTimer: ReturnType<typeof setTimeout> | null = null;
+      let stalled = false;
+      const armStall = () => {
+        if (stallTimer) clearTimeout(stallTimer);
+        stallTimer = setTimeout(() => {
+          stalled = true;
+          attemptControl.abort();
+        }, STALL_TIMEOUT_MS);
+      };
       try {
         const url = await linkFor(partNumber);
         lastHost = url;
+        armStall();
         const result = await uploadWithProgress(url, blob, {
           method: "PUT",
           onProgress: (_p, loaded) => {
+            armStall();
             loadedByPart.set(partNumber, loaded);
             report();
           },
-          ...(signal ? { signal } : {}),
+          signal: attemptControl.signal,
         });
         if (result.ok) {
           loadedByPart.set(partNumber, blob.size);
+          completedParts++;
           report();
           return;
         }
+        refusals++;
         lastError = new UploadHttpError(
           "Storage refused part of the video (" + result.status + ").",
           result.status,
@@ -155,10 +231,25 @@ export async function multipartUpload(options: {
       } catch (error) {
         if (signal?.aborted) throw error;
         lastError = error;
+        // Dropped or stuck connections are retried for as long as the internet is up;
+        // only storage refusals count towards giving up.
+        // Once any part has reached storage, the route works, so a network error is a
+        // passing drop: allow many more tries. Before that it may be a blocked route,
+        // which the caller handles by trying other storage.
+        if (stalled || !isOnline()) {
+          // not counted
+        } else if (completedParts > 0 && error instanceof UploadNetworkError) {
+          transientDrops++;
+          if (transientDrops > 40) refusals = MAX_ATTEMPTS_PER_PART;
+        } else {
+          refusals++;
+        }
+      } finally {
+        if (stallTimer) clearTimeout(stallTimer);
+        signal?.removeEventListener("abort", onOuterAbort);
       }
       loadedByPart.set(partNumber, 0);
-      report();
-      await wait(Math.min(15_000, 800 * 2 ** (attempt - 1)), signal);
+      await wait(Math.min(10_000, 500 * 2 ** Math.min(attempt - 1, 5)), signal);
     }
     throw lastError ?? new UploadNetworkError(lastHost, 0, total);
   }
@@ -177,7 +268,7 @@ export async function multipartUpload(options: {
   }
 
   try {
-    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, partCount) }, () => worker()));
+    await Promise.all(Array.from({ length: Math.min(concurrencyFor(total), partCount) }, () => worker()));
     if (failed) throw failed;
     await callMultipart(headers, { action: "complete", target, uploadId });
     options.onProgress?.(100, total, total);
