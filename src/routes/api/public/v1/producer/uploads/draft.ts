@@ -33,6 +33,12 @@ const draftSchema = z.object({
   evidenceUploadSessionId: z.string().max(64).default(""),
   copyrightHolderName: z.string().max(150).default(""),
   licenseType: z.string().max(50).default("owned"),
+  // Where people can watch it: kept with the draft so a resumed upload keeps the producer's choice.
+  visibilityMode: z.enum(["GLOBAL", "WHITELIST", "BLACKLIST"]).default("GLOBAL"),
+  visibilityCountries: z
+    .array(z.string().regex(/^[A-Z]{2}$/))
+    .max(260)
+    .default([]),
 });
 
 export const Route = createFileRoute("/api/public/v1/producer/uploads/draft")({
