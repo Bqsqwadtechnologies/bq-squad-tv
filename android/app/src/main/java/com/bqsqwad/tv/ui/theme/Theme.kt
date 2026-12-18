@@ -13,26 +13,45 @@ private val DarkColorScheme = darkColorScheme(
     secondary = Signal,
     background = Ink,
     surface = Indigo,
+    surfaceVariant = IndigoRaised,
     onPrimary = TextPrimary,
+    onSecondary = Ink,
     onBackground = TextPrimary,
     onSurface = TextPrimary,
+    onSurfaceVariant = TextMuted,
+    outline = BorderDark,
+    outlineVariant = BorderDark,
     error = LiveRed
 )
 
+// Light is the default, matching the website.
 private val LightColorScheme = lightColorScheme(
     primary = LightPrimary,
-    secondary = Signal,
+    secondary = LightPrimary,
+    tertiary = Signal,
     background = LightBackground,
     surface = LightSurface,
-    onPrimary = LightBackground,
+    surfaceVariant = LightSurfaceVariant,
+    surfaceContainer = LightSurface,
+    surfaceContainerLow = LightSurface,
+    surfaceContainerHigh = LightSurfaceVariant,
+    primaryContainer = LightPrimaryContainer,
+    onPrimaryContainer = LightTextPrimary,
+    secondaryContainer = LightPrimaryContainer,
+    onSecondaryContainer = LightTextPrimary,
+    onPrimary = LightOnPrimary,
+    onSecondary = LightOnPrimary,
     onBackground = LightTextPrimary,
     onSurface = LightTextPrimary,
+    onSurfaceVariant = LightTextMuted,
+    outline = LightBorder,
+    outlineVariant = LightBorder,
     error = LiveRed
 )
 
 @Composable
 fun BqSqwadTvTheme(
-    darkTheme: Boolean = true, // Default to dark theme as required by design specification
+    darkTheme: Boolean = false, // Light by default, like the website
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme

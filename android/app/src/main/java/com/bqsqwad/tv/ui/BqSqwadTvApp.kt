@@ -44,6 +44,7 @@ import com.bqsqwad.tv.ui.screens.*
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 private data class MainTab(
     val route: String,
@@ -74,7 +75,6 @@ fun BqSqwadTvApp(
     var maintenanceActive by remember { mutableStateOf(false) }
     var forceUpdateUrl by remember { mutableStateOf<String?>(null) }
     var updateRequired by remember { mutableStateOf(false) }
-    var publicConfigLoaded by remember { mutableStateOf(false) }
     fun refreshPublicConfig() {
         scope.launch {
             runCatching { auth.publicClientConfig() }.onSuccess { config ->
@@ -84,15 +84,13 @@ fun BqSqwadTvApp(
                 updateRequired = version.forceUpdateAndroid && BuildConfig.VERSION_CODE < version.minAndroidVersionCode
                 forceUpdateUrl = version.androidUpdateUrl.ifBlank { null }
             }
-            publicConfigLoaded = true
         }
     }
-    LaunchedEffect(Unit) { refreshPublicConfig() }
-    if (!publicConfigLoaded) {
-        Surface(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        }
-        return
+    // Loads in the background: the home screen never waits for it.
+    LaunchedEffect(Unit) {
+        refreshPublicConfig()
+        // Have Google sign-in ready before the viewer opens the sign-in page.
+        if (FirebaseAuth.getInstance().currentUser == null) runCatching { auth.googleWebClientId() }
     }
     if (updateRequired) {
         Surface(Modifier.fillMaxSize()) {
@@ -110,76 +108,37 @@ fun BqSqwadTvApp(
         MaintenanceScreen(onRetry = { refreshPublicConfig() })
         return
     }
-    // Firebase restores its persisted user asynchronously. Do not decide that
-    // the user is signed out from the initial, possibly-not-yet-restored null.
-    var authReady by remember { mutableStateOf(false) }
-    var signedInUid by remember { mutableStateOf<String?>(null) }
+    // Firebase restores the saved account on start-up, so the current user is known at once.
+    // The listener keeps it up to date; nothing here waits for the network.
+    var signedInUid by remember { mutableStateOf(FirebaseAuth.getInstance().currentUser?.uid) }
     DisposableEffect(Unit) {
         val firebaseAuth = FirebaseAuth.getInstance()
         val listener = FirebaseAuth.AuthStateListener { state ->
             signedInUid = state.currentUser?.uid
-            authReady = true
         }
         firebaseAuth.addAuthStateListener(listener)
         onDispose { firebaseAuth.removeAuthStateListener(listener) }
     }
-    if (!authReady) {
-        Surface(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
-        }
-        return
-    }
-    var launchComplete by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(700)
-        launchComplete = true
-    }
-    var themeSyncComplete by remember(signedInUid) { mutableStateOf(signedInUid == null) }
+    // The saved theme is applied in the background; the app opens straight away.
     LaunchedEffect(signedInUid) {
         if (signedInUid != null) {
-            themeSyncComplete = false
             auth.loadThemePreference()?.let(onThemeModeChange)
         }
-        themeSyncComplete = true
     }
-    val initialDestination =
-        remember {
-            if (signedInUid != null) "home" else "signin"
-        }
+    // Everyone lands on the home page. Sign-in is asked for only when a feature needs an account.
+    val initialDestination = "home"
+    suspend fun routeAfterSignIn(stayHere: () -> Unit) {
+        if (FirebaseAuth.getInstance().currentUser == null) return
+        val complete =
+            withTimeoutOrNull(8_000) { runCatching { auth.isProfileComplete() }.getOrNull() } ?: true
+        // A completed profile is never trapped by a slow or failed legal check.
+        val needsLegal =
+            if (complete) withTimeoutOrNull(8_000) { runCatching { auth.needsLegalAcceptance() }.getOrNull() } ?: false else true
+        if (complete && !needsLegal) stayHere() else nav.navigate("profile-setup") { launchSingleTop = true }
+    }
     val backStackEntry by nav.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = mainTabs.any { it.route == currentRoute }
-
-    if (!launchComplete || !themeSyncComplete) {
-        Surface(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    androidx.compose.foundation.Image(
-                        painter = painterResource(com.bqsqwad.tv.R.drawable.bq_sqwad_tv_mark),
-                        contentDescription = "BQ SQWAD TV logo",
-                        modifier = Modifier.size(148.dp),
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    Text(
-                        "WATCH • STREAM • ENJOY",
-                        color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
-                        style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
-                    )
-                    Spacer(Modifier.height(14.dp))
-                    CircularProgressIndicator()
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        "Entertainment Without Limits",
-                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-                    )
-                }
-            }
-        }
-        return
-    }
 
     Surface(Modifier.fillMaxSize()) {
         Scaffold(
@@ -212,15 +171,10 @@ fun BqSqwadTvApp(
                 composable("signin") {
                     SignInScreen {
                         scope.launch {
-                            // Stay on sign-in if Firebase has no signed-in user.
-                            if (FirebaseAuth.getInstance().currentUser == null) return@launch
-                            val complete = runCatching { auth.isProfileComplete() }.getOrDefault(false)
-                            // A completed profile is never trapped by a transient legal-check failure.
-                            val needsLegal = if (complete) runCatching { auth.needsLegalAcceptance() }.getOrDefault(false) else true
-                            val destination = if (complete && !needsLegal) "home" else "profile-setup"
-                            nav.navigate(destination) {
-                                popUpTo("signin") { inclusive = true }
-                                launchSingleTop = true
+                            routeAfterSignIn {
+                                if (!nav.popBackStack()) {
+                                    nav.navigate("home") { popUpTo("signin") { inclusive = true } }
+                                }
                             }
                         }
                     }
@@ -246,6 +200,7 @@ fun BqSqwadTvApp(
                     LiveTvScreen(onChannel = { nav.navigate("channel/$it") })
                 }
                 composable("library") {
+                  SignInGate(signedInUid, { scope.launch { routeAfterSignIn {} } }) {
                     LibraryScreen(onItem = { item ->
                         val carrier = item.channelId
                         if (item.isTitle() && carrier != null) {
@@ -254,6 +209,7 @@ fun BqSqwadTvApp(
                             nav.navigate("channel/${item.id}")
                         }
                     })
+                  }
                 }
                 composable("downloads") {
                     DownloadsScreen(
@@ -275,6 +231,7 @@ fun BqSqwadTvApp(
                     )
                 }
                 composable("account") {
+                  SignInGate(signedInUid, { scope.launch { routeAfterSignIn {} } }) {
                     AccountScreen(
                         onWallet = { nav.navigate("wallet") },
                         onProducer = { openConsole(context, "/producer") },
@@ -284,9 +241,10 @@ fun BqSqwadTvApp(
                         onConsoles = { nav.navigate("consoles") },
                         onSignOut = {
                             FirebaseAuth.getInstance().signOut()
-                            nav.navigate("signin") { popUpTo(0) }
+                            nav.navigate("home") { popUpTo(0) }
                         },
                     )
+                  }
                 }
                 composable("search") {
                     SearchScreen(onBack = { nav.popBackStack() }, onChannel = { nav.navigate("channel/$it") })
@@ -327,6 +285,7 @@ fun BqSqwadTvApp(
                         entry.arguments?.getString("channelId").orEmpty(),
                         onExit = { nav.popBackStack() },
                         onTopUp = { nav.navigate("wallet") },
+                        onSignIn = { nav.navigate("signin") },
                         contentAssetId = entry.arguments?.getString("assetId"),
                     )
                 }
@@ -342,6 +301,7 @@ fun BqSqwadTvApp(
                         entry.arguments?.getString("id").orEmpty(),
                         onExit = { nav.popBackStack() },
                         onTopUp = { nav.navigate("wallet") },
+                        onSignIn = { nav.navigate("signin") },
                     )
                 }
                 composable(
@@ -356,13 +316,24 @@ fun BqSqwadTvApp(
                         entry.arguments?.getString("id").orEmpty(),
                         onExit = { nav.popBackStack() },
                         onTopUp = { nav.navigate("wallet") },
+                        onSignIn = { nav.navigate("signin") },
                     )
                 }
-                composable("history") { HistoryScreen(onBack = { nav.popBackStack() }) }
-                composable("notifications") { NotificationsScreen(onBack = { nav.popBackStack() }) }
-                composable("wallet") { WalletScreen(onBack = { nav.popBackStack() }) }
+                composable("history") { SignInGate(signedInUid, { scope.launch { routeAfterSignIn {} } }) { HistoryScreen(onBack = { nav.popBackStack() }) } }
+                composable("notifications") { SignInGate(signedInUid, { scope.launch { routeAfterSignIn {} } }) { NotificationsScreen(onBack = { nav.popBackStack() }) } }
+                composable("wallet") { SignInGate(signedInUid, { scope.launch { routeAfterSignIn {} } }) { WalletScreen(onBack = { nav.popBackStack() }) } }
                 composable("consoles") { ConsolesScreen(onBack = { nav.popBackStack() }) }
             }
         }
     }
+}
+
+/** Shows the sign-in form in place of a page that needs an account; the page appears once signed in. */
+@Composable
+private fun SignInGate(
+    signedInUid: String?,
+    onSignedIn: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    if (signedInUid == null) SignInScreen(onAuthenticated = onSignedIn) else content()
 }

@@ -8,6 +8,7 @@ import com.google.firebase.messaging.FirebaseMessaging
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
@@ -43,7 +44,23 @@ class AuthRepository(
             .create(ProfileApi::class.java)
     }
 
-    suspend fun googleWebClientId(): String = profileApi.googleAuthConfig().googleClientId.trim()
+    /** Fetched once per app run and reused, so the Google button is ready immediately. */
+    suspend fun googleWebClientId(): String {
+        cachedGoogleClientId?.let { return it }
+        val id = profileApi.googleAuthConfig().googleClientId.trim()
+        if (id.isNotBlank()) cachedGoogleClientId = id
+        return id
+    }
+
+    fun cachedGoogleWebClientId(): String = cachedGoogleClientId.orEmpty()
+
+    companion object {
+        @Volatile private var cachedGoogleClientId: String? = null
+
+        /** Work that should never hold up signing in (push token, country check). */
+        private val backgroundScope =
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+    }
 
     suspend fun publicClientConfig(): PublicClientConfigResponse = profileApi.publicClientConfig()
 
@@ -113,8 +130,10 @@ class AuthRepository(
             } ?: error("Firebase did not return an authenticated account.")
 
         user.reload().awaitResult()
-        registerPushTokenIfAvailable()
-        detectCountryForCurrentAccount()
+        backgroundScope.launch {
+            registerPushTokenIfAvailable()
+            detectCountryForCurrentAccount()
+        }
         val verified = user.isEmailVerified
         val verification =
             if (verified) {
@@ -161,8 +180,11 @@ class AuthRepository(
     suspend fun signInGoogle(idToken: String) {
         val credential = GoogleAuthProvider.getCredential(idToken, null)
         auth.signInWithCredential(credential).awaitResult()
-        registerPushTokenIfAvailable()
-        detectCountryForCurrentAccount()
+        // Signed in. Finish the extras in the background so the viewer is not kept waiting.
+        backgroundScope.launch {
+            registerPushTokenIfAvailable()
+            detectCountryForCurrentAccount()
+        }
     }
 
     suspend fun ensurePublicLegalPagesPublished() {

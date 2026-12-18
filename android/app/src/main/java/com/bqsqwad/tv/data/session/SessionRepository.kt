@@ -17,6 +17,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import java.io.IOException
 import java.util.UUID
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
@@ -43,9 +44,8 @@ class SessionRepository {
     }
 
     private suspend fun bearer(): String {
-        val user =
-            FirebaseAuth.getInstance().currentUser
-                ?: throw PlaybackStartException("Please sign in again to watch.", "UNAUTHENTICATED")
+        // Signed-out visitors play free titles as guests; the server asks them to sign in for paid ones.
+        val user = FirebaseAuth.getInstance().currentUser ?: return ""
         // A cached token can be minutes from expiry; fall back to a forced refresh so a signed-in
         // viewer is never told to sign in just because the cached token went stale.
         val token =
@@ -61,8 +61,11 @@ class SessionRepository {
         contentAssetId: String? = null,
     ): SessionSnapshot {
         val auth = bearer()
+        val guest = auth.isEmpty()
         val nonce =
-            try {
+            if (guest) {
+                UUID.randomUUID().toString()
+            } else try {
                 api.integrityChallenge(auth).nonce
             } catch (error: HttpException) {
                 throw PlaybackStartException(PlaybackStartException.messageFor(null, error.code()), null)
@@ -70,12 +73,17 @@ class SessionRepository {
                 throw PlaybackStartException("Check your connection and try again.", "NETWORK")
             }
         val integrity =
-            try {
-                IntegrityManagerFactory
-                    .create(context)
-                    .requestIntegrityToken(IntegrityTokenRequest.builder().setNonce(nonce).build())
-                    .awaitResult()
-                    .token()
+            if (guest) {
+                PlaybackStartException.PLAY_INTEGRITY_UNAVAILABLE_TOKEN
+            } else try {
+                // Never let Google Play hold the video up for long; the server decides what to accept.
+                withTimeoutOrNull(6_000) {
+                    IntegrityManagerFactory
+                        .create(context)
+                        .requestIntegrityToken(IntegrityTokenRequest.builder().setNonce(nonce).build())
+                        .awaitResult()
+                        .token()
+                } ?: PlaybackStartException.PLAY_INTEGRITY_UNAVAILABLE_TOKEN
             } catch (error: Exception) {
                 if (error is kotlin.coroutines.cancellation.CancellationException) throw error
                 // Google Play could not vouch for this install (for example, the APK was sideloaded
@@ -159,6 +167,7 @@ class PlaybackStartException(
                 "RATE_LIMITED" -> "Too many attempts. Wait a minute and try again."
                 "AGE_RESTRICTED", "ADULT_CONTENT_RESTRICTED", "AGE_VERIFICATION_REQUIRED" -> "This video is for adults only."
                 "KIDS_MODE_RESTRICTED" -> "This video is not available in Kids mode."
+                "SIGN_IN_REQUIRED" -> "Sign in to watch this title. Free titles play without an account."
                 "UNAUTHENTICATED", "AUTH_EXPIRED", "SESSION_REVOKED" -> "We couldn't confirm your account just now. You're still signed in. Try again in a moment."
                 else ->
                     when (httpStatus) {

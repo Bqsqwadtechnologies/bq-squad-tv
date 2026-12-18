@@ -96,6 +96,7 @@ fun PlayerScreen(
     onExit: () -> Unit,
     onTopUp: () -> Unit = {},
     contentAssetId: String? = null,
+    onSignIn: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
@@ -119,6 +120,9 @@ fun PlayerScreen(
     var heartbeatSequence by remember { mutableLongStateOf(0L) }
     var localElapsed by remember { mutableLongStateOf(0L) }
     var showTopUp by remember { mutableStateOf(false) }
+    var showSignIn by remember { mutableStateOf(false) }
+    // Signing in on the sign-in page and coming back restarts playback with the account.
+    val viewerUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
     var retryCount by remember(channelId) { mutableIntStateOf(0) }
     val chatRepo = remember(context) { CatalogRepository(context) }
     var chatEnabled by remember(channelId) { mutableStateOf(false) }
@@ -168,13 +172,15 @@ fun PlayerScreen(
             delay(15_000)
         }
     }
-    LaunchedEffect(channelId, contentAssetId, retryCount) {
+    LaunchedEffect(channelId, contentAssetId, retryCount, viewerUid) {
         runCatching { repo.start(context, channelId, contentAssetId) }
             .onSuccess {
                 session = it
                 error = null
+                showSignIn = false
             }.onFailure {
                 error = (it as? PlaybackStartException)?.message ?: ErrorMessages.TRY_AGAIN
+                showSignIn = (it as? PlaybackStartException)?.code == "SIGN_IN_REQUIRED"
             }
     }
     DisposableEffect(session?.sessionId) {
@@ -815,6 +821,15 @@ fun PlayerScreen(
                 }
             }
         }
+    }
+    if (showSignIn) {
+        AlertDialog(
+            onDismissRequest = { showSignIn = false },
+            title = { Text("Sign in to watch") },
+            text = { Text("This is a paid title. Sign in or create an account to watch it. Free titles play without an account.") },
+            confirmButton = { TextButton(onClick = { showSignIn = false; onSignIn() }) { Text("Sign in") } },
+            dismissButton = { TextButton(onClick = { showSignIn = false }) { Text("Not now") } },
+        )
     }
     if (showTopUp) {
         AlertDialog(onDismissRequest = {

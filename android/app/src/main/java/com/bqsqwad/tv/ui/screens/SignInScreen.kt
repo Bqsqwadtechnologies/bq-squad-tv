@@ -65,8 +65,8 @@ fun SignInScreen(onAuthenticated: () -> Unit) {
     var legalConsentChecked by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
-    var googleClientId by remember { mutableStateOf("") }
-    var googleConfigLoading by remember { mutableStateOf(true) }
+    var googleClientId by remember { mutableStateOf(repository.cachedGoogleWebClientId()) }
+    var googleConfigLoading by remember { mutableStateOf(googleClientId.isBlank()) }
     var googleConfigError by remember { mutableStateOf(false) }
 
     fun loadGoogleConfig() {
@@ -80,10 +80,13 @@ fun SignInScreen(onAuthenticated: () -> Unit) {
         }
     }
 
-    LaunchedEffect(Unit) { loadGoogleConfig() }
+    LaunchedEffect(Unit) { if (googleClientId.isBlank()) loadGoogleConfig() }
 
     suspend fun continueAfterLegalCheck() {
-        if (repository.needsLegalAcceptance()) {
+        // A slow check never keeps the viewer stuck on "Please wait".
+        val needsLegal =
+            kotlinx.coroutines.withTimeoutOrNull(8_000) { runCatching { repository.needsLegalAcceptance() }.getOrNull() } ?: false
+        if (needsLegal) {
             legalAcceptancePending = true
             legalConsentChecked = false
         } else {
@@ -106,10 +109,36 @@ fun SignInScreen(onAuthenticated: () -> Unit) {
                 .align(Alignment.CenterHorizontally)
                 .size(112.dp),
         )
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(modifier = Modifier.height(20.dp))
+        // Clear choice between signing in and creating a new account.
+        androidx.compose.material3.TabRow(selectedTabIndex = if (createAccount) 1 else 0) {
+            androidx.compose.material3.Tab(
+                selected = !createAccount,
+                enabled = !verificationPending && !busy,
+                onClick = { createAccount = false; legalConsentChecked = false; message = null },
+                text = { Text("Sign in") },
+            )
+            androidx.compose.material3.Tab(
+                selected = createAccount,
+                enabled = !verificationPending && !busy,
+                onClick = { createAccount = true; legalConsentChecked = false; message = null },
+                text = { Text("Create account") },
+            )
+        }
+        Spacer(modifier = Modifier.height(16.dp))
         Text(
             text = if (createAccount) "Create your account" else "Welcome back",
             style = MaterialTheme.typography.titleLarge,
+        )
+        Text(
+            text =
+                if (createAccount) {
+                    "New to BQ SQWAD TV? Sign up with Google or with your email and a password."
+                } else {
+                    "Sign in with Google or your email. No account yet? Tap Create account."
+                },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(modifier = Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -205,7 +234,7 @@ fun SignInScreen(onAuthenticated: () -> Unit) {
                     modifier = Modifier.size(20.dp),
                 )
                 Spacer(modifier = Modifier.width(10.dp))
-                Text("Continue with Google")
+                Text(if (busy) "Signing in with Google…" else if (createAccount) "Sign up with Google" else "Continue with Google")
             }
         } else {
             OutlinedButton(
