@@ -162,6 +162,8 @@ export async function restoreWebSession(): Promise<string | null> {
       const response = await fetch("/api/public/v1/auth/web/session/refresh", {
         method: "POST",
         credentials: "same-origin",
+        // Never leave a page waiting on a stuck connection.
+        signal: AbortSignal.timeout(15_000),
         headers: { "content-type": "application/json", ...(await getWebAppCheckHeaders()) },
         body: "{}",
       });

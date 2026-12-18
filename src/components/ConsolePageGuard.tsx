@@ -1264,6 +1264,38 @@ function ConsoleAuthPortal({
   );
 }
 
+/**
+ * The last confirmed access for each console area, kept in memory for this tab only. Moving
+ * between console pages then opens the page at once while access is re-checked quietly in
+ * the background (the server still checks every request). Cleared by a full reload.
+ */
+const recentAccess = new Map<string, { token: string; account: ConsoleAccount; at: number }>();
+const RECENT_ACCESS_MS = 10 * 60 * 1000;
+
+function tokenStillFresh(token: string): boolean {
+  try {
+    const payload = token.split(".")[1] ?? "";
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="))) as {
+      exp?: number;
+    };
+    return typeof claims.exp === "number" && claims.exp * 1000 > Date.now() + 60_000;
+  } catch {
+    return false;
+  }
+}
+
+function recentAccessFor(key: string) {
+  const entry = recentAccess.get(key);
+  if (!entry || Date.now() - entry.at > RECENT_ACCESS_MS || !tokenStillFresh(entry.token)) {
+    return null;
+  }
+  return entry;
+}
+
+/** How long the loading screen may show before offering a retry instead of spinning. */
+const SLOW_CHECK_MS = 20_000;
+
 export function ConsolePageGuard({
   role: configuredRole,
   module: configuredModule,
@@ -1311,18 +1343,50 @@ export function ConsolePageGuard({
         remainingLockSeconds?: number | undefined;
       }
     | { status: "authorized"; token: string; account: ConsoleAccount }
-  >({ status: "checking" });
+    | { status: "slow" }
+  >(() => {
+    const cached = recentAccessFor(role + "|" + requiredModules.join("|"));
+    return cached
+      ? { status: "authorized", token: cached.token, account: cached.account }
+      : { status: "checking" };
+  });
+  const [checkAttempt, setCheckAttempt] = useState(0);
 
   const isZillionaireRoute = role === "zillionaire";
+  const accessKey = role + "|" + requiredModules.join("|");
 
   useEffect(() => {
     let active = true;
+    // Never spin forever: after a while, offer a retry (the check keeps running meanwhile).
+    const slowTimer = window.setTimeout(() => {
+      if (active)
+        setState((current) => (current.status === "checking" ? { status: "slow" } : current));
+    }, SLOW_CHECK_MS);
+    const settle = (next: Parameters<typeof setState>[0]) => {
+      if (!active) return;
+      window.clearTimeout(slowTimer);
+      setState((current) => {
+        const resolved = typeof next === "function" ? next(current) : next;
+        if (resolved.status === "authorized") {
+          recentAccess.set(accessKey, {
+            token: resolved.token,
+            account: resolved.account,
+            at: Date.now(),
+          });
+          // Same result as the page already shows: keep it, so the page doesn't reload.
+          if (current.status === "authorized" && current.token === resolved.token) return current;
+        } else {
+          recentAccess.delete(accessKey);
+        }
+        return resolved;
+      });
+    };
 
     void (async () => {
       try {
         const token = await restoreWebSession();
         if (!token) {
-          if (active) setState({ status: "signed_out" });
+          settle({ status: "signed_out" });
           return;
         }
 
@@ -1333,7 +1397,7 @@ export function ConsolePageGuard({
         });
 
         if (!response.ok) {
-          if (active) setState({ status: "signed_out" });
+          settle({ status: "signed_out" });
           return;
         }
 
@@ -1349,7 +1413,7 @@ export function ConsolePageGuard({
             if (!statusRes.ok) {
               // Fail closed: an unavailable owner-security endpoint must never unlock
               // the Zillionaire console.
-              if (active) setState({ status: "denied", token, account });
+              settle({ status: "denied", token, account });
               return;
             }
             const statusData = (await statusRes.json()) as {
@@ -1360,23 +1424,22 @@ export function ConsolePageGuard({
               remainingLockSeconds?: number;
             };
             if (!statusData.configured) {
-              if (active) setState({ status: "setup_required" });
+              settle({ status: "setup_required" });
               return;
             }
             if (!statusData.unlocked) {
-              if (active)
-                setState({
-                  status: "locked",
-                  token,
-                  mfaEnabled: Boolean(statusData.mfaEnabled),
-                  lockedOut: statusData.lockedOut,
-                  remainingLockSeconds: statusData.remainingLockSeconds,
-                });
+              settle({
+                status: "locked",
+                token,
+                mfaEnabled: Boolean(statusData.mfaEnabled),
+                lockedOut: statusData.lockedOut,
+                remainingLockSeconds: statusData.remainingLockSeconds,
+              });
               return;
             }
             authorized = true;
           } else if (account.needsOwnerVerification) {
-            if (active) setState({ status: "unverified_owner", token, email: account.email || "" });
+            settle({ status: "unverified_owner", token, email: account.email || "" });
             return;
           } else if (requiredModules.length > 0) {
             // Delegated operators may open a page only when at least one of its
@@ -1387,7 +1450,7 @@ export function ConsolePageGuard({
           }
         } else if (role === "producer") {
           if (account.emailVerified !== true) {
-            if (active) setState({ status: "unverified_producer", email: account.email || "" });
+            settle({ status: "unverified_producer", email: account.email || "" });
             return;
           }
           authorized = Boolean(
@@ -1406,22 +1469,23 @@ export function ConsolePageGuard({
           );
         }
 
-        if (active) {
-          setState(
-            authorized
-              ? { status: "authorized", token, account }
-              : { status: "denied", token, account },
-          );
-        }
+        settle(
+          authorized
+            ? { status: "authorized", token, account }
+            : { status: "denied", token, account },
+        );
       } catch {
-        if (active) setState({ status: "signed_out" });
+        // A network hiccup while re-checking must not throw someone out of a page they had.
+        settle((current) => (current.status === "authorized" ? current : { status: "signed_out" }));
       }
     })();
 
     return () => {
       active = false;
+      window.clearTimeout(slowTimer);
     };
-  }, [role, requiredModules.join("|"), isZillionaireRoute]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [role, requiredModules.join("|"), isZillionaireRoute, checkAttempt]);
 
   const handleLock = async () => {
     try {
@@ -1442,13 +1506,36 @@ export function ConsolePageGuard({
   if (state.status === "checking") {
     return (
       <div
-        className="flex min-h-screen items-center justify-center bg-[#070e22]"
+        className="flex min-h-screen items-center justify-center bg-background"
         aria-busy="true"
         data-testid="console-loading-shell"
       >
         <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />
-          <span className="text-xs text-blue-200/60 font-medium">Loading session…</span>
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          <span className="text-xs font-medium text-muted-foreground">Loading session…</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (state.status === "slow") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-4">
+        <div className="max-w-sm text-center">
+          <p className="text-sm font-semibold text-foreground">This is taking longer than usual.</p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Your connection may be slow. Try again, or check your internet connection.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setState({ status: "checking" });
+              setCheckAttempt((attempt) => attempt + 1);
+            }}
+            className="mt-4 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+          >
+            Try again
+          </button>
         </div>
       </div>
     );

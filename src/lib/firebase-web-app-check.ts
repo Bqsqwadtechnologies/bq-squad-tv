@@ -72,10 +72,43 @@ async function loadRecaptchaEnterprise(siteKey: string): Promise<void> {
   await scriptPromise;
 }
 
+let tokenInFlight: Promise<string | null> | null = null;
+
+/** Longest wait for the browser check before giving up, so pages never spin forever. */
+const APP_CHECK_TIMEOUT_MS = 15_000;
+
 export async function getWebAppCheckToken(): Promise<string | null> {
+  if (cachedToken && Date.now() < cachedTokenExpiresAt) return cachedToken;
+  // Many parts of a page ask at once; share one check instead of running several.
+  if (tokenInFlight) return tokenInFlight;
+  tokenInFlight = Promise.race([
+    fetchWebAppCheckToken(),
+    new Promise<never>((_, reject) =>
+      setTimeout(
+        () =>
+          reject(
+            new Error("The security check took too long. Check your connection and try again."),
+          ),
+        APP_CHECK_TIMEOUT_MS,
+      ),
+    ),
+  ]);
+  try {
+    return await tokenInFlight;
+  } finally {
+    tokenInFlight = null;
+  }
+}
+
+/** Starts the browser check early (on page load) so the first request doesn't wait for it. */
+export function warmWebAppCheck(): void {
+  if (typeof window === "undefined") return;
+  void getWebAppCheckToken().catch(() => undefined);
+}
+
+async function fetchWebAppCheckToken(): Promise<string | null> {
   const { siteKey, appId } = await getAppCheckConfig();
   if (!siteKey || !appId) return null;
-  if (cachedToken && Date.now() < cachedTokenExpiresAt) return cachedToken;
 
   await loadRecaptchaEnterprise(siteKey);
   const recaptchaToken = await new Promise<string>((resolve, reject) => {
