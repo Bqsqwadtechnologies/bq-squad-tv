@@ -2,6 +2,7 @@ import { calculateKycRiskScore } from "@/lib/server/kyc/risk-scoring";
 import { maskIdNumber } from "@/lib/server/kyc/types";
 import { getKycVerifier } from "@/lib/server/kyc/verifier";
 import { saveKycProfile, deleteKycDraft } from "@/lib/server/kyc/persistence";
+import { scanKycSubmission } from "@/lib/server/kyc/fake-scan";
 import { isAge18OrOlder, isBusinessDomainEmail } from "@/lib/kyc-country-rules";
 import { createFileRoute } from "@tanstack/react-router";
 import { assertLegalAcceptanceWhenPublished } from "@/lib/server/legal-acceptance";
@@ -566,6 +567,27 @@ export const Route = createFileRoute("/api/public/v1/producer/verification")({
 
           // Clear draft on successful submission
           await deleteKycDraft(fs, user.uid);
+
+          // Free built-in fake-document scan (no AI, no API key). Clear-cut fakes are rejected
+          // straight away with the reason, so the applicant can fix it and resubmit.
+          const fakeScan = await scanKycSubmission(fs, {
+            uid: user.uid,
+            idNumber: body.idNumber,
+            idTypeId: body.idTypeId,
+          });
+          if (fakeScan?.autoRejected) {
+            const reason =
+              fakeScan.flags.find((flag) => flag.severity === "reject")?.message ?? null;
+            return Response.json(
+              {
+                verificationStatus: "REJECTED",
+                submittedAt: now,
+                rejectionReason: reason,
+                autoRejected: true,
+              },
+              { status: 202 },
+            );
+          }
 
           return Response.json(
             { verificationStatus: "PENDING", submittedAt: now },

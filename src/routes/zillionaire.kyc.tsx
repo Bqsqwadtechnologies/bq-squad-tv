@@ -188,6 +188,89 @@ function KycReviewBody({ token, isOwner }: { token: string; isOwner?: boolean })
   // Document viewer transform
   const [zoomLevel, setZoomLevel] = useState(1);
   const [rotationDeg, setRotationDeg] = useState(0);
+  const [scanBusy, setScanBusy] = useState(false);
+  const [scanSettings, setScanSettings] = useState<{
+    autoScanOnSubmit: boolean;
+    autoRejectLikelyFake: boolean;
+  } | null>(null);
+
+  const loadScanSettings = useCallback(async () => {
+    try {
+      const headers = await getWebAuthHeaders(token);
+      const res = await fetch("/api/public/v1/zillionaire/kyc/fake-scan", { headers });
+      if (!res.ok) return;
+      const data = await res.json();
+      setScanSettings(data.settings);
+    } catch {
+      /* settings are optional */
+    }
+  }, [token]);
+
+  useEffect(() => {
+    void loadScanSettings();
+  }, [loadScanSettings]);
+
+  const updateScanSetting = async (
+    key: "autoScanOnSubmit" | "autoRejectLikelyFake",
+    value: boolean,
+  ) => {
+    try {
+      const headers = await getWebAuthHeaders(token);
+      const res = await fetch("/api/public/v1/zillionaire/kyc/fake-scan", {
+        method: "PATCH",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ [key]: value }),
+      });
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.error?.message || errJson.error || "Could not save setting");
+      }
+      const data = await res.json();
+      setScanSettings(data.settings);
+    } catch (err: unknown) {
+      setKycNotice({
+        type: "error",
+        text: (err instanceof Error ? err.message : "") || "Could not save setting",
+      });
+    }
+  };
+
+  const runFakeScan = async () => {
+    if (!selectedUid) return;
+    setScanBusy(true);
+    try {
+      const headers = await getWebAuthHeaders(token);
+      const res = await fetch("/api/public/v1/zillionaire/kyc/fake-scan", {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ uid: selectedUid, rejectIfFake: true }),
+      });
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson.error?.message || errJson.error || "Scan failed");
+      }
+      const data = await res.json();
+      setDetailProfile((prev: any) => (prev ? { ...prev, fakeScan: data.result } : prev));
+      setKycNotice({
+        type: data.result?.verdict === "likely_fake" ? "error" : "success",
+        text: data.result?.autoRejected
+          ? "Scan found a fake or reused document. The application was rejected and sent back to the applicant with the reason."
+          : data.result?.verdict === "needs_review"
+            ? "Scan finished: nothing clear-cut, but some things need your eye."
+            : data.result?.verdict === "likely_fake"
+              ? "Scan found problems. Review the reasons below."
+              : "Scan finished: no signs of a fake document.",
+      });
+      if (data.result?.autoRejected) fetchQueue();
+    } catch (err: unknown) {
+      setKycNotice({
+        type: "error",
+        text: (err instanceof Error ? err.message : "") || "Scan failed",
+      });
+    } finally {
+      setScanBusy(false);
+    }
+  };
 
   const fetchQueue = useCallback(async () => {
     setLoading(true);
@@ -1088,6 +1171,98 @@ function KycReviewBody({ token, isOwner }: { token: string; isOwner?: boolean })
                 </div>
               ) : (
                 <>
+                  {/* Free fake-document scan (built in: no AI, no API key, no credits) */}
+                  <div className="rounded-2xl border border-amber-500/30 bg-amber-950/20 p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-2">
+                        <AlertTriangle className="h-4 w-4" /> Fake-document scan
+                      </h4>
+                      <button
+                        onClick={runFakeScan}
+                        disabled={scanBusy}
+                        className="rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-black hover:bg-amber-400 disabled:opacity-60 transition"
+                      >
+                        {scanBusy ? "Scanning…" : "Scan for fake"}
+                      </button>
+                    </div>
+                    {detailProfile.fakeScan ? (
+                      <div className="space-y-2 text-xs">
+                        <p
+                          className={`font-bold ${
+                            detailProfile.fakeScan.verdict === "likely_fake"
+                              ? "text-rose-400"
+                              : detailProfile.fakeScan.verdict === "needs_review"
+                                ? "text-yellow-300"
+                                : "text-emerald-400"
+                          }`}
+                        >
+                          {detailProfile.fakeScan.verdict === "likely_fake"
+                            ? "⚠ Likely fake or reused"
+                            : detailProfile.fakeScan.verdict === "needs_review"
+                              ? "Needs a closer look"
+                              : "✓ No signs of a fake"}
+                          {detailProfile.fakeScan.autoRejected ? " · rejected and sent back" : ""}
+                        </p>
+                        {Array.isArray(detailProfile.fakeScan.flags) &&
+                          detailProfile.fakeScan.flags.length > 0 && (
+                            <ul className="space-y-1">
+                              {detailProfile.fakeScan.flags.map((flag: any, i: number) => (
+                                <li
+                                  key={`${flag.code}-${i}`}
+                                  className={`rounded-lg border p-2 ${
+                                    flag.severity === "reject"
+                                      ? "border-rose-500/30 bg-rose-950/30 text-rose-200"
+                                      : "border-yellow-500/20 bg-yellow-950/20 text-yellow-100"
+                                  }`}
+                                >
+                                  {flag.message}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        <p className="text-[10px] text-slate-500">
+                          Scanned {new Date(detailProfile.fakeScan.scannedAt).toLocaleString()}
+                          {detailProfile.fakeScan.trigger === "submit"
+                            ? " automatically on upload"
+                            : " from this dashboard"}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-400">
+                        Not scanned yet. The scan checks file metadata for editing apps and AI
+                        generators, tiny or blank photos, a selfie that is the same file as the
+                        ID, and documents or ID numbers already used by another account. A clear
+                        fake is rejected and sent back to the applicant with the reason.
+                      </p>
+                    )}
+                    {scanSettings && (
+                      <div className="flex flex-wrap gap-4 border-t border-white/5 pt-2 text-[11px] text-slate-300">
+                        <label className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={scanSettings.autoScanOnSubmit}
+                            disabled={!isOwner}
+                            onChange={(e) =>
+                              updateScanSetting("autoScanOnSubmit", e.target.checked)
+                            }
+                          />
+                          Scan automatically when users upload
+                        </label>
+                        <label className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={scanSettings.autoRejectLikelyFake}
+                            disabled={!isOwner}
+                            onChange={(e) =>
+                              updateScanSetting("autoRejectLikelyFake", e.target.checked)
+                            }
+                          />
+                          Reject clear fakes automatically
+                        </label>
+                      </div>
+                    )}
+                  </div>
+
                   {/* Automated Compliance Checks Matrix */}
                   <div className="rounded-2xl border border-cyan-500/30 bg-cyan-950/20 p-4 space-y-2">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-2">

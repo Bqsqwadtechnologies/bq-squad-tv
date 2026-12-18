@@ -186,6 +186,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/detail")({
                 secondReviewedAt: profile.secondReviewedAt ?? null,
                 payoutTier: profile.payoutTier ?? (profile.kycStatus === "approved" ? 1 : 0),
                 verifierResult: profile.verifierResult || null,
+                fakeScan: (profile as unknown as Record<string, unknown>)["fakeScan"] || null,
                 verifierNotice:
                   profile.verifierResult?.ownerNotice ||
                   (profile.verifierResult?.fallbackToManual ? "automatic check unavailable" : null),

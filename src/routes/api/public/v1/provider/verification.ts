@@ -1,6 +1,7 @@
 import { calculateKycRiskScore } from "@/lib/server/kyc/risk-scoring";
 import { maskIdNumber } from "@/lib/server/kyc/types";
 import { getKycVerifier } from "@/lib/server/kyc/verifier";
+import { scanKycSubmission } from "@/lib/server/kyc/fake-scan";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
@@ -483,6 +484,28 @@ export const Route = createFileRoute("/api/public/v1/provider/verification")({
               approvalId,
             },
           });
+
+          // Free built-in fake-document scan (no AI, no API key).
+          const fakeScan = await scanKycSubmission(fs, {
+            uid: user.uid,
+            idNumber: body.representative.idNumber,
+            idTypeId: body.representative.idTypeId,
+          });
+          if (fakeScan?.autoRejected) {
+            return Response.json(
+              {
+                ok: true,
+                providerId,
+                kycStatus: "rejected",
+                autoRejected: true,
+                message:
+                  fakeScan.flags.find((flag) => flag.severity === "reject")?.message ??
+                  "Your documents did not pass the automatic check. Please fix them and submit again.",
+                approvalTicketId: approvalId,
+              },
+              { status: 201 },
+            );
+          }
 
           return Response.json(
             {
