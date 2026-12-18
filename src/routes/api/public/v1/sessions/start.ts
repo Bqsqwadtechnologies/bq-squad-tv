@@ -6,7 +6,7 @@ import { requireVerifiedViewer } from "@/lib/server/access";
 import { isPlayableStorageDestination } from "@/lib/server/storage/registry";
 import { createFileRoute } from "@tanstack/react-router";
 import { recordUniqueView } from "@/lib/server/unique-views";
-import { legalAcceptanceProblem } from "@/lib/server/legal-acceptance";
+import { isLegalReadinessError, legalAcceptanceProblem } from "@/lib/server/legal-acceptance";
 import {
   SIGN_IN_FOR_PAID_PLAYBACK,
   guestUidFor,
@@ -106,8 +106,8 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
           const user = { uid: signedInUser ? signedInUser.uid : await guestUidFor(request) };
           const body = await parseBody(request, bodySchema);
           const fs = await Firestore.create();
-          // Unpublished legal pages are a platform problem: they never block free playback.
-          // A viewer who has not accepted the current terms is still asked to.
+          // Unpublished legal pages are a platform problem: they never block playback.
+          // A viewer who has not accepted the current terms is asked to before paid playback.
           const legalProblem = guest ? null : await legalAcceptanceProblem(fs, user.uid, "public");
           if (guest && body.clientPlatform === "web") requireSameOrigin(request);
           if (body.clientPlatform === "web" && !guest) {
@@ -376,7 +376,9 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
 
           const paidPlayback = !isExplicitOwnerFree && !isPreviewGrant;
           if (paidPlayback && guest) throw SIGN_IN_FOR_PAID_PLAYBACK();
-          if (paidPlayback && legalProblem) throw legalProblem;
+          if (paidPlayback && legalProblem && !isLegalReadinessError(legalProblem)) {
+            throw legalProblem;
+          }
 
           assertContentPlaybackRights({
             contentStatus: asset["contentStatus"] ?? channel["contentStatus"] ?? "published",

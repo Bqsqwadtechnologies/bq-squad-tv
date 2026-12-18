@@ -122,7 +122,7 @@ describe("anonymous free playback", () => {
   });
 });
 
-describe("legal page readiness never blocks free playback", () => {
+describe("legal page readiness never blocks playback", () => {
   const fsWith = (pages: Record<string, Record<string, unknown> | null>) =>
     ({ getDoc: async (path: string) => pages[path] ?? null }) as unknown as Firestore;
 
@@ -145,17 +145,11 @@ describe("legal page readiness never blocks free playback", () => {
       "sitePages/terms": page("terms"),
       "sitePages/privacy-policy": page("privacy-policy"),
     });
-    const outcome = await legalAcceptanceProblem(fs, "uid-1", "public").then(
-      (value) => ({ value }),
-      (error: unknown) => ({ error }),
-    );
-    // Either the pages count as ready and acceptance is enforced, or this fixture is not a
-    // complete page; in both cases a viewer-side problem must not be silently ignored.
-    if ("error" in outcome) {
-      expect((outcome.error as ApiError).code).toBe("LEGAL_ACCEPTANCE_REQUIRED");
-    } else {
-      expect(isLegalReadinessError(outcome.value)).toBe(true);
-    }
+    // Pages saved without an audience tag still count as published, so the viewer's own
+    // acceptance is what is reported (paid playback asks for it; free playback ignores it).
+    const problem = await legalAcceptanceProblem(fs, "uid-1", "public");
+    expect(problem?.code).toBe("LEGAL_ACCEPTANCE_REQUIRED");
+    expect(isLegalReadinessError(problem)).toBe(false);
   });
 });
 

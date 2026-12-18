@@ -19,16 +19,20 @@ export async function getRequiredLegalPages(fs: Firestore, audience: LegalAudien
   const pages = await Promise.all(slugs.map((slug) => fs.getDoc("sitePages/" + slug)));
   return pages.map((page, index) => {
     const slug = slugs[index]!;
+    const expectedAudience =
+      slug === "terms" || slug === "privacy-policy"
+        ? "public"
+        : audience === "producer"
+          ? "producer"
+          : "provider";
+    // A page saved without an audience tag or version number is still the published page;
+    // treat it as the expected audience and version 1 instead of reporting "not ready".
+    const pageAudience = page?.["audience"];
+    const version = Number.isSafeInteger(page?.["version"]) ? (page!["version"] as number) : 1;
     if (
       !page ||
       page["status"] !== "published" ||
-      page["audience"] !==
-        (slug === "terms" || slug === "privacy-policy"
-          ? "public"
-          : audience === "producer"
-            ? "producer"
-            : "provider") ||
-      !Number.isSafeInteger(page["version"])
+      (typeof pageAudience === "string" && pageAudience !== "" && pageAudience !== expectedAudience)
     ) {
       throw new ApiError(
         503,
@@ -45,7 +49,7 @@ export async function getRequiredLegalPages(fs: Firestore, audience: LegalAudien
     }
     return {
       slug,
-      version: page["version"] as number,
+      version,
       title: String(page["title"] ?? slug),
       requiresReacceptance: page["requiresReacceptance"] === true,
     };
@@ -94,9 +98,10 @@ export function isLegalReadinessError(error: unknown): boolean {
 }
 
 /**
- * Like assertLegalAcceptance, but a platform-side readiness problem (terms or privacy page
- * not published yet) is returned instead of thrown, so free playback keeps working while
- * paid playback can still insist on it. A missing acceptance by the viewer still throws.
+ * Like assertLegalAcceptance, but returns the problem instead of throwing it, so playback can
+ * decide what to enforce. Platform-side readiness problems (terms or privacy page not
+ * published yet) never block playback; a viewer who has not accepted the terms is only
+ * asked to before paid playback.
  */
 export async function legalAcceptanceProblem(
   fs: Firestore,
@@ -108,9 +113,12 @@ export async function legalAcceptanceProblem(
     return null;
   } catch (error) {
     if (isLegalReadinessError(error)) {
-      console.warn("[legal] legal pages not ready; free playback continues", (error as ApiError).code);
+      console.warn("[legal] legal pages not ready; playback continues", (error as ApiError).code);
       return error as ApiError;
     }
-    throw error;
+    if (error instanceof ApiError && error.code === "LEGAL_ACCEPTANCE_REQUIRED") return error;
+    // Any other failure reading the legal records must not stop a video from playing.
+    console.warn("[legal] legal check failed; playback continues", error);
+    return null;
   }
 }
