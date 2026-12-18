@@ -123,13 +123,18 @@ class AuthRepository(
     ): EmailAuthResult {
         val normalizedEmail = email.trim()
         val user =
-            if (createAccount) {
-                auth.createUserWithEmailAndPassword(normalizedEmail, password).awaitResult().user
-            } else {
-                auth.signInWithEmailAndPassword(normalizedEmail, password).awaitResult().user
-            } ?: error("Firebase did not return an authenticated account.")
+            kotlinx.coroutines.withTimeoutOrNull(30_000) {
+                if (createAccount) {
+                    auth.createUserWithEmailAndPassword(normalizedEmail, password).awaitResult().user
+                } else {
+                    auth.signInWithEmailAndPassword(normalizedEmail, password).awaitResult().user
+                }
+            } ?: throw IllegalStateException(
+                "Signing in is taking too long. Check your internet connection and try again.",
+            )
 
-        user.reload().awaitResult()
+        // Refreshing the email-verified flag is quick; a slow one uses what we already have.
+        kotlinx.coroutines.withTimeoutOrNull(8_000) { runCatching { user.reload().awaitResult() } }
         backgroundScope.launch {
             registerPushTokenIfAvailable()
             detectCountryForCurrentAccount()
@@ -179,7 +184,11 @@ class AuthRepository(
 
     suspend fun signInGoogle(idToken: String) {
         val credential = GoogleAuthProvider.getCredential(idToken, null)
-        auth.signInWithCredential(credential).awaitResult()
+        // A stuck connection must not leave the button spinning forever.
+        kotlinx.coroutines.withTimeoutOrNull(30_000) { auth.signInWithCredential(credential).awaitResult() }
+            ?: throw IllegalStateException(
+                "Signing in with Google is taking too long. Check your internet connection and try again.",
+            )
         // Signed in. Finish the extras in the background so the viewer is not kept waiting.
         backgroundScope.launch {
             registerPushTokenIfAvailable()

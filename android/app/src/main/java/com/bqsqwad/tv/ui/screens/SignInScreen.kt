@@ -210,11 +210,17 @@ fun SignInScreen(onAuthenticated: () -> Unit) {
                         try {
                             if (createAccount) {
                                 require(legalConsentChecked) { "Read and accept the Terms and Privacy Policy first." }
-                                repository.ensurePublicLegalPagesPublished()
+                                // Only a warm-up; never hold the viewer up on it.
+                                kotlinx.coroutines.withTimeoutOrNull(5_000) {
+                                    runCatching { repository.ensurePublicLegalPagesPublished() }
+                                }
                             }
                             googleSignIn(context, repository, googleClientId)
                             if (createAccount) {
-                                repository.acceptLegalPages()
+                                // Recorded in the background if slow; the app asks again later if it didn't save.
+                                kotlinx.coroutines.withTimeoutOrNull(8_000) {
+                                    runCatching { repository.acceptLegalPages() }
+                                }
                                 onAuthenticated()
                             } else {
                                 continueAfterLegalCheck()
