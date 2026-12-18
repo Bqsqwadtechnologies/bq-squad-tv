@@ -68,8 +68,10 @@ export const Route = createFileRoute("/api/public/v1/legal/status")({
           );
         } catch (error) {
           const requestedAudience = new URL(request.url).searchParams.get("audience") ?? "public";
+          // Unpublished platform documents never lock a viewer, producer or provider out:
+          // their console opens and they are asked to accept once the documents are published.
+          void requestedAudience;
           if (
-            requestedAudience === "public" &&
             error instanceof ApiError &&
             (error.code === "LEGAL_PAGES_NOT_READY" || error.code === "LEGAL_PAGE_INCOMPLETE")
           ) {

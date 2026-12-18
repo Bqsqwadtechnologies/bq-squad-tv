@@ -82,15 +82,23 @@ describe("legal acceptance enforcement", () => {
     });
   });
 
-  it("blocks incomplete published text", async () => {
+  it("treats a published page as published everywhere, even with placeholder text", async () => {
     const records = legalRecords("public");
     records["sitePages/privacy-policy"] = {
       ...published("privacy-policy", "public"),
       body: "Text {{minimum_age}}",
     };
-    await expect(getRequiredLegalPages(fakeFirestore(records), "public")).rejects.toMatchObject({
-      code: "LEGAL_PAGE_INCOMPLETE",
-    });
+    await expect(getRequiredLegalPages(fakeFirestore(records), "public")).resolves.toHaveLength(2);
+  });
+
+  it("counts a scheduled page as published once its time has passed", async () => {
+    const records = legalRecords("public");
+    records["sitePages/privacy-policy"] = {
+      ...published("privacy-policy", "public"),
+      status: "scheduled",
+      scheduledPublishAt: "2020-01-01T00:00:00.000Z",
+    };
+    await expect(getRequiredLegalPages(fakeFirestore(records), "public")).resolves.toHaveLength(2);
   });
 
   it("requires current-version acceptance when reacceptance is enabled", async () => {

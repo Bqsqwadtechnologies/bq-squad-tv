@@ -4,7 +4,7 @@ import { getKycVerifier } from "@/lib/server/kyc/verifier";
 import { saveKycProfile, deleteKycDraft } from "@/lib/server/kyc/persistence";
 import { isAge18OrOlder, isBusinessDomainEmail } from "@/lib/kyc-country-rules";
 import { createFileRoute } from "@tanstack/react-router";
-import { assertLegalAcceptance } from "@/lib/server/legal-acceptance";
+import { assertLegalAcceptanceWhenPublished } from "@/lib/server/legal-acceptance";
 import { z } from "zod";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
@@ -253,7 +253,7 @@ export const Route = createFileRoute("/api/public/v1/producer/verification")({
           }
 
           const fs = await Firestore.create();
-          await assertLegalAcceptance(fs, user.uid, "producer");
+          await assertLegalAcceptanceWhenPublished(fs, user.uid, "producer");
           await enforceRateLimit(fs, "producer-verification:" + user.uid, {
             limit: 3,
             windowMs: 24 * 60 * 60_000,

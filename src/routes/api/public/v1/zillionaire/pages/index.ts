@@ -5,6 +5,7 @@ import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { requireZillionaireModule } from "@/lib/server/roles";
 import { writeAuditLog } from "@/lib/server/audit";
+import { effectiveSitePageStatus } from "@/lib/legal/page-status";
 import { defaultPages } from "@/lib/legal/default-pages";
 
 const saveSchema = z
@@ -89,11 +90,12 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/pages/")({
               body: p["body"],
               audience: p["audience"] ?? "public",
               category: p["category"] ?? "legal",
-              status: p["status"] ?? "draft",
+              status: effectiveSitePageStatus(p),
               version: p["version"] ?? 0,
               effectiveAt: p["effectiveAt"] ?? null,
               publishedAt:
-                p["publishedAt"] ?? (p["status"] === "published" ? p["updatedAt"] : null),
+                p["publishedAt"] ??
+                (effectiveSitePageStatus(p) === "published" ? p["updatedAt"] : null),
               scheduledPublishAt: p["scheduledPublishAt"] ?? null,
               requiresReacceptance: p["requiresReacceptance"] === true,
               versions: Array.isArray(p["versions"]) ? p["versions"] : [],
@@ -137,9 +139,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/pages/")({
             status = body.status;
           } else if (isScheduled) {
             status = "scheduled";
-          } else if (existing?.["status"] === "published") {
-            status = "draft";
           }
+          // Saving edits never takes a published page offline: it stays published everywhere
+          // until the owner chooses Unpublish.
 
           const effectiveAt =
             body.effectiveAt !== undefined ? body.effectiveAt : (existing?.["effectiveAt"] ?? null);

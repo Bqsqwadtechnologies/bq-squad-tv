@@ -1,4 +1,5 @@
 import { ApiError, type Firestore } from "./firebase-admin";
+import { isSitePagePublished } from "@/lib/legal/page-status";
 
 export type LegalAudience = "public" | "producer" | "provider";
 
@@ -31,7 +32,7 @@ export async function getRequiredLegalPages(fs: Firestore, audience: LegalAudien
     const version = Number.isSafeInteger(page?.["version"]) ? (page!["version"] as number) : 1;
     if (
       !page ||
-      page["status"] !== "published" ||
+      !isSitePagePublished(page) ||
       (typeof pageAudience === "string" && pageAudience !== "" && pageAudience !== expectedAudience)
     ) {
       throw new ApiError(
@@ -40,7 +41,7 @@ export async function getRequiredLegalPages(fs: Firestore, audience: LegalAudien
         "The required legal pages are not published yet. Please try again later.",
       );
     }
-    if (typeof page["body"] !== "string" || /\{\{[a-z0-9_]+\}\}/.test(page["body"] as string)) {
+    if (typeof page["body"] !== "string" || !(page["body"] as string).trim()) {
       throw new ApiError(
         503,
         "LEGAL_PAGE_INCOMPLETE",
@@ -120,5 +121,25 @@ export async function legalAcceptanceProblem(
     // Any other failure reading the legal records must not stop a video from playing.
     console.warn("[legal] legal check failed; playback continues", error);
     return null;
+  }
+}
+
+/**
+ * Sign-up and producer verification: require the person to accept the documents that are
+ * published, but never block them because the platform has not published a document yet.
+ */
+export async function assertLegalAcceptanceWhenPublished(
+  fs: Firestore,
+  uid: string,
+  audience: LegalAudience = "public",
+): Promise<void> {
+  try {
+    await assertLegalAcceptance(fs, uid, audience);
+  } catch (error) {
+    if (isLegalReadinessError(error)) {
+      console.warn("[legal] documents not published; continuing", audience);
+      return;
+    }
+    throw error;
   }
 }

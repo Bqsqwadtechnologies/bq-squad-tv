@@ -158,6 +158,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/pages/publish")
                       status: targetStatus,
                       body: markdown,
                       version: nextVersion,
+                      publishedAt: isScheduled ? (body.scheduledPublishAt ?? null) : now,
                       effectiveAt: body.effectiveAt,
                       scheduledPublishAt: body.scheduledPublishAt ?? null,
                       changeSummary: body.changeSummary,

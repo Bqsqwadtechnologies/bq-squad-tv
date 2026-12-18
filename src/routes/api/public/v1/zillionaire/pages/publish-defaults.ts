@@ -156,6 +156,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/pages/publish-d
               body: processedBody,
               version: nextVersion,
               effectiveAt: now,
+              publishedAt: now,
+              scheduledPublishAt: null,
               changeSummary: "One-click published defaults",
               requiresReacceptance: false,
               updatedBy: user.uid,

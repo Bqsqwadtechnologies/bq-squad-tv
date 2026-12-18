@@ -13,7 +13,7 @@ import { currencyForCountry, normalizeCountryCode } from "@/lib/server/currency"
 import { detectCountryFromRequest } from "@/lib/server/country-detection";
 import { writeAuditLog } from "@/lib/server/audit";
 import { liveSessionLeases } from "@/lib/server/session-limits";
-import { assertLegalAcceptance } from "@/lib/server/legal-acceptance";
+import { assertLegalAcceptanceWhenPublished } from "@/lib/server/legal-acceptance";
 import { ensureAccountId } from "@/lib/server/account-id";
 
 const bodySchema = z.object({
@@ -40,7 +40,7 @@ export const Route = createFileRoute("/api/public/v1/profile/complete")({
           const isUnder18 = age < 18;
           const adultEligible = !isUnder18;
           const fs = await Firestore.create();
-          await assertLegalAcceptance(fs, user.uid, "public");
+          await assertLegalAcceptanceWhenPublished(fs, user.uid, "public");
           let existingProfile = await fs.getDoc("users/" + user.uid);
           if (!existingProfile) {
             const now = new Date().toISOString();

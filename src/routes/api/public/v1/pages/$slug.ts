@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody } from "@/lib/server/api";
 import { defaultPages } from "@/lib/legal/default-pages";
+import { isSitePagePublished } from "@/lib/legal/page-status";
 
 const SLUG_ALIASES: Record<string, string> = {
   privacy: "privacy-policy",
@@ -99,18 +100,6 @@ function fillPlaceholders(raw: string, dynamicSettings?: Record<string, unknown>
   });
 }
 
-function hasUnresolvedPlaceholders(
-  raw: string,
-  dynamicSettings?: Record<string, unknown>,
-): boolean {
-  const matches = [...raw.matchAll(/\{\{\s*([a-zA-Z0-9_-]+)\s*\}\}/g)];
-  return matches.some((match) => {
-    const key = (match[1] || "").toLowerCase().replace(/-/g, "_");
-    const configured = dynamicSettings?.[key];
-    return !(typeof configured === "string" && configured.trim()) && !CONFIG_PLACEHOLDERS[key];
-  });
-}
-
 function getFallbackContent(slug: string): { title: string; body: string } {
   const titles: Record<string, string> = {
     "privacy-policy": "Privacy Policy",
@@ -163,19 +152,8 @@ export const Route = createFileRoute("/api/public/v1/pages/$slug")({
               dynamicSettings = settingsDoc["values"] as Record<string, unknown>;
             }
 
-            const now = new Date().toISOString();
-            const isPublished = page && page["status"] === "published";
-            const isScheduledDue =
-              page &&
-              page["status"] === "scheduled" &&
-              typeof page["scheduledPublishAt"] === "string" &&
-              page["scheduledPublishAt"] <= now;
-
-            if (
-              (isPublished || isScheduledDue) &&
-              typeof page["body"] === "string" &&
-              !hasUnresolvedPlaceholders(page["body"], dynamicSettings)
-            ) {
+            // Same rule as the Documents Hub: a published page is shown as published here too.
+            if (page && isSitePagePublished(page) && typeof page["body"] === "string") {
               return Response.json(
                 {
                   slug,
