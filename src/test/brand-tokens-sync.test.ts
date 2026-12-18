@@ -13,7 +13,7 @@ describe("File 02 - Brand, Tokens and Strings Integrity", () => {
     expect(tokens.colors.dark.background).toBeDefined();
     expect(tokens.colors.dark.primary).toBeDefined();
     expect(tokens.colors.light.background).toBeDefined();
-    expect(tokens.defaultTheme).toBe("dark");
+    expect(tokens.defaultTheme).toBe("light");
   });
 
   it("shared strings match between source en.json and strings.ts", () => {

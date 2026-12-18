@@ -462,24 +462,27 @@ export function ConsoleShell({
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [theme, setTheme] = useState<"dark" | "light">(() => {
-    if (typeof window === "undefined") return "dark";
+    if (typeof window === "undefined") return "light";
     try {
       const saved =
         localStorage.getItem("bq-sqwad-theme") || localStorage.getItem("bq_console_theme");
       if (saved === "light" || saved === "dark") return saved;
-      return window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      // Light is the default; only an explicit "system" choice follows the device.
+      if (saved === "system")
+        return window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      return "light";
     } catch {
-      return "dark";
+      return "light";
     }
   });
   const [themeMode, setThemeMode] = useState<"system" | "light" | "dark">(() => {
-    if (typeof window === "undefined") return "system";
+    if (typeof window === "undefined") return "light";
     try {
       const saved =
         localStorage.getItem("bq-sqwad-theme") || localStorage.getItem("bq_console_theme");
-      return saved === "light" || saved === "dark" ? saved : "system";
+      return saved === "system" || saved === "dark" ? saved : "light";
     } catch {
-      return "system";
+      return "light";
     }
   });
   const [notificationsOpen, setNotificationsOpen] = useState(false);

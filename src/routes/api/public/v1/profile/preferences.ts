@@ -10,7 +10,8 @@ const schema = z
   })
   .strict();
 
-const DEFAULT_THEME = "system" as const;
+// Light is the default on the website and the app; System and Dark are opt-in.
+const DEFAULT_THEME = "light" as const;
 
 export const Route = createFileRoute("/api/public/v1/profile/preferences")({
   server: {

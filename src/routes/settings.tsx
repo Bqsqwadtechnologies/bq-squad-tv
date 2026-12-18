@@ -47,7 +47,7 @@ function SettingsPageGuarded() {
 }
 
 function SettingsPage() {
-  const [themePreference, setThemePreference] = useState<ThemeChoice>("system");
+  const [themePreference, setThemePreference] = useState<ThemeChoice>("light");
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [playbackQuality, setPlaybackQuality] = useState("Auto");
   const [wifiOnly, setWifiOnly] = useState(false);
@@ -122,8 +122,7 @@ function SettingsPage() {
           ) {
             setThemePreference(preferences.themeMode);
             try {
-              if (preferences.themeMode === "system") localStorage.removeItem("bq-sqwad-theme");
-              else localStorage.setItem("bq-sqwad-theme", preferences.themeMode);
+              localStorage.setItem("bq-sqwad-theme", preferences.themeMode);
             } catch {}
           }
         }

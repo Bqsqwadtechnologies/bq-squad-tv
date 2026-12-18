@@ -133,7 +133,7 @@ function AccountPage() {
     const initialTheme =
       storedTheme === "light" || storedTheme === "dark" || storedTheme === "system"
         ? storedTheme
-        : "system";
+        : "light";
     const applyTheme = (mode: "system" | "light" | "dark") => {
       const resolved =
         mode === "system"
