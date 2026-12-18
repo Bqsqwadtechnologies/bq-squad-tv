@@ -15,6 +15,7 @@ vi.mock("@tanstack/react-router", () => ({
     </a>
   ),
   useRouterState: () => ({ location: { pathname: "/content/test_asset_123" } }),
+  useNavigate: () => () => Promise.resolve(),
 }));
 
 vi.mock("@/lib/firebase-web-auth", () => ({

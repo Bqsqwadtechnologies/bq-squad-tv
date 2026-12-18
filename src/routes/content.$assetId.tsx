@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatMinorCurrency as money } from "@/lib/format-money";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,
   Bookmark,
@@ -95,6 +95,14 @@ export const Route = createFileRoute("/content/$assetId")({
 
 export function ContentDetailsPage() {
   const { assetId } = Route.useParams();
+  const navigate = useNavigate();
+  // The next approved, live episode in this series (from the server), played automatically.
+  const [nextEpisode, setNextEpisode] = useState<{
+    id: string;
+    title: string;
+    seasonNumber: number | null;
+    episodeNumber: number | null;
+  } | null>(null);
   const [authToken, setAuthToken] = useState("");
   const [content, setContent] = useState<Content | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
@@ -138,7 +146,7 @@ export function ContentDetailsPage() {
   const [reportDeclaration, setReportDeclaration] = useState(false);
   const [inWatchlist, setInWatchlist] = useState(false);
   const [showSkipIntro, setShowSkipIntro] = useState(false);
-  const [nextEpisodeAvailable, setNextEpisodeAvailable] = useState(true);
+  const [nextEpisodeAvailable, setNextEpisodeAvailable] = useState(false);
   // Batch 10 Viewer features
   const [likeCount, setLikeCount] = useState<number>(0);
   const [dislikeCount, setDislikeCount] = useState<number>(0);
@@ -331,12 +339,17 @@ export function ContentDetailsPage() {
       "/api/public/v1/content-assets/" + encodeURIComponent(assetId) + previewQuery,
       { headers, cache: "no-store" },
     );
-    const contentResult = (await contentResponse.json()) as { content?: Content; error?: string };
+    const contentResult = (await contentResponse.json()) as {
+      content?: Content;
+      error?: string;
+      nextEpisode?: typeof nextEpisode;
+    };
     if (!contentResponse.ok || !contentResult.content)
       throw new Error(contentResult.error ?? "This content is not available.");
     // Show the title straight away; comments, reactions and reminders load alongside.
     setContent(contentResult.content);
-    setNextEpisodeAvailable(contentResult.content.category === "series");
+    setNextEpisode(contentResult.nextEpisode ?? null);
+    setNextEpisodeAvailable(Boolean(contentResult.nextEpisode));
     if (!previewToken) void loadCommentsSafely(assetId, headers).then(setComments);
     else setComments([]);
     // Load reaction counts once for this content item.
@@ -495,13 +508,15 @@ export function ContentDetailsPage() {
           const contentResult = (await contentResponse.json()) as {
             content?: Content;
             error?: string;
+            nextEpisode?: typeof nextEpisode;
           };
           if (!contentResponse.ok || !contentResult.content)
             throw new Error(contentResult.error ?? "This content is not available.");
           if (!active) return;
           setError("");
           setContent(contentResult.content);
-          setNextEpisodeAvailable(contentResult.content.category === "series");
+          setNextEpisode(contentResult.nextEpisode ?? null);
+          setNextEpisodeAvailable(Boolean(contentResult.nextEpisode));
           void commentsPromise.then((items) => {
             if (active) setComments(items);
           });
@@ -638,8 +653,13 @@ export function ContentDetailsPage() {
 
   // Tapping a poster opens the title with #play: start watching straight away.
   const autoStartedRef = useRef(false);
+  // A new title (e.g. the next episode) may auto-start again.
   useEffect(() => {
-    if (autoStartedRef.current || !content) return;
+    autoStartedRef.current = false;
+    setNextEpisodeCountdown(null);
+  }, [assetId]);
+  useEffect(() => {
+    if (autoStartedRef.current || !content || content.id !== assetId) return;
     // Signed-out visitors auto-start only free titles; paid ones need an account.
     if (!authToken && content.ratePerMinuteMinor > 0 && !isPrivatePreview) return;
     if (typeof window === "undefined" || window.location.hash !== "#play") return;
@@ -649,6 +669,31 @@ export function ContentDetailsPage() {
     void startPlayback(savedResumeTime > 0 ? savedResumeTime : undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once when the title is ready
   }, [content, authToken]);
+
+  function playNextEpisode() {
+    if (!nextEpisode) return;
+    setNextEpisodeCountdown(null);
+    void navigate({
+      to: "/content/$assetId",
+      params: { assetId: nextEpisode.id },
+      hash: "play",
+    });
+  }
+
+  // When an episode finishes, count down 5 seconds, then play the next one.
+  useEffect(() => {
+    if (nextEpisodeCountdown === null) return;
+    if (nextEpisodeCountdown <= 0) {
+      playNextEpisode();
+      return;
+    }
+    const timer = window.setTimeout(
+      () => setNextEpisodeCountdown((n) => (n === null ? null : n - 1)),
+      1000,
+    );
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ticks on the countdown only
+  }, [nextEpisodeCountdown]);
 
   async function startPlayback(resumeFrom?: number) {
     setBusy(true);
@@ -1486,6 +1531,36 @@ export function ContentDetailsPage() {
               </div>
             </section>
 
+            {nextEpisode && nextEpisodeCountdown !== null && (
+              <div className="fixed bottom-6 right-4 z-[60] w-72 rounded-2xl border border-white/20 bg-black/85 p-4 text-white shadow-2xl">
+                <p className="text-[11px] uppercase tracking-wide text-white/60">
+                  Next episode in {Math.max(0, nextEpisodeCountdown)}s
+                </p>
+                <p className="mt-1 truncate text-sm font-bold">
+                  {nextEpisode.seasonNumber && nextEpisode.episodeNumber
+                    ? `S${nextEpisode.seasonNumber} E${nextEpisode.episodeNumber} · `
+                    : ""}
+                  {nextEpisode.title}
+                </p>
+                <div className="mt-3 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={playNextEpisode}
+                    className="flex-1 rounded-xl bg-white px-3 py-2 text-xs font-bold text-black"
+                  >
+                    Play now
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNextEpisodeCountdown(null)}
+                    className="rounded-xl border border-white/30 px-3 py-2 text-xs font-semibold"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Video Player Section with Batch 5 Controls */}
             {playbackUrl ? (
               <section className="mt-7 rounded-3xl border border-cyan-300/20 bg-[#07143d] p-4 sm:p-6 space-y-4">
@@ -1594,6 +1669,7 @@ export function ContentDetailsPage() {
                     onEnded={() => {
                       playbackStateRef.current = "ended";
                       void endPlayback();
+                      if (nextEpisode) setNextEpisodeCountdown(5);
                     }}
                     onError={() =>
                       setError("This browser could not play the stream. Try a supported browser.")
@@ -1879,13 +1955,7 @@ export function ContentDetailsPage() {
                     {nextEpisodeAvailable && (
                       <button
                         type="button"
-                        onClick={() => {
-                          setMessage(
-                            content?.category === "series"
-                              ? "Next episode queued — preparing playback stream."
-                              : "No additional episodes available for this feature.",
-                          );
-                        }}
+                        onClick={playNextEpisode}
                         className="flex items-center gap-1.5 rounded-xl bg-cyan-400 px-3 py-1.5 text-xs font-bold text-slate-950 hover:brightness-110"
                       >
                         <FastForward size={14} />

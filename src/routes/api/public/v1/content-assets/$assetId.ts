@@ -9,6 +9,7 @@ import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, getUserProfile, requireUser } from "@/lib/server/api";
 import { assertContentAgeEligibility } from "@/lib/server/content-rating";
 import { isAvailableInRegion } from "@/lib/server/region-availability";
+import { findNextEpisode } from "@/lib/server/next-episode";
 import { verifyPreviewToken } from "@/lib/server/preview-grants";
 import { resolveAssetMediaBinding } from "@/lib/server/storage/asset-binding";
 import {
@@ -234,7 +235,12 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId")({
             }
           }
 
+          const nextEpisode = await findNextEpisode(fs, assetId, asset, viewerCountry).catch(
+            () => null,
+          );
+
           return Response.json({
+            nextEpisode,
             content: {
               id: assetId,
               channelId,
