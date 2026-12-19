@@ -79,6 +79,8 @@ export const Route = createFileRoute("/watch-party/$partyId")({
 function WatchPartyPage() {
   const { partyId } = Route.useParams();
   const [token, setToken] = useState("");
+  // Fill the TV-shaped box by default, like the main player; double-tap or the button shows the whole picture.
+  const [fillScreen, setFillScreen] = useState(true);
   const [currentUid, setCurrentUid] = useState("");
   const [party, setParty] = useState<PartyState | null>(null);
   const [loading, setLoading] = useState(true);
@@ -370,7 +372,9 @@ function WatchPartyPage() {
                 src={party.streamUrl}
                 poster={party.posterUrl || undefined}
                 controls={isHost}
-                className="w-full h-full object-contain"
+                playsInline
+                className={`w-full h-full ${fillScreen ? "object-cover" : "object-contain"}`}
+                onDoubleClick={() => setFillScreen((fill) => !fill)}
                 onPlay={() => {
                   if (isHost && party.playbackState !== "playing") handleHostPlayback("play");
                 }}
@@ -390,6 +394,16 @@ function WatchPartyPage() {
                 The host has not started a stream for this room yet.
               </p>
             )}
+            {party.streamUrl ? (
+              <button
+                type="button"
+                onClick={() => setFillScreen((fill) => !fill)}
+                aria-label={fillScreen ? "Fit the whole picture" : "Fill the screen"}
+                className="absolute right-3 top-3 z-10 rounded-md bg-black/60 px-2.5 py-1 text-xs font-semibold text-white hover:bg-black/80"
+              >
+                {fillScreen ? "Fit" : "Fill"}
+              </button>
+            ) : null}
 
             {/* Non-host synced state overlay */}
             {!isHost && (
