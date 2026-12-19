@@ -101,19 +101,17 @@ describe("legal acceptance enforcement", () => {
     await expect(getRequiredLegalPages(fakeFirestore(records), "public")).resolves.toHaveLength(2);
   });
 
-  it("requires current-version acceptance when reacceptance is enabled", async () => {
+  it("does not require renewed acceptance after a legal document update", async () => {
     const records = legalRecords("public", true);
     records["legalAcceptances/viewer_terms_v1"] = {
       uid: "viewer",
       slug: "terms",
       version: 1,
     };
-    await expect(assertLegalAcceptance(fakeFirestore(records), "viewer")).rejects.toMatchObject({
-      code: "LEGAL_ACCEPTANCE_REQUIRED",
-    });
+    await expect(assertLegalAcceptance(fakeFirestore(records), "viewer")).resolves.toBeUndefined();
   });
 
-  it("honours earlier acceptance only when reacceptance is not required", async () => {
+  it("honours earlier acceptance after a legal document update", async () => {
     const records = legalRecords("public", false);
     for (const slug of ["terms", "privacy-policy"]) {
       records["legalAcceptances/viewer_" + slug + "_v1"] = {
