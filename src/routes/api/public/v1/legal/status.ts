@@ -34,7 +34,7 @@ export const Route = createFileRoute("/api/public/v1/legal/status")({
                 exact["slug"] === page.slug &&
                 exact["version"] === page.version,
               );
-              if (!accepted && !page.requiresReacceptance) {
+              if (!accepted) {
                 for (let version = page.version - 1; version >= 1; version -= 1) {
                   const prior = await fs.getDoc(
                     "legalAcceptances/" + user.uid + "_" + page.slug + "_v" + version,
@@ -61,7 +61,12 @@ export const Route = createFileRoute("/api/public/v1/legal/status")({
             }),
           );
           return Response.json(
-            { audience, pages: status, acceptanceRequired: status.some((page) => !page.accepted) },
+            {
+              audience,
+              pages: status,
+              acceptanceRequired: false,
+              updatesAvailable: status.some((page) => !page.accepted),
+            },
             {
               headers: { "cache-control": "no-store", pragma: "no-cache" },
             },
