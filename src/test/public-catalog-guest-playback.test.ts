@@ -145,10 +145,9 @@ describe("legal page readiness never blocks playback", () => {
       "sitePages/terms": page("terms"),
       "sitePages/privacy-policy": page("privacy-policy"),
     });
-    // Pages saved without an audience tag still count as published, so the viewer's own
-    // acceptance is what is reported (paid playback asks for it; free playback ignores it).
+    // Legal page publication is informational and never creates a playback gate.
     const problem = await legalAcceptanceProblem(fs, "uid-1", "public");
-    expect(problem?.code).toBe("LEGAL_ACCEPTANCE_REQUIRED");
+    expect(problem).toBeNull();
     expect(isLegalReadinessError(problem)).toBe(false);
   });
 });
