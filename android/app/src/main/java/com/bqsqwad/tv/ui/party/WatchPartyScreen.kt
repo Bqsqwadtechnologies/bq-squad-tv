@@ -83,7 +83,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 private const val PARTY_POLL_MS = 5_000L
-private const val HEARTBEAT_MS = 30_000L
+private const val HEARTBEAT_MS = 60_000L
 private const val PRESENCE_MS = 40_000L
 
 /**

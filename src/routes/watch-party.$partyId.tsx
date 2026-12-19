@@ -303,7 +303,7 @@ function WatchPartyPage() {
           }
           // Otherwise a missed beat is fine; the server lease lasts longer than one interval.
         });
-    }, 30000);
+    }, 60000); // Same heartbeat rhythm as the watch page.
     return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- restarts only with a new stream
   }, [playbackUrl]);

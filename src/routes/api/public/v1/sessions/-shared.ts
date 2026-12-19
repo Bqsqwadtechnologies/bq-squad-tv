@@ -7,10 +7,10 @@ import { ApiError } from "@/lib/server/firebase-admin";
 
 export type SessionDoc = Record<string, unknown>;
 
-/** Players send a heartbeat every 30 seconds (halves Firestore reads compared with 15). */
-export const HEARTBEAT_INTERVAL_SECONDS = 30;
+/** Players send a heartbeat every 60 seconds (a quarter of the Firestore reads of the old 15 s). */
+export const HEARTBEAT_INTERVAL_SECONDS = 60;
 /** A gap longer than this means two heartbeats were missed: the gap is not billed. */
-export const MISSED_HEARTBEATS_SECONDS = 75;
+export const MISSED_HEARTBEATS_SECONDS = 150;
 
 export type ReportedPlaybackState = "playing" | "paused" | "buffering" | "idle" | "ended";
 

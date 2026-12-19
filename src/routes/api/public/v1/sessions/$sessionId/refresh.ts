@@ -38,7 +38,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/refresh
               : 0;
           if (
             !Number.isFinite(heartbeat) ||
-            Date.now() - heartbeat > 75_000 ||
+            Date.now() - heartbeat > 150_000 ||
             heartbeat > Date.now() + 60_000
           ) {
             await fs.patchDoc("sessions/" + sid, {

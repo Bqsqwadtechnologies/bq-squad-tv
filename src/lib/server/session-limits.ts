@@ -1,4 +1,4 @@
-export const ACTIVE_SESSION_LEASE_MS = 90_000;
+export const ACTIVE_SESSION_LEASE_MS = 180_000;
 
 export function liveSessionLeases(value: unknown, nowMs: number): Record<string, number> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};

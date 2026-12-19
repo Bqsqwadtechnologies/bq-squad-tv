@@ -30,7 +30,7 @@ describe("session metering", () => {
     expect(reportedPlaybackSeconds("playing", "buffering", 10_000, 25_000, 15)).toBe(0);
     expect(reportedPlaybackSeconds("playing", "playing", 10_000, 10_000, 15)).toBe(0);
     expect(reportedPlaybackSeconds("playing", "playing", 10_000, 25_000, 60)).toBe(15);
-    expect(reportedPlaybackSeconds("playing", "playing", 10_000, 25_000, 80)).toBe(0);
+    expect(reportedPlaybackSeconds("playing", "playing", 10_000, 25_000, 160)).toBe(0);
     expect(reportedPlaybackSeconds("playing", "playing", 25_000, 10_000, 15)).toBe(0);
   });
 
