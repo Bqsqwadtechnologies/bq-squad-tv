@@ -6,6 +6,7 @@ import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { requireZillionaireModule } from "@/lib/server/roles";
 import { writeAuditLog } from "@/lib/server/audit";
 import { defaultPages } from "@/lib/legal/default-pages";
+import { notifyLegalPagePublished } from "@/lib/server/legal-update-notifications";
 
 const schema = z
   .object({
@@ -166,6 +167,12 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/pages/publish-d
             });
 
             results.push({ slug: page.slug, version: nextVersion });
+            await notifyLegalPagePublished(fs, {
+              slug: page.slug,
+              title: sourceTitle,
+              version: nextVersion,
+              changeSummary: "A legal document has been updated. Read the latest version when convenient.",
+            }).catch((error) => console.warn("[legal] update notification delivery failed", error));
           }
 
           await writeAuditLog(fs, {
