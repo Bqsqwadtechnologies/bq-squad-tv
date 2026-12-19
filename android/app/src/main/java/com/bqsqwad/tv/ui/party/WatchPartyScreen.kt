@@ -60,7 +60,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import com.bqsqwad.tv.ui.components.LegalAcceptanceDialog
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
@@ -114,9 +113,6 @@ fun WatchPartyScreen(
     var streamTitleKey by remember { mutableStateOf("") }
     var streamNote by remember { mutableStateOf("") }
     var needsTopUp by remember { mutableStateOf(false) }
-    var needsLegal by remember { mutableStateOf(false) }
-    var showLegal by remember { mutableStateOf(false) }
-    var legalPayOwn by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var switching by remember { mutableStateOf(false) }
     var heartbeatSeq by remember { mutableLongStateOf(0L) }
@@ -174,7 +170,6 @@ fun WatchPartyScreen(
         val autoPlay = if (resume) player.playWhenReady else room.playbackState == "playing"
         busy = true
         needsTopUp = false
-        needsLegal = false
         try {
             val started = sessionRepo.start(context, room.channelId, room.contentAssetId, room.id, payOwn)
             session = started
@@ -203,11 +198,6 @@ fun WatchPartyScreen(
                     error.message ?: "The stream could not be started."
                 }
             if (error.code == "SIGN_IN_REQUIRED") onSignIn()
-            if (error.code == "LEGAL_ACCEPTANCE_REQUIRED") {
-                needsLegal = true
-                legalPayOwn = payOwn
-                showLegal = true
-            }
         } catch (error: Exception) {
             if (error is kotlin.coroutines.cancellation.CancellationException) throw error
             streamNote = "The stream could not be started. Try again."
@@ -459,26 +449,10 @@ fun WatchPartyScreen(
                     )
                 }
             }
-            if (showLegal) {
-                LegalAcceptanceDialog(
-                    audience = "public",
-                    onAccepted = {
-                        showLegal = false
-                        needsLegal = false
-                        streamNote = ""
-                        scope.launch { startStream(payOwn = legalPayOwn) }
-                    },
-                    onRejected = {
-                        showLegal = false
-                        streamNote = "You need to accept the updated terms to watch."
-                    },
-                )
-            }
-            if (streamNote.isNotBlank() || needsTopUp || needsLegal) {
+            if (streamNote.isNotBlank() || needsTopUp) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(streamNote, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                     if (needsTopUp) TextButton(onClick = onTopUp) { Text("Top up") }
-                    if (needsLegal) TextButton(onClick = { showLegal = true }) { Text("Tap here to read the terms and conditions") }
                 }
             }
             if (note.isNotBlank()) {
