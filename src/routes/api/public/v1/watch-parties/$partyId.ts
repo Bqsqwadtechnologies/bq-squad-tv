@@ -140,6 +140,52 @@ async function callIceServers(): Promise<unknown[]> {
   }
 }
 
+/**
+ * Saving database reads: everyone in a room asks for it every few seconds. Each server keeps the
+ * room for 2 s and the chat until a new message arrives, so viewers on the same server share one
+ * read, and the chat is only read again when someone has written in it.
+ */
+const ROOM_CACHE_MS = 2_000;
+const cacheOff =
+  typeof process !== "undefined" &&
+  (process.env?.["VITEST"] === "true" || process.env?.["NODE_ENV"] === "test");
+const roomCache = new Map<string, { at: number; doc: Record<string, unknown> | null }>();
+const chatCache = new Map<string, { lastChatAt: string; messages: unknown[] }>();
+
+async function readRoom(fs: Firestore, partyId: string) {
+  const hit = roomCache.get(partyId);
+  if (!cacheOff && hit && Date.now() - hit.at < ROOM_CACHE_MS) return hit.doc;
+  const doc = await fs.getDoc(`watch_parties/${partyId}`);
+  if (!cacheOff) {
+    if (roomCache.size > 500) roomCache.clear();
+    roomCache.set(partyId, { at: Date.now(), doc });
+  }
+  return doc;
+}
+
+async function readChat(fs: Firestore, partyId: string, lastChatAt: string) {
+  const hit = chatCache.get(partyId);
+  if (!cacheOff && hit && lastChatAt && hit.lastChatAt === lastChatAt) return hit.messages;
+  // Only the latest 50 messages are read, not the whole chat history.
+  const rows = await fs
+    .query(`watch_parties/${partyId}/chat`, {
+      orderByField: "createdAt",
+      descending: true,
+      limit: 50,
+    })
+    .catch(() => []);
+  const messages = rows.sort(
+    (a, b) =>
+      new Date(String(a["createdAt"] || "")).getTime() -
+      new Date(String(b["createdAt"] || "")).getTime(),
+  );
+  if (!cacheOff) {
+    if (chatCache.size > 500) chatCache.clear();
+    chatCache.set(partyId, { lastChatAt, messages });
+  }
+  return messages;
+}
+
 /** Device-to-device calls stay smooth up to about six people without a paid relay server. */
 const MAX_CALL_PEOPLE = 6;
 
@@ -150,23 +196,22 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
         try {
           const { partyId } = params;
           const fs = await Firestore.create();
-          const party = await fs.getDoc(`watch_parties/${partyId}`);
+          const party = await readRoom(fs, partyId);
           if (!party) {
             throw new ApiError(404, "ROOM_NOT_FOUND", "Watch party not found.");
           }
 
-          // Fetch recent chat messages
-          const chatDocs = await fs.query(`watch_parties/${partyId}/chat`).catch(() => []);
-          const messages = chatDocs
-            .sort(
-              (a, b) =>
-                new Date(String(a["createdAt"] || "")).getTime() -
-                new Date(String(b["createdAt"] || "")).getTime(),
-            )
-            .slice(-50);
+          // The app sends the chat version it already has; an unchanged chat is not read again.
+          const lastChatAt = String(party["lastChatAt"] ?? "");
+          const chatSince = new URL(request.url).searchParams.get("chatSince");
+          if (chatSince !== null && chatSince === lastChatAt) {
+            return Response.json({ ...publicParty(party), lastChatAt, chatUnchanged: true });
+          }
+          const messages = await readChat(fs, partyId, lastChatAt);
 
           return Response.json({
             ...publicParty(party),
+            lastChatAt,
             chatMessages: messages,
           });
         } catch (error) {
@@ -181,7 +226,33 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
           const body = await parseBody(request, partyActionSchema);
           const fs = await Firestore.create();
 
-          const party = await fs.getDoc(`watch_parties/${partyId}`);
+          // Picking up call messages only touches this person's own inbox, not the room.
+          if (body.action === "signals") {
+            const path = `watch_parties/${partyId}/inbox/${user.uid}/messages`;
+            const rows = await fs.query(path, { limit: 50 }).catch(() => []);
+            if (rows.length > 0) {
+              await fs.commit(rows.map((row) => ({ delete: fs.docName(`${path}/${row.__id}`) })));
+            }
+            return Response.json({
+              messages: rows
+                .map((row) => ({
+                  from: String(row["from"] ?? ""),
+                  kind: String(row["kind"] ?? ""),
+                  sdp: String(row["sdp"] ?? ""),
+                  createdAt: String(row["createdAt"] ?? ""),
+                }))
+                .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+            });
+          }
+
+          // Anything else may change the room: this server reads it fresh and forgets its copy.
+          if (body.action !== "heartbeat" && body.action !== "ice_servers") {
+            roomCache.delete(partyId);
+          }
+          const party =
+            body.action === "heartbeat" || body.action === "ice_servers"
+              ? await readRoom(fs, partyId)
+              : await fs.getDoc(`watch_parties/${partyId}`);
           if (!party) {
             throw new ApiError(404, "ROOM_NOT_FOUND", "Watch party not found.");
           }
@@ -309,6 +380,7 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
                 const entry = list.find((p) => p.uid === user.uid);
                 if (entry) entry["lastHeartbeat"] = now;
               });
+              roomCache.delete(partyId);
             }
             return Response.json({ success: true, inParty: true });
           }
@@ -329,6 +401,8 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
             };
 
             await fs.setDoc(`watch_parties/${partyId}/chat/${msgId}`, chatMsg);
+            // Tells everyone's app the chat changed, so unchanged chats are never re-read.
+            await fs.patchDoc(`watch_parties/${partyId}`, { lastChatAt: now });
 
             return Response.json({ success: true, message: chatMsg });
           }
@@ -509,24 +583,6 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
               createdAt: now,
             });
             return Response.json({ success: true });
-          }
-
-          if (body.action === "signals") {
-            const path = `watch_parties/${partyId}/inbox/${user.uid}/messages`;
-            const rows = await fs.query(path, { limit: 50 }).catch(() => []);
-            if (rows.length > 0) {
-              await fs.commit(rows.map((row) => ({ delete: fs.docName(`${path}/${row.__id}`) })));
-            }
-            return Response.json({
-              messages: rows
-                .map((row) => ({
-                  from: String(row["from"] ?? ""),
-                  kind: String(row["kind"] ?? ""),
-                  sdp: String(row["sdp"] ?? ""),
-                  createdAt: String(row["createdAt"] ?? ""),
-                }))
-                .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
-            });
           }
 
           // 10. UP NEXT: anyone in the room can add a movie; the host (or anyone the host lets

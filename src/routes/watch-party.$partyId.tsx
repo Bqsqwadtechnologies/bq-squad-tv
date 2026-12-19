@@ -71,6 +71,9 @@ interface PartyState {
   status: "active" | "ended";
   participants: Participant[];
   chatMessages: ChatMessage[];
+  /** When the chat last changed; sent back so an unchanged chat is not downloaded again. */
+  lastChatAt?: string;
+  chatUnchanged?: boolean;
 }
 
 export const Route = createFileRoute("/watch-party/$partyId")({
@@ -117,6 +120,8 @@ function WatchPartyPage() {
   const sequenceRef = useRef(0);
   const lastOwnSyncRef = useRef(0);
   const lastAppliedSyncRef = useRef("");
+  const chatSinceRef = useRef<string | null>(null);
+  const lastPresenceRef = useRef(Date.now());
   /** Whose wallet the current stream charges, so the room can switch it when that changes. */
   const payerRef = useRef("");
   const switchingRef = useRef(false);
@@ -347,6 +352,7 @@ function WatchPartyPage() {
 
         if (active) {
           setParty(data);
+          chatSinceRef.current = typeof data.lastChatAt === "string" ? data.lastChatAt : null;
           lastAppliedSyncRef.current = String(data.syncedAt ?? "");
         }
 
@@ -378,10 +384,19 @@ function WatchPartyPage() {
       // A hidden tab does not need party updates; skipping them saves Firestore reads.
       if (typeof document !== "undefined" && document.hidden) return;
       try {
-        const res = await fetch(`/api/public/v1/watch-parties/${encodeURIComponent(partyId)}`);
+        const since = chatSinceRef.current;
+        const res = await fetch(
+          `/api/public/v1/watch-parties/${encodeURIComponent(partyId)}` +
+            (since !== null ? `?chatSince=${encodeURIComponent(since)}` : ""),
+        );
         if (res.ok) {
           const data: PartyState = await res.json();
-          setParty(data);
+          if (data.chatUnchanged) {
+            setParty((prev) => ({ ...data, chatMessages: prev?.chatMessages ?? [] }));
+          } else {
+            setParty(data);
+            chatSinceRef.current = typeof data.lastChatAt === "string" ? data.lastChatAt : null;
+          }
 
           // The host played the next movie: end this stream and start the new title from the top.
           const nextTitle = String(data.contentAssetId ?? data.channelId ?? "");
@@ -436,7 +451,9 @@ function WatchPartyPage() {
         }
 
         // Presence only (who is in the room); billing runs on each viewer's own session.
-        if (token) {
+        // The server only records it about once a minute, so the app only sends it that often.
+        if (token && Date.now() - lastPresenceRef.current > 40_000) {
+          lastPresenceRef.current = Date.now();
           await fetch(`/api/public/v1/watch-parties/${encodeURIComponent(partyId)}`, {
             method: "POST",
             headers: await getWebAuthHeaders(token),

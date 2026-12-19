@@ -181,12 +181,15 @@ export function WatchPartyCall({ partyId, currentUid, isHost, participants, post
   useEffect(() => {
     if (!inCall) return;
     let stopped = false;
+    let lastMessageAt = Date.now();
+    let settled = false;
     const tick = async () => {
       try {
         const result = await postRef.current({ action: "signals" });
         const messages = Array.isArray(result["messages"])
           ? (result["messages"] as Array<{ from: string; kind: string; sdp: string }>)
           : [];
+        if (messages.length > 0) lastMessageAt = Date.now();
         for (const msg of messages) await handleMessage(msg).catch(() => {});
         const fresh = Date.now() - 90_000;
         const peers = participantsRef.current.filter(
@@ -201,10 +204,14 @@ export function WatchPartyCall({ partyId, currentUid, isHost, participants, post
         for (const p of peers) {
           if (!pcs.current.has(p.uid) && currentUid < p.uid) await callPeer(p.uid).catch(() => {});
         }
+        // Once everyone is connected, check for new connection messages less often.
+        settled =
+          Date.now() - lastMessageAt > 20_000 &&
+          peers.every((p) => pcs.current.get(p.uid)?.connectionState === "connected");
       } catch {
         // try again on the next tick
       }
-      if (!stopped) timer = setTimeout(tick, 2500);
+      if (!stopped) timer = setTimeout(tick, settled ? 10_000 : 2500);
     };
     let timer = setTimeout(tick, 300);
     return () => {
