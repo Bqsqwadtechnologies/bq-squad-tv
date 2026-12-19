@@ -35,6 +35,7 @@ export const Route = createFileRoute("/api/public/v1/legal/status")({
                 exact["slug"] === page.slug &&
                 exact["version"] === page.version,
               );
+              let updatedSinceAccepted = false;
               if (!accepted) {
                 for (let version = page.version - 1; version >= 1; version -= 1) {
                   const prior = await fs.getDoc(
@@ -47,6 +48,7 @@ export const Route = createFileRoute("/api/public/v1/legal/status")({
                     prior["version"] === version
                   ) {
                     accepted = true;
+                    updatedSinceAccepted = true;
                     break;
                   }
                 }
@@ -59,11 +61,12 @@ export const Route = createFileRoute("/api/public/v1/legal/status")({
                 body: String(source?.["body"] ?? ""),
                 accepted,
                 changeSummary: String(source?.["changeSummary"] ?? ""),
+                updatedSinceAccepted,
               };
             }),
           );
           await Promise.allSettled(
-            status.map((page) =>
+            status.filter((page) => page.updatedSinceAccepted).map((page) =>
               notifyLegalUpdateToUser(fs, user.uid, {
                 slug: page.slug,
                 title: page.title,
@@ -77,7 +80,7 @@ export const Route = createFileRoute("/api/public/v1/legal/status")({
               audience,
               pages: status,
               acceptanceRequired: status.some((page) => !page.accepted),
-              updatesAvailable: status.some((page) => !page.accepted),
+              updatesAvailable: status.some((page) => page.updatedSinceAccepted),
             },
             {
               headers: { "cache-control": "no-store", pragma: "no-cache" },
