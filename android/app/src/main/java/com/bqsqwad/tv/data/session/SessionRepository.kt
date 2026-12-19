@@ -59,6 +59,8 @@ class SessionRepository {
         context: Context,
         channelId: String,
         contentAssetId: String? = null,
+        watchPartyId: String? = null,
+        payOwn: Boolean = false,
     ): SessionSnapshot {
         val auth = bearer()
         val guest = auth.isEmpty()
@@ -94,7 +96,17 @@ class SessionRepository {
             }
         val session =
             try {
-                api.start(auth, StartSessionRequest(channelId, integrity, nonce, UUID.randomUUID().toString(), "android", contentAssetId))
+                api.start(auth, StartSessionRequest(
+                        channelId,
+                        integrity,
+                        nonce,
+                        UUID.randomUUID().toString(),
+                        "android",
+                        contentAssetId,
+                        watchPartyId,
+                        if (payOwn) true else null,
+                    ),
+                )
             } catch (error: HttpException) {
                 val code =
                     runCatching {
@@ -119,11 +131,25 @@ class SessionRepository {
         val leaseToken = requireNotNull(leaseTokens[sessionId]) {
             "The secure playback lease expired. Restart playback to continue."
         }
-        val response = api.heartbeat(
-            bearer(),
-            sessionId,
-            HeartbeatRequest(sequence, playbackState, playbackPositionMs, leaseToken),
-        )
+        val response =
+            try {
+                api.heartbeat(
+                    bearer(),
+                    sessionId,
+                    HeartbeatRequest(sequence, playbackState, playbackPositionMs, leaseToken),
+                )
+            } catch (error: HttpException) {
+                val code =
+                    runCatching {
+                        JSONObject(error.response()?.errorBody()?.string().orEmpty()).optString("code").ifBlank { null }
+                    }.getOrNull()
+                // The watch-party payer stopped paying: the caller switches to the viewer's wallet.
+                if (code == "SPONSOR_ENDED") {
+                    leaseTokens.remove(sessionId)
+                    throw SponsorEndedException()
+                }
+                throw error
+            }
         if (response.active) {
             leaseTokens[sessionId] = requireNotNull(response.leaseToken) {
                 "The playback service did not renew the secure session lease."
@@ -140,6 +166,9 @@ class SessionRepository {
         try { api.end(bearer(), sessionId) } finally { leaseTokens.remove(sessionId) }
     }
 }
+
+/** The person paying for this viewer's watch-party stream stopped paying. */
+class SponsorEndedException : Exception("The person paying for you stopped. Switching to your own wallet.")
 
 /** A playback start failure with copy that is safe to show to the viewer. */
 class PlaybackStartException(

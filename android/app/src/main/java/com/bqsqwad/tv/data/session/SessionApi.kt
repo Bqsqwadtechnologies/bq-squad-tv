@@ -13,6 +13,10 @@ data class StartSessionRequest(
     val clientPlatform: String = "android",
     /** Set when playing an uploaded title; Moshi omits it when null so channel playback is unchanged. */
     val contentAssetId: String? = null,
+    /** Watching inside a watch party: someone in the room may pay for this viewer. */
+    val watchPartyId: String? = null,
+    /** Pay from my own wallet even if someone in the party offered to pay. */
+    val payOwn: Boolean? = null,
 )
 
 data class SessionSnapshot(
@@ -25,6 +29,13 @@ data class SessionSnapshot(
     val sessionTotalMinor: Long,
     val active: Boolean = true,
     val leaseToken: String? = null,
+    /** Whose wallet this stream charges: the viewer, or a watch-party payer. */
+    val payerUid: String? = null,
+    val code: String? = null,
+    val message: String? = null,
+    val endReason: String? = null,
+    /** The watch-party payer ran out of balance; carry on on the viewer's own wallet. */
+    val switchToOwnWallet: Boolean = false,
 )
 
 data class HeartbeatRequest(

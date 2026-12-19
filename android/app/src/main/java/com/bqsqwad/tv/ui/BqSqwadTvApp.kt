@@ -317,7 +317,7 @@ fun BqSqwadTvApp(
                         navDeepLink { uriPattern = "https://tv.bqsqwad.com/watch-party/{id}" },
                     ),
                 ) { entry ->
-                    PlayerScreen(
+                    com.bqsqwad.tv.ui.party.WatchPartyScreen(
                         entry.arguments?.getString("id").orEmpty(),
                         onExit = { nav.popBackStack() },
                         onTopUp = { nav.navigate("wallet") },
