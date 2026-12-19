@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/server/firebase-admin";
 import { errorBody } from "@/lib/server/api";
 import { requireViewer } from "@/lib/server/access";
 import { getRequiredLegalPages, type LegalAudience } from "@/lib/server/legal-acceptance";
+import { notifyLegalUpdateToUser } from "@/lib/server/legal-update-notifications";
 
 export const Route = createFileRoute("/api/public/v1/legal/status")({
   server: {
@@ -57,8 +58,19 @@ export const Route = createFileRoute("/api/public/v1/legal/status")({
                 version: page.version,
                 body: String(source?.["body"] ?? ""),
                 accepted,
+                changeSummary: String(source?.["changeSummary"] ?? ""),
               };
             }),
+          );
+          await Promise.allSettled(
+            status.map((page) =>
+              notifyLegalUpdateToUser(fs, user.uid, {
+                slug: page.slug,
+                title: page.title,
+                version: page.version,
+                changeSummary: page.changeSummary,
+              }),
+            ),
           );
           return Response.json(
             {
