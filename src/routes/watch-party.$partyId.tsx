@@ -22,6 +22,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { HlsVideo } from "@/components/HlsVideo";
+import { WatchPartyCall } from "@/components/WatchPartyCall";
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
 
 interface Participant {
@@ -29,6 +30,11 @@ interface Participant {
   name: string;
   joinedAt: string;
   isHost?: boolean;
+  inCall?: boolean;
+  micOn?: boolean;
+  camOn?: boolean;
+  hostMuted?: boolean;
+  lastHeartbeat?: string;
 }
 
 interface ChatMessage {
@@ -740,6 +746,28 @@ function WatchPartyPage() {
               </span>
             </div>
           </div>
+          {token && currentUid && party.status === "active" ? (
+            <WatchPartyCall
+              partyId={partyId}
+              currentUid={currentUid}
+              isHost={isHost}
+              participants={party.participants ?? []}
+              post={async (body) => {
+                const fresh = (await restoreWebSession()) ?? token;
+                const res = await fetch(
+                  `/api/public/v1/watch-parties/${encodeURIComponent(partyId)}`,
+                  {
+                    method: "POST",
+                    headers: await getWebAuthHeaders(fresh),
+                    body: JSON.stringify(body),
+                  },
+                );
+                const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+                if (!res.ok) throw new Error(String(data["message"] ?? "Request failed."));
+                return data;
+              }}
+            />
+          ) : null}
         </section>
 
         {/* Right: Sidebar with Participants & Live Chat */}

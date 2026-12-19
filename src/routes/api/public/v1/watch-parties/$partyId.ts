@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-import { ApiError, Firestore } from "@/lib/server/firebase-admin";
+import { ApiError, encodeFields, Firestore } from "@/lib/server/firebase-admin";
+import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { canControlParty, displayName, partySponsors, publicParty } from "@/lib/server/watch-party";
 
@@ -15,7 +16,18 @@ const partyActionSchema = z.object({
     "set_control",
     "sponsor",
     "unsponsor",
+    "call_state",
+    "call_mute",
+    "signal",
+    "signals",
   ]),
+  /** Video/voice call: this viewer's own state, a host mute, or a connection message. */
+  inCall: z.boolean().optional(),
+  micOn: z.boolean().optional(),
+  camOn: z.boolean().optional(),
+  muted: z.boolean().optional(),
+  kind: z.enum(["offer", "answer", "bye"]).optional(),
+  sdp: z.string().max(30_000).optional(),
   /** sponsor: the people the caller will pay for (their streams of this title, at the normal rate). */
   targetUids: z.array(z.string().trim().min(1).max(128)).max(100).optional(),
   /** set_control: whether targetUid (or everyone, when targetUid is "*") may control playback. */
@@ -25,6 +37,40 @@ const partyActionSchema = z.object({
   message: z.string().trim().max(500).optional(),
   targetUid: z.string().trim().optional(),
 });
+
+type PartyParticipant = Record<string, unknown> & { uid?: unknown };
+
+/** Changes the participant list inside a transaction so two people's updates never overwrite. */
+async function updateParticipants<T>(
+  fs: Firestore,
+  partyId: string,
+  mutate: (participants: PartyParticipant[]) => T,
+): Promise<T> {
+  const path = `watch_parties/${partyId}`;
+  return fs.transact([path], (docs) => {
+    const party = docs[0];
+    if (!party) throw new ApiError(404, "ROOM_NOT_FOUND", "Watch party not found.");
+    const participants = Array.isArray(party["participants"])
+      ? (party["participants"] as PartyParticipant[]).map((p) => ({ ...p }))
+      : [];
+    const result = mutate(participants);
+    return {
+      result,
+      writes: [
+        {
+          update: {
+            name: fs.docName(path),
+            fields: encodeFields({ participants, updatedAt: new Date().toISOString() }),
+          },
+          updateMask: { fieldPaths: ["participants", "updatedAt"] },
+        },
+      ],
+    };
+  });
+}
+
+/** Device-to-device calls stay smooth up to about six people without a paid relay server. */
+const MAX_CALL_PEOPLE = 6;
 
 export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
   server: {
@@ -183,12 +229,17 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
 
           // 3. HEARTBEAT (presence only; each viewer's own playback session does the billing)
           if (body.action === "heartbeat") {
-            const index = participants.findIndex((p) => p.uid === user.uid);
-            if (index >= 0) {
-              participants[index].lastHeartbeat = now;
-              await fs.patchDoc(`watch_parties/${partyId}`, { participants, updatedAt: now });
+            const mine = participants.find((p) => p.uid === user.uid);
+            if (!mine) return Response.json({ success: true, inParty: false });
+            // Presence is good enough once a minute; fewer writes, fewer clashes.
+            const last = Date.parse(String(mine.lastHeartbeat ?? ""));
+            if (!Number.isFinite(last) || Date.now() - last > 45_000) {
+              await updateParticipants(fs, partyId, (list) => {
+                const entry = list.find((p) => p.uid === user.uid);
+                if (entry) entry["lastHeartbeat"] = now;
+              });
             }
-            return Response.json({ success: true, inParty: index >= 0 });
+            return Response.json({ success: true, inParty: true });
           }
 
           // 4. CHAT
@@ -318,7 +369,87 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
             return Response.json({ success: true, sponsors });
           }
 
-          // 9. END (Host only)
+          // 9. CALL: free device-to-device video/voice. The server only passes the short
+          // connection messages; the audio and video never go through it.
+          const inRoom = (uid: string) => participants.some((p) => p.uid === uid);
+          if (body.action === "call_state") {
+            const hostMuted = await updateParticipants(fs, partyId, (list) => {
+              const me = list.find((p) => p.uid === user.uid);
+              if (!me) throw new ApiError(403, "NOT_IN_PARTY", "Join the watch party first.");
+              if (body.inCall && !me["inCall"]) {
+                const inCallCount = list.filter((p) => p["inCall"] === true).length;
+                if (inCallCount >= MAX_CALL_PEOPLE) {
+                  throw new ApiError(
+                    409,
+                    "CALL_FULL",
+                    `The call is full (${MAX_CALL_PEOPLE} people). You can still watch and chat.`,
+                  );
+                }
+              }
+              if (body.inCall !== undefined) me["inCall"] = body.inCall;
+              if (body.micOn !== undefined) me["micOn"] = body.micOn && me["hostMuted"] !== true;
+              if (body.camOn !== undefined) me["camOn"] = body.camOn;
+              if (body.inCall) me["lastHeartbeat"] = now;
+              if (body.inCall === false) {
+                me["micOn"] = false;
+                me["camOn"] = false;
+              }
+              return me["hostMuted"] === true;
+            });
+            return Response.json({ success: true, hostMuted });
+          }
+
+          if (body.action === "call_mute") {
+            if (!isHost) throw new ApiError(403, "HOST_ONLY", "Only the host can mute others.");
+            if (!body.targetUid || body.muted === undefined) {
+              throw new ApiError(400, "MISSING_TARGET", "Choose who to mute.");
+            }
+            await updateParticipants(fs, partyId, (list) => {
+              const target = list.find((p) => p.uid === body.targetUid);
+              if (!target) throw new ApiError(400, "MISSING_TARGET", "Choose who to mute.");
+              target["hostMuted"] = body.muted;
+              if (body.muted) target["micOn"] = false;
+            });
+            return Response.json({ success: true });
+          }
+
+          if (body.action === "signal") {
+            if (!body.targetUid || !body.kind || !inRoom(user.uid) || !inRoom(body.targetUid)) {
+              throw new ApiError(400, "INVALID_SIGNAL", "Both people must be in the room.");
+            }
+            await enforceRateLimit(fs, "party-signal:" + user.uid, {
+              limit: 120,
+              windowMs: 60_000,
+            });
+            const id = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+            await fs.setDoc(`watch_parties/${partyId}/inbox/${body.targetUid}/messages/${id}`, {
+              from: user.uid,
+              kind: body.kind,
+              sdp: body.sdp ?? "",
+              createdAt: now,
+            });
+            return Response.json({ success: true });
+          }
+
+          if (body.action === "signals") {
+            const path = `watch_parties/${partyId}/inbox/${user.uid}/messages`;
+            const rows = await fs.query(path, { limit: 50 }).catch(() => []);
+            if (rows.length > 0) {
+              await fs.commit(rows.map((row) => ({ delete: fs.docName(`${path}/${row.__id}`) })));
+            }
+            return Response.json({
+              messages: rows
+                .map((row) => ({
+                  from: String(row["from"] ?? ""),
+                  kind: String(row["kind"] ?? ""),
+                  sdp: String(row["sdp"] ?? ""),
+                  createdAt: String(row["createdAt"] ?? ""),
+                }))
+                .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+            });
+          }
+
+          // 10. END (Host only)
           if (body.action === "end") {
             if (!isHost) {
               throw new ApiError(403, "HOST_ONLY", "Only the party host can end the room.");

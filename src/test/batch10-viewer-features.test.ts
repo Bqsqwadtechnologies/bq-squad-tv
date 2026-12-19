@@ -5,7 +5,7 @@ import { Route as CommentReportsRoute } from "@/routes/api/public/v1/comment-rep
 import { Route as WatchPartiesRoute } from "@/routes/api/public/v1/watch-parties/index";
 import { Route as WatchPartyInstanceRoute } from "@/routes/api/public/v1/watch-parties/$partyId";
 import { Route as NotificationPrefsRoute } from "@/routes/api/public/v1/user/notification-preferences";
-import { Firestore, ApiError } from "@/lib/server/firebase-admin";
+import { Firestore, ApiError, decodeValue, type FirestoreValue } from "@/lib/server/firebase-admin";
 import * as apiModule from "@/lib/server/api";
 import type { VerifiedUser } from "@/lib/server/firebase-auth";
 
@@ -70,6 +70,42 @@ class MemoryFirestore {
     this.docs.delete(path);
   }
 
+  docName(path: string): string {
+    return path;
+  }
+
+  async query(collection: string): Promise<Array<Record<string, unknown> & { __id: string }>> {
+    const rows: Array<Record<string, unknown> & { __id: string }> = [];
+    for (const [key, val] of this.docs.entries()) {
+      const rest = key.startsWith(collection + "/") ? key.slice(collection.length + 1) : null;
+      if (rest && !rest.includes("/"))
+        rows.push({ ...JSON.parse(JSON.stringify(val)), __id: rest });
+    }
+    return rows;
+  }
+
+  async commit(writes: Array<{ delete?: string }>): Promise<void> {
+    for (const w of writes) if (w.delete) this.docs.delete(w.delete);
+  }
+
+  async transact<T>(
+    paths: string[],
+    fn: (docs: Array<Record<string, unknown> | null>) => {
+      result: T;
+      writes: Array<{ update: { name: string; fields: Record<string, unknown> } }>;
+    },
+  ): Promise<T> {
+    const docs = await Promise.all(paths.map((p) => this.getDoc(p)));
+    const { result, writes } = fn(docs);
+    for (const w of writes) {
+      const plain: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(w.update.fields))
+        plain[k] = decodeValue(v as FirestoreValue);
+      await this.patchDoc(w.update.name, plain);
+    }
+    return result;
+  }
+
   async listDocs(prefix: string): Promise<Array<{ id: string; data: Record<string, unknown> }>> {
     const results: Array<{ id: string; data: Record<string, unknown> }> = [];
     for (const [key, val] of this.docs.entries()) {
@@ -79,15 +115,6 @@ class MemoryFirestore {
       }
     }
     return results;
-  }
-
-  async transact<T>(fn: (tx: any) => Promise<T>): Promise<T> {
-    return fn({
-      getDoc: (p: string) => this.getDoc(p),
-      setDoc: (p: string, d: Record<string, unknown>) => this.setDoc(p, d),
-      patchDoc: (p: string, patch: Record<string, unknown>) => this.patchDoc(p, patch),
-      deleteDoc: (p: string) => this.deleteDoc(p),
-    });
   }
 }
 
@@ -286,6 +313,43 @@ describe("Batch 10 Viewer features", () => {
       params: { partyId },
     });
     expect(strangerRes.status).toBe(400);
+
+    // The friend joins the call and sends the host a connection message
+    const post = async (body: Record<string, unknown>) =>
+      watchPartyInstance.handlers.POST({
+        request: new Request(`http://localhost/api/public/v1/watch-parties/${partyId}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+        params: { partyId },
+      });
+    expect((await post({ action: "call_state", inCall: true, micOn: true })).status).toBe(200);
+    expect(
+      (
+        await post({
+          action: "signal",
+          targetUid: createData.party.hostUid,
+          kind: "offer",
+          sdp: "v=0",
+        })
+      ).status,
+    ).toBe(200);
+    currentUser = { ...currentUser, uid: createData.party.hostUid };
+    const inbox = await (await post({ action: "signals" })).json();
+    expect(inbox.messages).toHaveLength(1);
+    expect(inbox.messages[0].from).toBe("friend_202");
+    expect((await (await post({ action: "signals" })).json()).messages).toHaveLength(0);
+    expect((await post({ action: "call_mute", targetUid: "friend_202", muted: true })).status).toBe(
+      200,
+    );
+    const room = await memoryDb.getDoc(`watch_parties/${partyId}`);
+    const friendEntry = (room?.["participants"] as Array<Record<string, unknown>>).find(
+      (p) => p["uid"] === "friend_202",
+    );
+    expect(friendEntry?.["inCall"]).toBe(true);
+    expect(friendEntry?.["hostMuted"]).toBe(true);
+    currentUser = friend;
 
     // 4. Test Kids mode restriction: user with kidsModeLocked cannot create or join 18+ party
     currentUser = { ...currentUser, uid: "child_user", email: "child@bqsqwad.tv" };
