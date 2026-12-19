@@ -58,32 +58,8 @@ function isApiUrl(input: RequestInfo | URL): boolean {
   }
 }
 
-let fetchPatched = false;
-function installFetchInterceptor() {
-  if (fetchPatched || typeof window === "undefined") return;
-  fetchPatched = true;
-  const original = window.fetch.bind(window);
-  window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-    if (!isApiUrl(input)) return original(input, init);
-    // Keep a copy so the exact same request can be sent again after the terms are accepted.
-    const retryCopy = input instanceof Request ? input.clone() : null;
-    const response = await original(input, init);
-    if (response.status !== 403) return response;
-    let code = "";
-    let audience: Audience = "public";
-    try {
-      const data = (await response.clone().json()) as { code?: string; audience?: string };
-      code = String(data.code ?? "");
-      if (data.audience === "producer" || data.audience === "provider") audience = data.audience;
-    } catch {
-      return response;
-    }
-    if (code !== "LEGAL_ACCEPTANCE_REQUIRED") return response;
-    const accepted = await requestLegalAcceptance(audience);
-    if (!accepted) return response;
-    return original(retryCopy ?? input, init);
-  };
-}
+// Legal updates are informational. Never intercept API responses or block platform actions.
+function installFetchInterceptor() { /* intentionally disabled */ }
 
 function renderLine(line: string, key: number) {
   const text = line.replace(/\r/g, "");
