@@ -616,8 +616,10 @@ export function ProducerKycFlow({
         <div className="flex items-center gap-2.5">
           <ShieldCheck className="h-4 w-4 shrink-0 text-cyan-400" />
           <span>
-            Your information is encrypted and protected. We use it only to verify your identity and
-            to pay you. Your document photos are deleted 30 days after review.
+            {
+              "Your information is encrypted and protected. We use it only to verify your identity and to pay you."
+            }{" "}
+            Your document photos are deleted 30 days after review.
           </span>
           <a
             href="/help/data-protection"
@@ -1092,8 +1094,9 @@ export function ProducerKycFlow({
                   </button>
                 </div>
                 <p className="text-xs text-slate-400">
-                  Live camera capture is required for face verification. File uploads and static
-                  images are strictly rejected.
+                  {
+                    "Live camera capture is required for face verification. File uploads and static images are strictly rejected."
+                  }
                 </p>
                 {selfieFile ? (
                   <p className="mt-2 text-xs text-emerald-400 font-semibold flex items-center gap-1.5">
