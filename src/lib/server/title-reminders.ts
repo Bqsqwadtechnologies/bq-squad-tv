@@ -4,6 +4,7 @@ import {
   notificationDeliveryStatus,
   sendPushNotificationToUser,
 } from "./notifications";
+import { maybeSendTrendingDigest } from "./trending-digest";
 
 /**
  * "Remind Me" for saved titles.
@@ -278,4 +279,6 @@ export async function maybeDeliverDueReminders(fs: Firestore, now = new Date()):
   } catch {
     // Reminder sending must never break the request that triggered it.
   }
+  // The 10-movie trending / new digest rides on the same sweep (it checks its own schedule).
+  await maybeSendTrendingDigest(fs, now);
 }

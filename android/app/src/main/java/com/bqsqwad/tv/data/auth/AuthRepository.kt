@@ -102,6 +102,8 @@ class AuthRepository(
         try {
             withTimeout(8_000) {
                 val token = FirebaseMessaging.getInstance().token.awaitResult()
+                // Every two days: 10 trending or new movies (one send to the "trending" topic).
+                runCatching { FirebaseMessaging.getInstance().subscribeToTopic("trending") }
                 if (!token.isNullOrBlank()) {
                     profileApi.registerPushToken(
                         currentBearerToken(),

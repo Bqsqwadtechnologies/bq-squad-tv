@@ -3,6 +3,7 @@ import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 import { Firestore } from "@/lib/server/firebase-admin";
 import { errorBody } from "@/lib/server/api";
 import { deliverDueReminders } from "@/lib/server/title-reminders";
+import { maybeSendTrendingDigest } from "@/lib/server/trending-digest";
 
 // Scheduled hook: sends every reminder whose time has come. Call it every few minutes with
 // `Authorization: Bearer <LOVABLE_CRON_SECRET>`. Reminders are also sent, at most once a minute,
@@ -25,6 +26,8 @@ export const Route = createFileRoute("/api/public/v1/hooks/reminders-deliver")({
             };
             if (result.checked < 25) break;
           }
+          // Also sends the every-two-days digest of 10 trending or new movies when it is due.
+          await maybeSendTrendingDigest(fs);
           return Response.json(total);
         } catch (error) {
           return errorBody(error);

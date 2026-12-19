@@ -16,6 +16,7 @@ import {
   notificationDeliveryStatus,
   sendPushNotificationToUser,
 } from "@/lib/server/notifications";
+import { notifyTitleLive } from "@/lib/server/live-title-notifications";
 import { createFileRoute } from "@tanstack/react-router";
 import { invalidateCatalogCache } from "@/lib/server/catalog-cache";
 import { Firestore } from "@/lib/server/firebase-admin";
@@ -1465,8 +1466,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                 let recipientUid = "";
                 let itemTitle = "";
 
+                let mediaDoc: Record<string, unknown> | null = null;
                 if (type === "video" || type === "episode" || type === "artwork") {
                   const doc = await fs.getDoc(`contentAssets/${rawId}`);
+                  mediaDoc = doc;
                   recipientUid = String(doc?.["ownerUid"] || doc?.["producerUid"] || "");
                   itemTitle = String(doc?.["title"] || type);
                 } else if (type === "channel" || type === "live_stream") {
@@ -1498,7 +1501,28 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                   itemTitle = String(doc?.["title"] || "Submission");
                 }
 
-                if (recipientUid && recipientUid !== "unknown" && recipientUid !== "anonymous") {
+                const mediaGoingLive =
+                  (body.action === "approve" || body.action === "go_live") &&
+                  (type === "video" || type === "episode") &&
+                  mediaDoc !== null;
+                const isLiveNow =
+                  mediaGoingLive &&
+                  mediaDoc?.["contentStatus"] === "published" &&
+                  mediaDoc?.["status"] === "ready";
+                if (isLiveNow) {
+                  // "<Movie> is live. You can now watch this movie." to the producer and to
+                  // everyone who saved it to their watch list, with the poster.
+                  await notifyTitleLive(fs, rawId, mediaDoc, {
+                    producerUid:
+                      recipientUid && recipientUid !== "unknown" && recipientUid !== "anonymous"
+                        ? recipientUid
+                        : undefined,
+                  }).catch(() => 0);
+                } else if (
+                  recipientUid &&
+                  recipientUid !== "unknown" &&
+                  recipientUid !== "anonymous"
+                ) {
                   const notificationId = crypto.randomUUID().replace(/-/g, "");
                   const actionVerb =
                     body.action === "approve"
@@ -1507,9 +1531,15 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                         ? "rejected"
                         : "returned for revisions";
                   const displayType = type.replace(/_/g, " ");
-                  const notificationTitle = `Your ${displayType} "${itemTitle}" was ${actionVerb}`;
-                  const notificationBody =
-                    notes || `Your submission has been ${actionVerb}. Tap to review details.`;
+                  // A title still being processed goes live by itself; the live notice follows then.
+                  const notificationTitle = mediaGoingLive
+                    ? `${itemTitle} is almost live`
+                    : `Your ${displayType} "${itemTitle}" was ${actionVerb}`;
+                  const notificationBody = mediaGoingLive
+                    ? "It will be live in a few minutes. We will tell you when you can watch it."
+                    : body.action === "approve" && notes === "Approved by reviewer"
+                      ? `Your submission has been ${actionVerb}. Tap to review details.`
+                      : notes || `Your submission has been ${actionVerb}. Tap to review details.`;
                   const deepLink =
                     type === "video" || type === "episode" || type === "artwork"
                       ? "/producer/channels"

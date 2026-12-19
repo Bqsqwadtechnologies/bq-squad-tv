@@ -833,12 +833,12 @@ fun PlayerScreen(
             Column(Modifier.fillMaxWidth().padding(12.dp)) {
                 session?.let { s ->
                     if (s.ratePerMinuteMinor > 0L) {
-                        val meter = DisplayMeter.estimate(s.sessionTotalMinor, s.ratePerMinuteMinor, localElapsed)
+                        val meter = DisplayMeter.estimate(s.sessionTotalMinor, s.exactRatePerMinuteMinor, localElapsed)
                         val warning = DisplayMeter.warning(s.timeRemainingSeconds)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column {
                                 Text("RATE / MIN", style = MaterialTheme.typography.labelSmall)
-                                Text(formatMoney(s.ratePerMinuteMinor, s.currency))
+                                Text(formatRate(s.exactRatePerMinuteMinor, s.currency))
                             }
                             Column {
                                 Text("SESSION ESTIMATE", style = MaterialTheme.typography.labelSmall)
@@ -1096,6 +1096,25 @@ private fun formatMoney(
     val shiftedAmount = rawAmount.movePointLeft(fractionDigits)
     val formattedAmount = shiftedAmount.setScale(fractionDigits, RoundingMode.DOWN)
     return currency + " " + formattedAmount.toPlainString()
+}
+
+/** Per-minute price, keeping up to 8 decimals beyond the currency's own decimals. */
+private fun formatRate(
+    minor: Double,
+    currency: String,
+): String {
+    val fractionDigits =
+        runCatching { Currency.getInstance(currency).defaultFractionDigits }
+            .getOrDefault(2)
+            .coerceAtLeast(0)
+    val amount =
+        BigDecimal
+            .valueOf(minor)
+            .movePointLeft(fractionDigits)
+            .setScale(fractionDigits + 8, RoundingMode.HALF_UP)
+            .stripTrailingZeros()
+    val shown = if (amount.scale() < fractionDigits) amount.setScale(fractionDigits) else amount
+    return currency + " " + shown.toPlainString()
 }
 
 private fun reportedPlaybackState(player: ExoPlayer): String =

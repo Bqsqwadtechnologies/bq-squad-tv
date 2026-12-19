@@ -36,7 +36,13 @@ data class SessionSnapshot(
     val endReason: String? = null,
     /** The watch-party payer ran out of balance; carry on on the viewer's own wallet. */
     val switchToOwnWallet: Boolean = false,
-)
+    /** Exact per-minute price in minor units, up to 8 decimals (ratePerMinuteMinor is rounded up). */
+    val ratePerMinuteExactMinor: Double? = null,
+) {
+    /** The per-minute price to show and meter with: exact when the server sends it. */
+    val exactRatePerMinuteMinor: Double
+        get() = ratePerMinuteExactMinor?.takeIf { it.isFinite() && it >= 0.0 } ?: ratePerMinuteMinor.toDouble()
+}
 
 data class HeartbeatRequest(
     val clientSequence: Long,

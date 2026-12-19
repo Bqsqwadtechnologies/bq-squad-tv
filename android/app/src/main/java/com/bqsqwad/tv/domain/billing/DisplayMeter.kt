@@ -9,10 +9,10 @@ data class MeterDisplay(
 object DisplayMeter {
     fun estimate(
         serverSettledMinor: Long,
-        ratePerMinuteMinor: Long,
+        ratePerMinuteMinor: Double,
         elapsedSeconds: Long,
     ): MeterDisplay {
-        val perSecond = ratePerMinuteMinor.toDouble() / 60.0
+        val perSecond = ratePerMinuteMinor / 60.0
         return MeterDisplay(serverSettledMinor + (perSecond * elapsedSeconds).toLong(), perSecond, null)
     }
 
@@ -22,4 +22,10 @@ object DisplayMeter {
             timeRemainingSeconds <= 300L -> 300L
             else -> null
         }
+
+    fun estimate(
+        serverSettledMinor: Long,
+        ratePerMinuteMinor: Long,
+        elapsedSeconds: Long,
+    ): MeterDisplay = estimate(serverSettledMinor, ratePerMinuteMinor.toDouble(), elapsedSeconds)
 }

@@ -5,7 +5,55 @@ export type PushNotification = {
   title: string;
   body: string;
   deepLink?: string;
+  /** Picture shown in the notification, e.g. the movie poster. Defaults to the app logo. */
+  imageUrl?: string | undefined;
 };
+
+const BRAND_IMAGE = "https://tv.bqsqwad.com/brand/bq-sqwad-tv-logo.png";
+
+function fcmMessage(target: { token: string } | { topic: string }, notification: PushNotification) {
+  const image = notification.imageUrl || BRAND_IMAGE;
+  return {
+    message: {
+      ...target,
+      notification: { title: notification.title, body: notification.body, image },
+      android: {
+        notification: {
+          // White version of the BQ SQWAD TV logo shape, shipped in the Android app.
+          icon: "ic_stat_bq_sqwad_tv",
+          color: "#1E6BFF",
+          image,
+        },
+      },
+      apns: { fcm_options: { image }, payload: { aps: { "mutable-content": 1 } } },
+      data: {
+        notificationId: notification.notificationId,
+        deepLink: notification.deepLink ?? "",
+        image,
+      },
+    },
+  };
+}
+
+/** Sends one push to everyone subscribed to an FCM topic (e.g. "trending"). */
+export async function sendPushNotificationToTopic(
+  topic: string,
+  notification: PushNotification,
+): Promise<boolean> {
+  const accessToken = await getAdminAccessToken(
+    "https://www.googleapis.com/auth/firebase.messaging",
+  );
+  const projectId = getFirebaseProjectId();
+  const response = await fetch(
+    "https://fcm.googleapis.com/v1/projects/" + encodeURIComponent(projectId) + "/messages:send",
+    {
+      method: "POST",
+      headers: { authorization: "Bearer " + accessToken, "content-type": "application/json" },
+      body: JSON.stringify(fcmMessage({ topic }, notification)),
+    },
+  ).catch(() => null);
+  return Boolean(response?.ok);
+}
 
 export async function sendPushNotificationToUser(
   fs: Firestore,
@@ -44,22 +92,7 @@ export async function sendPushNotificationToUser(
             authorization: "Bearer " + accessToken,
             "content-type": "application/json",
           },
-          body: JSON.stringify({
-            message: {
-              token: device.token,
-              notification: { title: notification.title, body: notification.body },
-              android: {
-                notification: {
-                  icon: "ic_stat_bq_sqwad_tv",
-                  image: "https://tv.bqsqwad.com/brand/bq-sqwad-tv-logo.png",
-                },
-              },
-              data: {
-                notificationId: notification.notificationId,
-                deepLink: notification.deepLink ?? "",
-              },
-            },
-          }),
+          body: JSON.stringify(fcmMessage({ token: device.token }, notification)),
         },
       );
     } catch {

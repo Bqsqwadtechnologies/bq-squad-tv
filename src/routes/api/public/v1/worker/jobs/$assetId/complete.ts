@@ -25,6 +25,7 @@ import { isAllowedHlsOutputPath } from "@/lib/server/storage/security";
 import { listAllStorageObjects } from "@/lib/server/storage/listing";
 import { resolveHlsReference } from "@/lib/server/streaming/hls-playlist";
 import { sendPushNotificationToUser } from "@/lib/server/notifications";
+import { notifyTitleLive } from "@/lib/server/live-title-notifications";
 import { estimateModalComputeCost } from "@/lib/server/modal-spend";
 import { getPlatformFlags } from "@/lib/server/flags";
 import {
@@ -574,6 +575,12 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/$assetId/comple
             }
           } catch {
             console.error("Owner review notification could not be delivered", { assetId });
+          }
+          if (goesLive && completedAsset) {
+            // Approved while processing: tell the producer and watch-list viewers it is live.
+            await notifyTitleLive(fs, assetId, completedAsset, {
+              producerUid: String(completedAsset["ownerUid"] || completedAsset["producerUid"] || "") || undefined,
+            }).catch(() => 0);
           }
           return Response.json({
             assetId,

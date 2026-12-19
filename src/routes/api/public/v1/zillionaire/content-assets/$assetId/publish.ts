@@ -1,3 +1,4 @@
+import { notifyTitleLive } from "@/lib/server/live-title-notifications";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
@@ -82,6 +83,12 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
               : typeof asset["ownerUid"] === "string"
                 ? asset["ownerUid"]
                 : null;
+          if (!wasAlreadyPublished) {
+            // "<Movie> is live. You can now watch this movie." for watch-list viewers.
+            await notifyTitleLive(fs, assetId, asset, { producerUid: producerUid || undefined }).catch(
+              () => 0,
+            );
+          }
           if (!wasAlreadyPublished && producerUid) {
             const flags = await getPlatformFlags(fs);
             if (flags.followedProducerReleaseNotifications) {
