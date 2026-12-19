@@ -447,6 +447,9 @@ private fun BoxScope.SeasonalLetter(
                 .putBoolean(if (isChristmas) "notified_christmas_$year" else "notified_newyear_$year", true)
                 .apply()
             show = true
+            // Never leave it covering the app's buttons: it closes on its own.
+            delay(20_000L)
+            show = false
         }
     }
     AnimatedVisibility(
@@ -469,7 +472,8 @@ private fun BoxScope.SeasonalLetter(
         Column(
             Modifier
                 .navigationBarsPadding()
-                .padding(16.dp)
+                // Sit above the bottom tab bar so Home and the other tabs stay tappable.
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp)
                 .widthIn(max = 480.dp)
                 .fillMaxWidth()
                 .background(Brush.linearGradient(colors), shape)

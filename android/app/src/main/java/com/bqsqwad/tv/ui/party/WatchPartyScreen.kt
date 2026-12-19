@@ -537,7 +537,7 @@ private fun PartyChat(
     var draft by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp), reverseLayout = true) {
-            items(room.chat.reversed(), key = { it.id }) { m ->
+            items(room.chat.reversed().distinctBy { it.id }, key = { it.id }) { m ->
                 Column(Modifier.padding(vertical = 4.dp)) {
                     Text(
                         m.senderName + if (m.isHost) " · Host" else "",
@@ -592,7 +592,7 @@ private fun PartyPeople(
                 }
             }
         }
-        items(room.participants, key = { it.uid }) { p ->
+        items(room.participants.distinctBy { it.uid }, key = { it.uid }) { p ->
             val sponsor = room.sponsors[p.uid]
             Column(
                 Modifier
@@ -668,7 +668,7 @@ private fun PartyUpNext(
             Text("Up next", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
             if (room.queue.isEmpty()) Text("Nothing up next. Add a movie below.", style = MaterialTheme.typography.bodySmall)
         }
-        items(room.queue, key = { it.id }) { item ->
+        items(room.queue.distinctBy { it.id }, key = { it.id }) { item ->
             Column(Modifier.padding(vertical = 4.dp)) {
                 Text(item.title, fontWeight = FontWeight.SemiBold)
                 Text("Added by ${item.addedByName}", style = MaterialTheme.typography.bodySmall)
@@ -697,7 +697,7 @@ private fun PartyUpNext(
                 }) { Text(if (searching) "…" else "Search") }
             }
         }
-        items(results, key = { "r_" + it.id }) { t ->
+        items(results.distinctBy { it.id }, key = { "r_" + it.id }) { t ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(t.title, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 TextButton(onClick = { onAdd(t.id) }) { Text("Add") }

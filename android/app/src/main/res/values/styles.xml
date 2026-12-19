@@ -1,6 +1,10 @@
 <resources>
  <!-- Light by default, like the website; the app's own theme switches to dark when chosen. -->
- <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+ <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
+  <!-- AppCompat so the Cast picker and audio/subtitle dialogs open without crashing. -->
+  <item name="colorPrimary">#0052D4</item>
+  <item name="colorPrimaryDark">#0052D4</item>
+  <item name="colorAccent">#0052D4</item>
   <item name="android:fontFamily">sans</item>
   <item name="android:colorAccent">#0052D4</item>
   <item name="android:windowBackground">@android:color/white</item>

@@ -3,7 +3,7 @@ import com.bqsqwad.tv.ui.ErrorMessages
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 @Composable fun SearchScreen(
     onBack: () -> Unit,
     onChannel: (String) -> Unit,
+    onTitle: (channelId: String, assetId: String) -> Unit = { channelId, _ -> onChannel(channelId) },
 ) {
     val context = LocalContext.current
     val repo = remember(context) { CatalogRepository(context) }
@@ -64,14 +65,18 @@ import kotlinx.coroutines.launch
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         LazyColumn(contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(results, key = { it.id }) { item ->
+            itemsIndexed(results, key = { index, item -> index.toString() + ":" + item.id }) { _, item ->
                 ListItem(headlineContent = { Text(item.title) }, supportingContent = {
                     Text(
                         item.category + (item.language?.let { " • " + it } ?: ""),
                     )
                 }, trailingContent = {
                     com.bqsqwad.tv.ui.components.WatchNowChip(live = item.isLive)
-                }, modifier = Modifier.clickable { onChannel(item.id) })
+                }, modifier = Modifier.clickable {
+                    // Movies, episodes and videos open their own page; channels open the channel.
+                    val carrier = item.channelId
+                    if (item.isTitle() && carrier != null) onTitle(carrier, item.id) else onChannel(item.id)
+                })
             }
         }
     }

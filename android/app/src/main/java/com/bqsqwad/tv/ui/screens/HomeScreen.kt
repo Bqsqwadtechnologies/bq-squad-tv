@@ -58,7 +58,6 @@ fun HomeScreen(
     onChannel: (String) -> Unit = {},
     onWallet: () -> Unit = {},
     onProfile: () -> Unit = {},
-    onProducer: () -> Unit = {},
     onLive: () -> Unit = {},
     onLibrary: () -> Unit = {},
     onTitle: (channelId: String, assetId: String) -> Unit = { channelId, _ -> onChannel(channelId) },
@@ -292,7 +291,6 @@ fun HomeScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             OutlinedButton(onClick = onWallet, modifier = Modifier.weight(1f)) { Text("My wallet") }
-            OutlinedButton(onClick = onProducer, modifier = Modifier.weight(1f)) { Text("Studio & dashboards") }
         }
         }
     }
@@ -340,7 +338,7 @@ private fun CatalogRail(
             contentPadding = PaddingValues(horizontal = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(items, key = { it.id }) { item ->
+            items(items.distinctBy { it.id }, key = { it.id }) { item ->
                 Column(Modifier.width(148.dp).clickable { onItem(item) }) {
                     if (!item.posterUrl.isNullOrBlank()) {
                         AsyncImage(

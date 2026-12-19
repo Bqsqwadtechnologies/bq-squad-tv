@@ -61,7 +61,7 @@ import com.bqsqwad.tv.data.catalog.*
             Spacer(Modifier.height(18.dp))
             Text("Schedule", style = MaterialTheme.typography.titleLarge)
             LazyColumn {
-                items(detail!!.schedule, key = { it.id }) { program ->
+                items(detail!!.schedule.distinctBy { it.id }, key = { it.id }) { program ->
                     ListItem(headlineContent = { Text(program.title) }, supportingContent = {
                         Text(
                             program.startsAt + " – " + program.endsAt,

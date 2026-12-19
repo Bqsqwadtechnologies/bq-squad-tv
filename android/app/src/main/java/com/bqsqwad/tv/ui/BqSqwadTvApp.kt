@@ -29,7 +29,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
@@ -70,7 +69,6 @@ fun BqSqwadTvApp(
     val auth = remember { AuthRepository() }
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
-    val context = androidx.compose.ui.platform.LocalContext.current
     var maintenanceMessage by remember { mutableStateOf<String?>(null) }
     var maintenanceActive by remember { mutableStateOf(false) }
     var forceUpdateUrl by remember { mutableStateOf<String?>(null) }
@@ -136,6 +134,45 @@ fun BqSqwadTvApp(
             if (complete) withTimeoutOrNull(8_000) { runCatching { auth.needsLegalAcceptance() }.getOrNull() } ?: false else true
         if (complete && !needsLegal) stayHere() else nav.navigate("profile-setup") { launchSingleTop = true }
     }
+    // One place decides how pages are left, so Back and Home always land somewhere real.
+    fun goHome() {
+        if (!nav.popBackStack("home", inclusive = false)) {
+            nav.navigate("home") {
+                popUpTo(nav.graph.id) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
+
+    fun goTab(route: String) {
+        if (route == "home") {
+            goHome()
+            return
+        }
+        nav.navigate(route) {
+            popUpTo("home") { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    fun goBack() {
+        // Ignore a second tap while the page is already closing.
+        val current = nav.currentBackStackEntry ?: return goHome()
+        if (!current.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) return
+        if (nav.previousBackStackEntry == null || !nav.popBackStack()) goHome()
+    }
+
+    fun openTitle(channelId: String, assetId: String) {
+        if (channelId.isBlank() || assetId.isBlank()) return
+        nav.navigate("title/" + Uri.encode(channelId) + "/" + Uri.encode(assetId))
+    }
+
+    fun openChannel(id: String) {
+        if (id.isBlank()) return
+        nav.navigate("channel/" + Uri.encode(id))
+    }
+
     val backStackEntry by nav.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = mainTabs.any { it.route == currentRoute }
@@ -148,13 +185,7 @@ fun BqSqwadTvApp(
                         mainTabs.forEach { tab ->
                             NavigationBarItem(
                                 selected = currentRoute == tab.route,
-                                onClick = {
-                                    nav.navigate(tab.route) {
-                                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
+                                onClick = { goTab(tab.route) },
                                 icon = { Icon(tab.icon, contentDescription = tab.label) },
                                 label = { Text(tab.label) },
                             )
@@ -187,37 +218,39 @@ fun BqSqwadTvApp(
                 composable("home") {
                     HomeScreen(
                         onSearch = { nav.navigate("search") },
-                        onChannel = { nav.navigate("channel/$it") },
+                        onChannel = { openChannel(it) },
                         onWallet = { nav.navigate("wallet") },
                         onProfile = { nav.navigate("account") },
-                        onProducer = { nav.navigate("consoles") },
-                        onLive = { nav.navigate("live") },
-                        onLibrary = { nav.navigate("library") },
-                        onTitle = { channelId, assetId -> nav.navigate("title/$channelId/$assetId") },
+                        onLive = { goTab("live") },
+                        onLibrary = { goTab("library") },
+                        onTitle = { channelId, assetId -> openTitle(channelId, assetId) },
                     )
                 }
                 composable("live") {
-                    LiveTvScreen(onChannel = { nav.navigate("channel/$it") })
+                    LiveTvScreen(onChannel = { openChannel(it) })
                 }
                 composable("library") {
                   SignInGate(signedInUid, { scope.launch { routeAfterSignIn {} } }) {
                     LibraryScreen(onItem = { item ->
                         val carrier = item.channelId
                         if (item.isTitle() && carrier != null) {
-                            nav.navigate("title/$carrier/${item.id}")
+                            openTitle(carrier, item.id)
                         } else {
-                            nav.navigate("channel/${item.id}")
+                            openChannel(item.id)
                         }
                     })
                   }
                 }
                 composable("downloads") {
+                  SignInGate(signedInUid, { scope.launch { routeAfterSignIn {} } }) {
                     DownloadsScreen(
-                        onLive = { nav.navigate("live") },
-                        onHome = { nav.navigate("home") },
+                        onLive = { goTab("live") },
+                        onHome = { goHome() },
                     )
+                  }
                 }
                 composable("settings") {
+                  SignInGate(signedInUid, { scope.launch { routeAfterSignIn {} } }) {
                     SettingsScreen(
                         onWallet = { nav.navigate("wallet") },
                         onProfile = { nav.navigate("account") },
@@ -227,34 +260,40 @@ fun BqSqwadTvApp(
                             scope.launch { runCatching { auth.saveThemePreference(next) } }
                         },
                         onNotifications = { nav.navigate("notifications") },
-                        onConsoles = { nav.navigate("consoles") },
+                        onSignOut = {
+                            FirebaseAuth.getInstance().signOut()
+                            goHome()
+                        },
                     )
+                  }
                 }
                 composable("account") {
                   SignInGate(signedInUid, { scope.launch { routeAfterSignIn {} } }) {
                     AccountScreen(
                         onWallet = { nav.navigate("wallet") },
-                        onProducer = { openConsole(context, "/producer") },
-                        onSettings = { nav.navigate("settings") },
+                        onSettings = { goTab("settings") },
                         onHistory = { nav.navigate("history") },
                         onNotifications = { nav.navigate("notifications") },
-                        onConsoles = { nav.navigate("consoles") },
                         onSignOut = {
                             FirebaseAuth.getInstance().signOut()
-                            nav.navigate("home") { popUpTo(0) }
+                            goHome()
                         },
                     )
                   }
                 }
                 composable("search") {
-                    SearchScreen(onBack = { nav.popBackStack() }, onChannel = { nav.navigate("channel/$it") })
+                    SearchScreen(
+                        onBack = { goBack() },
+                        onChannel = { openChannel(it) },
+                        onTitle = { channelId, assetId -> openTitle(channelId, assetId) },
+                    )
                 }
                 composable("channel/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->
                     ChannelScreen(
                         entry.arguments?.getString("id").orEmpty(),
-                        onBack = { nav.popBackStack() },
-                        onPlay = { nav.navigate("player/$it") },
-                        onWatchLive = { id, title -> nav.navigate("live-player/$id?title=" + Uri.encode(title)) },
+                        onBack = { goBack() },
+                        onPlay = { if (it.isNotBlank()) nav.navigate("player/" + Uri.encode(it)) },
+                        onWatchLive = { id, title -> if (id.isNotBlank()) nav.navigate("live-player/" + Uri.encode(id) + "?title=" + Uri.encode(title)) },
                     )
                 }
                 composable(
@@ -271,7 +310,7 @@ fun BqSqwadTvApp(
                     LivePlayerScreen(
                         channelId = entry.arguments?.getString("id").orEmpty(),
                         title = entry.arguments?.getString("title"),
-                        onExit = { nav.popBackStack() },
+                        onExit = { goBack() },
                     )
                 }
                 composable(
@@ -283,7 +322,7 @@ fun BqSqwadTvApp(
                 ) { entry ->
                     PlayerScreen(
                         entry.arguments?.getString("channelId").orEmpty(),
-                        onExit = { nav.popBackStack() },
+                        onExit = { goBack() },
                         onTopUp = { nav.navigate("wallet") },
                         onSignIn = { nav.navigate("signin") },
                         contentAssetId = entry.arguments?.getString("assetId"),
@@ -304,7 +343,7 @@ fun BqSqwadTvApp(
                 ) { entry ->
                     PlayerScreen(
                         entry.arguments?.getString("id").orEmpty(),
-                        onExit = { nav.popBackStack() },
+                        onExit = { goBack() },
                         onTopUp = { nav.navigate("wallet") },
                         onSignIn = { nav.navigate("signin") },
                     )
@@ -319,15 +358,14 @@ fun BqSqwadTvApp(
                 ) { entry ->
                     com.bqsqwad.tv.ui.party.WatchPartyScreen(
                         entry.arguments?.getString("id").orEmpty(),
-                        onExit = { nav.popBackStack() },
+                        onExit = { goBack() },
                         onTopUp = { nav.navigate("wallet") },
                         onSignIn = { nav.navigate("signin") },
                     )
                 }
-                composable("history") { SignInGate(signedInUid, { scope.launch { routeAfterSignIn {} } }) { HistoryScreen(onBack = { nav.popBackStack() }) } }
-                composable("notifications") { SignInGate(signedInUid, { scope.launch { routeAfterSignIn {} } }) { NotificationsScreen(onBack = { nav.popBackStack() }) } }
-                composable("wallet") { SignInGate(signedInUid, { scope.launch { routeAfterSignIn {} } }) { WalletScreen(onBack = { nav.popBackStack() }) } }
-                composable("consoles") { ConsolesScreen(onBack = { nav.popBackStack() }) }
+                composable("history") { SignInGate(signedInUid, { scope.launch { routeAfterSignIn {} } }) { HistoryScreen(onBack = { goBack() }) } }
+                composable("notifications") { SignInGate(signedInUid, { scope.launch { routeAfterSignIn {} } }) { NotificationsScreen(onBack = { goBack() }) } }
+                composable("wallet") { SignInGate(signedInUid, { scope.launch { routeAfterSignIn {} } }) { WalletScreen(onBack = { goBack() }) } }
             }
         }
     }

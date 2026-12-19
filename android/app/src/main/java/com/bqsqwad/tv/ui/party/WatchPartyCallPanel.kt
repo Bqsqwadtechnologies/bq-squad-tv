@@ -226,7 +226,7 @@ fun WatchPartyCallPanel(
             val others = room.participants.filter { it.uid != uid && it.inCall }
             LazyVerticalGrid(columns = GridCells.Fixed(2), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 item { VideoTile(engine.eglBase, engine.localVideo.value.takeIf { camOn }, "You", mirror = true) }
-                items(others, key = { it.uid }) { p ->
+                items(others.distinctBy { it.uid }, key = { it.uid }) { p ->
                     Column {
                         VideoTile(engine.eglBase, engine.remoteVideo[p.uid].takeIf { p.camOn }, p.name, mirror = false)
                         if (engine.failed[p.uid] == true) {

@@ -64,7 +64,7 @@ fun LiveTvScreen(onChannel: (String) -> Unit) {
             else ->
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     val channels = (catalog?.liveNow.orEmpty() + catalog?.channels.orEmpty()).distinctBy { it.id }
-                    listItems(channels, key = { it.id }) { channel ->
+                    listItems(channels.distinctBy { it.id }, key = { it.id }) { channel ->
                         ChannelListCard(channel = channel, onClick = { onChannel(channel.id) })
                     }
                 }
@@ -139,7 +139,7 @@ fun LibraryScreen(onItem: (ChannelSummary) -> Unit = {}) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    gridItems(visibleChannels, key = { channel -> channel.id }) { channel ->
+                    gridItems(visibleChannels.distinctBy { it.id }, key = { channel -> channel.id }) { channel ->
                         Card(
                             modifier = Modifier.fillMaxWidth().clickable { onItem(channel) },
                             shape = RoundedCornerShape(18.dp),
@@ -176,121 +176,12 @@ fun LibraryScreen(onItem: (ChannelSummary) -> Unit = {}) {
 }
 
 @Composable
-fun SettingsScreen(
-    onWallet: () -> Unit,
-    onProfile: () -> Unit,
-    themeMode: String = "system",
-    onThemeModeChange: (String) -> Unit = {},
-    onNotifications: () -> Unit = {},
-    onConsoles: () -> Unit = {},
-) {
-    val uriHandler = LocalUriHandler.current
-    var quality by remember { mutableStateOf("Auto") }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 80.dp)) {
-        Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
-        Spacer(Modifier.height(18.dp))
-        Text("Appearance", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text("Choose how BQ SQWAD TV looks on this device.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            listOf("system" to "System", "light" to "Light", "dark" to "Dark").forEach { (value, label) ->
-                FilterChip(
-                    selected = themeMode == value,
-                    onClick = { onThemeModeChange(value) },
-                    label = { Text(label) },
-                )
-            }
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Spacer(Modifier.height(14.dp))
-        ListItem(
-            headlineContent = { Text("Notifications") },
-            supportingContent = { Text("View recent account and programme updates") },
-            modifier = Modifier.clickable(onClick = onNotifications),
-        )
-        ListItem(
-            headlineContent = { Text("Playback quality") },
-            supportingContent = { Text(quality) },
-            trailingContent = {
-                TextButton(onClick = {
-                    quality =
-                        if (quality == "Auto") {
-                            "High"
-                        } else if (quality == "High") {
-                            "Data saver"
-                        } else {
-                            "Auto"
-                        }
-                }) {
-                    Text("Change")
-                }
-            },
-        )
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        ListItem(
-            headlineContent = { Text("My wallet") },
-            supportingContent = { Text("Balance and recent transactions") },
-            modifier = Modifier.clickable(onClick = onWallet),
-        )
-        ListItem(
-            headlineContent = { Text("Account security") },
-            supportingContent = { Text("Profile and sign-in settings") },
-            modifier = Modifier.clickable(onClick = onProfile),
-        )
-        ListItem(
-            headlineContent = { Text("Studio & dashboards") },
-            supportingContent = { Text("Owner, Producer and Provider consoles") },
-            modifier = Modifier.clickable(onClick = onConsoles),
-        )
-        ListItem(
-            headlineContent = { Text("Account deletion") },
-            supportingContent = { Text("Permanently delete account and associated data") },
-            modifier = Modifier.clickable { uriHandler.openUri("https://tv.bqsqwad.com/account-deletion") },
-        )
-        ListItem(
-            headlineContent = { Text("Help & support") },
-            supportingContent = { Text("Get help with your account") },
-            modifier = Modifier.clickable { uriHandler.openUri("https://tv.bqsqwad.com/help") },
-        )
-        ListItem(
-            headlineContent = { Text("Contact us") },
-            supportingContent = { Text("Send a message to the support team") },
-            modifier = Modifier.clickable { uriHandler.openUri("https://tv.bqsqwad.com/contact") },
-        )
-        ListItem(
-            headlineContent = { Text("About BQ SQWAD TV") },
-            supportingContent = { Text("Bq Sqwad Technologies") },
-            modifier = Modifier.clickable { uriHandler.openUri("https://tv.bqsqwad.com/about") },
-        )
-        ListItem(
-            headlineContent = { Text("Privacy notice") },
-            supportingContent = { Text("Review the current publication status") },
-            modifier = Modifier.clickable { uriHandler.openUri("https://tv.bqsqwad.com/legal/privacy-policy") },
-        )
-        ListItem(
-            headlineContent = { Text("Cookie notice") },
-            supportingContent = { Text("How we use necessary cookies and similar settings") },
-            modifier = Modifier.clickable { uriHandler.openUri("https://tv.bqsqwad.com/legal/cookie") },
-        )
-        ListItem(
-            headlineContent = { Text("Terms of service") },
-            supportingContent = { Text("Review the current publication status") },
-            modifier = Modifier.clickable { uriHandler.openUri("https://tv.bqsqwad.com/legal/terms") },
-        )
-    }
-}
-
-@Composable
 fun AccountScreen(
     onWallet: () -> Unit,
-    onProducer: () -> Unit,
     onSettings: () -> Unit,
     onSignOut: () -> Unit,
     onHistory: () -> Unit = {},
     onNotifications: () -> Unit = {},
-    onConsoles: () -> Unit = {},
 ) {
     val user = FirebaseAuth.getInstance().currentUser
     val uriHandler = LocalUriHandler.current
@@ -320,8 +211,6 @@ fun AccountScreen(
         ProfileAction("My purchases", "Wallet transactions", onWallet)
         ProfileAction("Watch history", "Recent viewing sessions", onHistory)
         ProfileAction("Notifications", "Account and programme updates", onNotifications)
-        ProfileAction("Studio & dashboards", "Zillionaire Dashboard, Producer and Provider consoles", onConsoles)
-        ProfileAction("Producer Console", "Opens on the website, already signed in", onProducer)
         ProfileAction("Terms of service", "Platform terms and conditions", { uriHandler.openUri("https://tv.bqsqwad.com/legal/terms") })
         ProfileAction("Privacy notice", "Privacy policy and personal data notice", { uriHandler.openUri("https://tv.bqsqwad.com/legal/privacy-policy") })
         ProfileAction("Account deletion", "Permanently delete account and data", { uriHandler.openUri("https://tv.bqsqwad.com/account-deletion") })

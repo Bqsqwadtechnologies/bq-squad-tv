@@ -20,21 +20,30 @@ describe("Batch 8: Web and Android Parity", () => {
     "android/app/src/main/java/com/bqsqwad/tv/ui/screens/SignInScreen.kt",
   );
 
-  it("opens the Provider Console on the live TV website from Settings and Account", () => {
+  it("keeps the studio and console hub out of the viewer app", () => {
     const browseSource = fs.readFileSync(browseScreensPath, "utf-8");
-    const consolesSource = fs.readFileSync(
-      path.resolve(
-        process.cwd(),
-        "android/app/src/main/java/com/bqsqwad/tv/ui/screens/ConsolesScreen.kt",
+    const appSource = fs.readFileSync(androidAppPath, "utf-8");
+    expect(browseSource).not.toContain("Studio & dashboards");
+    expect(appSource).not.toContain('composable("consoles")');
+    expect(
+      fs.existsSync(
+        path.resolve(
+          process.cwd(),
+          "android/app/src/main/java/com/bqsqwad/tv/ui/screens/ConsolesScreen.kt",
+        ),
       ),
-      "utf-8",
-    );
-    // Settings and Account both open the shared Studio & dashboards hub.
-    expect(browseSource.match(/onConsoles\)/g)?.length ?? 0).toBeGreaterThanOrEqual(1);
-    expect(browseSource).toContain("Studio & dashboards");
-    expect(consolesSource).toContain('private const val SITE = "https://tv.bqsqwad.com"');
-    expect(consolesSource).toContain('openConsole(context, "/provider")');
-    expect(consolesSource).toContain('openConsole(context, "/producer")');
+    ).toBe(false);
+  });
+
+  it("sends Back and Home through one safe path and gates Settings and Downloads behind sign-in", () => {
+    const appSource = fs.readFileSync(androidAppPath, "utf-8");
+    expect(appSource).toContain("fun goHome()");
+    expect(appSource).toContain("fun goBack()");
+    expect(appSource).toContain("onClick = { goTab(tab.route) }");
+    expect(appSource).not.toContain("onBack = { nav.popBackStack() }");
+    expect(appSource).not.toContain("onExit = { nav.popBackStack() }");
+    expect(appSource).toMatch(/composable\("settings"\) \{\s+SignInGate/);
+    expect(appSource).toMatch(/composable\("downloads"\) \{\s+SignInGate/);
   });
 
   it("ensures BqSqwadTvApp defines composables for all essential views including history, notifications, and wallet", () => {

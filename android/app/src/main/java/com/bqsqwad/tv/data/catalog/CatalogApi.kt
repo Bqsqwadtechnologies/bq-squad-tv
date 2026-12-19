@@ -15,10 +15,13 @@ data class ChannelSummary(
     /** Trending rows mix channels and titles; titles carry "movie" and their carrier channel. */
     val targetType: String? = null,
     val channelId: String? = null,
+    /** Search marks uploaded movies, episodes and videos as "title". */
+    val kind: String? = null,
 )
 
-/** True for trending rows that point at an uploaded title rather than a channel. */
-fun ChannelSummary.isTitle(): Boolean = targetType.equals("movie", ignoreCase = true) && !channelId.isNullOrBlank()
+/** True for rows that point at an uploaded title rather than a channel. */
+fun ChannelSummary.isTitle(): Boolean =
+    (targetType.equals("movie", ignoreCase = true) || kind.equals("title", ignoreCase = true)) && !channelId.isNullOrBlank()
 
 /** A published movie, episode or video uploaded from the website or app consoles. */
 data class FeaturedTitle(
