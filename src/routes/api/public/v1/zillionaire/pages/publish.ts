@@ -13,7 +13,7 @@ const schema = z
     scheduledPublishAt: z.string().datetime().nullable().optional(),
     changeSummary: z.string().trim().min(3).max(500),
     reason: z.string().trim().min(3).max(1000),
-    requiresReacceptance: z.boolean().default(true),
+    requiresReacceptance: z.boolean().default(false),
   })
   .strict();
 
