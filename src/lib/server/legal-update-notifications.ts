@@ -9,6 +9,38 @@ function audienceForSlug(slug: string): LegalAudience {
   return "public";
 }
 
+/** Deliver a deduplicated in-app and push notice for one published legal version. */
+export async function notifyLegalUpdateToUser(
+  fs: Firestore,
+  uid: string,
+  input: { slug: string; title: string; version: number; changeSummary?: string },
+): Promise<boolean> {
+  if (!uid) return false;
+  const marker = "legalUpdateNotifications/" + uid + "_" + input.slug + "_v" + input.version;
+  try {
+    await fs.setDoc(
+      marker,
+      { uid, slug: input.slug, version: input.version, createdAt: new Date().toISOString() },
+      { mustNotExist: true },
+    );
+  } catch {
+    return false;
+  }
+  const title = "BQ SQWAD TV legal update";
+  const body = input.changeSummary?.trim()
+    ? input.changeSummary.trim()
+    : input.title + " has been updated. Read the latest version when convenient.";
+  const deepLink = "/legal/" + encodeURIComponent(input.slug);
+  await createInAppNotification(fs, uid, { title, body, deepLink, type: "legal_update" });
+  await sendPushNotificationToUser(fs, uid, {
+    notificationId: "legal_update_" + input.slug + "_v" + input.version,
+    title,
+    body,
+    deepLink,
+  }).catch(() => undefined);
+  return true;
+}
+
 /** Notify only the accounts affected by a newly published legal page. */
 export async function notifyLegalPagePublished(
   fs: Firestore,
@@ -24,29 +56,10 @@ export async function notifyLegalPagePublished(
     if (audience === "provider") return roles.includes("provider") || role === "provider";
     return true;
   });
-  const title = "BQ SQWAD TV legal update";
-  const body = input.changeSummary?.trim()
-    ? input.changeSummary.trim()
-    : input.title + " has been updated. Read the latest version when convenient.";
-  const deepLink = "/legal/" + encodeURIComponent(input.slug);
   let sent = 0;
   await Promise.allSettled(recipients.map(async (user) => {
     const uid = String(user.__id ?? user["uid"] ?? "");
-    if (!uid) return;
-    const marker = "legalUpdateNotifications/" + uid + "_" + input.slug + "_v" + input.version;
-    try {
-      await fs.setDoc(marker, { uid, slug: input.slug, version: input.version, createdAt: new Date().toISOString() }, { mustNotExist: true });
-    } catch {
-      return;
-    }
-    await createInAppNotification(fs, uid, { title, body, deepLink, type: "legal_update" });
-    await sendPushNotificationToUser(fs, uid, {
-      notificationId: "legal_update_" + input.slug + "_v" + input.version,
-      title,
-      body,
-      deepLink,
-    }).catch(() => undefined);
-    sent += 1;
+    if (await notifyLegalUpdateToUser(fs, uid, input)) sent += 1;
   }));
   return sent;
 }
