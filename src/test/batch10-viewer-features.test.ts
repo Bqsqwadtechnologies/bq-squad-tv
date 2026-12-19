@@ -178,7 +178,9 @@ describe("Batch 10 Viewer features", () => {
   });
 
   it("creates watch party, enforces kids safe mode, and handles room sync & billing", async () => {
-    // 1. Create party
+    await memoryDb.setDoc("contentAssets/mov_action_pack", { channelId: "ch_action" });
+    await memoryDb.setDoc("contentAssets/mov_adult_rated", { channelId: "ch_adult" });
+    // 1. Create party (a stream link sent by the host is never stored)
     const createRes = await watchParties.handlers.POST({
       request: new Request("http://localhost/api/public/v1/watch-parties", {
         method: "POST",
@@ -189,6 +191,7 @@ describe("Batch 10 Viewer features", () => {
           title: "Action Pack Movie",
           maxParticipants: 15,
           contentRating: "PG-13",
+          streamUrl: "https://example.test/host-only-stream.m3u8",
         }),
       }),
       params: {},
@@ -198,6 +201,9 @@ describe("Batch 10 Viewer features", () => {
     expect(createData.success).toBe(true);
     expect(createData.party.roomCode).toHaveLength(6);
     expect(createData.party.maxParticipants).toBe(15);
+    expect(createData.party.channelId).toBe("ch_action");
+    expect(createData.party.streamUrl).toBeUndefined();
+    expect(JSON.stringify(createData.party)).not.toContain("@");
 
     const partyId = createData.party.id;
 
@@ -213,7 +219,7 @@ describe("Batch 10 Viewer features", () => {
     });
     expect(joinRes.status).toBe(200);
 
-    // 3. Independent heartbeat billing tracks watch minutes per viewer
+    // 3. Party heartbeat is presence only; each viewer's own playback session is billed
     const hbRes = await watchPartyInstance.handlers.POST({
       request: new Request(`http://localhost/api/public/v1/watch-parties/${partyId}`, {
         method: "POST",
@@ -224,7 +230,40 @@ describe("Batch 10 Viewer features", () => {
     });
     expect(hbRes.status).toBe(200);
     const hbData = await hbRes.json();
-    expect(hbData.billedMinutes).toBe(1);
+    expect(hbData.inParty).toBe(true);
+    expect(hbData.billedMinutes).toBeUndefined();
+
+    // Guests cannot control playback until the host allows it
+    const guestSync = await watchPartyInstance.handlers.POST({
+      request: new Request(`http://localhost/api/public/v1/watch-parties/${partyId}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "sync", playbackState: "paused", currentTime: 10 }),
+      }),
+      params: { partyId },
+    });
+    expect(guestSync.status).toBe(403);
+    const friend = currentUser;
+    currentUser = { ...currentUser, uid: createData.party.hostUid };
+    const allow = await watchPartyInstance.handlers.POST({
+      request: new Request(`http://localhost/api/public/v1/watch-parties/${partyId}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "set_control", targetUid: "friend_202", canControl: true }),
+      }),
+      params: { partyId },
+    });
+    expect(allow.status).toBe(200);
+    currentUser = friend;
+    const allowedSync = await watchPartyInstance.handlers.POST({
+      request: new Request(`http://localhost/api/public/v1/watch-parties/${partyId}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "sync", playbackState: "paused", currentTime: 10 }),
+      }),
+      params: { partyId },
+    });
+    expect(allowedSync.status).toBe(200);
 
     // 4. Test Kids mode restriction: user with kidsModeLocked cannot create or join 18+ party
     currentUser = { ...currentUser, uid: "child_user", email: "child@bqsqwad.tv" };

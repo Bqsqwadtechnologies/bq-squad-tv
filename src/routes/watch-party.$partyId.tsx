@@ -26,9 +26,8 @@ import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
 
 interface Participant {
   uid: string;
-  email: string;
+  name: string;
   joinedAt: string;
-  billedMinutes: number;
   isHost?: boolean;
 }
 
@@ -48,11 +47,16 @@ interface PartyState {
   targetType: string;
   targetId: string;
   posterUrl: string | null;
-  streamUrl: string | null;
+  channelId?: string;
+  contentAssetId?: string | null;
+  controllerUids?: string[];
+  everyoneControls?: boolean;
+  controlledBy?: string;
+  syncedAt?: string;
   contentRating: string;
   maxParticipants: number;
   hostUid: string;
-  hostEmail: string;
+  hostName: string;
   playbackState: "playing" | "paused";
   currentTime: number;
   status: "active" | "ended";
@@ -91,10 +95,151 @@ function WatchPartyPage() {
   const [copied, setCopied] = useState(false);
   const [chatMessage, setChatMessage] = useState("");
   const [chatSending, setChatSending] = useState(false);
-  const [myBilledMinutes, setMyBilledMinutes] = useState(0);
+  // Every guest watches on their own playback session, billed to their own wallet at the
+  // title's normal rate. Nobody can watch on someone else's stream link.
+  const [playbackUrl, setPlaybackUrl] = useState("");
+  const [streamBusy, setStreamBusy] = useState(false);
+  const [streamNote, setStreamNote] = useState("");
+  const [needsTopUp, setNeedsTopUp] = useState(false);
+  const sessionRef = useRef("");
+  const leaseTokenRef = useRef("");
+  const sequenceRef = useRef(0);
+  const lastOwnSyncRef = useRef(0);
+  const lastAppliedSyncRef = useRef("");
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const isHost = party ? party.hostUid === currentUid : false;
+  const canControl =
+    !!party &&
+    !!currentUid &&
+    (isHost ||
+      party.everyoneControls === true ||
+      (party.controllerUids ?? []).includes(currentUid));
+
+  async function sessionApi(path: string, init: RequestInit = {}) {
+    const fresh = (await restoreWebSession()) ?? token;
+    if (fresh && fresh !== token) setToken(fresh);
+    const response = await fetch(path, {
+      ...init,
+      headers: {
+        "content-type": "application/json",
+        ...(await getWebAuthHeaders(fresh)),
+        ...(init.headers ?? {}),
+      },
+      cache: "no-store",
+    });
+    const result = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!response.ok) {
+      const code = String(result["error"] ?? result["code"] ?? "");
+      if (response.status === 402 || /BALANCE|WALLET|FUNDS/i.test(code)) setNeedsTopUp(true);
+      throw new Error(String(result["message"] ?? "Request failed."));
+    }
+    return result;
+  }
+
+  async function startStream() {
+    if (!party?.channelId || streamBusy) return;
+    setStreamBusy(true);
+    setStreamNote("");
+    setNeedsTopUp(false);
+    try {
+      const result = await sessionApi("/api/public/v1/sessions/start", {
+        method: "POST",
+        body: JSON.stringify({
+          channelId: party.channelId,
+          ...(party.contentAssetId ? { contentAssetId: party.contentAssetId } : {}),
+          clientPlatform: "web",
+          idempotencyKey: crypto.randomUUID(),
+        }),
+      });
+      const id = String(result["sessionId"] ?? "");
+      const url = String(result["playbackUrl"] ?? "");
+      if (!id || !url) throw new Error("The stream could not be started.");
+      sessionRef.current = id;
+      sequenceRef.current = 0;
+      leaseTokenRef.current = String(result["leaseToken"] ?? "");
+      setPlaybackUrl(url);
+      const paid = result["paidPlayback"] !== false && Number(result["ratePerMinuteMinor"]) > 0;
+      setStreamNote(
+        paid
+          ? "You pay for your own viewing at this title's normal rate."
+          : "Free to watch. No charges will be applied.",
+      );
+      // Join at the room's current moment.
+      setTimeout(() => {
+        const v = videoRef.current;
+        if (!v || !party) return;
+        v.currentTime = party.currentTime || 0;
+        if (party.playbackState === "playing") v.play().catch(() => {});
+      }, 600);
+    } catch (err) {
+      setStreamNote(err instanceof Error ? err.message : "The stream could not be started.");
+    } finally {
+      setStreamBusy(false);
+    }
+  }
+
+  // Keep this viewer's own playback session alive; the server bills from these.
+  useEffect(() => {
+    if (!playbackUrl) return;
+    const timer = window.setInterval(() => {
+      const v = videoRef.current;
+      if (!v || !sessionRef.current) return;
+      const clientSequence = sequenceRef.current + 1;
+      void sessionApi(
+        "/api/public/v1/sessions/" + encodeURIComponent(sessionRef.current) + "/heartbeat",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            clientSequence,
+            playbackState: v.paused ? "paused" : "playing",
+            playbackPositionMs: Math.max(0, Math.floor(v.currentTime * 1000)),
+            leaseToken: leaseTokenRef.current,
+          }),
+        },
+      )
+        .then((result) => {
+          sequenceRef.current = clientSequence;
+          if (typeof result["leaseToken"] === "string")
+            leaseTokenRef.current = result["leaseToken"];
+          if (result["active"] === false) {
+            setStreamNote(
+              typeof result["message"] === "string"
+                ? result["message"]
+                : "Your stream stopped. Check your wallet balance, then start again.",
+            );
+            setPlaybackUrl("");
+            sessionRef.current = "";
+          }
+        })
+        .catch(() => {
+          // A missed beat is fine; the server lease lasts longer than one interval.
+        });
+    }, 30000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- restarts only with a new stream
+  }, [playbackUrl]);
+
+  // Settle the session when the viewer leaves the page.
+  useEffect(() => {
+    const end = () => {
+      const id = sessionRef.current;
+      if (!id || !token) return;
+      sessionRef.current = "";
+      void getWebAuthHeaders(token).then((headers) =>
+        fetch("/api/public/v1/sessions/" + encodeURIComponent(id) + "/end", {
+          method: "POST",
+          headers,
+          keepalive: true,
+        }).catch(() => {}),
+      );
+    };
+    window.addEventListener("pagehide", end);
+    return () => {
+      window.removeEventListener("pagehide", end);
+      end();
+    };
+  }, [token]);
 
   // Initial load and session restore
   useEffect(() => {
@@ -119,8 +264,7 @@ function WatchPartyPage() {
 
         if (active) {
           setParty(data);
-          const me = (data.participants as Participant[])?.find((p) => p.uid === currentUid);
-          if (me) setMyBilledMinutes(me.billedMinutes || 0);
+          lastAppliedSyncRef.current = String(data.syncedAt ?? "");
         }
 
         // Join room if authenticated
@@ -156,8 +300,11 @@ function WatchPartyPage() {
           const data: PartyState = await res.json();
           setParty(data);
 
-          // Sync video element
-          if (videoRef.current && !isHost) {
+          // Follow whoever last played, paused or skipped, unless that was this viewer just now.
+          const fresh = String(data.syncedAt ?? "");
+          const ownRecent = Date.now() - lastOwnSyncRef.current < 4000;
+          if (videoRef.current && !ownRecent && fresh !== lastAppliedSyncRef.current) {
+            lastAppliedSyncRef.current = fresh;
             const v = videoRef.current;
             if (data.playbackState === "playing" && v.paused) {
               v.play().catch(() => {});
@@ -170,19 +317,13 @@ function WatchPartyPage() {
           }
         }
 
-        // Heartbeat for independent billing (every 60s)
+        // Presence only (who is in the room); billing runs on each viewer's own session.
         if (token) {
-          const hbRes = await fetch(`/api/public/v1/watch-parties/${encodeURIComponent(partyId)}`, {
+          await fetch(`/api/public/v1/watch-parties/${encodeURIComponent(partyId)}`, {
             method: "POST",
             headers: await getWebAuthHeaders(token),
             body: JSON.stringify({ action: "heartbeat" }),
           });
-          if (hbRes.ok) {
-            const hbData = await hbRes.json();
-            if (typeof hbData.billedMinutes === "number") {
-              setMyBilledMinutes(hbData.billedMinutes);
-            }
-          }
         }
       } catch {
         // Polling error silently handled
@@ -190,11 +331,37 @@ function WatchPartyPage() {
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [partyId, party?.status, isHost, token]);
+  }, [partyId, party?.status, token]);
+
+  async function handleSetControl(targetUid: string, allow: boolean) {
+    if (!isHost || !token) return;
+    try {
+      const res = await fetch(`/api/public/v1/watch-parties/${encodeURIComponent(partyId)}`, {
+        method: "POST",
+        headers: await getWebAuthHeaders(token),
+        body: JSON.stringify({ action: "set_control", targetUid, canControl: allow }),
+      });
+      if (!res.ok) return;
+      setParty((prev) => {
+        if (!prev) return prev;
+        if (targetUid === "*") return { ...prev, everyoneControls: allow };
+        const current = prev.controllerUids ?? [];
+        return {
+          ...prev,
+          controllerUids: allow
+            ? Array.from(new Set([...current, targetUid]))
+            : current.filter((uid) => uid !== targetUid),
+        };
+      });
+    } catch {
+      // control change error
+    }
+  }
 
   async function handleHostPlayback(action: "play" | "pause", seekTime?: number) {
-    if (!isHost || !token || !party) return;
+    if (!canControl || !token || !party) return;
     const time = seekTime !== undefined ? seekTime : videoRef.current?.currentTime || 0;
+    lastOwnSyncRef.current = Date.now();
     try {
       await fetch(`/api/public/v1/watch-parties/${encodeURIComponent(partyId)}`, {
         method: "POST",
@@ -373,13 +540,13 @@ function WatchPartyPage() {
             // Lets the page scroll with one finger but stops the browser zooming the whole page on a pinch.
             style={{ touchAction: "pan-x pan-y" }}
             onWheel={(event) => {
-              if (!event.ctrlKey || !party.streamUrl) return;
+              if (!event.ctrlKey || !playbackUrl) return;
               setVideoZoom((zoom) =>
                 Math.min(4, Math.max(1, zoom * (event.deltaY < 0 ? 1.1 : 0.9))),
               );
             }}
             onTouchStart={(event) => {
-              if (event.touches.length !== 2 || !party.streamUrl) return;
+              if (event.touches.length !== 2 || !playbackUrl) return;
               const [a, b] = [event.touches[0]!, event.touches[1]!];
               pinchRef.current = {
                 distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
@@ -400,12 +567,12 @@ function WatchPartyPage() {
               pinchRef.current = null;
             }}
           >
-            {party.streamUrl ? (
+            {playbackUrl ? (
               <HlsVideo
                 ref={videoRef}
-                src={party.streamUrl}
+                src={playbackUrl}
                 poster={party.posterUrl || undefined}
-                controls={isHost}
+                controls={canControl}
                 playsInline
                 className={`w-full h-full transition-transform duration-150 ${fillScreen ? "object-cover" : "object-contain"}`}
                 style={{ transform: videoZoom > 1 ? `scale(${videoZoom})` : undefined }}
@@ -414,13 +581,13 @@ function WatchPartyPage() {
                   setVideoZoom(1);
                 }}
                 onPlay={() => {
-                  if (isHost && party.playbackState !== "playing") handleHostPlayback("play");
+                  if (canControl && party.playbackState !== "playing") handleHostPlayback("play");
                 }}
                 onPause={() => {
-                  if (isHost && party.playbackState !== "paused") handleHostPlayback("pause");
+                  if (canControl && party.playbackState !== "paused") handleHostPlayback("pause");
                 }}
                 onSeeked={() => {
-                  if (isHost)
+                  if (canControl && Date.now() - lastOwnSyncRef.current > 1500)
                     handleHostPlayback(
                       party.playbackState === "playing" ? "play" : "pause",
                       videoRef.current?.currentTime,
@@ -428,11 +595,48 @@ function WatchPartyPage() {
                 }}
               />
             ) : (
-              <p className="px-6 text-center text-sm text-slate-400">
-                The host has not started a stream for this room yet.
-              </p>
+              <div className="flex flex-col items-center gap-3 px-6 text-center">
+                {!token ? (
+                  <>
+                    <p className="text-sm text-slate-300">Sign in to watch with the room.</p>
+                    <a
+                      href={`/account?next=${encodeURIComponent(`/watch-party/${partyId}`)}`}
+                      className="rounded-xl bg-cyan-400 px-4 py-2 text-xs font-bold text-[#020817] hover:bg-cyan-300"
+                    >
+                      Sign in
+                    </a>
+                  </>
+                ) : party.status === "ended" ? (
+                  <p className="text-sm text-slate-400">This watch party has ended.</p>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void startStream()}
+                      disabled={streamBusy || !party.channelId}
+                      className="flex items-center gap-2 rounded-xl bg-cyan-400 px-4 py-2 text-xs font-bold text-[#020817] hover:bg-cyan-300 disabled:opacity-50"
+                    >
+                      <Play size={15} /> {streamBusy ? "Starting…" : "Start watching"}
+                    </button>
+                    {!party.channelId ? (
+                      <p className="text-xs text-slate-400">
+                        This room was made before shared rooms changed. Ask the host for a new link.
+                      </p>
+                    ) : null}
+                  </>
+                )}
+                {streamNote ? <p className="text-xs text-slate-300">{streamNote}</p> : null}
+                {needsTopUp ? (
+                  <Link
+                    to="/wallet"
+                    className="text-xs font-semibold text-cyan-400 hover:underline"
+                  >
+                    Top up your wallet
+                  </Link>
+                ) : null}
+              </div>
             )}
-            {party.streamUrl ? (
+            {playbackUrl ? (
               <button
                 type="button"
                 onClick={() => {
@@ -447,10 +651,10 @@ function WatchPartyPage() {
             ) : null}
 
             {/* Non-host synced state overlay */}
-            {!isHost && (
+            {!canControl && (
               <div className="absolute top-3 left-3 bg-black/60 backdrop-blur border border-white/10 px-2.5 py-1 rounded-lg text-xs flex items-center gap-1.5 text-cyan-300">
                 <span className="size-2 rounded-full bg-cyan-400 animate-ping" />
-                Synced with Host ({party.hostEmail.split("@")[0]})
+                Synced with {party.controlledBy || `host (${party.hostName})`}
               </div>
             )}
           </div>
@@ -458,7 +662,7 @@ function WatchPartyPage() {
           {/* Sync / Controls Bar */}
           <div className="p-4 bg-slate-900/50 border-t border-white/5 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              {isHost ? (
+              {canControl ? (
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() =>
@@ -472,7 +676,9 @@ function WatchPartyPage() {
                     </span>
                   </button>
                   <span className="text-xs text-slate-400">
-                    You control synced playback for the room
+                    {isHost
+                      ? "You control playback for the room"
+                      : "The host let you control playback for the room"}
                   </span>
                 </div>
               ) : (
@@ -483,12 +689,14 @@ function WatchPartyPage() {
               )}
             </div>
 
-            {/* Individual Billing Meter */}
+            {/* Each viewer pays for their own stream */}
             <div className="flex items-center gap-2 bg-white/5 border border-white/10 px-3 py-1.5 rounded-xl text-xs">
               <Clock size={14} className="text-cyan-400" />
-              <span className="text-slate-400">Your Watch Time:</span>
-              <span className="font-bold text-white">{myBilledMinutes} min</span>
-              <span className="text-[10px] text-slate-500">(Billed individually)</span>
+              <span className="text-slate-300">
+                {playbackUrl
+                  ? streamNote || "Your viewing is billed to your own wallet."
+                  : "Each viewer pays from their own wallet at the normal rate."}
+              </span>
             </div>
           </div>
         </section>
@@ -506,6 +714,16 @@ function WatchPartyPage() {
               </h2>
               <span className="text-[10px] text-cyan-400">{party.contentRating} rated</span>
             </div>
+            {isHost ? (
+              <label className="mb-2 flex items-center gap-2 text-[11px] text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={party.everyoneControls === true}
+                  onChange={(e) => handleSetControl("*", e.target.checked)}
+                />
+                Everyone can play, pause and skip
+              </label>
+            ) : null}
 
             <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
               {party.participants?.map((p) => (
@@ -514,7 +732,32 @@ function WatchPartyPage() {
                   className="flex items-center gap-1.5 bg-white/5 border border-white/10 px-2 py-0.5 rounded-lg text-xs"
                 >
                   <span className="size-1.5 rounded-full bg-emerald-400" />
-                  <span className="font-medium truncate max-w-[90px]">{p.email.split("@")[0]}</span>
+                  <span className="font-medium truncate max-w-[90px]">{p.name}</span>
+                  {!p.isHost &&
+                  (party.everyoneControls || (party.controllerUids ?? []).includes(p.uid)) ? (
+                    <span className="text-[9px] bg-emerald-400/20 text-emerald-300 px-1 rounded">
+                      Controls
+                    </span>
+                  ) : null}
+                  {isHost && !p.isHost && !party.everyoneControls ? (
+                    <button
+                      onClick={() =>
+                        handleSetControl(p.uid, !(party.controllerUids ?? []).includes(p.uid))
+                      }
+                      title={
+                        (party.controllerUids ?? []).includes(p.uid)
+                          ? "Take back playback control"
+                          : "Let them play, pause and skip for everyone"
+                      }
+                      className="text-cyan-300 hover:text-cyan-200 ml-0.5"
+                    >
+                      {(party.controllerUids ?? []).includes(p.uid) ? (
+                        <UserX size={11} />
+                      ) : (
+                        <UserCheck size={11} />
+                      )}
+                    </button>
+                  ) : null}
                   {p.isHost && (
                     <span className="text-[9px] bg-cyan-400/20 text-cyan-300 px-1 rounded">
                       Host

@@ -2,9 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
+import { canControlParty, displayName, publicParty } from "@/lib/server/watch-party";
 
 const partyActionSchema = z.object({
-  action: z.enum(["join", "sync", "heartbeat", "chat", "kick", "end"]),
+  action: z.enum(["join", "sync", "heartbeat", "chat", "kick", "end", "set_control"]),
+  /** set_control: whether targetUid (or everyone, when targetUid is "*") may control playback. */
+  canControl: z.boolean().optional(),
   currentTime: z.number().min(0).optional(),
   playbackState: z.enum(["playing", "paused", "buffering"]).optional(),
   message: z.string().trim().max(500).optional(),
@@ -34,7 +37,7 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
             .slice(-50);
 
           return Response.json({
-            ...party,
+            ...publicParty(party),
             chatMessages: messages,
           });
         } catch (error) {
@@ -106,6 +109,7 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
               participants.push({
                 uid: user.uid,
                 email: user.email || "Viewer",
+                name: displayName(user.email),
                 joinedAt: now,
                 billedMinutes: 0,
                 lastHeartbeat: now,
@@ -131,19 +135,29 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
             return Response.json({
               success: true,
               message: "Joined watch party successfully.",
-              party: { ...party, participants },
+              party: publicParty({ ...party, participants }),
             });
           }
 
-          // 2. SYNC (Host only play/pause/seek)
+          // 2. SYNC (play/pause/seek by the host or someone the host allowed)
           if (body.action === "sync") {
-            if (!isHost) {
-              throw new ApiError(403, "HOST_ONLY", "Only the host can sync playback controls.");
+            if (!canControlParty(party, user.uid)) {
+              throw new ApiError(
+                403,
+                "CONTROL_NOT_ALLOWED",
+                "The host has not given you control of playback.",
+              );
+            }
+            if (!participants.some((p) => p.uid === user.uid)) {
+              throw new ApiError(403, "NOT_IN_PARTY", "Join the watch party first.");
             }
 
             const patch: Record<string, unknown> = { updatedAt: now };
             if (body.currentTime !== undefined) patch["currentTime"] = body.currentTime;
             if (body.playbackState) patch["playbackState"] = body.playbackState;
+            patch["controlledBy"] = displayName(user.email);
+            // Everyone's player jumps to the same moment; the time lets late pollers catch up.
+            patch["syncedAt"] = now;
 
             await fs.patchDoc(`watch_parties/${partyId}`, patch);
 
@@ -151,36 +165,18 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
               success: true,
               currentTime: body.currentTime,
               playbackState: body.playbackState,
+              syncedAt: now,
             });
           }
 
-          // 3. HEARTBEAT (Billed watch minutes independently for every participant)
+          // 3. HEARTBEAT (presence only; each viewer's own playback session does the billing)
           if (body.action === "heartbeat") {
             const index = participants.findIndex((p) => p.uid === user.uid);
             if (index >= 0) {
-              const currentBilled = Number(participants[index].billedMinutes || 0);
-              // Heartbeat received approximately every 60s
-              participants[index].billedMinutes = currentBilled + 1;
               participants[index].lastHeartbeat = now;
-
-              await fs.patchDoc(`watch_parties/${partyId}`, {
-                participants,
-                updatedAt: now,
-              });
-
-              // Log independent watch billing record for this participant
-              await fs.setDoc(`watch_party_billing/${partyId}_${user.uid}`, {
-                partyId,
-                uid: user.uid,
-                totalMinutesBilled: participants[index].billedMinutes,
-                updatedAt: now,
-              });
+              await fs.patchDoc(`watch_parties/${partyId}`, { participants, updatedAt: now });
             }
-
-            return Response.json({
-              success: true,
-              billedMinutes: index >= 0 ? participants[index].billedMinutes : 0,
-            });
+            return Response.json({ success: true, inParty: index >= 0 });
           }
 
           // 4. CHAT
@@ -192,7 +188,7 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
             const chatMsg = {
               id: msgId,
               senderUid: user.uid,
-              senderName: user.email?.split("@")[0] || "Viewer",
+              senderName: displayName(user.email),
               isHost,
               message: body.message,
               createdAt: now,
@@ -230,7 +226,32 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
             return Response.json({ success: true, message: "Participant kicked." });
           }
 
-          // 6. END (Host only)
+          // 6. CONTROL (Host only): choose who may play, pause or skip for everyone.
+          if (body.action === "set_control") {
+            if (!isHost) {
+              throw new ApiError(403, "HOST_ONLY", "Only the host chooses who controls playback.");
+            }
+            if (!body.targetUid || body.canControl === undefined) {
+              throw new ApiError(400, "MISSING_TARGET", "Choose a participant and a setting.");
+            }
+            if (body.targetUid === "*") {
+              await fs.patchDoc(`watch_parties/${partyId}`, {
+                everyoneControls: body.canControl,
+                updatedAt: now,
+              });
+              return Response.json({ success: true, everyoneControls: body.canControl });
+            }
+            const current = Array.isArray(party["controllerUids"])
+              ? party["controllerUids"].filter((uid): uid is string => typeof uid === "string")
+              : [];
+            const next = body.canControl
+              ? Array.from(new Set([...current, body.targetUid]))
+              : current.filter((uid) => uid !== body.targetUid);
+            await fs.patchDoc(`watch_parties/${partyId}`, { controllerUids: next, updatedAt: now });
+            return Response.json({ success: true, controllerUids: next });
+          }
+
+          // 7. END (Host only)
           if (body.action === "end") {
             if (!isHost) {
               throw new ApiError(403, "HOST_ONLY", "Only the party host can end the room.");

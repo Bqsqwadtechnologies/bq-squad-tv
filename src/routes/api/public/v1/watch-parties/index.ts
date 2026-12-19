@@ -2,12 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
+import { displayName, publicParty } from "@/lib/server/watch-party";
 
 const createPartySchema = z.object({
   targetType: z.enum(["movie", "series", "episode", "channel", "live_stream"]),
   targetId: z.string().trim().min(1),
   title: z.string().trim().min(1),
   posterUrl: z.string().nullable().optional(),
+  /** Ignored: every guest starts their own billed stream, so no link is ever shared. */
   streamUrl: z.string().nullable().optional(),
   contentRating: z.string().trim().optional(),
   maxParticipants: z.number().int().min(2).max(100).default(20),
@@ -46,7 +48,7 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/")({
             if (!party || party["status"] === "ended") {
               throw new ApiError(404, "ROOM_ENDED", "This watch party has ended.");
             }
-            return Response.json(party);
+            return Response.json(publicParty(party));
           }
 
           if (partyId) {
@@ -54,7 +56,7 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/")({
             if (!party) {
               throw new ApiError(404, "ROOM_NOT_FOUND", "Watch party not found.");
             }
-            return Response.json(party);
+            return Response.json(publicParty(party));
           }
 
           const user = await requireUser(request);
@@ -90,6 +92,20 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/")({
             );
           }
 
+          // Guests start their own stream of the same title, so the party needs its channel.
+          let channelId = "";
+          let contentAssetId: string | null = null;
+          if (body.targetType === "channel" || body.targetType === "live_stream") {
+            channelId = body.targetId;
+          } else {
+            const asset = await fs.getDoc("contentAssets/" + body.targetId).catch(() => null);
+            if (!asset || typeof asset["channelId"] !== "string") {
+              throw new ApiError(404, "TITLE_NOT_FOUND", "This title could not be found.");
+            }
+            channelId = asset["channelId"];
+            contentAssetId = body.targetId;
+          }
+
           const partyId = `party_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
           const roomCode = generateRoomCode();
           const now = new Date().toISOString();
@@ -103,7 +119,11 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/")({
             targetType: body.targetType,
             targetId: body.targetId,
             posterUrl: body.posterUrl || null,
-            streamUrl: body.streamUrl || null,
+            channelId,
+            contentAssetId,
+            // The host decides who else may play, pause or skip for everyone.
+            controllerUids: [],
+            everyoneControls: false,
             contentRating: body.contentRating || "G",
             maxParticipants: body.maxParticipants,
             playbackState: "paused",
@@ -115,6 +135,7 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/")({
               {
                 uid: user.uid,
                 email: user.email || "Host",
+                name: displayName(user.email),
                 joinedAt: now,
                 billedMinutes: 0,
                 lastHeartbeat: now,
@@ -135,7 +156,7 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/")({
 
           return Response.json({
             success: true,
-            party: partyData,
+            party: publicParty(partyData),
             shareUrl: `/watch-party/${partyId}?code=${roomCode}`,
             deepLink: `bqsqwad://party/${partyId}?code=${roomCode}`,
           });
