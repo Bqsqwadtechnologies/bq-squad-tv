@@ -34,7 +34,7 @@ export const platformSettingsSchema = z.object({
   dailySpendLimitMinor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
   allowNegativeBalance: z.boolean(),
 
-  defaultRatePerMinuteMinor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  defaultRatePerMinuteMinor: z.number().positive().max(Number.MAX_SAFE_INTEGER / 1_000_000),
   minimumSessionBalanceMinor: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
   defaultProducerShareBps: z.number().int().min(0).max(10000),
   supportedCurrencies: z.array(z.string().trim().length(3).toUpperCase()).min(1).max(20),

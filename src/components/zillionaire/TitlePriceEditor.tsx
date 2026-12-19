@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { BadgeDollarSign, Loader2, X } from "lucide-react";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
+import { centsToDollarsInput, dollarsToCents, formatMajorPrice } from "@/lib/format-money";
+import {
+  CountryPriceList,
+  countryOverridesForApi,
+  type CountryPrice,
+} from "@/components/zillionaire/CountryPriceList";
 
 type Region = {
   currency: string;
@@ -18,6 +24,8 @@ export type PricedTitle = {
   basePricePerMinuteUsdMinor?: number | null;
   /** Local prices set by hand, in normal money. */
   currencyPriceOverrides?: Record<string, number>;
+  /** Prices set by hand for single countries, in normal money. */
+  countryPriceOverrides?: Record<string, number>;
 };
 
 /**
@@ -37,20 +45,30 @@ export function TitlePriceEditor({
 }) {
   const [mode, setMode] = useState<"free" | "per_minute">(title.pricingMode ?? "per_minute");
   const [usd, setUsd] = useState(
-    title.basePricePerMinuteUsdMinor ? (title.basePricePerMinuteUsdMinor / 100).toFixed(2) : "0.05",
+    title.basePricePerMinuteUsdMinor ? centsToDollarsInput(title.basePricePerMinuteUsdMinor) : "0.05",
   );
   const [overrides, setOverrides] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       Object.entries(title.currencyPriceOverrides ?? {}).map(([c, v]) => [c, String(v)]),
     ),
   );
+  const [countryOverrides, setCountryOverrides] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      Object.entries(title.countryPriceOverrides ?? {}).map(([c, v]) => [
+        c,
+        String(Number(v.toFixed(8))),
+      ]),
+    ),
+  );
   const [regions, setRegions] = useState<Region[]>([]);
+  const [countries, setCountries] = useState<CountryPrice[]>([]);
   const [availability, setAvailability] = useState("worldwide");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const usdMinor = Math.round(Number(usd) * 100);
+  // US cents with up to six decimals, e.g. "0.0005" dollars = 0.05 cents.
+  const usdMinor = dollarsToCents(usd);
   const body = (preview: boolean) => ({
     action: "set_pricing",
     pricingMode: mode,
@@ -60,6 +78,7 @@ export function TitlePriceEditor({
         .filter(([, v]) => v.trim() !== "" && Number(v) > 0)
         .map(([c, v]) => [c, Number(v)]),
     ),
+    countryOverrides: countryOverridesForApi(countryOverrides),
     preview,
     reason: "Price changed in Zillionaire",
   });
@@ -73,10 +92,11 @@ export function TitlePriceEditor({
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.message || "Couldn't update the price. Try again.");
-    return data as { regions?: Region[]; availability?: string };
+    return data as { regions?: Region[]; countries?: CountryPrice[]; availability?: string };
   };
 
-  const invalidPrice = mode === "per_minute" && (!Number.isFinite(usdMinor) || usdMinor < 1);
+  const invalidPrice =
+    mode === "per_minute" && (!Number.isFinite(usdMinor) || usdMinor <= 0 || usdMinor > 5000);
 
   useEffect(() => {
     if (invalidPrice) return;
@@ -87,6 +107,7 @@ export function TitlePriceEditor({
         .then((data) => {
           if (cancelled) return;
           setRegions(data.regions ?? []);
+          setCountries(data.countries ?? []);
           setAvailability(data.availability ?? "worldwide");
           setError(null);
         })
@@ -98,7 +119,7 @@ export function TitlePriceEditor({
       window.clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, usd, JSON.stringify(overrides)]);
+  }, [mode, usd, JSON.stringify(overrides), JSON.stringify(countryOverrides)]);
 
   const save = async () => {
     setSaving(true);
@@ -116,7 +137,7 @@ export function TitlePriceEditor({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-      <div className="flex max-h-[90vh] w-full max-w-lg flex-col space-y-4 rounded-xl border border-slate-700 bg-slate-900 p-6 text-xs shadow-2xl">
+      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-y-auto space-y-4 rounded-xl border border-slate-700 bg-slate-900 p-6 text-xs shadow-2xl">
         <div className="flex items-center justify-between">
           <h3 className="flex items-center gap-2 text-base font-bold text-white">
             <BadgeDollarSign className="h-5 w-5 text-emerald-400" />
@@ -152,14 +173,17 @@ export function TitlePriceEditor({
             Price per minute (US$)
             <input
               type="number"
-              min="0.01"
-              step="0.01"
+              inputMode="decimal"
+              min="0.00000001"
+              max="50"
+              step="any"
               value={usd}
               onChange={(e) => setUsd(e.target.value)}
               className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
             />
             <span className="mt-1 block font-normal text-slate-500">
-              Converted into each country's currency. Type a local price below to set it yourself.
+              Up to 8 decimals, e.g. 0.0005. Converted into each currency; type a currency or
+              country price below to set it yourself.
             </span>
           </label>
         )}
@@ -195,7 +219,8 @@ export function TitlePriceEditor({
                   type="number"
                   min="0"
                   step="any"
-                  placeholder={r.ratePerMinute.toLocaleString()}
+                  placeholder={String(Number(r.ratePerMinute.toFixed(8)))}
+                  title={formatMajorPrice(r.ratePerMinute, r.currency)}
                   value={overrides[r.currency] ?? ""}
                   onChange={(e) => setOverrides((o) => ({ ...o, [r.currency]: e.target.value }))}
                   aria-label={`Price per minute in ${r.currency}`}
@@ -205,6 +230,17 @@ export function TitlePriceEditor({
               </div>
             ))}
           </div>
+        )}
+        {mode === "per_minute" && (
+          <CountryPriceList
+            countries={countries}
+            overrides={countryOverrides}
+            onChange={setCountryOverrides}
+            loading={loading}
+          />
+        )}
+        {invalidPrice && (
+          <p className="text-rose-300">Enter a price between $0.00000001 and $50 per minute.</p>
         )}
         {error && <p className="text-rose-300">{error}</p>}
         <div className="flex justify-end gap-2">

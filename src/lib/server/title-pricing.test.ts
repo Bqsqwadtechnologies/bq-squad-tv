@@ -15,7 +15,7 @@ describe("buildTitlePricing", () => {
     const pricing = buildTitlePricing("per_minute", 5, {});
     expect(pricing.ratePerMinuteByCurrency["USD"]).toBe(5);
     expect(pricing.ratePerMinuteByCurrency["NGN"]).toBe(7750); // ₦77.50 per minute
-    expect(pricing.ratePerMinuteByCurrency["JPY"]).toBe(8); // ¥8 per minute (no minor unit)
+    expect(pricing.ratePerMinuteByCurrency["JPY"]).toBe(7.75); // ¥7.75 per minute, decimals kept
   });
 
   it("applies each region's percentage", () => {
@@ -37,9 +37,9 @@ describe("buildTitlePricing", () => {
         },
       },
     });
-    expect(pricing.ratePerMinuteByCurrency["GBP"]).toBe(9); // 7.9p * 1.2
+    expect(pricing.ratePerMinuteByCurrency["GBP"]).toBeCloseTo(9.48, 8); // 7.9p * 1.2, decimals kept
     expect(pricing.ratePerMinuteByCurrency["NGN"]).toBe(7750); // 15500 * 0.5
-    expect(pricing.ratePerMinuteByCountry["GB"]).toBe(9);
+    expect(pricing.ratePerMinuteByCountry["GB"]).toBeCloseTo(9.48, 8);
     expect(pricing.regions.find((r) => r.currency === "GBP")?.adjustmentPercent).toBe(20);
   });
 
@@ -55,12 +55,15 @@ describe("buildTitlePricing", () => {
         },
       },
     });
-    expect(pricing.ratePerMinuteByCurrency["GBP"]).toBe(1);
+    // Fractions of a penny are kept, but the price never drops to zero.
+    expect(pricing.ratePerMinuteByCurrency["GBP"]).toBeCloseTo(0.0079, 8);
+    expect(pricing.ratePerMinuteByCurrency["GBP"]).toBeGreaterThan(0);
   });
 
-  it("rejects prices outside $0.01 to $50.00", () => {
+  it("accepts up to eight decimals of a dollar and rejects prices outside $0.00000001 to $50.00", () => {
     expect(() => parseBasePriceUsdMinor(0)).toThrow();
-    expect(() => parseBasePriceUsdMinor(1.5)).toThrow();
+    expect(parseBasePriceUsdMinor(1.5)).toBe(1.5);
+    expect(parseBasePriceUsdMinor(0.000001)).toBe(0.000001); // $0.00000001
     expect(() => parseBasePriceUsdMinor(5001)).toThrow();
     expect(parseBasePriceUsdMinor(5)).toBe(5);
   });

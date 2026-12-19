@@ -8,6 +8,7 @@ import {
   type FirestoreWrite,
 } from "@/lib/server/firebase-admin";
 import { errorBody } from "@/lib/server/api";
+import { readPerMinuteRate } from "@/lib/server/pricing";
 import { releaseSessionLease } from "@/lib/server/session-limits";
 import { sessionSpendableBalance, settleSessionHold } from "@/lib/server/session-holds";
 import { releaseExpectedStorageEgress } from "@/lib/server/storage/expected-egress";
@@ -160,7 +161,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/end")({
             }
             // The final interval has no second player sample to corroborate progress.
             // Do not charge it; only completed heartbeat intervals are billable.
-            const rate = integer(session["ratePerMinuteMinor"]);
+            const rate = readPerMinuteRate(session["ratePerMinuteMinor"]);
             const previouslyBilledSeconds = integer(session["billedSeconds"]);
             const today = nowIso.slice(0, 10);
             const spentToday =

@@ -100,22 +100,177 @@ export type CountryPricingRule = {
 
 export const DEFAULT_BASE_PRICE_USD_MINOR = 5; // $0.05 / min in USD minor units (5 cents)
 
+/**
+ * Default exchange rates: 1 USD = X local currency units, for every ISO 4217 currency.
+ * Original rates kept for existing currencies; others are market rates from 19 Dec 2026. Owners override any of them in Pricing → exchange rates.
+ */
 export const DEFAULT_EXCHANGE_RATES: Readonly<Record<string, number>> = {
-  USD: 1.0,
-  EUR: 0.92,
-  GBP: 0.79,
-  CAD: 1.36,
+  AED: 3.6725,
+  AFN: 66.8354,
+  ALL: 83.4187,
+  AMD: 358.4006,
+  ANG: 1.79,
+  AOA: 928.808,
+  ARS: 1622.94,
   AUD: 1.52,
-  NGN: 1550.0,
-  GHS: 15.2,
-  KES: 130.0,
-  ZAR: 18.5,
-  INR: 83.5,
-  JPY: 155.0,
-  XOF: 605.0,
-  XAF: 605.0,
+  AWG: 1.79,
+  AZN: 1.6993,
+  BAM: 1.8292,
+  BBD: 2.0,
+  BDT: 124.5693,
+  BGN: 1.8292,
+  BHD: 0.376,
+  BIF: 3014.72,
+  BMD: 1.0,
+  BND: 1.3022,
+  BOB: 11.8009,
   BRL: 5.4,
+  BSD: 1.0,
+  BTN: 92.4699,
+  BWP: 14.7631,
+  BYN: 3.0261,
+  BZD: 2.0,
+  CAD: 1.36,
+  CDF: 2281.26,
+  CHF: 0.868736,
+  CLF: 0.025639,
+  CLP: 1013.42,
+  CNH: 6.7093,
+  CNY: 6.7103,
+  COP: 3470.82,
+  CRC: 441.6994,
+  CUP: 24.0,
+  CVE: 103.1262,
+  CZK: 22.9156,
+  DJF: 177.721,
+  DKK: 6.9856,
+  DOP: 61.5824,
+  DZD: 139.9358,
+  EGP: 54.1451,
+  ERN: 15.0,
+  ETB: 161.959,
+  EUR: 0.92,
+  FJD: 2.3408,
+  FKP: 0.782578,
+  FOK: 6.9832,
+  GBP: 0.79,
+  GEL: 2.5867,
+  GGP: 0.782578,
+  GHS: 15.2,
+  GIP: 0.782578,
+  GMD: 74.8037,
+  GNF: 8924.95,
+  GTQ: 7.645,
+  GYD: 209.6009,
+  HKD: 7.8351,
+  HNL: 26.8376,
+  HRK: 7.0467,
+  HTG: 131.1597,
+  HUF: 341.8272,
+  IDR: 18434.01,
+  ILS: 3.3215,
+  IMP: 0.782578,
+  INR: 83.5,
+  IQD: 1513.88,
+  IRR: 1961999.76,
+  ISK: 127.3164,
+  JEP: 0.782578,
+  JMD: 158.5194,
+  JOD: 0.709,
+  JPY: 155.0,
+  KES: 130.0,
+  KGS: 87.4735,
+  KHR: 4073.76,
+  KID: 1.5477,
+  KMF: 460.1166,
+  KRW: 1343.96,
+  KWD: 0.312418,
+  KYD: 0.833333,
+  KZT: 463.4223,
+  LAK: 22431.82,
+  LBP: 89500.0,
+  LKR: 333.1799,
+  LRD: 161.4011,
+  LSL: 17.7483,
+  LYD: 6.5345,
+  MAD: 10.3317,
+  MDL: 18.6735,
+  MGA: 4614.39,
+  MKD: 57.4321,
+  MMK: 2095.76,
+  MNT: 3633.56,
+  MOP: 8.0701,
+  MRU: 40.9981,
+  MUR: 47.0582,
+  MVR: 15.4304,
+  MWK: 1744.6,
   MXN: 18.2,
+  MYR: 4.1858,
+  MZN: 63.7813,
+  NAD: 17.7483,
+  NGN: 1550.0,
+  NIO: 36.7573,
+  NOK: 9.9918,
+  NPR: 147.9518,
+  NZD: 1.8673,
+  OMR: 0.384497,
+  PAB: 1.0,
+  PEN: 3.4738,
+  PGK: 4.5148,
+  PHP: 64.16,
+  PKR: 276.809,
+  PLN: 4.1477,
+  PYG: 6237.06,
+  QAR: 3.64,
+  RON: 4.9973,
+  RSD: 110.0413,
+  RUB: 83.271,
+  RWF: 1482.38,
+  SAR: 3.75,
+  SBD: 8.125,
+  SCR: 14.4981,
+  SDG: 510.737,
+  SEK: 10.5411,
+  SGD: 1.3022,
+  SHP: 0.782578,
+  SLE: 22.9823,
+  SLL: 22982.33,
+  SOS: 571.1959,
+  SRD: 37.516,
+  SSP: 6214.69,
+  STN: 22.9138,
+  SYP: 121.5813,
+  SZL: 17.7483,
+  THB: 34.2194,
+  TJS: 9.2787,
+  TMT: 3.5,
+  TND: 3.1115,
+  TOP: 2.4506,
+  TRY: 51.3974,
+  TTD: 6.7568,
+  TVD: 1.5477,
+  TWD: 33.1159,
+  TZS: 2746.18,
+  UAH: 45.2354,
+  UGX: 4069.58,
+  USD: 1.0,
+  UYU: 41.6885,
+  UZS: 12164.17,
+  VES: 947.4028,
+  VND: 26026.4,
+  VUV: 123.0165,
+  WST: 2.8356,
+  XAF: 605.0,
+  XCD: 2.7,
+  XCG: 1.79,
+  XDR: 0.752411,
+  XOF: 605.0,
+  XPF: 111.6062,
+  YER: 236.1785,
+  ZAR: 18.5,
+  ZMW: 21.9945,
+  ZWG: 26.3451,
+  ZWL: 26.3451,
 };
 
 export type PricingConfig = {
@@ -203,15 +358,60 @@ export async function getPricingConfig(fs: Firestore): Promise<PricingConfig> {
   } as PricingConfig;
 }
 
+/** Per-minute prices keep up to eight decimals of the currency's smallest unit. */
+export const RATE_DECIMALS = 8;
+const RATE_FACTOR = 10 ** RATE_DECIMALS;
+
+/** Rounds a per-minute rate (in minor units) to the supported eight decimals. */
+export function roundRate(value: number): number {
+  return Math.round(value * RATE_FACTOR) / RATE_FACTOR;
+}
+
+/**
+ * Validates a per-minute rate in minor units. Rates may be fractional
+ * (e.g. 0.05 cents per minute); wallet balances and charges stay whole minor units.
+ */
+export function requirePerMinuteRate(value: unknown, fieldName: string): number {
+  if (
+    typeof value !== "number" ||
+    !Number.isFinite(value) ||
+    value < 0 ||
+    value > Number.MAX_SAFE_INTEGER / RATE_FACTOR
+  ) {
+    throw new ApiError(
+      400,
+      "INVALID_PRICE",
+      `${fieldName} must be a non-negative per-minute price in minor currency units.`,
+    );
+  }
+  return roundRate(value);
+}
+
+/** Reads a stored per-minute rate, returning the fallback when it is missing or invalid. */
+export function readPerMinuteRate(value: unknown, fallback = 0): number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? roundRate(value)
+    : fallback;
+}
+
+/**
+ * Whole-minor-unit rate for older app versions that read `ratePerMinuteMinor` as an integer.
+ * Rounds up so a paid title never looks free.
+ */
+export function clientRateMinor(rate: number): number {
+  if (!(rate > 0)) return 0;
+  return Math.max(1, Math.ceil(roundRate(rate) - 1e-9));
+}
+
 export function applyRoundingRule(amountMinor: number, rule?: CountryRoundingRule): number {
-  if (!rule || rule === "none") return Math.round(amountMinor);
+  if (!rule || rule === "none") return roundRate(amountMinor);
   if (rule === "nearest_10") return Math.max(0, Math.round(amountMinor / 10) * 10);
   if (rule === "nearest_50") return Math.max(0, Math.round(amountMinor / 50) * 50);
   if (rule === "price_point_99") {
     if (amountMinor < 100) return 99;
     return Math.max(99, Math.floor(amountMinor / 100) * 100 + 99);
   }
-  return Math.round(amountMinor);
+  return roundRate(amountMinor);
 }
 
 export function computeCountryRatePerMinute(
@@ -252,8 +452,8 @@ export function computeCountryRatePerMinute(
     rate = Math.min(rule.maximumRateMinor, rate);
   }
 
-  const ratePerMinuteMinor = Math.max(0, Math.round(rate));
-  const per90MinFilmMinor = ratePerMinuteMinor * 90;
+  const ratePerMinuteMinor = Math.max(0, roundRate(rate));
+  const per90MinFilmMinor = roundRate(ratePerMinuteMinor * 90);
 
   return {
     ratePerMinuteMinor,
@@ -364,7 +564,7 @@ export function resolveViewerCountryRate(
   const exchangeRate = rates[currency] ?? (currency === "USD" ? 1.0 : undefined);
   if (exchangeRate !== undefined) {
     const baseUsd = config.basePricePerMinuteUsdMinor ?? DEFAULT_BASE_PRICE_USD_MINOR;
-    const rate = Math.max(0, Math.round(baseUsd * exchangeRate));
+    const rate = Math.max(0, roundRate(baseUsd * exchangeRate));
     return {
       ratePerMinuteMinor: rate,
       microPerSecond: Math.round((rate * 1_000_000) / 60),

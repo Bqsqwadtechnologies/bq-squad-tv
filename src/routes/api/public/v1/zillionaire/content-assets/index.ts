@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { minorUnitDigits } from "@/lib/server/currency";
+import { currencyForCountry, minorUnitDigits } from "@/lib/server/currency";
 import { z } from "zod";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
@@ -125,6 +125,20 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
                   ).flatMap(([currency, minor]) => {
                     try {
                       return [[currency, minor / 10 ** minorUnitDigits(currency)]];
+                    } catch {
+                      return [];
+                    }
+                  }),
+                ),
+                // Hand-set prices for single countries, in normal money of the currency they pay in.
+                countryPriceOverrides: Object.fromEntries(
+                  Object.entries(
+                    (a["countryPricingOverrides"] as Record<string, number> | undefined) || {},
+                  ).flatMap(([country, minor]) => {
+                    try {
+                      if (typeof minor !== "number") return [];
+                      const currency = currencyForCountry(country);
+                      return [[country, minor / 10 ** minorUnitDigits(currency)]];
                     } catch {
                       return [];
                     }

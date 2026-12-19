@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { formatMinorCurrency as money } from "@/lib/format-money";
+import { formatMinorCurrency as money, formatRatePerMinute } from "@/lib/format-money";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -1481,7 +1481,7 @@ export function ContentDetailsPage() {
                 </p>
                 <p className="mt-3 text-sm font-bold text-cyan-200">
                   {titleIsPaid
-                    ? money(content.ratePerMinuteMinor, content.currency) + " per minute"
+                    ? formatRatePerMinute(content.ratePerMinuteMinor, content.currency) + " per minute"
                     : "Free viewing"}
                 </p>
 

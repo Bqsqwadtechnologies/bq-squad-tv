@@ -71,7 +71,7 @@ export const Route = createFileRoute("/api/public/v1/catalog/trending")({
               viewerCount: currentViewers,
               isLive: ch["isLive"] === true,
               ...(ch["ratePerMinuteMinor"]
-                ? { pricePerMinute: (Number(ch["ratePerMinuteMinor"]) / 100).toFixed(2) }
+                ? { pricePerMinute: String(Number((Number(ch["ratePerMinuteMinor"]) / 100).toFixed(8))) }
                 : {}),
             });
           }

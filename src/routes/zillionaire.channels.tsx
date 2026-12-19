@@ -1431,16 +1431,17 @@ function ZillionaireChannelsPage({
                   {wizardForm.paid && (
                     <div>
                       <label className="block font-semibold text-slate-300 mb-1">
-                        Rate per Minute (Minor Units, e.g. 25 = $0.25)
+                        Rate per Minute (Minor Units, e.g. 25 = $0.25; decimals allowed, e.g. 0.0125)
                       </label>
                       <input
                         type="number"
-                        min="1"
+                        min="0.00000001"
+                        step="any"
                         value={wizardForm.ratePerMinuteMinor}
                         onChange={(e) =>
                           setWizardForm({
                             ...wizardForm,
-                            ratePerMinuteMinor: parseInt(e.target.value) || 0,
+                            ratePerMinuteMinor: Number.parseFloat(e.target.value) || 0,
                           })
                         }
                         className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white font-mono"

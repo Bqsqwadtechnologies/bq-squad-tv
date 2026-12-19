@@ -3,6 +3,16 @@ import { ApiError } from "./firebase-admin";
 const SECONDS_PER_MINUTE = 60n;
 const MAX_SAFE = BigInt(Number.MAX_SAFE_INTEGER);
 
+/** Per-minute rates may carry up to eight decimals of a minor unit. */
+const RATE_SCALE = 100_000_000n;
+
+function requireRateMicros(value: number, name: string): bigint {
+  if (!Number.isFinite(value) || value < 0 || value > Number.MAX_SAFE_INTEGER / 100_000_000) {
+    throw new ApiError(400, "INVALID_MONEY_INPUT", `${name} must be a non-negative rate.`);
+  }
+  return BigInt(Math.round(value * 100_000_000));
+}
+
 function requireNonNegativeSafeInteger(value: number, name: string): bigint {
   if (!Number.isSafeInteger(value) || value < 0) {
     throw new ApiError(400, "INVALID_MONEY_INPUT", `${name} must be a non-negative safe integer.`);
@@ -17,10 +27,11 @@ function requireNonNegativeSafeInteger(value: number, name: string): bigint {
  * drift: incremental debits are differences between two cumulative totals.
  */
 export function cumulativeCostKobo(ratePerMinuteKobo: number, billableSeconds: number): number {
-  const rate = requireNonNegativeSafeInteger(ratePerMinuteKobo, "ratePerMinuteKobo");
+  const rateMicros = requireRateMicros(ratePerMinuteKobo, "ratePerMinuteKobo");
   const seconds = requireNonNegativeSafeInteger(billableSeconds, "billableSeconds");
-  const numerator = rate * seconds;
-  const rounded = (numerator + SECONDS_PER_MINUTE / 2n) / SECONDS_PER_MINUTE;
+  const numerator = rateMicros * seconds;
+  const divisor = SECONDS_PER_MINUTE * RATE_SCALE;
+  const rounded = (numerator + divisor / 2n) / divisor;
   if (rounded > MAX_SAFE) {
     throw new ApiError(
       400,
@@ -63,9 +74,10 @@ export function accrueMicroKobo(
   ratePerMinuteKobo: number,
   billableSeconds: number,
 ): { microKobo: string; remainderOver60: string } {
-  const rate = requireNonNegativeSafeInteger(ratePerMinuteKobo, "ratePerMinuteKobo");
+  const rateMicros = requireRateMicros(ratePerMinuteKobo, "ratePerMinuteKobo");
   const seconds = requireNonNegativeSafeInteger(billableSeconds, "billableSeconds");
-  const numerator = rate * seconds * 1_000_000n;
+  // Rates are held at 1e-8 of a minor unit; accrual is reported in micro (1e-6) units.
+  const numerator = (rateMicros * seconds) / (RATE_SCALE / 1_000_000n);
   return {
     microKobo: (numerator / SECONDS_PER_MINUTE).toString(),
     remainderOver60: (numerator % SECONDS_PER_MINUTE).toString(),

@@ -51,7 +51,7 @@ const promoWindowSchema = z.object({
     "global",
   ]),
   targetId: z.string().max(120).optional(),
-  overrideRateMinor: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
+  overrideRateMinor: z.number().nonnegative().max(Number.MAX_SAFE_INTEGER / 1_000_000).optional(),
   discountPercent: z.number().int().min(1).max(100).optional(),
   startIso: z.string().datetime(),
   endIso: z.string().datetime(),
@@ -70,10 +70,10 @@ const bundleSchema = z.object({
   active: z.boolean().default(true),
 });
 
-const rateRecordSchema = z.record(
-  z.string().regex(/^[A-Z]{3}$/),
-  z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
-);
+// Per-minute prices keep up to six decimals of the currency's smallest unit.
+const perMinuteRate = z.number().nonnegative().max(Number.MAX_SAFE_INTEGER / 1_000_000);
+
+const rateRecordSchema = z.record(z.string().regex(/^[A-Z]{3}$/), perMinuteRate);
 
 const countryRuleSchema = z.object({
   countryCode: z.string().regex(/^[A-Z]{2}$/),
@@ -82,18 +82,18 @@ const countryRuleSchema = z.object({
   enabled: z.boolean().default(true),
   multiplier: z.number().positive().max(100).optional(),
   adjustmentPercent: z.number().min(-99).max(1000).optional(),
-  fixedRatePerMinuteMinor: z.number().int().nonnegative().optional(),
+  fixedRatePerMinuteMinor: perMinuteRate.optional(),
   exchangeRateToUsd: z.number().positive().optional(),
-  minimumRateMinor: z.number().int().nonnegative().optional(),
-  maximumRateMinor: z.number().int().nonnegative().optional(),
+  minimumRateMinor: perMinuteRate.optional(),
+  maximumRateMinor: perMinuteRate.optional(),
   roundingRule: z.enum(["none", "nearest_10", "nearest_50", "price_point_99"]).optional(),
   effectiveFrom: z.string().datetime().optional(),
   effectiveUntil: z.string().datetime().nullable().optional(),
 });
 
 const schema = z.object({
-  basePricePerMinuteUsdMinor: z.number().int().nonnegative().default(5),
-  defaultRatePerMinuteMinor: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+  basePricePerMinuteUsdMinor: z.number().nonnegative().max(5_000).default(5),
+  defaultRatePerMinuteMinor: perMinuteRate,
   minimumSessionBalanceMinor: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
   defaultProducerShareBps: z.number().int().min(0).max(10_000),
   maxConcurrentSessions: z.number().int().min(1).max(5).default(2),
@@ -104,12 +104,7 @@ const schema = z.object({
       z.record(z.string().regex(/^[A-Za-z0-9_-]{1,80}$/), topupSchema),
     )
     .default({}),
-  defaultRatePerMinuteByCurrency: z
-    .record(
-      z.string().regex(/^[A-Z]{3}$/),
-      z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
-    )
-    .default({}),
+  defaultRatePerMinuteByCurrency: rateRecordSchema.default({}),
   minimumSessionBalanceByCurrency: z
     .record(
       z.string().regex(/^[A-Z]{3}$/),

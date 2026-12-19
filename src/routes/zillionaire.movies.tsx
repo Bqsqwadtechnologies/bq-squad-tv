@@ -49,6 +49,7 @@ import {
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
 import { BrandWatermark } from "@/components/BrandWatermark";
 import { TitlePriceEditor } from "@/components/zillionaire/TitlePriceEditor";
+import { centsToDollarsInput } from "@/lib/format-money";
 import type {
   ShelfDefinition,
   FeaturedHero,
@@ -137,6 +138,7 @@ interface ContentAsset {
   pricingMode?: "free" | "per_minute";
   basePricePerMinuteUsdMinor?: number | null;
   currencyPriceOverrides?: Record<string, number>;
+  countryPriceOverrides?: Record<string, number>;
   featured: boolean;
   storageLocation: string;
   rightsStatus: string;
@@ -1018,7 +1020,7 @@ function ZillionaireMoviesPage({
                           {a.pricingMode === "free"
                             ? "Free"
                             : a.basePricePerMinuteUsdMinor
-                              ? `$${(a.basePricePerMinuteUsdMinor / 100).toFixed(2)}/min`
+                              ? `$${centsToDollarsInput(a.basePricePerMinuteUsdMinor)}/min`
                               : "Price"}
                         </button>
                         {a.status === "ready" && a.contentStatus !== "published" && (
@@ -1741,7 +1743,7 @@ function ZillionaireMoviesPage({
                           </label>
                           <input
                             type="number"
-                            step="0.01"
+                            step="any"
                             value={overridePricePerMin}
                             onChange={(e) => setOverridePricePerMin(e.target.value)}
                             placeholder="e.g. 2.50 (leave empty for channel default)"

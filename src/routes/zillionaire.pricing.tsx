@@ -493,11 +493,11 @@ function AdminPricingContent({ initialToken }: { initialToken: string }) {
               <div className="space-y-6">
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   <label className="grid gap-2 text-sm text-blue-100/70">
-                    Default NGN rate (kobo/min, 0 = Free)
+                    Default NGN rate (kobo/min, decimals allowed, 0 = Free)
                     <input
                       type="number"
                       min="0"
-                      step="1"
+                      step="any"
                       required
                       value={rate}
                       onChange={(event) => setRate(event.target.value)}
@@ -545,7 +545,7 @@ function AdminPricingContent({ initialToken }: { initialToken: string }) {
                 </div>
 
                 <label className="grid gap-2 text-sm text-blue-100/70">
-                  Default viewing rates by currency (minor units per minute, 0 = Free)
+                  Default viewing rates by currency (minor units per minute, up to 6 decimals, 0 = Free)
                   <textarea
                     rows={4}
                     required

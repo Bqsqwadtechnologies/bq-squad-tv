@@ -1,8 +1,16 @@
 import { ApiError } from "./firebase-admin";
-import { countriesForCurrency, knownCurrencies, minorUnitDigits } from "./currency";
+import {
+  allCountryCodes,
+  countriesForCurrency,
+  currencyForCountry,
+  knownCurrencies,
+  minorUnitDigits,
+  normalizeCountryCode,
+} from "./currency";
 import {
   DEFAULT_EXCHANGE_RATES,
   applyRoundingRule,
+  roundRate,
   type CountryPricingRule,
   type PricingConfig,
 } from "./pricing";
@@ -30,16 +38,30 @@ export type RegionalRate = {
   fixed: boolean;
 };
 
+/** One country's per-minute price, in the currency its viewers' wallets are charged in. */
+export type CountryRate = {
+  country: string;
+  currency: string;
+  ratePerMinuteMinor: number;
+  ratePerMinute: number;
+  /** True when the owner typed this country's price instead of using the converted one. */
+  custom: boolean;
+};
+
 export type TitlePricing = {
   pricingMode: TitlePricingMode;
   basePricePerMinuteUsdMinor: number;
   ratePerMinuteByCurrency: Record<string, number>;
   ratePerMinuteByCountry: Record<string, number>;
   regions: RegionalRate[];
+  /** Every country, so owners can review and edit each one's price. */
+  countries: CountryRate[];
 };
 
 /** Largest accepted base price: $50.00 per minute. */
 export const MAX_BASE_PRICE_USD_MINOR = 5_000;
+/** Smallest accepted paid price: $0.00000001 per minute (0.000001 US cents). */
+export const MIN_BASE_PRICE_USD_MINOR = 0.000001;
 
 function ruleAdjustmentPercent(rule: CountryPricingRule | undefined): number {
   if (!rule || rule.enabled === false) return 0;
@@ -55,7 +77,7 @@ function convert(
   rule: CountryPricingRule | undefined,
 ): { minor: number; fixed: boolean } {
   if (rule && rule.enabled !== false && rule.mode === "fixed") {
-    return { minor: Math.max(0, Math.round(rule.fixedRatePerMinuteMinor ?? 0)), fixed: true };
+    return { minor: Math.max(0, roundRate(rule.fixedRatePerMinuteMinor ?? 0)), fixed: true };
   }
   const digits = minorUnitDigits(currency);
   // USD cents -> dollars -> local money -> local smallest unit.
@@ -66,8 +88,8 @@ function convert(
     minor = Math.max(rule.minimumRateMinor, minor);
   if (rule && typeof rule.maximumRateMinor === "number")
     minor = Math.min(rule.maximumRateMinor, minor);
-  // A paid title is never accidentally free in a cheaper region.
-  return { minor: Math.max(1, Math.round(minor)), fixed: false };
+  // Keep up to eight decimals of the smallest unit; a paid title is never accidentally free.
+  return { minor: Math.max(MIN_BASE_PRICE_USD_MINOR, roundRate(minor)), fixed: false };
 }
 
 /** Picks the country rule that represents a currency (NG for NGN, GB for GBP, …). */
@@ -86,20 +108,89 @@ function representativeRule(
   return undefined;
 }
 
+/** Base price in US cents per minute; up to eight decimals of a cent (e.g. 0.0125 = $0.000125). */
 export function parseBasePriceUsdMinor(value: unknown): number {
-  if (
-    typeof value !== "number" ||
-    !Number.isSafeInteger(value) ||
-    value < 1 ||
-    value > MAX_BASE_PRICE_USD_MINOR
-  ) {
+  const cents = typeof value === "number" && Number.isFinite(value) ? roundRate(value) : NaN;
+  if (!(cents >= MIN_BASE_PRICE_USD_MINOR) || cents > MAX_BASE_PRICE_USD_MINOR) {
     throw new ApiError(
       400,
       "INVALID_PRICE",
-      "Enter a price per minute between $0.01 and $50.00, or choose Free.",
+      "Enter a price per minute between $0.00000001 and $50.00, or choose Free.",
     );
   }
-  return value;
+  return cents;
+}
+
+/** Converts a price typed in normal money (e.g. 0.0005 dollars) to the smallest unit. */
+export function majorToRateMinor(major: number, currency: string): number {
+  return roundRate(major * 10 ** minorUnitDigits(currency));
+}
+
+/**
+ * Applies the owner's hand-typed prices on top of the converted ones.
+ * `currencyOverrides` set a whole currency; `countryOverrides` set one country,
+ * both in normal money of the currency that country is charged in.
+ */
+export function applyTitlePriceOverrides(
+  pricing: TitlePricing,
+  currencyOverrides: Record<string, number> = {},
+  countryOverrides: Record<string, number> = {},
+): {
+  currencyOverridesMinor: Record<string, number>;
+  countryOverridesMinor: Record<string, number>;
+  /** The applied prices as typed, in normal money, so editors can show them again. */
+  currencyOverridesMajor: Record<string, number>;
+  countryOverridesMajor: Record<string, number>;
+} {
+  const currencyOverridesMinor: Record<string, number> = {};
+  const countryOverridesMinor: Record<string, number> = {};
+  const currencyOverridesMajor: Record<string, number> = {};
+  const countryOverridesMajor: Record<string, number> = {};
+  const result = {
+    currencyOverridesMinor,
+    countryOverridesMinor,
+    currencyOverridesMajor,
+    countryOverridesMajor,
+  };
+  if (pricing.pricingMode === "free") return result;
+  for (const [currency, major] of Object.entries(currencyOverrides)) {
+    if (!/^[A-Z]{3}$/.test(currency) || typeof major !== "number" || !Number.isFinite(major))
+      continue;
+    const minor = majorToRateMinor(major, currency);
+    if (!(minor > 0) || !(currency in pricing.ratePerMinuteByCurrency)) continue;
+    currencyOverridesMinor[currency] = minor;
+    currencyOverridesMajor[currency] = major;
+    pricing.ratePerMinuteByCurrency[currency] = minor;
+    const region = pricing.regions.find((r) => r.currency === currency);
+    if (region) {
+      region.ratePerMinuteMinor = minor;
+      region.ratePerMinute = minor / 10 ** minorUnitDigits(currency);
+      region.fixed = true;
+    }
+    for (const entry of pricing.countries) {
+      if (entry.currency !== currency) continue;
+      entry.ratePerMinuteMinor = minor;
+      entry.ratePerMinute = minor / 10 ** minorUnitDigits(currency);
+      pricing.ratePerMinuteByCountry[entry.country] = minor;
+    }
+  }
+  for (const [rawCountry, major] of Object.entries(countryOverrides)) {
+    const country = normalizeCountryCode(rawCountry);
+    if (!country || typeof major !== "number" || !Number.isFinite(major)) continue;
+    const currency = currencyForCountry(country);
+    const minor = majorToRateMinor(major, currency);
+    if (!(minor > 0)) continue;
+    countryOverridesMinor[country] = minor;
+    countryOverridesMajor[country] = major;
+    pricing.ratePerMinuteByCountry[country] = minor;
+    const entry = pricing.countries.find((c) => c.country === country);
+    if (entry) {
+      entry.ratePerMinuteMinor = minor;
+      entry.ratePerMinute = minor / 10 ** minorUnitDigits(currency);
+      entry.custom = true;
+    }
+  }
+  return result;
 }
 
 export function buildTitlePricing(
@@ -150,22 +241,33 @@ export function buildTitlePricing(
     });
   }
 
-  for (const [country, rule] of Object.entries(rules)) {
-    if (!/^[A-Z]{2}$/.test(country) || rule.enabled === false) continue;
-    const currency = (rule.currency || "").toUpperCase();
-    if (!/^[A-Z]{3}$/.test(currency)) continue;
-    if (mode === "free") {
-      ratePerMinuteByCountry[country] = 0;
-      continue;
+  // Every country gets a price in the currency its viewers are charged in, using that
+  // country's own rule when it has one in the same currency.
+  const countries: CountryRate[] = [];
+  for (const country of allCountryCodes()) {
+    const currency = currencyForCountry(country);
+    let minor: number | undefined = mode === "free" ? 0 : ratePerMinuteByCurrency[currency];
+    const rule = rules[country];
+    if (
+      mode === "per_minute" &&
+      rule &&
+      rule.enabled !== false &&
+      (rule.currency || "").toUpperCase() === currency
+    ) {
+      const exchangeRate = rule.exchangeRateToUsd ?? rates[currency];
+      if (exchangeRate !== undefined || rule.mode === "fixed") {
+        minor = convert(basePriceUsdMinor, currency, exchangeRate ?? 1, rule).minor;
+      }
     }
-    const exchangeRate = rule.exchangeRateToUsd ?? rates[currency];
-    if (exchangeRate === undefined && rule.mode !== "fixed") continue;
-    ratePerMinuteByCountry[country] = convert(
-      basePriceUsdMinor,
+    if (minor === undefined) continue;
+    ratePerMinuteByCountry[country] = minor;
+    countries.push({
+      country,
       currency,
-      exchangeRate ?? 1,
-      rule,
-    ).minor;
+      ratePerMinuteMinor: minor,
+      ratePerMinute: minor / 10 ** minorUnitDigits(currency),
+      custom: false,
+    });
   }
 
   return {
@@ -174,5 +276,6 @@ export function buildTitlePricing(
     ratePerMinuteByCurrency,
     ratePerMinuteByCountry,
     regions,
+    countries,
   };
 }

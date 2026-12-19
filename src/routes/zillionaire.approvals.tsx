@@ -31,6 +31,12 @@ import {
 } from "lucide-react";
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
 import {
+  CountryPriceList,
+  countryOverridesForApi,
+  type CountryPrice,
+} from "@/components/zillionaire/CountryPriceList";
+import { centsToDollarsInput, dollarsToCents } from "@/lib/format-money";
+import {
   ConsoleShell,
   ConsoleWelcomeBanner,
   ConsoleKpiCard,
@@ -251,14 +257,20 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
   // Where an approved video or episode is shelved for viewers. Required before approving.
   const [approvalCategory, setApprovalCategory] = useState("");
   const [regionPreview, setRegionPreview] = useState<RegionRate[]>([]);
+  const [countryPreview, setCountryPreview] = useState<CountryPrice[]>([]);
+  // Prices typed for single countries, in normal money of the currency they pay in.
+  const [countryOverrides, setCountryOverrides] = useState<Record<string, string>>({});
   const [regionPreviewError, setRegionPreviewError] = useState("");
   // Full review details for the open item.
   const [detail, setDetail] = useState<ApprovalDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
 
-  const priceCents = Math.round((Number.parseFloat(priceDollars) || 0) * 100);
-  const priceValid = pricingMode === "free" || (priceCents >= 1 && priceCents <= 5000);
+  // Up to eight decimals of a dollar per minute (e.g. 0.00000001).
+  const priceCents = dollarsToCents(priceDollars);
+  const priceValid =
+    pricingMode === "free" ||
+    (Number.isFinite(priceCents) && priceCents >= 0.000001 && priceCents <= 5000);
 
   useEffect(() => {
     if (!activeItem || activeItem.id === "bulk") {
@@ -297,10 +309,11 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
         if (!res.ok || !json.found)
           throw new Error(json.error || "Could not load the full details.");
         setDetail(json);
+        setCountryOverrides({});
         // Start from the title's current price when it already has one.
         if (json.pricing?.pricingMode === "per_minute" && json.pricing.basePricePerMinuteUsdMinor) {
           setPricingMode("per_minute");
-          setPriceDollars((json.pricing.basePricePerMinuteUsdMinor / 100).toFixed(2));
+          setPriceDollars(centsToDollarsInput(json.pricing.basePricePerMinuteUsdMinor));
         } else {
           setPricingMode("free");
         }
@@ -320,6 +333,7 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
   useEffect(() => {
     if (!activeItem || pricingMode !== "per_minute" || !priceValid) {
       setRegionPreview([]);
+      setCountryPreview([]);
       return;
     }
     let cancelled = false;
@@ -329,10 +343,15 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
         cache: "no-store",
       })
         .then(async (res) => {
-          const json = (await res.json()) as { regions?: RegionRate[]; error?: string };
+          const json = (await res.json()) as {
+            regions?: RegionRate[];
+            countries?: CountryPrice[];
+            error?: string;
+          };
           if (cancelled) return;
           if (!res.ok) throw new Error(json.error || "Could not preview regional prices.");
           setRegionPreview(json.regions || []);
+          setCountryPreview(json.countries || []);
           setRegionPreviewError("");
         })
         .catch((err) => {
@@ -434,6 +453,10 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
           category: action === "approve" ? approvalCategory || undefined : undefined,
           basePricePerMinuteUsdMinor:
             action === "approve" && pricingMode === "per_minute" ? priceCents : undefined,
+          countryOverrides:
+            action === "approve" && pricingMode === "per_minute"
+              ? countryOverridesForApi(countryOverrides)
+              : undefined,
         }),
       });
 
@@ -462,7 +485,7 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
           ? `Approved under ${approvalCategory || "its category"} ${
               pricingMode === "free"
                 ? "as free in every region"
-                : `at $${(priceCents / 100).toFixed(2)} per minute (converted for every region)`
+                : `at $${centsToDollarsInput(priceCents)} per minute (converted for every country)`
             }. ${approvalLiveSummary(result.results || [])} The producer has been notified.`
           : "Decision applied. Notification sent to submitter.",
       );
@@ -1345,26 +1368,26 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
                 {pricingMode === "per_minute" ? (
                   <div className="space-y-2">
                     <label className="block text-[11px] text-slate-300">
-                      Price per minute in US dollars (e.g. 0.05 = 5 cents a minute, so a 90-minute
-                      film costs $4.50)
+                      Price per minute in US dollars, up to 8 decimals (e.g. 0.05 = 5 cents a
+                      minute, so a 90-minute film costs $4.50; 0.00000001 is the smallest)
                     </label>
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-bold text-white">$</span>
                       <input
                         type="number"
                         inputMode="decimal"
-                        min={0.01}
+                        min="0.00000001"
                         max={50}
-                        step={0.01}
+                        step="any"
                         value={priceDollars}
                         onChange={(e) => setPriceDollars(e.target.value)}
-                        className="w-32 rounded-lg border border-white/10 bg-[#030919] px-3 py-1.5 text-sm text-white"
+                        className="w-40 rounded-lg border border-white/10 bg-[#030919] px-3 py-1.5 text-sm text-white"
                       />
                       <span className="text-xs text-slate-400">per minute</span>
                     </div>
                     {!priceValid && (
                       <p className="text-[11px] text-rose-300">
-                        Enter a price between $0.01 and $50.00 per minute.
+                        Enter a price between $0.00000001 and $50.00 per minute.
                       </p>
                     )}
                     {regionPreviewError && (
@@ -1411,8 +1434,16 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
                         </table>
                       </div>
                     )}
+                    {countryPreview.length > 0 && (
+                      <CountryPriceList
+                        countries={countryPreview}
+                        overrides={countryOverrides}
+                        onChange={setCountryOverrides}
+                      />
+                    )}
                     <p className="text-[10px] text-slate-400">
-                      Each region pays the converted price plus its percentage from Pricing →
+                      Type a price next to any country to set it yourself. Every other country
+                      pays the converted price plus its percentage from Pricing →
                       Country rules. You can change the price later by opening this title again and
                       pressing Update price.
                     </p>
@@ -1591,7 +1622,7 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
                       activeItem.itemType === "episode" ||
                       activeItem.itemType === "artwork"
                     ? `${activeItem.status === "approved" ? "Save & publish" : "Approve & publish"} · ${
-                        pricingMode === "free" ? "Free" : `$${(priceCents / 100).toFixed(2)}/min`
+                        pricingMode === "free" ? "Free" : `$${centsToDollarsInput(priceCents)}/min`
                       }`
                     : "Approve"}
               </button>
@@ -1690,10 +1721,10 @@ function formatMoney(amount: number, currency: string): string {
     return new Intl.NumberFormat(undefined, {
       style: "currency",
       currency,
-      maximumFractionDigits: 2,
+      maximumFractionDigits: 8,
     }).format(amount);
   } catch {
-    return `${amount.toFixed(2)} ${currency}`;
+    return `${Number(amount.toFixed(8))} ${currency}`;
   }
 }
 

@@ -101,7 +101,7 @@ const actionSchema = z.discriminatedUnion("action", [
     language: z.string().trim().min(2).max(20).default("en"),
     ageRating: z.enum(["G", "PG", "13+", "16+", "18+"]).default("PG"),
     paid: z.boolean().default(false),
-    ratePerMinuteMinor: z.number().int().nonnegative().default(0),
+    ratePerMinuteMinor: z.number().nonnegative().max(Number.MAX_SAFE_INTEGER / 1_000_000).default(0),
     currency: z
       .string()
       .regex(/^[A-Z]{3}$/)

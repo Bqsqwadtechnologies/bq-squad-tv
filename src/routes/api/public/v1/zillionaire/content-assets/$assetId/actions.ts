@@ -6,9 +6,12 @@ import { requireZillionaireModule } from "@/lib/server/roles";
 import { requireStepUp } from "@/lib/server/zillionaire-access";
 import { removeTitleCompletely } from "@/lib/server/storage/remove-title";
 import { getPricingConfig } from "@/lib/server/pricing";
-import { buildTitlePricing, parseBasePriceUsdMinor } from "@/lib/server/title-pricing";
+import {
+  applyTitlePriceOverrides,
+  buildTitlePricing,
+  parseBasePriceUsdMinor,
+} from "@/lib/server/title-pricing";
 import { invalidateCatalogCache } from "@/lib/server/catalog-cache";
-import { minorUnitDigits } from "@/lib/server/currency";
 
 const actionSchema = z.discriminatedUnion("action", [
   z.object({
@@ -66,11 +69,15 @@ const actionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("set_pricing"),
     pricingMode: z.enum(["free", "per_minute"]),
-    /** Price per minute in US cents, converted into every region's currency. */
-    basePricePerMinuteUsdMinor: z.number().int().optional(),
+    /** Price per minute in US cents (up to eight decimals), converted into every region's currency. */
+    basePricePerMinuteUsdMinor: z.number().nonnegative().max(5_000).optional(),
     /** Optional fixed local price per minute, by currency, in normal money (e.g. 50 for ₦50). */
     currencyOverrides: z
       .record(z.string().regex(/^[A-Z]{3}$/), z.number().positive().max(10_000_000))
+      .default({}),
+    /** Optional price per minute for single countries, in normal money of the currency they pay in. */
+    countryOverrides: z
+      .record(z.string().regex(/^[A-Za-z]{2}$/), z.number().positive().max(10_000_000))
       .default({}),
     /** true = only show the regional prices, don't save. */
     preview: z.boolean().default(false),
@@ -273,27 +280,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
                     parseBasePriceUsdMinor(body.basePricePerMinuteUsdMinor),
                     config,
                   );
-            const overrides: Record<string, number> = {};
-            if (body.pricingMode !== "free") {
-              for (const [currency, major] of Object.entries(body.currencyOverrides)) {
-                const minor = Math.round(major * 10 ** minorUnitDigits(currency));
-                if (minor >= 1) overrides[currency] = minor;
-              }
-            }
-            for (const [currency, minor] of Object.entries(overrides)) {
-              if (!(currency in pricing.ratePerMinuteByCurrency)) continue;
-              pricing.ratePerMinuteByCurrency[currency] = minor;
-              const region = pricing.regions.find((r) => r.currency === currency);
-              if (region) {
-                region.ratePerMinuteMinor = minor;
-                region.ratePerMinute = minor / 10 ** minorUnitDigits(currency);
-                region.fixed = true;
-                for (const country of region.countries) {
-                  if (country in pricing.ratePerMinuteByCountry)
-                    pricing.ratePerMinuteByCountry[country] = minor;
-                }
-              }
-            }
+            const { currencyOverridesMinor, countryOverridesMinor } = applyTitlePriceOverrides(
+              pricing,
+              body.currencyOverrides,
+              body.countryOverrides,
+            );
             // Regions the title is approved to be watched in.
             const availability =
               asset["regionAvailability"] && typeof asset["regionAvailability"] === "object"
@@ -325,6 +316,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
                 preview: true,
                 pricingMode: pricing.pricingMode,
                 regions,
+                countries: pricing.countries.filter(
+                  (entry) =>
+                    (!availableCountries || availableCountries.includes(entry.country)) &&
+                    !blockedCountries?.has(entry.country),
+                ),
                 availability: availableCountries
                   ? "selected"
                   : blockedCountries
@@ -346,7 +342,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
                 pricing.ratePerMinuteByCurrency["USD"] ??
                 0,
               pricePerMinuteMinor: pricing.basePricePerMinuteUsdMinor,
-              currencyPriceOverrides: overrides,
+              // Hand-set prices in the smallest unit (may be fractional), by currency and by country.
+              currencyPriceOverrides: currencyOverridesMinor,
+              countryPricingOverrides: countryOverridesMinor,
               pricingSetAt: now,
               pricingSetBy: actor.uid,
               updatedAt: now,
@@ -363,7 +361,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
               after: {
                 pricingMode: update.pricingMode,
                 basePricePerMinuteUsdMinor: update.basePricePerMinuteUsdMinor,
-                currencyPriceOverrides: overrides,
+                currencyPriceOverrides: currencyOverridesMinor,
+                countryPricingOverrides: countryOverridesMinor,
               },
               reason: body.reason,
               createdAt: now,

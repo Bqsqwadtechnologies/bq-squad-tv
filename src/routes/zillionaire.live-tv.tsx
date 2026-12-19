@@ -1079,10 +1079,11 @@ function LiveTvPage({
               </label>
               {form.paid && (
                 <label className="text-sm text-foreground">
-                  Price per minute (minor units)
+                  Price per minute (minor units, decimals allowed)
                   <input
                     type="number"
-                    min="1"
+                    min="0.00000001"
+                    step="any"
                     value={form.ratePerMinuteMinor}
                     onChange={(e) =>
                       setForm({ ...form, ratePerMinuteMinor: Number(e.target.value) })

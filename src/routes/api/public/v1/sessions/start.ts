@@ -22,7 +22,13 @@ import { assertContentAgeEligibility } from "@/lib/server/content-rating";
 import { assertContentPlaybackRights, type PlaybackPlatform } from "@/lib/server/content-rights";
 import { consumeIntegrityChallenge } from "@/lib/server/integrity-challenge";
 import { verifyPlayIntegrityToken, isPlayIntegrityConfigured } from "@/lib/server/play-integrity";
-import { getPricingConfig, requireMinorUnitAmount } from "@/lib/server/pricing";
+import {
+  clientRateMinor,
+  getPricingConfig,
+  requireMinorUnitAmount,
+  requirePerMinuteRate,
+} from "@/lib/server/pricing";
+import { titleCountryRateMinor } from "@/lib/server/live-title-rate";
 import { getPlatformSettings } from "@/lib/server/platform-settings";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { isSafeStoragePath, signPlaybackToken } from "@/lib/server/storage/security";
@@ -179,7 +185,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
               );
               const currentWallet = await getWallet(fs, user.uid);
               const balance = requireMinorUnitAmount(currentWallet.balanceMinor, "wallet balance");
-              const rate = requireMinorUnitAmount(
+              const rate = requirePerMinuteRate(
                 priorSession["ratePerMinuteMinor"],
                 "ratePerMinuteMinor",
               );
@@ -195,7 +201,8 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
                   sessionId: priorRequest["sessionId"],
                   playbackUrl,
                   leaseToken,
-                  ratePerMinuteMinor: rate,
+                  ratePerMinuteMinor: clientRateMinor(rate),
+                  ratePerMinuteExactMinor: rate,
                   walletBalanceMinor: balance,
                   currency:
                     typeof priorSession["currency"] === "string"
@@ -385,6 +392,8 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
           const currencySpecificRate =
             configuredAssetRates[walletCurrency] ??
             configuredChannelRates[walletCurrency] ??
+            // The owner's price for the viewer's country, when set in their wallet currency.
+            titleCountryRateMinor(asset, viewerCountry, walletCurrency) ??
             assetRates[walletCurrency] ??
             channelRates[walletCurrency];
 
@@ -448,7 +457,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
               ? (rateDefaults as Record<string, unknown>)[currency]
               : undefined;
           const ratePerMinuteMinor = paidPlayback
-            ? requireMinorUnitAmount(
+            ? requirePerMinuteRate(
                 currencySpecificRate ??
                   asset["ratePerMinuteMinor"] ??
                   channel["ratePerMinuteMinor"] ??
@@ -457,7 +466,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
                 "ratePerMinuteMinor",
               )
             : 0;
-          if (paidPlayback && ratePerMinuteMinor < 1) {
+          if (paidPlayback && !(ratePerMinuteMinor > 0)) {
             throw new ApiError(
               503,
               "CHANNEL_PRICE_INVALID",
@@ -719,7 +728,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
                   ratePerMinuteMinor > 0
                     ? Math.min(
                         Number.MAX_SAFE_INTEGER,
-                        ratePerMinuteMinor * 10,
+                        Math.max(1, Math.ceil(ratePerMinuteMinor * 10)),
                         dailyRemaining,
                         monthlyRemaining,
                       )
@@ -856,7 +865,9 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
               playbackUrl,
               protocol: progressiveKey ? "progressive" : "hls",
               leaseToken,
-              ratePerMinuteMinor,
+              // Whole units for older apps; the exact per-minute price is ratePerMinuteExactMinor.
+              ratePerMinuteMinor: clientRateMinor(ratePerMinuteMinor),
+              ratePerMinuteExactMinor: ratePerMinuteMinor,
               paidPlayback,
               walletBalanceMinor: committedBalanceMinor,
               currency,

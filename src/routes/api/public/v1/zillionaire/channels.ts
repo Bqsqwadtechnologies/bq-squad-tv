@@ -34,11 +34,12 @@ const schema = z
       .string()
       .regex(/^[A-Z]{3}$/)
       .default("USD"),
-    ratePerMinuteMinor: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
+    // Per-minute prices may carry up to six decimals of the smallest unit.
+    ratePerMinuteMinor: z.number().nonnegative().max(Number.MAX_SAFE_INTEGER / 1_000_000).optional(),
     ratePerMinuteByCurrency: z
       .record(
         z.string().regex(/^[A-Z]{3}$/),
-        z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+        z.number().positive().max(Number.MAX_SAFE_INTEGER / 1_000_000),
       )
       .optional(),
     minimumBalanceMinor: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
@@ -69,7 +70,7 @@ const schema = z
     if (
       value.paid &&
       !hasCurrencyRates &&
-      (!Number.isSafeInteger(value.ratePerMinuteMinor) || (value.ratePerMinuteMinor ?? 0) < 1)
+      !((value.ratePerMinuteMinor ?? 0) > 0)
     )
       context.addIssue({
         code: z.ZodIssueCode.custom,

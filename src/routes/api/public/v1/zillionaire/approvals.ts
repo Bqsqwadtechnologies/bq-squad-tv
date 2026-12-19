@@ -25,7 +25,11 @@ import { writeAuditLog } from "@/lib/server/audit";
 import { loadApprovalDetail } from "@/lib/server/approval-detail";
 import { getPricingConfig } from "@/lib/server/pricing";
 import { wakeModalVideoWorker } from "@/lib/server/modal-wake";
-import { buildTitlePricing, parseBasePriceUsdMinor } from "@/lib/server/title-pricing";
+import {
+  applyTitlePriceOverrides,
+  buildTitlePricing,
+  parseBasePriceUsdMinor,
+} from "@/lib/server/title-pricing";
 import { purgeTitleFiles, removeTitleListings } from "@/lib/server/storage/remove-title";
 
 export type ApprovalType =
@@ -111,7 +115,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                 ? buildTitlePricing("free", 0, config)
                 : buildTitlePricing("per_minute", parseBasePriceUsdMinor(cents), config);
             return Response.json(
-              { pricingMode: pricing.pricingMode, regions: pricing.regions },
+              {
+                pricingMode: pricing.pricingMode,
+                regions: pricing.regions,
+                countries: pricing.countries,
+              },
               { headers: { "cache-control": "no-store" } },
             );
           }
@@ -975,9 +983,12 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
             pricePerMinuteMinor?: number;
             /** "free" (default) or "per_minute". */
             pricingMode?: "free" | "per_minute";
-            /** Price per minute in US cents, e.g. 5 = $0.05 per minute. */
+            /** Price per minute in US cents with up to eight decimals, e.g. 0.05 = $0.0005 per minute. */
             basePricePerMinuteUsdMinor?: number;
-            countryPricingOverrides?: Record<string, number>;
+            /** Prices typed for single countries, in normal money of the currency they pay in. */
+            countryOverrides?: Record<string, number>;
+            /** Prices typed for whole currencies, in normal money. */
+            currencyOverrides?: Record<string, number>;
             itemIds: string[];
             notes: string;
             reasonCode?: string;
@@ -1067,6 +1078,21 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                 )
               : buildTitlePricing("free", 0, config);
           }
+          const recordOfNumbers = (value: unknown): Record<string, number> =>
+            value && typeof value === "object" && !Array.isArray(value)
+              ? Object.fromEntries(
+                  Object.entries(value as Record<string, unknown>).filter(
+                    ([, v]) => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= 10_000_000,
+                  ) as Array<[string, number]>,
+                )
+              : {};
+          const appliedOverrides = titlePricing
+            ? applyTitlePriceOverrides(
+                titlePricing,
+                recordOfNumbers(body.currencyOverrides),
+                recordOfNumbers(body.countryOverrides),
+              )
+            : null;
 
           const results: Array<{
             id: string;
@@ -1300,9 +1326,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                       pricePerMinuteMinor: pricing.basePricePerMinuteUsdMinor,
                       pricingSetAt: now,
                       pricingSetBy: user.uid,
-                      ...(body.countryPricingOverrides
-                        ? { countryPricingOverrides: body.countryPricingOverrides }
-                        : {}),
+                      // Hand-set prices in the smallest unit (may be fractional).
+                      currencyPriceOverrides: appliedOverrides?.currencyOverridesMinor ?? {},
+                      countryPricingOverrides: appliedOverrides?.countryOverridesMinor ?? {},
                       ownerReviewRequired: false,
                       duplicateDetected: false,
                       reviewQueueFlag: null,

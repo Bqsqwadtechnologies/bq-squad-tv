@@ -4,6 +4,7 @@
 
 import { cumulativeCostKobo } from "@/lib/server/money";
 import { ApiError } from "@/lib/server/firebase-admin";
+import { clientRateMinor, readPerMinuteRate } from "@/lib/server/pricing";
 
 export type SessionDoc = Record<string, unknown>;
 
@@ -181,21 +182,21 @@ export function toSessionSnapshot(
   balanceMinor: number,
   playbackUrl: string | null,
 ): Record<string, unknown> {
-  const rate =
-    typeof session["ratePerMinuteMinor"] === "number"
-      ? (session["ratePerMinuteMinor"] as number)
-      : 0;
+  // Per-minute rates may be fractional (up to eight decimals of a minor unit).
+  const rate = readPerMinuteRate(session["ratePerMinuteMinor"]);
   const billedSeconds =
     typeof session["billedSeconds"] === "number" ? (session["billedSeconds"] as number) : 0;
   const sessionTotalMinor =
     typeof session["sessionTotalMinor"] === "number" ? (session["sessionTotalMinor"] as number) : 0;
   const remaining =
-    rate > 0 && balanceMinor > 0 ? Number((BigInt(balanceMinor) * 60n) / BigInt(rate)) : 0;
+    rate > 0 && balanceMinor > 0 ? Math.floor((balanceMinor * 60) / rate) : 0;
   return {
     sessionId,
     playbackUrl:
       playbackUrl ?? (typeof session["playbackUrl"] === "string" ? session["playbackUrl"] : ""),
-    ratePerMinuteMinor: rate,
+    // Whole units for older apps; the exact price is in ratePerMinuteExactMinor.
+    ratePerMinuteMinor: clientRateMinor(rate),
+    ratePerMinuteExactMinor: rate,
     walletBalanceMinor: balanceMinor,
     currency: typeof session["currency"] === "string" ? (session["currency"] as string) : "NGN",
     timeRemainingSeconds: Math.min(Number.MAX_SAFE_INTEGER, remaining),

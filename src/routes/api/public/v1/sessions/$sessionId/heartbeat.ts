@@ -10,7 +10,7 @@ import {
   type FirestoreWrite,
 } from "@/lib/server/firebase-admin";
 import { errorBody } from "@/lib/server/api";
-import { getPricingConfig } from "@/lib/server/pricing";
+import { getPricingConfig, readPerMinuteRate } from "@/lib/server/pricing";
 import { liveTitleRateMinor } from "@/lib/server/live-title-rate";
 import { signSessionLeaseToken, verifySessionLeaseToken } from "@/lib/server/session-lease-token";
 import { releaseSessionLease, renewSessionLease } from "@/lib/server/session-limits";
@@ -172,6 +172,9 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
                       typeof initialSession["currency"] === "string"
                         ? (initialSession["currency"] as string)
                         : "NGN",
+                      typeof initialSession["viewerCountry"] === "string"
+                        ? (initialSession["viewerCountry"] as string)
+                        : null,
                     );
                   } catch {
                     return null;
@@ -234,7 +237,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
               playbackPositionMs,
               elapsed,
             );
-            const sessionRate = integer(session["ratePerMinuteMinor"]);
+            const sessionRate = readPerMinuteRate(session["ratePerMinuteMinor"]);
             const rate = liveRate ?? sessionRate;
             const rateChanged = rate !== sessionRate;
             const totalBilledSeconds = integer(session["billedSeconds"]);
@@ -287,7 +290,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
               rate > 0
                 ? Math.min(
                     Number.MAX_SAFE_INTEGER,
-                    rate * 10,
+                    Math.max(1, Math.ceil(rate * 10)),
                     Math.max(0, dailyRemaining - charge.chargeMinor),
                     Math.max(0, monthlyRemaining - charge.chargeMinor),
                   )
