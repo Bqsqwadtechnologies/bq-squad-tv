@@ -25,9 +25,11 @@ interface Props {
   post: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
 }
 
-const ICE_SERVERS: RTCIceServer[] = [
+const FREE_ICE_SERVERS: RTCIceServer[] = [
   { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] },
 ];
+/** Replaced on joining a call; includes a relay only when the owner switched it on. */
+let ICE_SERVERS: RTCIceServer[] = FREE_ICE_SERVERS;
 const MAX_VIDEO_BITRATE = 350_000;
 
 function waitForIce(pc: RTCPeerConnection): Promise<void> {
@@ -222,6 +224,12 @@ export function WatchPartyCall({ partyId, currentUid, isHost, participants, post
       });
       localRef.current = stream;
       try {
+        const ice = await postRef
+          .current({ action: "ice_servers" })
+          .catch((): Record<string, unknown> => ({}));
+        ICE_SERVERS = Array.isArray(ice["iceServers"])
+          ? (ice["iceServers"] as RTCIceServer[])
+          : FREE_ICE_SERVERS;
         const result = await postRef.current({
           action: "call_state",
           inCall: true,

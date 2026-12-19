@@ -20,6 +20,7 @@ const partyActionSchema = z.object({
     "call_mute",
     "signal",
     "signals",
+    "ice_servers",
     "queue_add",
     "queue_remove",
     "queue_play",
@@ -99,6 +100,44 @@ function partyQueue(party: Record<string, unknown>): QueueItem[] {
         (q) => q && typeof q.id === "string" && typeof q.contentAssetId === "string",
       )
     : [];
+}
+
+const FREE_STUN = [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }];
+
+function callRelayEnabled(): boolean {
+  return (
+    process.env["CALL_RELAY_ENABLED"] === "true" &&
+    Boolean(process.env["CLOUDFLARE_TURN_KEY_ID"]) &&
+    Boolean(process.env["CLOUDFLARE_TURN_API_TOKEN"])
+  );
+}
+
+/** Connection helpers for calls; the relay is only added when it is switched on. */
+async function callIceServers(): Promise<unknown[]> {
+  if (!callRelayEnabled()) return FREE_STUN;
+  try {
+    const res = await fetch(
+      `https://rtc.live.cloudflare.com/v1/turn/keys/${process.env["CLOUDFLARE_TURN_KEY_ID"]}/credentials/generate-ice-servers`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env["CLOUDFLARE_TURN_API_TOKEN"]}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ttl: 6 * 60 * 60 }),
+      },
+    );
+    if (!res.ok) return FREE_STUN;
+    const data = (await res.json()) as { iceServers?: unknown };
+    const relay = Array.isArray(data.iceServers)
+      ? data.iceServers
+      : data.iceServers
+        ? [data.iceServers]
+        : [];
+    return [...FREE_STUN, ...relay];
+  } catch {
+    return FREE_STUN;
+  }
 }
 
 /** Device-to-device calls stay smooth up to about six people without a paid relay server. */
@@ -443,6 +482,15 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
               if (body.muted) target["micOn"] = false;
             });
             return Response.json({ success: true });
+          }
+
+          // Free STUN always. A relay (Cloudflare TURN) only when the owner switched it on by
+          // setting CALL_RELAY_ENABLED=true with a Cloudflare TURN key; otherwise calls stay free.
+          if (body.action === "ice_servers") {
+            if (!inRoom(user.uid)) {
+              throw new ApiError(403, "NOT_IN_PARTY", "Join the watch party first.");
+            }
+            return Response.json({ iceServers: await callIceServers(), relay: callRelayEnabled() });
           }
 
           if (body.action === "signal") {
