@@ -62,8 +62,8 @@ function ProfileSetupPage() {
           acceptanceRequired?: boolean;
         };
         if (!active) return;
-        if (account.profileComplete === true && result.acceptanceRequired !== true) {
-          // Existing account with nothing pending: never show the new-user form.
+        if (account.profileComplete === true) {
+          // Existing accounts are never sent through onboarding for a legal-page update.
           window.location.replace("/");
           return;
         }
