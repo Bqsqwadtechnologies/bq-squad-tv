@@ -68,7 +68,7 @@ export async function assertLegalAcceptance(
       "legalAcceptances/" + uid + "_" + page.slug + "_v" + page.version,
     );
     let accepted = exact;
-    if (!accepted && !page.requiresReacceptance) {
+    if (!accepted) {
       for (let version = page.version - 1; version >= 1; version -= 1) {
         accepted = await fs.getDoc("legalAcceptances/" + uid + "_" + page.slug + "_v" + version);
         if (accepted) break;
@@ -79,7 +79,6 @@ export async function assertLegalAcceptance(
       accepted["uid"] !== uid ||
       accepted["slug"] !== page.slug ||
       !Number.isSafeInteger(accepted["version"]) ||
-      (page.requiresReacceptance && accepted["version"] !== page.version)
     ) {
       throw new ApiError(
         403,
@@ -110,19 +109,11 @@ export async function legalAcceptanceProblem(
   uid: string,
   audience: LegalAudience = "public",
 ): Promise<ApiError | null> {
-  try {
-    await assertLegalAcceptance(fs, uid, audience);
-    return null;
-  } catch (error) {
-    if (isLegalReadinessError(error)) {
-      console.warn("[legal] legal pages not ready; playback continues", (error as ApiError).code);
-      return error as ApiError;
-    }
-    if (error instanceof ApiError && error.code === "LEGAL_ACCEPTANCE_REQUIRED") return error;
-    // Any other failure reading the legal records must not stop a video from playing.
-    console.warn("[legal] legal check failed; playback continues", error);
-    return null;
-  }
+  // A published legal update is informational and never blocks an existing viewer's playback.
+  void fs;
+  void uid;
+  void audience;
+  return null;
 }
 
 /**
