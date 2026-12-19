@@ -23,11 +23,14 @@ fun ProfileSetupScreen(
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
     var legalAccepted by remember { mutableStateOf(false) }
+    var needsLegalConsent by remember { mutableStateOf(true) }
     var dob by remember { mutableStateOf("") }
     var profileAlreadyComplete by remember { mutableStateOf(false) }
     var pin by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         profileAlreadyComplete = runCatching { repository.isProfileComplete() }.getOrDefault(false)
+        needsLegalConsent = runCatching { repository.needsLegalAcceptance() }.getOrDefault(true)
+        legalAccepted = !needsLegalConsent
     }
     var message by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -63,15 +66,17 @@ fun ProfileSetupScreen(
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(16.dp))
-        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Checkbox(checked = legalAccepted, onCheckedChange = { legalAccepted = it })
-            Text("I have read and accept the ")
-            TextButton(onClick = { uriHandler.openUri("https://tv.bqsqwad.com/legal/terms") }) { Text("Terms") }
-            Text(" and ")
-            TextButton(onClick = { uriHandler.openUri("https://tv.bqsqwad.com/legal/privacy-policy") }) { Text("Privacy Policy") }
+        if (needsLegalConsent) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Checkbox(checked = legalAccepted, onCheckedChange = { legalAccepted = it })
+                Text("I have read and accept the ")
+                TextButton(onClick = { uriHandler.openUri("https://tv.bqsqwad.com/legal/terms") }) { Text("Terms") }
+                Text(" and ")
+                TextButton(onClick = { uriHandler.openUri("https://tv.bqsqwad.com/legal/privacy-policy") }) { Text("Privacy Policy") }
+            }
         }
         Button(
-            enabled = !busy && legalAccepted && (
+            enabled = !busy && (!needsLegalConsent || legalAccepted) && (
                 profileAlreadyComplete ||
                     (dob.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && (pin.isBlank() || pin.length in 4..6))
             ),
@@ -80,8 +85,10 @@ fun ProfileSetupScreen(
                     busy = true
                     message = null
                     runCatching {
-                        require(repository.acceptLegalPages()) {
-                            "Please accept the current Terms and Privacy Policy before continuing."
+                        if (needsLegalConsent) {
+                            require(repository.acceptLegalPages()) {
+                                "Please accept the Terms and Privacy Policy to finish creating your account."
+                            }
                         }
                         if (!profileAlreadyComplete) {
                             val date = LocalDate.parse(dob)
