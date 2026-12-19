@@ -52,7 +52,7 @@ function ProfileSetupPage() {
           setMessage(
             error instanceof Error && error.name !== "AbortError"
               ? error.message
-              : "This is taking longer than usual. You can still review the Terms and Privacy Policy using the links below.",
+              : "This is taking longer than usual. Please try again.",
           );
           setReady(true);
         }
@@ -152,7 +152,7 @@ function ProfileSetupPage() {
             </p>
           )}
           <button
-            disabled={busy || !accepted}
+            disabled={busy}
             className="w-full rounded-lg bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50"
           >
             {busy ? "Saving…" : "Continue to Home"}
