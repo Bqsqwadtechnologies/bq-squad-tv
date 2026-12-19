@@ -457,7 +457,7 @@ fun WatchPartyScreen(
                     Tab(selected = tab == index, onClick = { tab = index }, text = { Text(label) })
                 }
             }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            Box(if (tab == 3) Modifier.fillMaxWidth() else Modifier.weight(1f).fillMaxWidth()) {
                 when (tab) {
                     0 -> PartyChat(room) { text -> act { partyRepo.chat(partyId, text) } }
                     1 ->
@@ -485,8 +485,19 @@ fun WatchPartyScreen(
                             onRemove = { itemId -> act { partyRepo.queueRemove(partyId, itemId) } },
                             onWatchLater = { id, title -> watchLater(id, title) },
                         )
-                    else -> WatchPartyCallPanel(partyId = partyId, room = room, uid = uid, isHost = isHost, repo = partyRepo)
+                    else -> Unit
                 }
+            }
+            // Kept alive on every tab so switching tabs does not drop the call.
+            Box(if (tab == 3) Modifier.weight(1f).fillMaxWidth() else Modifier.fillMaxWidth()) {
+                WatchPartyCallPanel(
+                    partyId = partyId,
+                    room = room,
+                    uid = uid,
+                    isHost = isHost,
+                    repo = partyRepo,
+                    visible = tab == 3,
+                )
             }
         }
     }

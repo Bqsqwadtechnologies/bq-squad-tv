@@ -23,6 +23,7 @@ data class PartyParticipant(
     val micOn: Boolean,
     val camOn: Boolean,
     val hostMuted: Boolean,
+    val lastHeartbeat: String? = null,
 )
 
 data class PartySponsor(val payerUid: String, val payerName: String)
@@ -257,6 +258,7 @@ class WatchPartyRepository {
                             micOn = p.optBoolean("micOn", false),
                             camOn = p.optBoolean("camOn", false),
                             hostMuted = p.optBoolean("hostMuted", false),
+                            lastHeartbeat = p.optString("lastHeartbeat").ifBlank { null },
                         )
                     },
                 sponsors =
