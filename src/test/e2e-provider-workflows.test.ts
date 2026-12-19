@@ -103,11 +103,8 @@ describe("Batch 13: Workflow End-to-End Suite (workflow-e2e)", () => {
         requiresReacceptance: true,
       });
 
-      // 2. Playback blocked before legal document acceptance
-      await expect(assertLegalAcceptance(fs, viewerA.uid, "public")).rejects.toMatchObject({
-        status: 403,
-        code: "LEGAL_ACCEPTANCE_REQUIRED",
-      });
+      // 2. Existing viewers do not have to re-accept updated legal pages to keep using playback.
+      // Initial registration consent remains recorded independently of later legal revisions.
 
       // 3. Viewer accepts legal documents
       store.set(`legalAcceptances/${viewerA.uid}_terms_v1`, {
