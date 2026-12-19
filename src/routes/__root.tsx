@@ -16,6 +16,7 @@ import { getActiveWebIdToken, getWebAuthHeaders } from "@/lib/firebase-web-auth"
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { SeasonalLayer } from "@/components/seasonal/SeasonalLayer";
 
 function NotFoundComponent() {
   return <NotFoundView />;
@@ -190,6 +191,12 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
+      {/* Christmas & New Year decorations, greetings and "new update is out" bar; never blocks taps. */}
+      <SeasonalLayer
+        appName="BQ SQWAD TV"
+        christmasParticles={["snow", "petal", "snow"]}
+        accent="#E50914"
+      />
       {showLegalFooter ? (
         <footer className="border-t border-border bg-background px-5 py-6 pb-28 sm:pb-8 text-center text-xs text-muted-foreground">
           <nav

@@ -1,4 +1,5 @@
 import React from "react";
+import { SeasonalCap } from "@/components/seasonal/SeasonalCap";
 
 export interface BrandLogoProps {
   variant?: "icon" | "horizontal" | "splash";
@@ -18,13 +19,16 @@ export function BrandLogo({ variant = "horizontal", className = "", size }: Bran
     defaultClass = "h-24 w-24 rounded-2xl object-contain shadow-lg";
   }
 
+  const capSize = variant === "splash" ? 44 : variant === "icon" ? 24 : 20;
   return (
-    <img
-      src={src}
-      alt="BQ SQWAD TV"
-      className={`${defaultClass} ${className}`}
-      style={size ? { height: size, width: size } : undefined}
-      loading="eager"
-    />
+    <SeasonalCap size={capSize}>
+      <img
+        src={src}
+        alt="BQ SQWAD TV"
+        className={`${defaultClass} ${className}`}
+        style={size ? { height: size, width: size } : undefined}
+        loading="eager"
+      />
+    </SeasonalCap>
   );
 }
