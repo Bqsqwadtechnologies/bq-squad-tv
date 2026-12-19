@@ -201,12 +201,8 @@ function AccountPage() {
       setVerificationPending(!account.emailVerified);
       if (account.emailVerified) {
         try {
-          const needsAcceptance = await loadLegalStatus();
-          if (needsAcceptance) {
-            setMessage("Please review and accept the updated service terms before continuing.");
-          } else if (active) {
-            navigateAway("/");
-          }
+          await loadLegalStatus();
+          if (active) navigateAway("/");
         } catch {
           // Non-blocking: profile is complete (checked above), so a temporary
           // legal-status failure must not trap a returning user on /account.
@@ -412,12 +408,8 @@ function AccountPage() {
       if (sent.alreadyVerified) {
         setSignedIn(true);
         setVerificationPending(false);
-        const needsAcceptance = await loadLegalStatus();
-        if (needsAcceptance) {
-          setMessage("Please review and accept the updated service terms before continuing.");
-        } else {
-          navigateAway("/");
-        }
+        await loadLegalStatus();
+        navigateAway("/");
       } else {
         setVerificationPending(true);
         setMessage(
@@ -529,12 +521,8 @@ function AccountPage() {
       setSignedIn(true);
       setVerificationPending(false);
       setCode("");
-      const needsAcceptance = await loadLegalStatus();
-      if (needsAcceptance) {
-        setMessage("Please review and accept the updated service terms before continuing.");
-      } else {
-        navigateAway("/");
-      }
+      await loadLegalStatus();
+      navigateAway("/");
     } catch (error) {
       setMessage(sanitizeViewerError(error, "Email verification failed."));
     } finally {
