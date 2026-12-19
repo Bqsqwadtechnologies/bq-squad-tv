@@ -5,6 +5,7 @@ import { ApiError, Firestore, encodeFields } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { requireZillionaireModule } from "@/lib/server/roles";
 import { writeAuditLog } from "@/lib/server/audit";
+import { notifyLegalPagePublished } from "@/lib/server/legal-update-notifications";
 
 const schema = z
   .object({
@@ -162,7 +163,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/pages/publish")
                       effectiveAt: body.effectiveAt,
                       scheduledPublishAt: body.scheduledPublishAt ?? null,
                       changeSummary: body.changeSummary,
-                      requiresReacceptance: body.requiresReacceptance,
+                      requiresReacceptance: false,
                       updatedBy: user.uid,
                       updatedAt: now,
                       versions: [...history, versionRecord],
@@ -183,9 +184,17 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/pages/publish")
               status: targetStatus,
               version: nextVersion,
               scheduledPublishAt: body.scheduledPublishAt,
-              requiresReacceptance: body.requiresReacceptance,
+              requiresReacceptance: false,
             },
           });
+          if (targetStatus === "published") {
+            await notifyLegalPagePublished(fs, {
+              slug: body.slug,
+              title: String(existing["title"] ?? body.slug),
+              version: nextVersion,
+              changeSummary: body.changeSummary,
+            }).catch((error) => console.warn("[legal] update notification delivery failed", error));
+          }
           return Response.json({
             published: targetStatus === "published",
             scheduled: targetStatus === "scheduled",
