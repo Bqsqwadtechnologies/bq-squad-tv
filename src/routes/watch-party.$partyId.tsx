@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { HlsVideo } from "@/components/HlsVideo";
 import { WatchPartyCall } from "@/components/WatchPartyCall";
+import { WatchPartyUpNext, type PartyQueueItem } from "@/components/WatchPartyUpNext";
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
 
 interface Participant {
@@ -60,6 +61,7 @@ interface PartyState {
   controlledBy?: string;
   syncedAt?: string;
   sponsors?: Record<string, { payerUid: string; payerName: string; since: string }>;
+  queue?: PartyQueueItem[];
   contentRating: string;
   maxParticipants: number;
   hostUid: string;
@@ -118,6 +120,9 @@ function WatchPartyPage() {
   /** Whose wallet the current stream charges, so the room can switch it when that changes. */
   const payerRef = useRef("");
   const switchingRef = useRef(false);
+  /** The title the current stream is for, so the room can follow the host to the next movie. */
+  const streamTitleRef = useRef("");
+  const pendingNewTitleRef = useRef(false);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const isHost = party ? party.hostUid === currentUid : false;
@@ -180,6 +185,7 @@ function WatchPartyPage() {
       sequenceRef.current = 0;
       leaseTokenRef.current = String(result["leaseToken"] ?? "");
       payerRef.current = String(result["payerUid"] ?? currentUid);
+      streamTitleRef.current = String(party.contentAssetId ?? party.channelId ?? "");
       setPlaybackUrl(url);
       const paid = result["paidPlayback"] !== false && Number(result["ratePerMinuteMinor"]) > 0;
       const payerName =
@@ -238,6 +244,14 @@ function WatchPartyPage() {
       switchingRef.current = false;
     }
   }
+
+  // After the host moves the room to the next movie, start this viewer's stream of it.
+  useEffect(() => {
+    if (!pendingNewTitleRef.current || !party || party.status !== "active") return;
+    pendingNewTitleRef.current = false;
+    void startStream();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the room's title changes
+  }, [party?.contentAssetId, party?.channelId]);
 
   // Keep this viewer's own playback session alive; the server bills from these.
   useEffect(() => {
@@ -368,6 +382,25 @@ function WatchPartyPage() {
         if (res.ok) {
           const data: PartyState = await res.json();
           setParty(data);
+
+          // The host played the next movie: end this stream and start the new title from the top.
+          const nextTitle = String(data.contentAssetId ?? data.channelId ?? "");
+          if (
+            sessionRef.current &&
+            streamTitleRef.current &&
+            nextTitle !== streamTitleRef.current
+          ) {
+            const old = sessionRef.current;
+            sessionRef.current = "";
+            streamTitleRef.current = "";
+            payerRef.current = "";
+            setPlaybackUrl("");
+            setStreamNote(`Now playing ${data.title}. Starting your stream…`);
+            void sessionApi("/api/public/v1/sessions/" + encodeURIComponent(old) + "/end", {
+              method: "POST",
+            }).catch(() => {});
+            pendingNewTitleRef.current = true;
+          }
 
           // Someone started (or stopped) paying for this viewer mid-stream: switch the stream
           // to the right wallet straight away, without a restart.
@@ -828,6 +861,37 @@ function WatchPartyPage() {
                 );
                 const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
                 if (!res.ok) throw new Error(String(data["message"] ?? "Request failed."));
+                return data;
+              }}
+            />
+          ) : null}
+          {token && currentUid && party.status === "active" ? (
+            <WatchPartyUpNext
+              queue={party.queue ?? []}
+              currentTitle={{
+                id: party.contentAssetId ?? null,
+                title: party.title,
+                posterUrl: party.posterUrl,
+              }}
+              canControl={canControl}
+              isHost={isHost}
+              currentUid={currentUid}
+              post={async (body) => {
+                const fresh = (await restoreWebSession()) ?? token;
+                const res = await fetch(
+                  `/api/public/v1/watch-parties/${encodeURIComponent(partyId)}`,
+                  {
+                    method: "POST",
+                    headers: await getWebAuthHeaders(fresh),
+                    body: JSON.stringify(body),
+                  },
+                );
+                const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+                if (!res.ok) throw new Error(String(data["message"] ?? "Request failed."));
+                if (Array.isArray(data["queue"])) {
+                  const queue = data["queue"] as PartyQueueItem[];
+                  setParty((prev) => (prev ? { ...prev, queue } : prev));
+                }
                 return data;
               }}
             />

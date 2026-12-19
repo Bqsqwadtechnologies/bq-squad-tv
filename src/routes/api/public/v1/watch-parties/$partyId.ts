@@ -20,7 +20,16 @@ const partyActionSchema = z.object({
     "call_mute",
     "signal",
     "signals",
+    "queue_add",
+    "queue_remove",
+    "queue_play",
   ]),
+  /** Up next: a title to add (queue_add) or a queued item to remove or play now. */
+  contentAssetId: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{1,100}$/)
+    .optional(),
+  itemId: z.string().trim().max(80).optional(),
   /** Video/voice call: this viewer's own state, a host mute, or a connection message. */
   inCall: z.boolean().optional(),
   micOn: z.boolean().optional(),
@@ -67,6 +76,29 @@ async function updateParticipants<T>(
       ],
     };
   });
+}
+
+const MAX_QUEUE = 30;
+const RESTRICTED_RATINGS = ["18+", "R", "TV-MA", "NC-17", "ADULT"];
+
+interface QueueItem {
+  id: string;
+  contentAssetId: string;
+  channelId: string;
+  title: string;
+  posterUrl: string | null;
+  contentRating: string;
+  addedByUid: string;
+  addedByName: string;
+  addedAt: string;
+}
+
+function partyQueue(party: Record<string, unknown>): QueueItem[] {
+  return Array.isArray(party["queue"])
+    ? (party["queue"] as QueueItem[]).filter(
+        (q) => q && typeof q.id === "string" && typeof q.contentAssetId === "string",
+      )
+    : [];
 }
 
 /** Device-to-device calls stay smooth up to about six people without a paid relay server. */
@@ -449,7 +481,110 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
             });
           }
 
-          // 10. END (Host only)
+          // 10. UP NEXT: anyone in the room can add a movie; the host (or anyone the host lets
+          // control playback) plays it for everyone. Each viewer's stream restarts on the new
+          // title at its normal price, billed the same way as before.
+          if (body.action === "queue_add") {
+            if (!inRoom(user.uid)) {
+              throw new ApiError(403, "NOT_IN_PARTY", "Join the watch party first.");
+            }
+            if (!body.contentAssetId) {
+              throw new ApiError(400, "MISSING_TITLE", "Choose a movie to add.");
+            }
+            const asset = await fs.getDoc("contentAssets/" + body.contentAssetId).catch(() => null);
+            if (!asset || typeof asset["channelId"] !== "string") {
+              throw new ApiError(404, "TITLE_NOT_FOUND", "This title could not be found.");
+            }
+            const queue = partyQueue(party);
+            if (queue.length >= MAX_QUEUE) {
+              throw new ApiError(400, "QUEUE_FULL", `Up next is full (${MAX_QUEUE} titles).`);
+            }
+            if (queue.some((item) => item.contentAssetId === body.contentAssetId)) {
+              return Response.json({ success: true, queue });
+            }
+            const item: QueueItem = {
+              id: `q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              contentAssetId: body.contentAssetId,
+              channelId: asset["channelId"],
+              title: String(asset["title"] ?? "Untitled").slice(0, 200),
+              posterUrl:
+                typeof asset["posterUrl"] === "string"
+                  ? asset["posterUrl"]
+                  : typeof asset["thumbnailUrl"] === "string"
+                    ? asset["thumbnailUrl"]
+                    : null,
+              contentRating: String(asset["ageRating"] ?? asset["contentRating"] ?? "G"),
+              addedByUid: user.uid,
+              addedByName: displayName(user.email),
+              addedAt: now,
+            };
+            const next = [...queue, item];
+            await fs.patchDoc(`watch_parties/${partyId}`, { queue: next, updatedAt: now });
+            return Response.json({ success: true, queue: next });
+          }
+
+          if (body.action === "queue_remove") {
+            const queue = partyQueue(party);
+            const item = queue.find((q) => q.id === body.itemId);
+            if (!item) return Response.json({ success: true, queue });
+            if (!isHost && item.addedByUid !== user.uid) {
+              throw new ApiError(403, "HOST_ONLY", "Only the host or the person who added it.");
+            }
+            const next = queue.filter((q) => q.id !== body.itemId);
+            await fs.patchDoc(`watch_parties/${partyId}`, { queue: next, updatedAt: now });
+            return Response.json({ success: true, queue: next });
+          }
+
+          if (body.action === "queue_play") {
+            if (!canControlParty(party, user.uid)) {
+              throw new ApiError(
+                403,
+                "CONTROL_NOT_ALLOWED",
+                "The host has not given you control of playback.",
+              );
+            }
+            const queue = partyQueue(party);
+            const item = queue.find((q) => q.id === body.itemId);
+            if (!item) throw new ApiError(404, "NOT_IN_QUEUE", "That title is no longer up next.");
+            // Kids Safe Mode: an adult title cannot start while a protected viewer is in the room.
+            if (RESTRICTED_RATINGS.some((r) => item.contentRating.toUpperCase().includes(r))) {
+              const profiles = await Promise.all(
+                participants.map((p) => fs.getDoc(`users/${String(p.uid)}`).catch(() => null)),
+              );
+              const hasKid = profiles.some((profile) =>
+                Boolean(
+                  profile?.["isUnder18"] ||
+                  profile?.["kidsModeLocked"] ||
+                  profile?.["kidsModeActive"],
+                ),
+              );
+              if (hasKid) {
+                throw new ApiError(
+                  403,
+                  "AGE_RESTRICTED",
+                  "Someone in the room is in Kids Safe Mode, so this title can't play here.",
+                );
+              }
+            }
+            await fs.patchDoc(`watch_parties/${partyId}`, {
+              contentAssetId: item.contentAssetId,
+              targetId: item.contentAssetId,
+              targetType: "movie",
+              channelId: item.channelId,
+              title: item.title,
+              posterUrl: item.posterUrl,
+              contentRating: item.contentRating,
+              queue: queue.filter((q) => q.id !== item.id),
+              currentTime: 0,
+              playbackState: "paused",
+              syncedAt: now,
+              controlledBy: displayName(user.email),
+              updatedAt: now,
+            });
+            return Response.json({ success: true, nowPlaying: item });
+          }
+
+          // 11. END (Host only)
           if (body.action === "end") {
             if (!isHost) {
               throw new ApiError(403, "HOST_ONLY", "Only the party host can end the room.");
