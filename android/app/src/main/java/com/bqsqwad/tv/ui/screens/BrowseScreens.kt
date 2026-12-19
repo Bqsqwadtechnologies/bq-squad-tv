@@ -299,11 +299,13 @@ fun AccountScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(18.dp))
-        Image(
-            painter = painterResource(com.bqsqwad.tv.R.drawable.bq_sqwad_tv_mark),
-            contentDescription = "BQ SQWAD TV logo",
-            modifier = Modifier.size(64.dp),
-        )
+        com.bqsqwad.tv.seasonal.SeasonalCap(hatSize = 30.dp) {
+            Image(
+                painter = painterResource(com.bqsqwad.tv.R.drawable.bq_sqwad_tv_mark),
+                contentDescription = "BQ SQWAD TV logo",
+                modifier = Modifier.size(64.dp),
+            )
+        }
         Spacer(Modifier.height(10.dp))
         SqwadAvatar(name = user?.displayName ?: user?.email, modifier = Modifier.size(92.dp))
         Spacer(Modifier.height(12.dp))

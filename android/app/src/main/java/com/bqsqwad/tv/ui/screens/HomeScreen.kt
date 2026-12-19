@@ -118,11 +118,13 @@ fun HomeScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(
-                    painter = painterResource(com.bqsqwad.tv.R.drawable.bq_sqwad_tv_mark),
-                    contentDescription = "BQ SQWAD TV logo",
-                    modifier = Modifier.size(54.dp),
-                )
+                com.bqsqwad.tv.seasonal.SeasonalCap(hatSize = 28.dp) {
+                    Image(
+                        painter = painterResource(com.bqsqwad.tv.R.drawable.bq_sqwad_tv_mark),
+                        contentDescription = "BQ SQWAD TV logo",
+                        modifier = Modifier.size(54.dp),
+                    )
+                }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onSearch, modifier = Modifier.size(48.dp)) {

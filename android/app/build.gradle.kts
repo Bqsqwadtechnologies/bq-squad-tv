@@ -151,6 +151,8 @@ dependencies {
     implementation("androidx.media3:media3-ui:1.8.0")
     implementation("androidx.media3:media3-session:1.8.0")
     implementation("androidx.browser:browser:1.9.0")
+    // Google Play in-app updates: tells viewers whenever a new version is out.
+    implementation("com.google.android.play:app-update:2.1.0")
     implementation("com.google.android.gms:play-services-cast-framework:22.0.0")
     implementation("androidx.mediarouter:mediarouter:1.8.0")
     implementation("com.android.billingclient:billing-ktx:8.1.0")
