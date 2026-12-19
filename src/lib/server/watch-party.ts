@@ -68,3 +68,49 @@ export function sessionPayerUid(
   const payer = session?.["payerUid"];
   return typeof payer === "string" && payer ? payer : viewerUid;
 }
+
+/** Wallet money that is free to spend right now (balance minus what other streams hold). */
+export function availableMinor(wallet: Record<string, unknown> | null): number {
+  const balance = Number(wallet?.["balanceMinor"] ?? 0);
+  const held = Number(wallet?.["heldBalanceMinor"] ?? 0);
+  return Math.max(0, (Number.isFinite(balance) ? balance : 0) - (Number.isFinite(held) ? held : 0));
+}
+
+/** The sponsorships this payer has in the room, without them (their wallet ran out). */
+export function withoutPayer(
+  sponsors: Record<string, PartySponsor>,
+  payerUid: string,
+): Record<string, PartySponsor> {
+  const out: Record<string, PartySponsor> = {};
+  for (const [uid, entry] of Object.entries(sponsors)) {
+    if (entry.payerUid !== payerUid) out[uid] = entry;
+  }
+  return out;
+}
+
+/**
+ * Stops everything a payer pays for in this room, e.g. when their wallet is empty, so every
+ * viewer they paid for falls back to their own wallet. Best effort: never blocks a stream.
+ */
+export async function dropPartyPayer(
+  fs: {
+    getDoc(path: string): Promise<Record<string, unknown> | null>;
+    patchDoc(path: string, fields: Record<string, unknown>): Promise<void>;
+  },
+  partyId: string,
+  payerUid: string,
+): Promise<void> {
+  const path = "watch_parties/" + partyId;
+  const party = await fs.getDoc(path).catch(() => null);
+  if (!party) return;
+  const sponsors = partySponsors(party);
+  const next = withoutPayer(sponsors, payerUid);
+  if (Object.keys(next).length === Object.keys(sponsors).length) return;
+  await fs
+    .patchDoc(path, {
+      sponsors: next,
+      sponsorNotice: { payerUid, reason: "WALLET_EMPTY", at: new Date().toISOString() },
+      updatedAt: new Date().toISOString(),
+    })
+    .catch(() => undefined);
+}

@@ -96,6 +96,8 @@ function WatchPartyPage() {
   const [videoZoom, setVideoZoom] = useState(1);
   const pinchRef = useRef<{ distance: number; zoom: number } | null>(null);
   const [currentUid, setCurrentUid] = useState("");
+  const currentUidRef = useRef("");
+  currentUidRef.current = currentUid;
   const [party, setParty] = useState<PartyState | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -113,6 +115,9 @@ function WatchPartyPage() {
   const sequenceRef = useRef(0);
   const lastOwnSyncRef = useRef(0);
   const lastAppliedSyncRef = useRef("");
+  /** Whose wallet the current stream charges, so the room can switch it when that changes. */
+  const payerRef = useRef("");
+  const switchingRef = useRef(false);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const isHost = party ? party.hostUid === currentUid : false;
@@ -139,15 +144,22 @@ function WatchPartyPage() {
     if (!response.ok) {
       const code = String(result["error"] ?? result["code"] ?? "");
       if (response.status === 402 || /BALANCE|WALLET|FUNDS/i.test(code)) setNeedsTopUp(true);
-      throw new Error(String(result["message"] ?? "Request failed."));
+      throw Object.assign(new Error(String(result["message"] ?? "Request failed.")), { code });
     }
     return result;
   }
 
-  async function startStream() {
-    if (!party?.channelId || streamBusy) return;
+  /**
+   * Starts this viewer's own stream. With `resume`, it carries on from the same moment (used when
+   * the payer changes), so the viewer never has to press anything.
+   */
+  async function startStream(options: { payOwn?: boolean; resume?: boolean } = {}) {
+    if (!party?.channelId || (streamBusy && !options.resume)) return;
+    const v = videoRef.current;
+    const resumeAt = options.resume && v ? v.currentTime : null;
+    const wasPlaying = options.resume && v ? !v.paused : false;
     setStreamBusy(true);
-    setStreamNote("");
+    if (!options.resume) setStreamNote("");
     setNeedsTopUp(false);
     try {
       const result = await sessionApi("/api/public/v1/sessions/start", {
@@ -158,6 +170,7 @@ function WatchPartyPage() {
           clientPlatform: "web",
           idempotencyKey: crypto.randomUUID(),
           watchPartyId: party.id,
+          ...(options.payOwn ? { payOwn: true } : {}),
         }),
       });
       const id = String(result["sessionId"] ?? "");
@@ -166,27 +179,63 @@ function WatchPartyPage() {
       sessionRef.current = id;
       sequenceRef.current = 0;
       leaseTokenRef.current = String(result["leaseToken"] ?? "");
+      payerRef.current = String(result["payerUid"] ?? currentUid);
       setPlaybackUrl(url);
       const paid = result["paidPlayback"] !== false && Number(result["ratePerMinuteMinor"]) > 0;
-      const sponsor = party.sponsors?.[currentUid];
+      const payerName =
+        Object.values(party.sponsors ?? {}).find((s) => s.payerUid === payerRef.current)
+          ?.payerName ?? "Someone";
       setStreamNote(
         !paid
           ? "Free to watch. No charges will be applied."
-          : sponsor
-            ? `${sponsor.payerName} is paying for your viewing.`
+          : payerRef.current && payerRef.current !== currentUid
+            ? `${payerName} is paying for your viewing.`
             : "You pay for your own viewing at this title's normal rate.",
       );
-      // Join at the room's current moment.
+      // Join at the room's current moment, or carry on where this viewer was.
       setTimeout(() => {
-        const v = videoRef.current;
-        if (!v || !party) return;
-        v.currentTime = party.currentTime || 0;
-        if (party.playbackState === "playing") v.play().catch(() => {});
+        const video = videoRef.current;
+        if (!video || !party) return;
+        video.currentTime = resumeAt ?? (party.currentTime || 0);
+        if (resumeAt !== null ? wasPlaying : party.playbackState === "playing")
+          video.play().catch(() => {});
       }, 600);
     } catch (err) {
-      setStreamNote(err instanceof Error ? err.message : "The stream could not be started.");
+      const code = (err as { code?: string }).code ?? "";
+      if (options.resume) {
+        // Nobody else is paying and the viewer's own wallet is empty: stop and ask for a top-up.
+        setPlaybackUrl("");
+        sessionRef.current = "";
+        payerRef.current = "";
+        setStreamNote(
+          /BALANCE|FUNDS|WALLET/i.test(code)
+            ? "Nobody is paying for you now and your wallet is empty. Top up to keep watching."
+            : err instanceof Error
+              ? err.message
+              : "The stream stopped.",
+        );
+      } else {
+        setStreamNote(err instanceof Error ? err.message : "The stream could not be started.");
+      }
     } finally {
       setStreamBusy(false);
+    }
+  }
+
+  /** Ends the current stream and starts a new one billed to the right wallet, at the same moment. */
+  async function switchPayer(payOwn: boolean, note?: string) {
+    if (switchingRef.current || !sessionRef.current) return;
+    switchingRef.current = true;
+    const old = sessionRef.current;
+    sessionRef.current = "";
+    if (note) setStreamNote(note);
+    try {
+      await sessionApi("/api/public/v1/sessions/" + encodeURIComponent(old) + "/end", {
+        method: "POST",
+      }).catch(() => {});
+      await startStream({ payOwn, resume: true });
+    } finally {
+      switchingRef.current = false;
     }
   }
 
@@ -213,6 +262,11 @@ function WatchPartyPage() {
           sequenceRef.current = clientSequence;
           if (typeof result["leaseToken"] === "string")
             leaseTokenRef.current = result["leaseToken"];
+          if (result["switchToOwnWallet"] === true) {
+            // The payer ran out of balance: carry on, on this viewer's own wallet.
+            void switchPayer(true, String(result["message"] ?? "Switching to your own wallet."));
+            return;
+          }
           if (result["active"] === false) {
             setStreamNote(
               typeof result["message"] === "string"
@@ -224,15 +278,9 @@ function WatchPartyPage() {
           }
         })
         .catch((err) => {
-          // The sponsor stopped paying: settle the stream, then carry on on the viewer's wallet.
-          if (err instanceof Error && /stopped/i.test(err.message) && sessionRef.current) {
-            const id = sessionRef.current;
-            sessionRef.current = "";
-            setPlaybackUrl("");
-            setStreamNote(err.message);
-            void sessionApi("/api/public/v1/sessions/" + encodeURIComponent(id) + "/end", {
-              method: "POST",
-            }).catch(() => {});
+          // The payer stopped: carry on, on the viewer's own wallet, from the same moment.
+          if ((err as { code?: string }).code === "SPONSOR_ENDED" && sessionRef.current) {
+            void switchPayer(false, err instanceof Error ? err.message : undefined);
           }
           // Otherwise a missed beat is fine; the server lease lasts longer than one interval.
         });
@@ -320,6 +368,22 @@ function WatchPartyPage() {
         if (res.ok) {
           const data: PartyState = await res.json();
           setParty(data);
+
+          // Someone started (or stopped) paying for this viewer mid-stream: switch the stream
+          // to the right wallet straight away, without a restart.
+          if (sessionRef.current && currentUidRef.current && !switchingRef.current) {
+            const me = currentUidRef.current;
+            const expected = data.sponsors?.[me]?.payerUid ?? me;
+            if (payerRef.current && payerRef.current !== expected) {
+              const name = data.sponsors?.[me]?.payerName;
+              void switchPayer(
+                false,
+                expected === me
+                  ? "Switching to your own wallet."
+                  : `${name ?? "Someone"} is paying for you now.`,
+              );
+            }
+          }
 
           // Follow whoever last played, paused or skipped, unless that was this viewer just now.
           const fresh = String(data.syncedAt ?? "");

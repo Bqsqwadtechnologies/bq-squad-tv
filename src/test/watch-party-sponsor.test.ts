@@ -25,3 +25,22 @@ describe("watch party sponsor billing", () => {
     expect(sessionPayerUid({ payerUid: "payer_9" }, "guest_1")).toBe("payer_9");
   });
 });
+
+describe("payer wallet fallback", () => {
+  it("counts only money not held by other streams", async () => {
+    const { availableMinor } = await import("@/lib/server/watch-party");
+    expect(availableMinor({ balanceMinor: 500, heldBalanceMinor: 500 })).toBe(0);
+    expect(availableMinor({ balanceMinor: 900, heldBalanceMinor: 100 })).toBe(800);
+    expect(availableMinor(null)).toBe(0);
+  });
+
+  it("drops every offer from a payer whose wallet is empty", async () => {
+    const { withoutPayer } = await import("@/lib/server/watch-party");
+    const sponsors = {
+      a: { payerUid: "p1", payerName: "P1", since: "" },
+      b: { payerUid: "p1", payerName: "P1", since: "" },
+      c: { payerUid: "p2", payerName: "P2", since: "" },
+    };
+    expect(Object.keys(withoutPayer(sponsors, "p1"))).toEqual(["c"]);
+  });
+});

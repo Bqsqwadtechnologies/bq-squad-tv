@@ -1,4 +1,4 @@
-import { partyPayerFor, sessionPayerUid } from "@/lib/server/watch-party";
+import { dropPartyPayer, partyPayerFor, sessionPayerUid } from "@/lib/server/watch-party";
 import { createFileRoute } from "@tanstack/react-router";
 import { cachingFirestore } from "@/lib/server/catalog-cache";
 import { resolveSessionViewer, withoutGuestWalletWrites } from "@/lib/server/guest-viewer";
@@ -88,7 +88,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
               throw new ApiError(
                 409,
                 "SPONSOR_ENDED",
-                "The person paying for your stream stopped. Start again to watch on your own wallet.",
+                "The person paying for your stream stopped. Switching to your own wallet.",
               );
             }
           }
@@ -649,6 +649,24 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
           });
           if (response["active"] === false) {
             await releaseExpectedStorageEgress(fs, sessionId).catch(() => undefined);
+          }
+          // The person paying for this viewer ran out of money: stop their offer in the room and
+          // tell the app to carry on, on the viewer's own wallet, without the viewer doing anything.
+          const sponsoredParty = initialSession["watchPartyId"];
+          if (
+            response["active"] === false &&
+            response["endReason"] === "WALLET_LIMIT" &&
+            billUid !== user.uid &&
+            typeof sponsoredParty === "string"
+          ) {
+            await dropPartyPayer(fs, sponsoredParty, billUid);
+            return Response.json({
+              ...response,
+              code: "SPONSOR_FUNDS_OUT",
+              switchToOwnWallet: true,
+              message:
+                "The person paying for you ran out of balance. Switching to your own wallet.",
+            });
           }
           const leaseTokenNext =
             response["active"] === true

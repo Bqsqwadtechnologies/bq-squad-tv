@@ -1,4 +1,4 @@
-import { partyPayerFor } from "@/lib/server/watch-party";
+import { availableMinor, dropPartyPayer, partyPayerFor } from "@/lib/server/watch-party";
 import { verifyPreviewToken } from "@/lib/server/preview-grants";
 import { viewerCountryFor } from "@/lib/server/residency";
 import { isAvailableInRegion } from "@/lib/server/region-availability";
@@ -70,6 +70,8 @@ const bodySchema = z.object({
   integrityToken: z.string().min(1).max(20_000).optional(),
   idempotencyKey: z.string().uuid(),
   previewToken: z.string().optional(),
+  /** Watching inside a watch party: pay from my own wallet even if someone offered to pay. */
+  payOwn: z.boolean().optional(),
   /** Watching inside a watch party: someone in the room may be paying for this viewer. */
   watchPartyId: z
     .string()
@@ -346,7 +348,16 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
               (!party["contentAssetId"] || party["contentAssetId"] === assetId);
             if (party && sameTitle) {
               watchPartyId = body.watchPartyId;
-              billUid = partyPayerFor(party, user.uid);
+              billUid = body.payOwn ? user.uid : partyPayerFor(party, user.uid);
+              if (billUid !== user.uid) {
+                // The payer's wallet is empty: fall back to the viewer's own wallet straight away,
+                // and stop that payer's offer for everyone in the room.
+                const payerWallet = await fs.getDoc("wallets/" + billUid).catch(() => null);
+                if (availableMinor(payerWallet) <= 0) {
+                  await dropPartyPayer(fs, body.watchPartyId, billUid);
+                  billUid = user.uid;
+                }
+              }
             }
           }
           const wallet = await getWallet(fs, billUid);
@@ -852,6 +863,8 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
               timeRemainingSeconds: remainingSeconds(committedBalanceMinor, ratePerMinuteMinor),
               sessionTotalMinor: 0,
               active: true,
+              payerUid: billUid,
+              ...(watchPartyId ? { watchPartyId } : {}),
             },
             { status: 201, ...(responseHeaders ? { headers: responseHeaders } : {}) },
           );
