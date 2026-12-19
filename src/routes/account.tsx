@@ -391,12 +391,7 @@ function AccountPage() {
       setSignedIn(true);
       setVerificationPending(false);
       try {
-        const needsAcceptance = await loadLegalStatus();
-        if (needsAcceptance) {
-          // Legal updates are informational; successful sign-in continues normally.
-          navigateAway("/");
-          return;
-        }
+        await loadLegalStatus();
       } catch {
         // Non-blocking: a temporary legal-status failure must not trap a user whose profile is complete.
       }
@@ -538,12 +533,8 @@ function AccountPage() {
       if (result.alreadyVerified) {
         setSignedIn(true);
         setVerificationPending(false);
-        const needsAcceptance = await loadLegalStatus();
-        if (needsAcceptance) {
-          setMessage("Please review and accept the updated service terms before continuing.");
-        } else {
-          navigateAway("/");
-        }
+        await loadLegalStatus();
+        navigateAway("/");
       } else {
         setMessage(
           result.sent ? "A new six-digit code has been sent." : "A new code could not be sent yet.",
