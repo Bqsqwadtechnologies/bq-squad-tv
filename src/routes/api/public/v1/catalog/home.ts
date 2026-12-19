@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Firestore } from "@/lib/server/firebase-admin";
-import { errorBody, getUserProfile, requireUser } from "@/lib/server/api";
+import { errorBody, userProfileFromDoc, requireUser } from "@/lib/server/api";
 import { toChannelSummary, visibleChannels } from "./-shared";
 import { isAvailableInRegion } from "@/lib/server/region-availability";
 import { refreshCloudflareLiveStatus } from "@/lib/server/cloudflare-stream";
@@ -32,22 +32,23 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
           // Signed-out visitors can browse too: they get the general (non-adult) catalog.
           const user = await optionalViewer(request, requireUser);
           const fs = await Firestore.create();
-          const [profile, rawProfile] = user
-            ? await Promise.all([
-                getUserProfile(fs, user.uid),
-                fs.getDoc("users/" + user.uid).catch(() => null),
-              ])
-            : [{ adultEligible: false }, null];
+          // One profile read serves both the age check and the account country.
+          const rawProfile = user ? await fs.getDoc("users/" + user.uid).catch(() => null) : null;
+          const profile = user ? userProfileFromDoc(rawProfile) : { adultEligible: false };
           // Account country: owner-assigned test country, else the confirmed 3-day IP country.
           const viewerCountry = accountCountryFromProfile(rawProfile, request) ?? "";
-          // Approved titles that are not live yet get published or queued. Runs at most once a
-          // minute per server, not once per visitor.
-          await cachedValue("catalog-home:rescue", async () => {
-            await rescueApprovedTitles(fs).catch((error) =>
-              console.warn("[catalog-home] title rescue failed", String(error).slice(0, 120)),
-            );
-            return true;
-          });
+          // Approved titles that are not live yet get published or queued. Runs at most every
+          // 15 minutes, not once per visitor.
+          await cachedValue(
+            "catalog-home:rescue",
+            async () => {
+              await rescueApprovedTitles(fs).catch((error) =>
+                console.warn("[catalog-home] title rescue failed", String(error).slice(0, 120)),
+              );
+              return true;
+            },
+            15 * 60_000,
+          );
           // Shared catalog documents are read once a minute and reused for every visitor.
           const catalogFs = cachingFirestore(fs);
 

@@ -1,3 +1,4 @@
+import { cachedConfigDoc } from "./config-cache";
 import { ApiError, type Firestore } from "./firebase-admin";
 import { currencyForCountry, normalizeCountryCode } from "./currency";
 
@@ -176,7 +177,7 @@ export function getDefaultPricingConfig(): PricingConfig {
 }
 
 export async function getPricingConfig(fs: Firestore): Promise<PricingConfig> {
-  const config = await fs.getDoc("config/pricing");
+  const config = await cachedConfigDoc(fs, "config/pricing");
   if (!config) {
     return {
       version: 1,

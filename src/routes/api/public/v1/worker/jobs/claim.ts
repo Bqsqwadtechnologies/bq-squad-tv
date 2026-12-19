@@ -37,10 +37,7 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
         try {
           const fs = await Firestore.create();
           const workerId = await requireVideoWorker(request, fs);
-          const [spend, flags] = await Promise.all([
-            getModalSpendSnapshot(fs),
-            getPlatformFlags(fs),
-          ]);
+          const flags = await getPlatformFlags(fs);
           if (flags.serverVideoConversion !== true) {
             // Server conversion is switched off: hand out no work so Modal stays idle.
             await fs
@@ -55,20 +52,6 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
               })
               .catch(() => undefined);
             return Response.json({ job: null, paused: true, reason: "SERVER_CONVERSION_OFF" });
-          }
-          if (spend.pauseNewJobs) {
-            await fs
-              .setDoc("videoWorkerStatus/claim", {
-                lastPollAt: new Date().toISOString(),
-                workerId,
-                outcome: "paused_spend_limit",
-                assetId: null,
-                queuedCount: null,
-                dueCount: null,
-                skipped: [],
-              })
-              .catch(() => undefined);
-            return Response.json({ job: null, paused: true, reason: "MONTHLY_SPEND_LIMIT", spend });
           }
           // Equality-only query (no composite index needed); oldest first is applied here.
           const queued = (
@@ -109,6 +92,30 @@ export const Route = createFileRoute("/api/public/v1/worker/jobs/claim")({
                 Date.parse(row["leaseExpiresAt"]) <= now.getTime(),
             ),
           ];
+          // The monthly spend check reads every usage record of the month, so it only runs when
+          // there is a title to start. An idle poll (the usual case) skips it entirely.
+          if (candidates.length > 0) {
+            const spend = await getModalSpendSnapshot(fs);
+            if (spend.pauseNewJobs) {
+              await fs
+                .setDoc("videoWorkerStatus/claim", {
+                  lastPollAt: new Date().toISOString(),
+                  workerId,
+                  outcome: "paused_spend_limit",
+                  assetId: null,
+                  queuedCount: null,
+                  dueCount: null,
+                  skipped: [],
+                })
+                .catch(() => undefined);
+              return Response.json({
+                job: null,
+                paused: true,
+                reason: "MONTHLY_SPEND_LIMIT",
+                spend,
+              });
+            }
+          }
           // Why each queued title was not started on this poll. Codes only, never secrets, so the
           // Zillionaire dashboard and worker logs can show the real reason instead of a frozen 0%.
           const skipped: { assetId: string; code: string }[] = [];

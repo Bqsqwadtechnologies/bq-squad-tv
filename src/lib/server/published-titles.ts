@@ -517,6 +517,8 @@ export function titlePipelineState(asset: Doc, job: Doc | null): TitlePipelineSt
  * publishes the ones that already have a stream, queues processing for the rest and starts the
  * video worker. Throttled so busy pages can call it freely.
  */
+const RESCUE_INTERVAL_MS = 15 * 60_000;
+
 export async function rescueApprovedTitles(
   fs: Firestore,
   options: { force?: boolean } = {},
@@ -526,7 +528,10 @@ export async function rescueApprovedTitles(
   if (!options.force) {
     const lock = await fs.getDoc(lockPath).catch(() => null);
     const last = typeof lock?.["lastRunAt"] === "string" ? Date.parse(lock["lastRunAt"]) : NaN;
-    if (Number.isFinite(last) && nowMs - last < 60_000) return { published: 0, queued: 0 };
+    // Each run reads every approved title, so visitors trigger it at most every 15 minutes.
+    // Approving a title runs it straight away (force), so new approvals are not delayed.
+    if (Number.isFinite(last) && nowMs - last < RESCUE_INTERVAL_MS)
+      return { published: 0, queued: 0 };
   }
   const nowIso = new Date(nowMs).toISOString();
   await fs.setDoc(lockPath, { lastRunAt: nowIso }, { merge: true }).catch(() => undefined);

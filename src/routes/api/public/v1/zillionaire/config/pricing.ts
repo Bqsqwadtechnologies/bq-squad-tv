@@ -1,3 +1,4 @@
+import { invalidateConfigDoc } from "@/lib/server/config-cache";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ApiError, Firestore, encodeFields } from "@/lib/server/firebase-admin";
@@ -220,6 +221,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/config/pricing"
               ],
             };
           });
+          invalidateConfigDoc("config/pricing");
 
           // Save audit snapshot to history
           try {

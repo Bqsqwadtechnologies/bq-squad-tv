@@ -1,3 +1,4 @@
+import { invalidateConfigDoc } from "@/lib/server/config-cache";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ApiError, Firestore, encodeFields } from "@/lib/server/firebase-admin";
@@ -90,6 +91,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/config/flags")(
               ],
             };
           });
+          invalidateConfigDoc("config/flags");
           await writeAuditLog(fs, {
             actorUid: user.uid,
             action: "platform.flags.updated",

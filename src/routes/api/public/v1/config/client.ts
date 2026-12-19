@@ -1,3 +1,4 @@
+import { cachedConfigDoc } from "@/lib/server/config-cache";
 import { createFileRoute } from "@tanstack/react-router";
 import { Firestore } from "@/lib/server/firebase-admin";
 import { getPlatformFlags, publicFlags } from "@/lib/server/flags";
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/api/public/v1/config/client")({
           const fs = await Firestore.create();
           const [flags, legal, settings] = await Promise.all([
             getPlatformFlags(fs),
-            fs.getDoc("config/legalPageVersions"),
+            cachedConfigDoc(fs, "config/legalPageVersions"),
             getPlatformSettings(fs),
           ]);
 

@@ -1,3 +1,4 @@
+import { cachedConfigDoc } from "./config-cache";
 import { ApiError, type Firestore } from "./firebase-admin";
 
 export const DEFAULT_FLAGS = {
@@ -35,7 +36,7 @@ export function normalizePlatformFlags(
 }
 
 export async function getPlatformFlags(fs: Firestore): Promise<PlatformFlags> {
-  return normalizePlatformFlags(await fs.getDoc("config/flags"));
+  return normalizePlatformFlags(await cachedConfigDoc(fs, "config/flags"));
 }
 
 export function publicFlags(flags: PlatformFlags) {

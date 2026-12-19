@@ -1,3 +1,4 @@
+import { cachedConfigDoc } from "./config-cache";
 import { z } from "zod";
 import { ApiError, Firestore, encodeFields } from "./firebase-admin";
 import { writeAuditLog } from "./audit";
@@ -207,7 +208,7 @@ export function normalizePlatformSettings(
 }
 
 export async function getPlatformSettings(fs: Firestore): Promise<PlatformSettings> {
-  const doc = await fs.getDoc("config/platformSettings");
+  const doc = await cachedConfigDoc(fs, "config/platformSettings");
   return normalizePlatformSettings(doc);
 }
 

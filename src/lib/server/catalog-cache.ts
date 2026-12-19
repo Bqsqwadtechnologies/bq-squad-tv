@@ -4,12 +4,13 @@ import type { Firestore, QueryFilter } from "./firebase-admin";
  * Short-lived in-memory cache for public catalog reads (home, search, channel lists).
  *
  * Every open tab or visitor used to re-read hundreds of Firestore documents per request.
- * Public catalog data is the same for everyone, so it is read once per TTL per server
+ * Public catalog data is the same for everyone, so it is read once per 5 minutes per server
  * instance and shared; per-viewer filtering (age, country) still runs on every request.
  * Concurrent requests for the same key share one in-flight read.
  */
 
-export const CATALOG_CACHE_TTL_MS = 60_000;
+// Five minutes: the home page and search share one set of reads for every visitor.
+export const CATALOG_CACHE_TTL_MS = 5 * 60_000;
 const MAX_ENTRIES = 300;
 
 type Entry = { expiresAt: number; value?: unknown; pending?: Promise<unknown> };

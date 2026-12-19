@@ -189,7 +189,11 @@ export type UserProfile = {
 };
 
 export async function getUserProfile(fs: Firestore, uid: string): Promise<UserProfile> {
-  const doc = await fs.getDoc(`users/${uid}`);
+  return userProfileFromDoc(await fs.getDoc(`users/${uid}`));
+}
+
+/** Parse an already-read `users/{uid}` document, so callers holding it skip a second read. */
+export function userProfileFromDoc(doc: Record<string, unknown> | null): UserProfile {
   let dateOfBirthVerifiedAdult = false;
   let isUnder18 = false;
   if (typeof doc?.["dateOfBirth"] === "string") {

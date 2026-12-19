@@ -1,3 +1,4 @@
+import { invalidateConfigDoc } from "@/lib/server/config-cache";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ApiError, Firestore, encodeFields } from "@/lib/server/firebase-admin";
@@ -83,6 +84,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/config/settings
               ],
             };
           });
+          invalidateConfigDoc("config/platformSettings");
+          invalidateConfigDoc("config/flags");
 
           // Sync maintenanceMode with flags for backward compatibility
           try {
@@ -92,6 +95,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/config/settings
                 maintenanceMode: next.maintenanceMode,
                 updatedAt: new Date().toISOString(),
               });
+              invalidateConfigDoc("config/flags");
             }
           } catch {
             // Non-fatal if flags document doesn't exist
