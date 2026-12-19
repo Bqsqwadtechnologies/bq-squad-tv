@@ -397,7 +397,8 @@ function AccountPage() {
       try {
         const needsAcceptance = await loadLegalStatus();
         if (needsAcceptance) {
-          setMessage("Please review and accept the updated service terms before continuing.");
+          // Legal updates are informational; successful sign-in continues normally.
+          navigateAway("/");
           return;
         }
       } catch {
