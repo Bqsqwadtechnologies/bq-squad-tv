@@ -99,10 +99,8 @@ export function isLegalReadinessError(error: unknown): boolean {
 }
 
 /**
- * Like assertLegalAcceptance, but returns the problem instead of throwing it, so playback can
- * decide what to enforce. Platform-side readiness problems (terms or privacy page not
- * published yet) never block playback; a viewer who has not accepted the terms is only
- * asked to before paid playback.
+ * Compatibility helper for the playback route. Legal updates are informational and never
+ * block a viewer's paid or free playback.
  */
 export async function legalAcceptanceProblem(
   fs: Firestore,
