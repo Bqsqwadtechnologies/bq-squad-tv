@@ -17,7 +17,8 @@ class LivePlaybackTest {
     }
 
     @Test fun uploadedMp4AndDashAreDetectedFromPath() {
-        assertEquals(StreamKind.PROGRESSIVE, StreamFormat.kindFor("https://tv.bqsqwad.com/api/public/v1/streaming/hls/a/b/movie.MP4?sid=1&token=2"))
+        val uploaded = "https://tv.bqsqwad.com/api/public/v1/streaming/hls/a/b/movie.MP4?sid=1&token=2"
+        assertEquals(StreamKind.PROGRESSIVE, StreamFormat.kindFor(uploaded))
         assertEquals(StreamKind.DASH, StreamFormat.kindFor("https://cdn.example/manifest.mpd"))
     }
 
