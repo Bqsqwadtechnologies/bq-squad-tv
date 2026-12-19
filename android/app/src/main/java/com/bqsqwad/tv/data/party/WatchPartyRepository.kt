@@ -66,6 +66,9 @@ data class PartyState(
     val sponsors: Map<String, PartySponsor>,
     val queue: List<PartyQueueItem>,
     val chat: List<PartyChatMessage>,
+    /** When the chat last changed; null from servers that do not send it. */
+    val lastChatAt: String? = null,
+    val chatUnchanged: Boolean = false,
 ) {
     fun canControl(uid: String) = hostUid == uid || everyoneControls || controllerUids.contains(uid)
 
@@ -117,8 +120,23 @@ class WatchPartyRepository {
             }
         }
 
-    suspend fun load(partyId: String): PartyState =
-        parse(send(Request.Builder().url(base + "v1/watch-parties/" + partyId).get()))
+    // The chat this app already has, so the server can skip sending (and reading) it again.
+    private var chatPartyId: String? = null
+    private var chatSince: String? = null
+    private var chatKept: List<PartyChatMessage> = emptyList()
+
+    suspend fun load(partyId: String): PartyState {
+        val since = if (chatPartyId == partyId) chatSince else null
+        val url =
+            base + "v1/watch-parties/" + partyId +
+                (since?.let { "?chatSince=" + java.net.URLEncoder.encode(it, "UTF-8") } ?: "")
+        val state = parse(send(Request.Builder().url(url).get()))
+        if (state.chatUnchanged && chatPartyId == partyId) return state.copy(chat = chatKept)
+        chatPartyId = partyId
+        chatSince = state.lastChatAt
+        chatKept = state.chat
+        return state
+    }
 
     suspend fun action(
         partyId: String,
@@ -289,6 +307,8 @@ class WatchPartyRepository {
                             message = m.optString("message"),
                         )
                     },
+                lastChatAt = if (o.has("lastChatAt")) o.optString("lastChatAt") else null,
+                chatUnchanged = o.optBoolean("chatUnchanged", false),
             )
         }
     }

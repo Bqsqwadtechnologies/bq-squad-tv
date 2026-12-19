@@ -293,15 +293,25 @@ class PartyCallEngine(
         }
     }
 
-    /** One round: pick up connection messages and connect to everyone else in the call. */
-    suspend fun tick(peerUids: Set<String>) {
-        for ((from, kind, sdp) in repo.signals(partyId)) {
+    private var lastMessageAt = System.currentTimeMillis()
+
+    /**
+     * One round: pick up connection messages and connect to everyone else in the call.
+     * Returns true once everyone is connected and nothing new has arrived for a while, so the
+     * caller can check less often.
+     */
+    suspend fun tick(peerUids: Set<String>): Boolean {
+        val messages = repo.signals(partyId)
+        if (messages.isNotEmpty()) lastMessageAt = System.currentTimeMillis()
+        for ((from, kind, sdp) in messages) {
             runCatching { handle(from, kind, sdp) }
         }
         for (uid in peers.keys.toList()) if (uid !in peerUids) closePeer(uid)
         for (uid in peerUids) {
             if (!peers.containsKey(uid) && myUid < uid) runCatching { callPeer(uid) }
         }
+        return System.currentTimeMillis() - lastMessageAt > 20_000 &&
+            peerUids.all { peers[it]?.connectionState() == PeerConnection.PeerConnectionState.CONNECTED }
     }
 
     suspend fun leave() {

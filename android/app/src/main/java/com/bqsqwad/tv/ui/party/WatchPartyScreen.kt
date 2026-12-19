@@ -84,6 +84,7 @@ import kotlin.math.abs
 
 private const val PARTY_POLL_MS = 5_000L
 private const val HEARTBEAT_MS = 30_000L
+private const val PRESENCE_MS = 40_000L
 
 /**
  * The watch party room in the app, matching the website: everyone streams on their own wallet
@@ -235,6 +236,7 @@ fun WatchPartyScreen(
 
     // Follow the room: playback, who pays, and the next movie.
     LaunchedEffect(partyId, uid) {
+        var lastPresence = System.currentTimeMillis()
         while (isActive) {
             delay(PARTY_POLL_MS)
             val fresh = runCatching { partyRepo.load(partyId) }.getOrNull() ?: continue
@@ -271,7 +273,11 @@ fun WatchPartyScreen(
                     }
                 }
             }
-            if (uid.isNotBlank()) runCatching { partyRepo.presence(partyId) }
+            // The server records presence about once a minute, so it is only sent that often.
+            if (uid.isNotBlank() && System.currentTimeMillis() - lastPresence > PRESENCE_MS) {
+                lastPresence = System.currentTimeMillis()
+                runCatching { partyRepo.presence(partyId) }
+            }
         }
     }
 

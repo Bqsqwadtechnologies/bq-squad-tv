@@ -53,6 +53,7 @@ import org.webrtc.SurfaceViewRenderer
 import org.webrtc.VideoTrack
 
 private const val CALL_TICK_MS = 2_500L
+private const val CALL_SETTLED_TICK_MS = 10_000L
 private const val CALL_PRESENCE_MS = 30_000L
 private const val STALE_MS = 90_000L
 
@@ -145,12 +146,13 @@ fun WatchPartyCallPanel(
                             (p.lastHeartbeat == null || (isoMillis(p.lastHeartbeat) ?: Long.MAX_VALUE) > fresh)
                     }.map { it.uid }
                     .toSet()
-            runCatching { engine.tick(peers) }
+            val settled = runCatching { engine.tick(peers) }.getOrDefault(false)
             if (System.currentTimeMillis() - lastPresence > CALL_PRESENCE_MS) {
                 lastPresence = System.currentTimeMillis()
                 runCatching { repo.callState(partyId, inCall = true) }
             }
-            delay(CALL_TICK_MS)
+            // Once everyone is connected, look for new connection messages less often.
+            delay(if (settled) CALL_SETTLED_TICK_MS else CALL_TICK_MS)
         }
     }
 
