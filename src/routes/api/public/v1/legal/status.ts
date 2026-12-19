@@ -76,7 +76,7 @@ export const Route = createFileRoute("/api/public/v1/legal/status")({
             {
               audience,
               pages: status,
-              acceptanceRequired: false,
+              acceptanceRequired: status.some((page) => !page.accepted),
               updatesAvailable: status.some((page) => !page.accepted),
             },
             {
