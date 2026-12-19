@@ -148,6 +148,7 @@ export function FileBoxScreen({
   useEffect(() => {
     if (!anyActive) return;
     const timer = window.setInterval(async () => {
+      if (typeof document !== "undefined" && document.hidden) return;
       try {
         const headers = await getWebAuthHeaders(token);
         const response = await fetch("/api/public/v1/file-box/", { headers, cache: "no-store" });
@@ -158,7 +159,7 @@ export function FileBoxScreen({
       } catch {
         // keep the last known progress
       }
-    }, 10_000);
+    }, 30_000);
     return () => window.clearInterval(timer);
   }, [anyActive, token]);
 

@@ -160,6 +160,22 @@ export async function restoreWebSession(): Promise<string | null> {
   // concurrent requests from invalidating one another's cookie.
   if (refreshInFlight) return refreshInFlight;
   refreshInFlight = (async () => {
+    const first = await refreshOnce();
+    if (first !== "retry") return first;
+    // A temporary server problem is not a sign-out: wait a moment and try once more.
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+    const second = await refreshOnce();
+    return second === "retry" ? null : second;
+  })();
+  try {
+    return await refreshInFlight;
+  } finally {
+    refreshInFlight = null;
+  }
+}
+
+async function refreshOnce(): Promise<string | null | "retry"> {
+  {
     try {
       const response = await fetch("/api/public/v1/auth/web/session/refresh", {
         method: "POST",
@@ -176,21 +192,17 @@ export async function restoreWebSession(): Promise<string | null> {
         if (response.status === 401 || response.status === 403) {
           activeIdToken = null;
           activeIdTokenExpiresAt = 0;
+          return null;
         }
-        return null;
+        return "retry";
       }
       activeIdToken = result.idToken;
       activeIdTokenExpiresAt =
         Date.now() + Math.max(60, result.expiresInSeconds ?? 3600) * 1000 - 60_000;
       return activeIdToken;
     } catch {
-      return null;
+      return "retry";
     }
-  })();
-  try {
-    return await refreshInFlight;
-  } finally {
-    refreshInFlight = null;
   }
 }
 

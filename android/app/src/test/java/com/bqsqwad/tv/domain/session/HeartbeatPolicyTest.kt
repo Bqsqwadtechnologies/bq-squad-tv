@@ -8,7 +8,7 @@ import org.junit.Test
 class HeartbeatPolicyTest {
     @Test
     fun heartbeatCadenceIsFifteenSeconds() {
-        assertEquals(15_000L, HeartbeatPolicy.INTERVAL_MILLIS)
+        assertEquals(30_000L, HeartbeatPolicy.INTERVAL_MILLIS)
     }
 
     @Test

@@ -629,7 +629,7 @@ export function ContentDetailsPage() {
           setSessionId("");
           sessionRef.current = "";
         });
-    }, 15000);
+    }, 30000); // Every 30 s: half the Firestore reads of the old 15 s beat, same billing.
     return () => window.clearInterval(timer);
   }, [sessionId]);
 

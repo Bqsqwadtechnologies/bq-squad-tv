@@ -43,6 +43,53 @@ export function errorBody(error: unknown): Response {
   return Response.json({ code: "INTERNAL", message, error: message, ref }, { status: 500 });
 }
 
+const PROFILE_CACHE_TTL_MS = 30_000;
+const PROFILE_CACHE_MAX = 2_000;
+const profileCache = new Map<
+  string,
+  {
+    expiresAt: number;
+    value?: Record<string, unknown> | null;
+    pending?: Promise<Record<string, unknown> | null>;
+  }
+>();
+
+async function cachedProfile(uid: string): Promise<Record<string, unknown> | null> {
+  const now = Date.now();
+  const hit = profileCache.get(uid);
+  if (hit?.pending) return hit.pending;
+  if (hit && hit.expiresAt > now && "value" in hit) return hit.value ?? null;
+  if (profileCache.size >= PROFILE_CACHE_MAX) {
+    for (const [key, entry] of profileCache) {
+      if (!entry.pending && entry.expiresAt <= now) profileCache.delete(key);
+    }
+    while (profileCache.size >= PROFILE_CACHE_MAX) {
+      const oldest = profileCache.keys().next().value;
+      if (oldest === undefined) break;
+      profileCache.delete(oldest);
+    }
+  }
+  const pending = Firestore.create()
+    .then((fs) => fs.getDoc("users/" + uid))
+    .then(
+      (value) => {
+        profileCache.set(uid, { expiresAt: Date.now() + PROFILE_CACHE_TTL_MS, value });
+        return value;
+      },
+      (error: unknown) => {
+        profileCache.delete(uid);
+        throw error;
+      },
+    );
+  profileCache.set(uid, { expiresAt: 0, pending });
+  return pending;
+}
+
+/** Forget a cached profile right after this server changes it (sign-out-all, suspension). */
+export function invalidateCachedProfile(uid: string): void {
+  profileCache.delete(uid);
+}
+
 export async function requireUser(request: Request): Promise<VerifiedUser> {
   await requireAppCheck(request);
   const authorization = request.headers.get("authorization");
@@ -53,10 +100,10 @@ export async function requireUser(request: Request): Promise<VerifiedUser> {
     authorization.slice("Bearer ".length),
     getFirebaseProjectId(),
   );
-  // Read the profile for every authenticated request so account suspension,
-  // deletion and app-level email verification take effect immediately.
-  const fs = await Firestore.create();
-  const profile = await fs.getDoc("users/" + user.uid);
+  // The profile is re-read at most every 30 seconds per server instance, so suspension,
+  // deletion and app-level email verification still take effect within half a minute
+  // while a viewer's repeated requests (heartbeats, page loads) do not each cost a read.
+  const profile = await cachedProfile(user.uid);
   assertAccountActive(profile);
   assertAuthenticationSessionActive(profile, user.authTime);
 

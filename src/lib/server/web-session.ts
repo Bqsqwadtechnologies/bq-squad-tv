@@ -9,7 +9,8 @@ import {
 } from "./firebase-admin";
 
 export const WEB_REFRESH_COOKIE = "__Host-bq_sqwad_refresh";
-const COOKIE_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
+/** Signed in until 15 days without using the site; every visit pushes it forward again. */
+const COOKIE_MAX_AGE_SECONDS = 15 * 24 * 60 * 60;
 
 export type RefreshedFirebaseSession = {
   idToken: string;
@@ -97,7 +98,7 @@ export const WEB_SESSION_ROTATION_GRACE_MS = 60_000;
 /** Sliding expiry is re-saved at most once a day, which keeps Firestore writes low. */
 const WEB_SESSION_EXTEND_EVERY_MS = 24 * 60 * 60 * 1000;
 
-/** A rotated-away token inside its grace window (same account, still within 30 days). */
+/** A rotated-away token inside its grace window (same account, still within 15 days). */
 export function isWithinRotationGrace(
   session: Record<string, unknown> | null | undefined,
   now: number = Date.now(),
@@ -162,7 +163,7 @@ export async function rotateWebRefreshSession(
           "Your website session has expired. Sign in again.",
         );
       }
-      // Sliding 30-day window: only re-save when the stored expiry is more than a day old.
+      // Sliding 15-day window: only re-save when the stored expiry is more than a day old.
       if (
         current &&
         current["uid"] === uid &&

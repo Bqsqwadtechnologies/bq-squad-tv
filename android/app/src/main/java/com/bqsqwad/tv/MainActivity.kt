@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.bqsqwad.tv.data.auth.InactivitySignOut
 import com.bqsqwad.tv.data.preferences.ThemePreferences
 import com.bqsqwad.tv.seasonal.AppUpdateNotifier
 import com.bqsqwad.tv.seasonal.SeasonalLayer
@@ -24,6 +25,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Stay signed in; sign out only after 15 days without opening the app.
+        InactivitySignOut.check(this)
 
         // Read the local preference synchronously before the first Compose frame,
         // avoiding a flash of the wrong palette during app startup.
@@ -49,5 +52,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        InactivitySignOut.check(this)
     }
 }

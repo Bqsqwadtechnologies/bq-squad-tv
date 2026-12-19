@@ -201,7 +201,7 @@ fun PlayerScreen(
                 chatMessages = result.messages
                 chatNote = if (result.enabled) "" else "Live chat is turned off for this profile or channel."
             }.onFailure { chatNote = "Live chat is unavailable right now." }
-            delay(15_000)
+            delay(30_000) // fewer Firestore reads
         }
     }
     LaunchedEffect(channelId, contentAssetId, retryCount, viewerUid) {
@@ -266,7 +266,7 @@ fun PlayerScreen(
     LaunchedEffect(session?.sessionId) {
         val active = session ?: return@LaunchedEffect
         while (isActive) {
-            delay(15_000)
+            delay(com.bqsqwad.tv.domain.session.HeartbeatPolicy.INTERVAL_MILLIS)
             heartbeatSequence++
             var updated: SessionSnapshot? = null
             var attempt = 0

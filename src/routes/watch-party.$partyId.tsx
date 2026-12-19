@@ -143,6 +143,8 @@ function WatchPartyPage() {
     if (!party || party.status === "ended") return;
 
     const interval = setInterval(async () => {
+      // A hidden tab does not need party updates; skipping them saves Firestore reads.
+      if (typeof document !== "undefined" && document.hidden) return;
       try {
         const res = await fetch(`/api/public/v1/watch-parties/${encodeURIComponent(partyId)}`);
         if (res.ok) {

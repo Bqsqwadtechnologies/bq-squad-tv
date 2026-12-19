@@ -314,7 +314,11 @@ function ChannelPage() {
       }
     };
     void load();
-    const timer = window.setInterval(load, 15000);
+    // Every 30 s, and only while the tab is open on screen, to protect the Firestore read quota.
+    const timer = window.setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      void load();
+    }, 30000);
     return () => {
       active = false;
       window.clearInterval(timer);

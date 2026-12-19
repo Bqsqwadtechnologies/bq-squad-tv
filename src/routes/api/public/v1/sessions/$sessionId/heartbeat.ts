@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { cachingFirestore } from "@/lib/server/catalog-cache";
 import { resolveSessionViewer, withoutGuestWalletWrites } from "@/lib/server/guest-viewer";
 import { z } from "zod";
 import {
@@ -27,6 +28,7 @@ import {
   safeAddMinor,
   toSessionSnapshot,
   reportedPlaybackSeconds,
+  MISSED_HEARTBEATS_SECONDS,
   type ReportedPlaybackState,
 } from "../-shared";
 
@@ -139,9 +141,12 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
             sessionAssetId && initialSession["privatePreview"] !== true
               ? await (async () => {
                   try {
+                    // Title and price settings are shared by every viewer: read them at most
+                    // once a minute per server instead of on every heartbeat.
+                    const shared = cachingFirestore(fs);
                     const [assetDoc, pricingConfig] = await Promise.all([
-                      fs.getDoc("contentAssets/" + sessionAssetId),
-                      getPricingConfig(fs),
+                      shared.getDoc("contentAssets/" + sessionAssetId),
+                      getPricingConfig(shared),
                     ]);
                     return liveTitleRateMinor(
                       assetDoc,
@@ -253,7 +258,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
               Math.min(spendableBalance, dailyRemaining, monthlyRemaining),
             );
             const charge = incrementalSessionCharge(previousBilledSeconds, affordableSeconds, rate);
-            const missedTwoHeartbeats = elapsed > 45;
+            const missedTwoHeartbeats = elapsed > MISSED_HEARTBEATS_SECONDS;
             const exhausted =
               rate > 0 &&
               (affordableSeconds < billableSeconds ||
