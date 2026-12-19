@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.view.WindowInsetsControllerCompat
 import com.bqsqwad.tv.data.session.PlaybackStartException
+import com.bqsqwad.tv.ui.components.LegalAcceptanceDialog
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
@@ -111,6 +112,9 @@ fun PlayerScreen(
     val repo = remember { SessionRepository() }
     var session by remember { mutableStateOf<SessionSnapshot?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    // Updated terms: "Tap here to read the terms and conditions", then accept to start playing.
+    var needsLegal by remember { mutableStateOf(false) }
+    var showLegal by remember { mutableStateOf(false) }
     var zoom by remember { mutableFloatStateOf(1f) }
     var panX by remember { mutableFloatStateOf(0f) }
     var panY by remember { mutableFloatStateOf(0f) }
@@ -213,6 +217,8 @@ fun PlayerScreen(
             }.onFailure {
                 error = (it as? PlaybackStartException)?.message ?: ErrorMessages.TRY_AGAIN
                 showSignIn = (it as? PlaybackStartException)?.code == "SIGN_IN_REQUIRED"
+                needsLegal = (it as? PlaybackStartException)?.code == "LEGAL_ACCEPTANCE_REQUIRED"
+                if (needsLegal) showLegal = true
             }
     }
     DisposableEffect(session?.sessionId) {
@@ -528,6 +534,32 @@ fun PlayerScreen(
                         Modifier.padding(top = 12.dp),
                         color = Color.White,
                     )
+                    if (error != null && needsLegal) {
+                        TextButton(onClick = { showLegal = true }, modifier = Modifier.padding(top = 8.dp)) {
+                            Text(
+                                "Tap here to read the terms and conditions",
+                                color = Color.White,
+                                textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                            )
+                        }
+                    }
+                    if (showLegal) {
+                        LegalAcceptanceDialog(
+                            audience = "public",
+                            onAccepted = {
+                                // Accepted: close the terms and start the video straight away.
+                                showLegal = false
+                                needsLegal = false
+                                error = null
+                                retryCount++
+                            },
+                            onRejected = {
+                                // Rejected: back to the player; the video stays blocked.
+                                showLegal = false
+                                error = "You need to accept the updated terms to watch this video."
+                            },
+                        )
+                    }
                     if (error != null) {
                         Button(
                             onClick = {

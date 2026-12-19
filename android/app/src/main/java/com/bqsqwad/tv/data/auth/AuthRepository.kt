@@ -205,6 +205,18 @@ class AuthRepository(
         return profileApi.legalStatus(currentBearerToken(), "public").acceptanceRequired
     }
 
+    /** Every legal document the person must accept for [audience], with its full text. */
+    suspend fun legalDocuments(audience: String = "public"): List<LegalPageStatus> {
+        return profileApi.legalStatus(currentBearerToken(), audience).pages
+    }
+
+    suspend fun acceptLegalPages(audience: String, slugs: List<String>): Boolean {
+        return profileApi.acceptLegalPages(
+            currentBearerToken(),
+            LegalAcceptanceRequest(audience = audience, acceptedSlugs = slugs),
+        ).accepted
+    }
+
     suspend fun acceptLegalPages(): Boolean {
         return profileApi.acceptLegalPages(
             currentBearerToken(),

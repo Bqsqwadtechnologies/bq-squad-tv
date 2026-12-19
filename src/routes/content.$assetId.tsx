@@ -39,6 +39,7 @@ import {
   Minimize,
 } from "lucide-react";
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
+import { requestLegalAcceptance } from "@/components/LegalAcceptanceGate";
 import { BrandWatermark } from "@/components/BrandWatermark";
 import { HlsVideo } from "@/components/HlsVideo";
 
@@ -108,6 +109,7 @@ export function ContentDetailsPage() {
   const [comments, setComments] = useState<Comment[]>([]);
   const [wallet, setWallet] = useState<{ balanceMinor: number; currency: string } | null>(null);
   const [needsTopUp, setNeedsTopUp] = useState(false);
+  const [needsLegal, setNeedsLegal] = useState(false);
   // Set from the playback session: true only when this viewing is being charged.
   const [sessionPaid, setSessionPaid] = useState<boolean | null>(null);
   const [stars, setStars] = useState(0);
@@ -323,6 +325,8 @@ export function ContentDetailsPage() {
         result["code"] === "STREAM_WALLET_EXHAUSTED"
       )
         setNeedsTopUp(true);
+      // Reaching here means the viewer closed or rejected the updated terms window.
+      if (result["code"] === "LEGAL_ACCEPTANCE_REQUIRED") setNeedsLegal(true);
       throw new Error(
         typeof result["error"] === "string"
           ? result["error"]
@@ -700,6 +704,7 @@ export function ContentDetailsPage() {
     setError("");
     setMessage("");
     setNeedsTopUp(false);
+    setNeedsLegal(false);
     try {
       const result = await api("/api/public/v1/sessions/start", {
         method: "POST",
@@ -1387,6 +1392,22 @@ export function ContentDetailsPage() {
                 <Link to="/account" className="font-bold underline">
                   Sign in
                 </Link>
+              </>
+            )}
+            {needsLegal && (
+              <>
+                {" "}
+                <button
+                  type="button"
+                  className="font-bold underline"
+                  onClick={() => {
+                    void requestLegalAcceptance("public").then((accepted) => {
+                      if (accepted) void startPlayback();
+                    });
+                  }}
+                >
+                  Tap here to read the terms and conditions
+                </button>
               </>
             )}
           </p>

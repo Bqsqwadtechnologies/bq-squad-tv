@@ -18,6 +18,7 @@ data class LegalPageStatus(
     val title: String,
     val version: Int,
     val accepted: Boolean,
+    val body: String = "",
 )
 
 data class LegalStatusResponse(

@@ -85,6 +85,7 @@ export async function assertLegalAcceptance(
         403,
         "LEGAL_ACCEPTANCE_REQUIRED",
         "Please review and accept the current service terms and privacy notice before continuing.",
+        { audience, slug: page.slug, version: page.version },
       );
     }
   }

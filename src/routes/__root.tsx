@@ -17,6 +17,7 @@ import { getActiveWebIdToken, getWebAuthHeaders } from "@/lib/firebase-web-auth"
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SeasonalLayer } from "@/components/seasonal/SeasonalLayer";
+import { LegalAcceptanceGateHost } from "@/components/LegalAcceptanceGate";
 
 function NotFoundComponent() {
   return <NotFoundView />;
@@ -191,6 +192,8 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
+      {/* Updated terms: read, then accept or reject; accepting resumes the blocked action. */}
+      <LegalAcceptanceGateHost />
       {/* Christmas & New Year decorations, greetings and "new update is out" bar; never blocks taps. */}
       <SeasonalLayer
         appName="BQ SQWAD TV"
