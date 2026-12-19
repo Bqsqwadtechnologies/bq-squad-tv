@@ -1,3 +1,4 @@
+import { purgeDueKycDocuments } from "@/lib/server/kyc/document-purge";
 import { createFileRoute } from "@tanstack/react-router";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, requireUser } from "@/lib/server/api";
@@ -42,6 +43,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/kyc/queue")({
               "Access to KYC review queue is restricted to authorized operators.",
             );
           }
+          // Opening the queue also removes document files whose 30 days after review are up.
+          void purgeDueKycDocuments(fs, new Date(), 10).catch(() => undefined);
 
           const url = new URL(request.url);
           const tab = (url.searchParams.get("tab") || "pending").toLowerCase();

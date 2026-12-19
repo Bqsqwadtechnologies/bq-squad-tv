@@ -43,7 +43,6 @@ export interface ProducerKycFlowProps {
   initialCountry?: string;
 }
 
-
 function dataUrlToFile(dataUrl: string, filename: string): File {
   const arr = dataUrl.split(",");
   const mime = arr[0]?.match(/:(.*?);/)?.[1] || "image/jpeg";
@@ -122,22 +121,23 @@ export function ProducerKycFlow({
         })
       : Promise.reject(new Error("CAMERA_API_UNAVAILABLE"));
     setActiveCameraMode(cameraMode);
-    void request.then((mediaStream) => {
-      if (!cameraDialogOpenRef.current) {
-        mediaStream.getTracks().forEach((track) => track.stop());
-        return;
-      }
-      setPreopenedCameraStream(mediaStream);
-    }).catch(() => {
-      setPreopenedCameraStream(null);
-    });
+    void request
+      .then((mediaStream) => {
+        if (!cameraDialogOpenRef.current) {
+          mediaStream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        setPreopenedCameraStream(mediaStream);
+      })
+      .catch(() => {
+        setPreopenedCameraStream(null);
+      });
   }
   const [submitting, setSubmitting] = useState(false);
   const [savingDraft, setSavingDraft] = useState(false);
   const [draftSavedMessage, setDraftSavedMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
-
 
   async function handleHandoffRequest(): Promise<{ resumeUrl: string; token: string }> {
     const headers: Record<string, string> = {};
@@ -268,7 +268,13 @@ export function ProducerKycFlow({
         if (!dateOfBirth || !isAge18OrOlder(dateOfBirth)) return false;
         if (!residentialLine1.trim() || !residentialCity.trim()) return false;
       } else {
-        if (!businessName.trim() || !companyRegNumber.trim() || !businessLine1.trim() || !businessCity.trim() || !directorName.trim()) {
+        if (
+          !businessName.trim() ||
+          !companyRegNumber.trim() ||
+          !businessLine1.trim() ||
+          !businessCity.trim() ||
+          !directorName.trim()
+        ) {
           return false;
         }
       }
@@ -403,7 +409,9 @@ export function ProducerKycFlow({
         }
       } else {
         if (!businessCertFile) {
-          setError("Please upload your company registration certificate or incorporation document.");
+          setError(
+            "Please upload your company registration certificate or incorporation document.",
+          );
           return false;
         }
         if (!idFrontFile) {
@@ -436,7 +444,8 @@ export function ProducerKycFlow({
       if (idFrontFile) filesWithRoles.push({ file: idFrontFile, role: "id_front" });
       if (idBackFile) filesWithRoles.push({ file: idBackFile, role: "id_back" });
       if (selfieFile) filesWithRoles.push({ file: selfieFile, role: "selfie_liveness" });
-      if (businessCertFile) filesWithRoles.push({ file: businessCertFile, role: "business_registration" });
+      if (businessCertFile)
+        filesWithRoles.push({ file: businessCertFile, role: "business_registration" });
 
       const evidenceUploadIds: string[] = [];
       const documentRoleMap: Record<string, string> = {};
@@ -512,22 +521,29 @@ export function ProducerKycFlow({
           idNumber: idNumber.trim() || undefined,
           taxId: taxId.trim() || undefined,
           dateOfBirth: entityType === "individual" ? dateOfBirth || undefined : undefined,
-          companyRegNumber: entityType !== "individual" ? companyRegNumber.trim() || undefined : undefined,
+          companyRegNumber:
+            entityType !== "individual" ? companyRegNumber.trim() || undefined : undefined,
           directorName: entityType !== "individual" ? directorName.trim() || undefined : undefined,
-          residentialAddress: entityType === "individual" ? {
-            line1: residentialLine1.trim(),
-            city: residentialCity.trim(),
-            state: residentialState.trim() || undefined,
-            postalCode: residentialPostalCode.trim() || undefined,
-            country: countryCode,
-          } : undefined,
-          businessAddress: entityType !== "individual" ? {
-            line1: businessLine1.trim(),
-            city: businessCity.trim(),
-            state: businessState.trim() || undefined,
-            postalCode: businessPostalCode.trim() || undefined,
-            country: countryCode,
-          } : undefined,
+          residentialAddress:
+            entityType === "individual"
+              ? {
+                  line1: residentialLine1.trim(),
+                  city: residentialCity.trim(),
+                  state: residentialState.trim() || undefined,
+                  postalCode: residentialPostalCode.trim() || undefined,
+                  country: countryCode,
+                }
+              : undefined,
+          businessAddress:
+            entityType !== "individual"
+              ? {
+                  line1: businessLine1.trim(),
+                  city: businessCity.trim(),
+                  state: businessState.trim() || undefined,
+                  postalCode: businessPostalCode.trim() || undefined,
+                  country: countryCode,
+                }
+              : undefined,
         }),
       });
 
@@ -557,8 +573,8 @@ export function ProducerKycFlow({
         </div>
         <h2 className="mt-4 text-xl font-bold">Verification Submitted Successfully</h2>
         <p className="mt-2 text-sm text-slate-300">
-          Your identity and payout credentials have been encrypted and submitted for compliance review.
-          Reviews typically complete within 24 to 48 hours.
+          Your identity and payout credentials have been encrypted and submitted for compliance
+          review. Reviews typically complete within 24 to 48 hours.
         </p>
         <button
           type="button"
@@ -573,7 +589,7 @@ export function ProducerKycFlow({
 
   return (
     <div className="mx-auto max-w-2xl rounded-2xl border border-slate-800 bg-slate-900/95 p-6 text-white shadow-2xl">
-            {/* Progress Tracker & Controls */}
+      {/* Progress Tracker & Controls */}
       <div className="mb-5">
         <KycProgressTracker
           currentStep={step}
@@ -599,7 +615,10 @@ export function ProducerKycFlow({
       <div className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-cyan-500/30 bg-cyan-950/30 p-3.5 text-xs text-slate-300">
         <div className="flex items-center gap-2.5">
           <ShieldCheck className="h-4 w-4 shrink-0 text-cyan-400" />
-          <span>Your information is encrypted and protected. We use it only to verify your identity and to pay you.</span>
+          <span>
+            Your information is encrypted and protected. We use it only to verify your identity and
+            to pay you. Your document photos are deleted 30 days after review.
+          </span>
           <a
             href="/help/data-protection"
             target="_blank"
@@ -629,13 +648,21 @@ export function ProducerKycFlow({
 
       {/* Stepper indicator */}
       <div className="mb-6 flex items-center justify-between border-b border-slate-800 pb-4 text-xs font-medium">
-        <span className={step === 1 ? "text-cyan-400 font-bold" : "text-slate-400"}>1. Country</span>
+        <span className={step === 1 ? "text-cyan-400 font-bold" : "text-slate-400"}>
+          1. Country
+        </span>
         <span className="text-slate-600">→</span>
-        <span className={step === 2 ? "text-cyan-400 font-bold" : "text-slate-400"}>2. Entity & Details</span>
+        <span className={step === 2 ? "text-cyan-400 font-bold" : "text-slate-400"}>
+          2. Entity & Details
+        </span>
         <span className="text-slate-600">→</span>
-        <span className={step === 3 ? "text-cyan-400 font-bold" : "text-slate-400"}>3. Phone OTP</span>
+        <span className={step === 3 ? "text-cyan-400 font-bold" : "text-slate-400"}>
+          3. Phone OTP
+        </span>
         <span className="text-slate-600">→</span>
-        <span className={step === 4 ? "text-cyan-400 font-bold" : "text-slate-400"}>4. Documents</span>
+        <span className={step === 4 ? "text-cyan-400 font-bold" : "text-slate-400"}>
+          4. Documents
+        </span>
       </div>
 
       {error && (
@@ -651,7 +678,8 @@ export function ProducerKycFlow({
           <div>
             <h3 className="text-lg font-bold">Select Country of Payout & Registration</h3>
             <p className="text-xs text-slate-400">
-              KYC and settlement requirements adapt dynamically across all 193 recognized territories.
+              KYC and settlement requirements adapt dynamically across all 193 recognized
+              territories.
             </p>
           </div>
 
@@ -750,7 +778,9 @@ export function ProducerKycFlow({
                 />
               </div>
               {dateOfBirth && !isAge18OrOlder(dateOfBirth) && (
-                <p className="mt-1 text-xs text-rose-400">You must be at least 18 years old to verify.</p>
+                <p className="mt-1 text-xs text-rose-400">
+                  You must be at least 18 years old to verify.
+                </p>
               )}
             </div>
           )}
@@ -776,7 +806,13 @@ export function ProducerKycFlow({
                     {countryRule.companyRegistry.name || "Company Registry"} Number
                   </label>
                   <KycFieldHelp
-                    helpKey={countryCode === "NG" ? "kyc.help.cac" : countryCode === "GB" ? "kyc.help.crn" : "kyc.help.ein"}
+                    helpKey={
+                      countryCode === "NG"
+                        ? "kyc.help.cac"
+                        : countryCode === "GB"
+                          ? "kyc.help.crn"
+                          : "kyc.help.ein"
+                    }
                     title="Registration Number Help"
                   />
                 </div>
@@ -808,7 +844,11 @@ export function ProducerKycFlow({
           <div className="rounded-xl border border-slate-800 bg-slate-800/30 p-4 space-y-3">
             <div className="flex items-center gap-2 text-xs font-semibold text-cyan-400">
               <MapPin className="h-4 w-4" />
-              <span>{entityType === "individual" ? "Residential Address" : "Registered Business Address"}</span>
+              <span>
+                {entityType === "individual"
+                  ? "Residential Address"
+                  : "Registered Business Address"}
+              </span>
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-300">Street Address</label>
@@ -890,9 +930,19 @@ export function ProducerKycFlow({
 
             <div>
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-medium text-slate-300">ID Document Number</label>
+                <label className="block text-xs font-medium text-slate-300">
+                  ID Document Number
+                </label>
                 <KycFieldHelp
-                  helpKey={countryCode === "NG" ? "kyc.help.nin" : countryCode === "GB" ? "kyc.help.nino" : countryCode === "US" ? "kyc.help.passport" : "kyc.help.passport"}
+                  helpKey={
+                    countryCode === "NG"
+                      ? "kyc.help.nin"
+                      : countryCode === "GB"
+                        ? "kyc.help.nino"
+                        : countryCode === "US"
+                          ? "kyc.help.passport"
+                          : "kyc.help.passport"
+                  }
                   title="ID Number Help"
                 />
               </div>
@@ -900,7 +950,10 @@ export function ProducerKycFlow({
                 type="text"
                 value={idNumber}
                 onChange={(e) => setIdNumber(e.target.value)}
-                placeholder={countryRule.acceptedPersonalIdTypes.find((t) => t.id === idTypeId)?.formatDescription || "ID Number"}
+                placeholder={
+                  countryRule.acceptedPersonalIdTypes.find((t) => t.id === idTypeId)
+                    ?.formatDescription || "ID Number"
+                }
                 className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm font-mono text-white focus:border-cyan-500 focus:outline-none"
               />
             </div>
@@ -924,9 +977,12 @@ export function ProducerKycFlow({
             <CreditCard className="h-4 w-4 shrink-0 text-amber-400 mt-0.5" />
             <div>
               <strong className="text-white">Payout Account Name Requirement: </strong>
-              When setting up your payout bank account in Part B, the bank account holder name must match{" "}
+              When setting up your payout bank account in Part B, the bank account holder name must
+              match{" "}
               <strong className="text-amber-300">
-                {entityType === "individual" ? legalName || "your legal name" : businessName || "your registered studio name"}
+                {entityType === "individual"
+                  ? legalName || "your legal name"
+                  : businessName || "your registered studio name"}
               </strong>
               . Mismatched accounts are flagged and cannot disburse funds.
             </div>
@@ -940,7 +996,8 @@ export function ProducerKycFlow({
           <div>
             <h3 className="text-lg font-bold">Mobile Phone Verification</h3>
             <p className="text-xs text-slate-400">
-              For security, earnings notifications, and multi-factor authorization, verify your mobile number.
+              For security, earnings notifications, and multi-factor authorization, verify your
+              mobile number.
             </p>
           </div>
 
@@ -962,7 +1019,8 @@ export function ProducerKycFlow({
           <div>
             <h3 className="text-lg font-bold">Document Uploads & Declaration</h3>
             <p className="text-xs text-slate-400">
-              Upload clear photos or scans of your official documents. Encrypted and stored in private vault.
+              Upload clear photos or scans of your official documents. Kept in private storage and
+              deleted 30 days after review.
             </p>
           </div>
 
@@ -970,15 +1028,17 @@ export function ProducerKycFlow({
             <div className="space-y-3">
               <div className="rounded-xl border border-slate-700 bg-slate-800/40 p-4">
                 <div className="flex items-center justify-between">
-      <label className="block text-xs font-semibold text-white">1. ID Document Front</label>
-      <button
-        type="button"
-        onClick={() => openCameraFromTap("id_card_front")}
-        className="flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-semibold text-cyan-300 hover:bg-cyan-500/20 transition"
-      >
-        <Camera className="h-3.5 w-3.5" /> Capture with Camera
-      </button>
-    </div>
+                  <label className="block text-xs font-semibold text-white">
+                    1. ID Document Front
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => openCameraFromTap("id_card_front")}
+                    className="flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-semibold text-cyan-300 hover:bg-cyan-500/20 transition"
+                  >
+                    <Camera className="h-3.5 w-3.5" /> Capture with Camera
+                  </button>
+                </div>
                 <input
                   type="file"
                   accept="application/pdf,image/jpeg,image/png,image/webp"
@@ -987,20 +1047,24 @@ export function ProducerKycFlow({
                   }}
                   className="mt-2 block w-full text-xs text-slate-400 file:mr-4 file:rounded-lg file:border-0 file:bg-cyan-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-cyan-500"
                 />
-                {idFrontFile && <p className="mt-1 text-xs text-emerald-400">Selected: {idFrontFile.name}</p>}
+                {idFrontFile && (
+                  <p className="mt-1 text-xs text-emerald-400">Selected: {idFrontFile.name}</p>
+                )}
               </div>
 
               <div className="rounded-xl border border-slate-700 bg-slate-800/40 p-4">
                 <div className="flex items-center justify-between">
-      <label className="block text-xs font-semibold text-white">2. ID Document Back (if applicable)</label>
-      <button
-        type="button"
-        onClick={() => openCameraFromTap("id_card_back")}
-        className="flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-semibold text-cyan-300 hover:bg-cyan-500/20 transition"
-      >
-        <Camera className="h-3.5 w-3.5" /> Capture with Camera
-      </button>
-    </div>
+                  <label className="block text-xs font-semibold text-white">
+                    2. ID Document Back (if applicable)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => openCameraFromTap("id_card_back")}
+                    className="flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-semibold text-cyan-300 hover:bg-cyan-500/20 transition"
+                  >
+                    <Camera className="h-3.5 w-3.5" /> Capture with Camera
+                  </button>
+                </div>
                 <input
                   type="file"
                   accept="application/pdf,image/jpeg,image/png,image/webp"
@@ -1009,35 +1073,48 @@ export function ProducerKycFlow({
                   }}
                   className="mt-2 block w-full text-xs text-slate-400 file:mr-4 file:rounded-lg file:border-0 file:bg-cyan-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-cyan-500"
                 />
-                {idBackFile && <p className="mt-1 text-xs text-emerald-400">Selected: {idBackFile.name}</p>}
+                {idBackFile && (
+                  <p className="mt-1 text-xs text-emerald-400">Selected: {idBackFile.name}</p>
+                )}
               </div>
 
               <div className="rounded-xl border border-slate-700 bg-slate-800/40 p-4">
                 <div className="flex items-center justify-between">
-      <label className="block text-xs font-semibold text-white">3. Face Liveness & Selfie Verification</label>
-      <button
-        type="button"
-        onClick={() => openCameraFromTap("face_liveness")}
-        className="flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-semibold text-cyan-300 hover:bg-cyan-500/20 transition"
-      >
-        <Camera className="h-3.5 w-3.5" /> Start Face Liveness
-      </button>
-    </div>
-                <p className="text-xs text-slate-400">Live camera capture is required for face verification. File uploads and static images are strictly rejected.</p>
+                  <label className="block text-xs font-semibold text-white">
+                    3. Face Liveness & Selfie Verification
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => openCameraFromTap("face_liveness")}
+                    className="flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-semibold text-cyan-300 hover:bg-cyan-500/20 transition"
+                  >
+                    <Camera className="h-3.5 w-3.5" /> Start Face Liveness
+                  </button>
+                </div>
+                <p className="text-xs text-slate-400">
+                  Live camera capture is required for face verification. File uploads and static
+                  images are strictly rejected.
+                </p>
                 {selfieFile ? (
                   <p className="mt-2 text-xs text-emerald-400 font-semibold flex items-center gap-1.5">
                     <CheckCircle2 className="h-3.5 w-3.5" /> Live scan recorded: {selfieFile.name}
                   </p>
                 ) : (
-                  <p className="mt-1.5 text-xs text-amber-400/90 font-medium">Live capture pending. Tap "Start Face Liveness" above.</p>
+                  <p className="mt-1.5 text-xs text-amber-400/90 font-medium">
+                    Live capture pending. Tap "Start Face Liveness" above.
+                  </p>
                 )}
               </div>
             </div>
           ) : (
             <div className="space-y-3">
               <div className="rounded-xl border border-slate-700 bg-slate-800/40 p-4">
-                <label className="block text-xs font-semibold text-white">1. Company Registration Certificate</label>
-                <p className="text-xs text-slate-400">Certificate of Incorporation, CAC registration, or business license.</p>
+                <label className="block text-xs font-semibold text-white">
+                  1. Company Registration Certificate
+                </label>
+                <p className="text-xs text-slate-400">
+                  Certificate of Incorporation, CAC registration, or business license.
+                </p>
                 <input
                   type="file"
                   accept="application/pdf,image/jpeg,image/png,image/webp"
@@ -1046,12 +1123,18 @@ export function ProducerKycFlow({
                   }}
                   className="mt-2 block w-full text-xs text-slate-400 file:mr-4 file:rounded-lg file:border-0 file:bg-cyan-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-cyan-500"
                 />
-                {businessCertFile && <p className="mt-1 text-xs text-emerald-400">Selected: {businessCertFile.name}</p>}
+                {businessCertFile && (
+                  <p className="mt-1 text-xs text-emerald-400">Selected: {businessCertFile.name}</p>
+                )}
               </div>
 
               <div className="rounded-xl border border-slate-700 bg-slate-800/40 p-4">
-                <label className="block text-xs font-semibold text-white">2. Managing Director Government ID</label>
-                <p className="text-xs text-slate-400">Passport, National ID or Driver's License of authorized director.</p>
+                <label className="block text-xs font-semibold text-white">
+                  2. Managing Director Government ID
+                </label>
+                <p className="text-xs text-slate-400">
+                  Passport, National ID or Driver's License of authorized director.
+                </p>
                 <input
                   type="file"
                   accept="application/pdf,image/jpeg,image/png,image/webp"
@@ -1060,7 +1143,9 @@ export function ProducerKycFlow({
                   }}
                   className="mt-2 block w-full text-xs text-slate-400 file:mr-4 file:rounded-lg file:border-0 file:bg-cyan-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-cyan-500"
                 />
-                {idFrontFile && <p className="mt-1 text-xs text-emerald-400">Selected: {idFrontFile.name}</p>}
+                {idFrontFile && (
+                  <p className="mt-1 text-xs text-emerald-400">Selected: {idFrontFile.name}</p>
+                )}
               </div>
             </div>
           )}
@@ -1073,8 +1158,9 @@ export function ProducerKycFlow({
               className="mt-0.5 rounded border-slate-700 text-cyan-600 focus:ring-cyan-500"
             />
             <span>
-              I declare under penalty of perjury that the submitted information is true and accurate. I hold
-              all necessary rights to upload content, represent this entity, and receive streaming earnings on BQ SQWAD TV.
+              I declare under penalty of perjury that the submitted information is true and
+              accurate. I hold all necessary rights to upload content, represent this entity, and
+              receive streaming earnings on BQ SQWAD TV.
             </span>
           </label>
         </div>
@@ -1126,9 +1212,15 @@ export function ProducerKycFlow({
             <div className="flex flex-col sm:flex-row items-end gap-3">
               <p className="text-[10px] text-slate-400 max-w-xs text-right">
                 By submitting, you consent to identity verification under our{" "}
-                <a href="/help/data-protection" target="_blank" rel="noreferrer" className="text-cyan-300 underline font-medium">
+                <a
+                  href="/help/data-protection"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-cyan-300 underline font-medium"
+                >
                   Data Protection &amp; Trust Policy
-                </a>.
+                </a>
+                .
               </p>
               <button
                 type="button"
@@ -1136,13 +1228,13 @@ export function ProducerKycFlow({
                 onClick={handleSubmit}
                 className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-6 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
               >
-              {submitting ? (
-                <RefreshCw className="h-4 w-4 animate-spin" />
-              ) : (
-                <ShieldCheck className="h-4 w-4" />
-              )}
-              Submit for Verification
-            </button>
+                {submitting ? (
+                  <RefreshCw className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ShieldCheck className="h-4 w-4" />
+                )}
+                Submit for Verification
+              </button>
             </div>
           )}
         </div>

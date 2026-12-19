@@ -1,3 +1,4 @@
+import { cancelKycDocumentPurge } from "@/lib/server/kyc/document-purge";
 import { calculateKycRiskScore } from "@/lib/server/kyc/risk-scoring";
 import { maskIdNumber } from "@/lib/server/kyc/types";
 import { getKycVerifier } from "@/lib/server/kyc/verifier";
@@ -391,6 +392,7 @@ export const Route = createFileRoute("/api/public/v1/producer/verification")({
             verificationReviewedBy: null,
             verificationReviewReason: null,
           });
+          await cancelKycDocumentPurge(fs, user.uid);
           for (const uploadId of body.evidenceUploadIds) {
             await fs.patchDoc("producerVerificationUploads/" + uploadId, {
               status: "attached",

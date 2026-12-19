@@ -1,3 +1,4 @@
+import { purgeDueKycDocuments, scheduleKycDocumentPurge } from "@/lib/server/kyc/document-purge";
 import { reviewKycProfile } from "@/lib/server/kyc/persistence";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
@@ -247,6 +248,16 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/producers/$uid/
             verificationReviewReason: body.reason,
             verificationLastAction: action,
           });
+          if (action === "approve" || action === "reject") {
+            // Original files go 30 days after the decision; the decision record stays.
+            await scheduleKycDocumentPurge(fs, uid, paths, new Date(now)).catch((error) =>
+              console.warn(
+                "[KYC] could not schedule document deletion",
+                String(error).slice(0, 160),
+              ),
+            );
+          }
+          await purgeDueKycDocuments(fs, new Date(), 5).catch(() => undefined);
           await fs.setDoc(
             "producerVerificationReviews/" + crypto.randomUUID().replace(/-/g, ""),
             {
