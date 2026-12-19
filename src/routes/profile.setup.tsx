@@ -9,14 +9,10 @@ import {
 
 export const Route = createFileRoute("/profile/setup")({ component: ProfileSetupPage });
 
-type LegalPage = { slug: string; title: string; body: string; version: number; accepted: boolean };
-
 function ProfileSetupPage() {
   const [ready, setReady] = useState(false);
   const [dateOfBirth, setDateOfBirth] = useState("");
-  const [accepted, setAccepted] = useState(false);
   const [needsProfile, setNeedsProfile] = useState(true);
-  const [pages, setPages] = useState<LegalPage[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [slow, setSlow] = useState(false);
@@ -46,28 +42,10 @@ function ProfileSetupPage() {
           return;
         }
         setNeedsProfile(account.profileComplete !== true);
-        const controller = new AbortController();
-        const abortTimer = window.setTimeout(() => controller.abort(), 15_000);
-        const response = await fetch("/api/public/v1/legal/status?audience=public", {
-          headers: await getWebAuthHeaders(token),
-          cache: "no-store",
-          signal: controller.signal,
-        }).finally(() => window.clearTimeout(abortTimer));
-        if (!response.ok)
-          throw new Error(
-            "We could not load the latest Terms and Privacy Policy. You can still review them using the links below.",
-          );
-        const result = (await response.json()) as {
-          pages?: LegalPage[];
-          acceptanceRequired?: boolean;
-        };
-        if (!active) return;
         if (account.profileComplete === true) {
-          // Existing accounts are never sent through onboarding for a legal-page update.
           window.location.replace("/");
           return;
         }
-        setPages(result.pages ?? []);
         setReady(true);
       } catch (error) {
         if (active) {
@@ -92,19 +70,6 @@ function ProfileSetupPage() {
     try {
       const token = await getActiveWebIdToken();
       if (!token) throw new Error("Your sign-in session expired. Please sign in again.");
-      if (!accepted) throw new Error("Please review and accept the Terms and Privacy Policy.");
-      const requiredSlugs = pages.filter((page) => !page.accepted).map((page) => page.slug);
-      if (requiredSlugs.length) {
-        const legalResponse = await fetch("/api/public/v1/legal/acceptance", {
-          method: "POST",
-          headers: { ...(await getWebAuthHeaders(token)), "content-type": "application/json" },
-          body: JSON.stringify({ audience: "public", acceptedSlugs: requiredSlugs }),
-        });
-        const legalResult = (await legalResponse.json()) as { accepted?: boolean; error?: string };
-        if (!legalResponse.ok || legalResult.accepted !== true) {
-          throw new Error(legalResult.error ?? "Your legal acceptance could not be saved.");
-        }
-      }
       if (needsProfile) {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) {
           throw new Error("Enter your date of birth in YYYY-MM-DD format.");
@@ -181,34 +146,6 @@ function ProfileSetupPage() {
               />
             </label>
           )}
-          <div className="rounded-lg border border-border p-3 text-sm">
-            <p className="font-medium">Please review the current legal documents:</p>
-            <ul className="mt-2 list-disc space-y-1 pl-5">
-              <li>
-                <a className="underline" href="/legal/terms" target="_blank" rel="noreferrer">
-                  Terms of Service
-                </a>
-              </li>
-              <li>
-                <a
-                  className="underline"
-                  href="/legal/privacy-policy"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Privacy Policy
-                </a>
-              </li>
-            </ul>
-            <label className="mt-3 flex items-start gap-2">
-              <input
-                type="checkbox"
-                checked={accepted}
-                onChange={(event) => setAccepted(event.target.checked)}
-              />
-              <span>I have read and accept the applicable Terms and Privacy Policy.</span>
-            </label>
-          </div>
           {message && (
             <p role="alert" className="text-sm text-destructive">
               {message}
