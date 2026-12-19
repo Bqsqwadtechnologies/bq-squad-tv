@@ -53,6 +53,7 @@ interface PartyState {
   everyoneControls?: boolean;
   controlledBy?: string;
   syncedAt?: string;
+  sponsors?: Record<string, { payerUid: string; payerName: string; since: string }>;
   contentRating: string;
   maxParticipants: number;
   hostUid: string;
@@ -150,6 +151,7 @@ function WatchPartyPage() {
           ...(party.contentAssetId ? { contentAssetId: party.contentAssetId } : {}),
           clientPlatform: "web",
           idempotencyKey: crypto.randomUUID(),
+          watchPartyId: party.id,
         }),
       });
       const id = String(result["sessionId"] ?? "");
@@ -160,10 +162,13 @@ function WatchPartyPage() {
       leaseTokenRef.current = String(result["leaseToken"] ?? "");
       setPlaybackUrl(url);
       const paid = result["paidPlayback"] !== false && Number(result["ratePerMinuteMinor"]) > 0;
+      const sponsor = party.sponsors?.[currentUid];
       setStreamNote(
-        paid
-          ? "You pay for your own viewing at this title's normal rate."
-          : "Free to watch. No charges will be applied.",
+        !paid
+          ? "Free to watch. No charges will be applied."
+          : sponsor
+            ? `${sponsor.payerName} is paying for your viewing.`
+            : "You pay for your own viewing at this title's normal rate.",
       );
       // Join at the room's current moment.
       setTimeout(() => {
@@ -212,8 +217,18 @@ function WatchPartyPage() {
             sessionRef.current = "";
           }
         })
-        .catch(() => {
-          // A missed beat is fine; the server lease lasts longer than one interval.
+        .catch((err) => {
+          // The sponsor stopped paying: settle the stream, then carry on on the viewer's wallet.
+          if (err instanceof Error && /stopped/i.test(err.message) && sessionRef.current) {
+            const id = sessionRef.current;
+            sessionRef.current = "";
+            setPlaybackUrl("");
+            setStreamNote(err.message);
+            void sessionApi("/api/public/v1/sessions/" + encodeURIComponent(id) + "/end", {
+              method: "POST",
+            }).catch(() => {});
+          }
+          // Otherwise a missed beat is fine; the server lease lasts longer than one interval.
         });
     }, 30000);
     return () => window.clearInterval(timer);
@@ -355,6 +370,32 @@ function WatchPartyPage() {
       });
     } catch {
       // control change error
+    }
+  }
+
+  async function handleSponsor(targetUids: string[], pay: boolean) {
+    if (!token || targetUids.length === 0) return;
+    if (
+      pay &&
+      !confirm(
+        targetUids.length === 1
+          ? "Pay for this person's viewing from your wallet, at the normal rate, until you stop or the party ends?"
+          : `Pay for ${targetUids.length} people's viewing from your wallet, at the normal rate, until you stop or the party ends?`,
+      )
+    )
+      return;
+    try {
+      const res = await fetch(`/api/public/v1/watch-parties/${encodeURIComponent(partyId)}`, {
+        method: "POST",
+        headers: await getWebAuthHeaders(token),
+        body: JSON.stringify({ action: pay ? "sponsor" : "unsponsor", targetUids }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.sponsors)
+        setParty((prev) => (prev ? { ...prev, sponsors: data.sponsors } : prev));
+      else if (!res.ok) alert(data.message || "That did not work. Try again.");
+    } catch {
+      // sponsor error
     }
   }
 
@@ -714,6 +755,52 @@ function WatchPartyPage() {
               </h2>
               <span className="text-[10px] text-cyan-400">{party.contentRating} rated</span>
             </div>
+            {token && party.status === "active" ? (
+              <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
+                {(() => {
+                  const others = (party.participants ?? [])
+                    .map((p) => p.uid)
+                    .filter((uid) => uid !== currentUid && !party.sponsors?.[uid]);
+                  const mine = Object.entries(party.sponsors ?? {})
+                    .filter(([, v]) => v.payerUid === currentUid)
+                    .map(([uid]) => uid);
+                  return (
+                    <>
+                      {others.length > 0 ? (
+                        <button
+                          onClick={() => handleSponsor(others, true)}
+                          className="rounded-lg border border-amber-400/30 px-2 py-0.5 text-amber-200 hover:bg-amber-400/10"
+                        >
+                          Pay for everyone else
+                        </button>
+                      ) : null}
+                      {mine.length > 0 ? (
+                        <span>
+                          You pay for {mine.length} {mine.length === 1 ? "person" : "people"} ·{" "}
+                          <button
+                            onClick={() => handleSponsor(mine, false)}
+                            className="underline text-amber-300"
+                          >
+                            Stop all
+                          </button>
+                        </span>
+                      ) : null}
+                      {party.sponsors?.[currentUid] ? (
+                        <span>
+                          {party.sponsors[currentUid]!.payerName} pays for you ·{" "}
+                          <button
+                            onClick={() => handleSponsor([currentUid], false)}
+                            className="underline text-amber-300"
+                          >
+                            Pay myself
+                          </button>
+                        </span>
+                      ) : null}
+                    </>
+                  );
+                })()}
+              </div>
+            ) : null}
             {isHost ? (
               <label className="mb-2 flex items-center gap-2 text-[11px] text-slate-300">
                 <input
@@ -738,6 +825,35 @@ function WatchPartyPage() {
                     <span className="text-[9px] bg-emerald-400/20 text-emerald-300 px-1 rounded">
                       Controls
                     </span>
+                  ) : null}
+                  {party.sponsors?.[p.uid] ? (
+                    <span
+                      className="text-[9px] bg-amber-400/20 text-amber-200 px-1 rounded"
+                      title={`${party.sponsors[p.uid]!.payerName} pays for this viewer`}
+                    >
+                      {party.sponsors[p.uid]!.payerUid === currentUid
+                        ? "You pay"
+                        : `Paid by ${party.sponsors[p.uid]!.payerName}`}
+                    </span>
+                  ) : null}
+                  {token && p.uid !== currentUid && party.status === "active" ? (
+                    party.sponsors?.[p.uid]?.payerUid === currentUid ? (
+                      <button
+                        onClick={() => handleSponsor([p.uid], false)}
+                        title="Stop paying for this viewer"
+                        className="text-[9px] text-amber-300 hover:text-amber-200 underline ml-0.5"
+                      >
+                        Stop
+                      </button>
+                    ) : !party.sponsors?.[p.uid] ? (
+                      <button
+                        onClick={() => handleSponsor([p.uid], true)}
+                        title="Pay for this viewer's watching"
+                        className="text-[9px] text-amber-300 hover:text-amber-200 underline ml-0.5"
+                      >
+                        Pay for
+                      </button>
+                    ) : null
                   ) : null}
                   {isHost && !p.isHost && !party.everyoneControls ? (
                     <button

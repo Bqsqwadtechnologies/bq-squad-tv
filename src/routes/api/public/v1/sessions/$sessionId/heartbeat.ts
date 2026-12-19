@@ -1,3 +1,4 @@
+import { partyPayerFor, sessionPayerUid } from "@/lib/server/watch-party";
 import { createFileRoute } from "@tanstack/react-router";
 import { cachingFirestore } from "@/lib/server/catalog-cache";
 import { resolveSessionViewer, withoutGuestWalletWrites } from "@/lib/server/guest-viewer";
@@ -67,19 +68,34 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
           const now = new Date();
           const nowIso = now.toISOString();
           const sessionPath = "sessions/" + sessionId;
-          const walletPath = "wallets/" + user.uid;
           const holdPath = "walletHolds/" + sessionId;
           const receiptPath = sessionPath + "/heartbeats/" + clientSequence;
           const activeSessionsPath = "activeSessions/" + user.uid;
           const budgetMonth = nowIso.slice(0, 7);
-          const monthlyUsagePath = "walletMonthlyUsage/" + user.uid + "_" + budgetMonth;
-          const monthlyBudgetAlertPath = "walletBudgetAlerts/" + user.uid + "_" + budgetMonth;
-          const lowBalanceAlertPath = "walletLowBalanceAlerts/" + user.uid + "_" + budgetMonth;
           const initialSession = requireSessionOwned(
             await fs.getDoc(sessionPath),
             sessionId,
             user.uid,
           );
+          // Whoever pays for this stream: the viewer, or a watch-party sponsor.
+          const billUid = sessionPayerUid(initialSession, user.uid);
+          if (billUid !== user.uid) {
+            const partyId = initialSession["watchPartyId"];
+            const party =
+              typeof partyId === "string" ? await fs.getDoc("watch_parties/" + partyId) : null;
+            if (partyPayerFor(party, user.uid) !== billUid) {
+              // The sponsor stopped paying or the party ended: nothing more goes on their wallet.
+              throw new ApiError(
+                409,
+                "SPONSOR_ENDED",
+                "The person paying for your stream stopped. Start again to watch on your own wallet.",
+              );
+            }
+          }
+          const walletPath = "wallets/" + billUid;
+          const monthlyUsagePath = "walletMonthlyUsage/" + billUid + "_" + budgetMonth;
+          const monthlyBudgetAlertPath = "walletBudgetAlerts/" + billUid + "_" + budgetMonth;
+          const lowBalanceAlertPath = "walletLowBalanceAlerts/" + billUid + "_" + budgetMonth;
           if (leaseToken) {
             const lease = await verifySessionLeaseToken(leaseToken, sessionId);
             const lastSequence = integer(initialSession["lastClientSequence"]);
@@ -332,6 +348,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
                   name: fs.docName(holdPath),
                   fields: encodeFields({
                     uid: user.uid,
+                    payerUid: billUid,
                     sessionId,
                     amountMinor: nextHold.holdMinor,
                     currency,
@@ -385,7 +402,8 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
                 update: {
                   name: fs.docName("ledger/" + crypto.randomUUID()),
                   fields: encodeFields({
-                    uid: user.uid,
+                    uid: billUid,
+                    ...(billUid !== user.uid ? { paidForUid: user.uid } : {}),
                     sessionId,
                     kind: "watch_charge",
                     description: "Channel viewing",
@@ -404,7 +422,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
                 update: {
                   name: fs.docName(monthlyUsagePath),
                   fields: encodeFields({
-                    uid: user.uid,
+                    uid: billUid,
                     month: budgetMonth,
                     spentMinor: nextMonthlySpent,
                     currency,
@@ -426,7 +444,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
                     update: {
                       name: fs.docName(monthlyBudgetAlertPath),
                       fields: encodeFields({
-                        uid: user.uid,
+                        uid: billUid,
                         month: budgetMonth,
                         crossedAt: nowIso,
                         budgetMinor: monthlyBudget,
@@ -437,7 +455,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
                   },
                   {
                     update: {
-                      name: fs.docName("users/" + user.uid + "/notifications/" + notificationId),
+                      name: fs.docName("users/" + billUid + "/notifications/" + notificationId),
                       fields: encodeFields({
                         title: "Monthly viewing budget reached",
                         body: "Your viewing charges have reached the monthly budget you set. You can review your wallet controls at any time.",
@@ -463,7 +481,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
                     update: {
                       name: fs.docName(lowBalanceAlertPath),
                       fields: encodeFields({
-                        uid: user.uid,
+                        uid: billUid,
                         month: budgetMonth,
                         crossedAt: nowIso,
                         thresholdMinor: lowBalanceThreshold,
@@ -474,7 +492,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
                   },
                   {
                     update: {
-                      name: fs.docName("users/" + user.uid + "/notifications/" + notificationId),
+                      name: fs.docName("users/" + billUid + "/notifications/" + notificationId),
                       fields: encodeFields({
                         title: "Wallet balance is low",
                         body: "Your wallet balance has reached the low-balance alert level you selected.",

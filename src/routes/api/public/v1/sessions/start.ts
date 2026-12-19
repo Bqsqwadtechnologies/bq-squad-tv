@@ -1,3 +1,4 @@
+import { partyPayerFor } from "@/lib/server/watch-party";
 import { verifyPreviewToken } from "@/lib/server/preview-grants";
 import { viewerCountryFor } from "@/lib/server/residency";
 import { isAvailableInRegion } from "@/lib/server/region-availability";
@@ -69,6 +70,11 @@ const bodySchema = z.object({
   integrityToken: z.string().min(1).max(20_000).optional(),
   idempotencyKey: z.string().uuid(),
   previewToken: z.string().optional(),
+  /** Watching inside a watch party: someone in the room may be paying for this viewer. */
+  watchPartyId: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{1,100}$/)
+    .optional(),
 });
 
 async function makePlaybackUrl(
@@ -329,7 +335,21 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
                 ? (channel["license"] as Record<string, unknown>)
                 : null;
           const pricing = await getPricingConfig(fs);
-          const wallet = await getWallet(fs, user.uid);
+          // A watch-party sponsor pays only for the party's own title.
+          let billUid = user.uid;
+          let watchPartyId: string | null = null;
+          if (body.watchPartyId && !guest) {
+            const party = await fs.getDoc("watch_parties/" + body.watchPartyId);
+            const sameTitle =
+              party &&
+              party["channelId"] === body.channelId &&
+              (!party["contentAssetId"] || party["contentAssetId"] === assetId);
+            if (party && sameTitle) {
+              watchPartyId = body.watchPartyId;
+              billUid = partyPayerFor(party, user.uid);
+            }
+          }
+          const wallet = await getWallet(fs, billUid);
           const walletCurrency = wallet.currency;
           const assetRates =
             asset["ratePerMinuteByCurrency"] && typeof asset["ratePerMinuteByCurrency"] === "object"
@@ -576,7 +596,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
           const now = new Date();
           const nowIso = now.toISOString();
           const budgetMonth = nowIso.slice(0, 7);
-          const monthlyUsagePath = "walletMonthlyUsage/" + user.uid + "_" + budgetMonth;
+          const monthlyUsagePath = "walletMonthlyUsage/" + billUid + "_" + budgetMonth;
           const playbackUrl = await makePlaybackUrl(request.url, sessionId, user.uid, storagePath);
           const egressGrant = await reserveExpectedStorageEgress(
             fs,
@@ -585,7 +605,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
             initialEgressBytes,
           );
           const activeSessionsPath = "activeSessions/" + user.uid;
-          const walletPath = "wallets/" + user.uid;
+          const walletPath = "wallets/" + billUid;
           const holdPath = "walletHolds/" + sessionId;
           const configuredSessionLimit = integer(pricing["maxConcurrentSessions"]);
           const maxConcurrentSessions =
@@ -596,6 +616,8 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
               : 2;
           const sessionFields = {
             uid: user.uid,
+            payerUid: billUid,
+            watchPartyId,
             channelId: body.channelId,
             contentAssetId: assetId,
             producerUid: producerUid || null,
@@ -776,6 +798,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
                           name: fs.docName(holdPath),
                           fields: encodeFields({
                             uid: user.uid,
+                            payerUid: billUid,
                             sessionId,
                             amountMinor: hold.holdMinor,
                             currency,

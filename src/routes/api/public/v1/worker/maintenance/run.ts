@@ -403,7 +403,12 @@ export const Route = createFileRoute("/api/public/v1/worker/maintenance/run")({
                 );
               }
               const holdPath = "walletHolds/" + holdRow.__id;
-              const walletPath = "wallets/" + uid;
+              // A watch-party sponsor's hold sits on the sponsor's wallet.
+              const payerUid =
+                typeof holdRow["payerUid"] === "string" && holdRow["payerUid"]
+                  ? holdRow["payerUid"]
+                  : uid;
+              const walletPath = "wallets/" + payerUid;
               const sessionPath = "sessions/" + sessionId;
               const activeSessionsPath = "activeSessions/" + uid;
               const expired = await fs.transact(

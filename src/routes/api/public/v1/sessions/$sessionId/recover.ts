@@ -1,3 +1,4 @@
+import { sessionPayerUid } from "@/lib/server/watch-party";
 import { createFileRoute } from "@tanstack/react-router";
 import { Firestore, FirestoreWrite, encodeFields } from "@/lib/server/firebase-admin";
 import { errorBody, requireUser } from "@/lib/server/api";
@@ -21,7 +22,8 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/recover
           const nowIso = new Date().toISOString();
 
           const sessionPath = "sessions/" + sessionId;
-          const walletPath = "wallets/" + user.uid;
+          const billUid = sessionPayerUid(await fs.getDoc(sessionPath), user.uid);
+          const walletPath = "wallets/" + billUid;
           const holdPath = "walletHolds/" + sessionId;
           const activeSessionsPath = "activeSessions/" + user.uid;
           const readPaths = [sessionPath, walletPath, activeSessionsPath, holdPath];

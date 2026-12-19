@@ -1,3 +1,4 @@
+import { sessionPayerUid } from "@/lib/server/watch-party";
 import { createFileRoute } from "@tanstack/react-router";
 import { resolveSessionViewer, withoutGuestWalletWrites } from "@/lib/server/guest-viewer";
 import {
@@ -35,17 +36,22 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/end")({
           const fs = await Firestore.create();
           const viewer = await resolveSessionViewer(request, fs, sessionId);
           const user = { uid: viewer.uid };
-          const guestWalletDocs = [fs.docName("wallets/" + viewer.uid), fs.docName("walletHolds/" + sessionId)];
+          const guestWalletDocs = [
+            fs.docName("wallets/" + viewer.uid),
+            fs.docName("walletHolds/" + sessionId),
+          ];
           const now = new Date();
           const nowIso = now.toISOString();
           const sessionPath = "sessions/" + sessionId;
-          const walletPath = "wallets/" + user.uid;
           const holdPath = "walletHolds/" + sessionId;
           const initialSession = requireSessionOwned(
             await fs.getDoc(sessionPath),
             sessionId,
             user.uid,
           );
+          // The last viewing interval goes on the same wallet that paid for the stream.
+          const billUid = sessionPayerUid(initialSession, user.uid);
+          const walletPath = "wallets/" + billUid;
           const producerUid =
             typeof initialSession["producerUid"] === "string"
               ? (initialSession["producerUid"] as string)
@@ -85,38 +91,44 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/end")({
               });
               return {
                 result: toSessionSnapshot(sessionId, session, balance, null),
-                writes: withoutGuestWalletWrites([
-                  {
-                    update: {
-                      name: fs.docName(walletPath),
-                      fields: encodeFields({
-                        heldBalanceMinor: releasedHold.heldBalanceMinor,
-                        updatedAt: nowIso,
-                      }),
+                writes: withoutGuestWalletWrites(
+                  [
+                    {
+                      update: {
+                        name: fs.docName(walletPath),
+                        fields: encodeFields({
+                          heldBalanceMinor: releasedHold.heldBalanceMinor,
+                          updatedAt: nowIso,
+                        }),
+                      },
+                      updateMask: { fieldPaths: ["heldBalanceMinor", "updatedAt"] },
                     },
-                    updateMask: { fieldPaths: ["heldBalanceMinor", "updatedAt"] },
-                  },
-                  {
-                    update: {
-                      name: fs.docName(sessionPath),
-                      fields: encodeFields({ walletHoldMinor: 0, updatedAt: nowIso }),
+                    {
+                      update: {
+                        name: fs.docName(sessionPath),
+                        fields: encodeFields({ walletHoldMinor: 0, updatedAt: nowIso }),
+                      },
+                      updateMask: { fieldPaths: ["walletHoldMinor", "updatedAt"] },
                     },
-                    updateMask: { fieldPaths: ["walletHoldMinor", "updatedAt"] },
-                  },
-                  {
-                    update: {
-                      name: fs.docName(holdPath),
-                      fields: encodeFields({
-                        amountMinor: 0,
-                        status: "released",
-                        expiresAt: null,
-                        updatedAt: nowIso,
-                      }),
+                    {
+                      update: {
+                        name: fs.docName(holdPath),
+                        fields: encodeFields({
+                          amountMinor: 0,
+                          status: "released",
+                          expiresAt: null,
+                          updatedAt: nowIso,
+                        }),
+                      },
+                      updateMask: {
+                        fieldPaths: ["amountMinor", "status", "expiresAt", "updatedAt"],
+                      },
+                      ...(docs[3] ? {} : { currentDocument: { exists: false } }),
                     },
-                    updateMask: { fieldPaths: ["amountMinor", "status", "expiresAt", "updatedAt"] },
-                    ...(docs[3] ? {} : { currentDocument: { exists: false } }),
-                  },
-                ], viewer.guest, guestWalletDocs),
+                  ],
+                  viewer.guest,
+                  guestWalletDocs,
+                ),
               };
             }
             if (producerPath && !producer) {
@@ -252,7 +264,8 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/end")({
                 update: {
                   name: fs.docName("ledger/" + crypto.randomUUID()),
                   fields: encodeFields({
-                    uid: user.uid,
+                    uid: billUid,
+                    ...(billUid !== user.uid ? { paidForUid: user.uid } : {}),
                     sessionId,
                     kind: "watch_charge",
                     description: "Channel viewing",

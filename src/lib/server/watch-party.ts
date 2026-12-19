@@ -26,3 +26,45 @@ export function canControlParty(party: Record<string, unknown>, uid: string): bo
   if (party["everyoneControls"] === true) return true;
   return Array.isArray(party["controllerUids"]) && party["controllerUids"].includes(uid);
 }
+
+/** Someone in the room paying for another viewer's stream. */
+export interface PartySponsor {
+  payerUid: string;
+  payerName: string;
+  since: string;
+}
+
+export function partySponsors(party: Record<string, unknown> | null): Record<string, PartySponsor> {
+  const raw = party?.["sponsors"];
+  if (!raw || typeof raw !== "object") return {};
+  const out: Record<string, PartySponsor> = {};
+  for (const [uid, value] of Object.entries(raw as Record<string, unknown>)) {
+    const v = value as Record<string, unknown> | null;
+    if (v && typeof v["payerUid"] === "string") {
+      out[uid] = {
+        payerUid: v["payerUid"],
+        payerName: typeof v["payerName"] === "string" ? v["payerName"] : "Viewer",
+        since: typeof v["since"] === "string" ? v["since"] : "",
+      };
+    }
+  }
+  return out;
+}
+
+/**
+ * Whose wallet pays for this viewer's stream of the party title: the sponsor's while the
+ * party is open and the sponsorship stands (even after the sponsor leaves), else the viewer's.
+ */
+export function partyPayerFor(party: Record<string, unknown> | null, viewerUid: string): string {
+  if (!party || party["status"] !== "active") return viewerUid;
+  return partySponsors(party)[viewerUid]?.payerUid ?? viewerUid;
+}
+
+/** The wallet a playback session charges. Older sessions have no payer and charge the viewer. */
+export function sessionPayerUid(
+  session: Record<string, unknown> | null,
+  viewerUid: string,
+): string {
+  const payer = session?.["payerUid"];
+  return typeof payer === "string" && payer ? payer : viewerUid;
+}

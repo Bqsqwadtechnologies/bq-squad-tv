@@ -2,10 +2,22 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
-import { canControlParty, displayName, publicParty } from "@/lib/server/watch-party";
+import { canControlParty, displayName, partySponsors, publicParty } from "@/lib/server/watch-party";
 
 const partyActionSchema = z.object({
-  action: z.enum(["join", "sync", "heartbeat", "chat", "kick", "end", "set_control"]),
+  action: z.enum([
+    "join",
+    "sync",
+    "heartbeat",
+    "chat",
+    "kick",
+    "end",
+    "set_control",
+    "sponsor",
+    "unsponsor",
+  ]),
+  /** sponsor: the people the caller will pay for (their streams of this title, at the normal rate). */
+  targetUids: z.array(z.string().trim().min(1).max(128)).max(100).optional(),
   /** set_control: whether targetUid (or everyone, when targetUid is "*") may control playback. */
   canControl: z.boolean().optional(),
   currentTime: z.number().min(0).optional(),
@@ -217,9 +229,13 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
               kickedUids.push(body.targetUid);
             }
 
+            // A removed viewer is no longer paid for by anyone in the room.
+            const sponsors = partySponsors(party);
+            delete sponsors[body.targetUid];
             await fs.patchDoc(`watch_parties/${partyId}`, {
               participants: updatedParticipants,
               kickedUids,
+              sponsors,
               updatedAt: now,
             });
 
@@ -251,7 +267,58 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
             return Response.json({ success: true, controllerUids: next });
           }
 
-          // 7. END (Host only)
+          // 7. SPONSOR: anyone in the room can pay for chosen people. It keeps going after the
+          // payer leaves, until the payer stops it, the person declines, or the party ends.
+          if (body.action === "sponsor") {
+            if (!participants.some((p) => p.uid === user.uid)) {
+              throw new ApiError(403, "NOT_IN_PARTY", "Join the watch party first.");
+            }
+            const targets = Array.from(
+              new Set([...(body.targetUids ?? []), ...(body.targetUid ? [body.targetUid] : [])]),
+            ).filter((uid) => uid !== user.uid);
+            if (targets.length === 0) {
+              throw new ApiError(400, "MISSING_TARGET", "Choose who you want to pay for.");
+            }
+            const inRoom = new Set(participants.map((p) => String(p.uid)));
+            if (targets.some((uid) => !inRoom.has(uid))) {
+              throw new ApiError(400, "NOT_IN_PARTY", "You can only pay for people in this room.");
+            }
+            const sponsors = partySponsors(party);
+            for (const uid of targets) {
+              sponsors[uid] = {
+                payerUid: user.uid,
+                payerName: displayName(user.email),
+                since: now,
+              };
+            }
+            await fs.patchDoc(`watch_parties/${partyId}`, { sponsors, updatedAt: now });
+            return Response.json({ success: true, sponsors });
+          }
+
+          // 8. UNSPONSOR: the payer stops paying, or the person declines being paid for.
+          if (body.action === "unsponsor") {
+            const sponsors = partySponsors(party);
+            const targets = Array.from(
+              new Set([...(body.targetUids ?? []), ...(body.targetUid ? [body.targetUid] : [])]),
+            );
+            if (targets.length === 0) targets.push(user.uid);
+            for (const uid of targets) {
+              const entry = sponsors[uid];
+              if (!entry) continue;
+              if (entry.payerUid !== user.uid && uid !== user.uid) {
+                throw new ApiError(
+                  403,
+                  "NOT_YOUR_SPONSORSHIP",
+                  "Only the payer or the person paid for can stop this.",
+                );
+              }
+              delete sponsors[uid];
+            }
+            await fs.patchDoc(`watch_parties/${partyId}`, { sponsors, updatedAt: now });
+            return Response.json({ success: true, sponsors });
+          }
+
+          // 9. END (Host only)
           if (body.action === "end") {
             if (!isHost) {
               throw new ApiError(403, "HOST_ONLY", "Only the party host can end the room.");

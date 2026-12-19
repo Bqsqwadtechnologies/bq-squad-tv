@@ -265,6 +265,28 @@ describe("Batch 10 Viewer features", () => {
     });
     expect(allowedSync.status).toBe(200);
 
+    // The friend pays for the host; the host can decline
+    const sponsorRes = await watchPartyInstance.handlers.POST({
+      request: new Request(`http://localhost/api/public/v1/watch-parties/${partyId}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "sponsor", targetUids: [createData.party.hostUid] }),
+      }),
+      params: { partyId },
+    });
+    expect(sponsorRes.status).toBe(200);
+    const sponsorData = await sponsorRes.json();
+    expect(sponsorData.sponsors[createData.party.hostUid].payerUid).toBe("friend_202");
+    const strangerRes = await watchPartyInstance.handlers.POST({
+      request: new Request(`http://localhost/api/public/v1/watch-parties/${partyId}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "sponsor", targetUids: ["not_in_room"] }),
+      }),
+      params: { partyId },
+    });
+    expect(strangerRes.status).toBe(400);
+
     // 4. Test Kids mode restriction: user with kidsModeLocked cannot create or join 18+ party
     currentUser = { ...currentUser, uid: "child_user", email: "child@bqsqwad.tv" };
     await memoryDb.setDoc("users/child_user", { isUnder18: true, kidsModeLocked: true });
