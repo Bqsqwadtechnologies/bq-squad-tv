@@ -126,10 +126,10 @@ describe("legal page readiness never blocks playback", () => {
   const fsWith = (pages: Record<string, Record<string, unknown> | null>) =>
     ({ getDoc: async (path: string) => pages[path] ?? null }) as unknown as Firestore;
 
-  it("returns (not throws) a readiness problem when legal pages are unpublished", async () => {
+  it("never blocks playback when legal pages are unpublished", async () => {
     const problem = await legalAcceptanceProblem(fsWith({}), "uid-1", "public");
-    expect(problem).toBeInstanceOf(ApiError);
-    expect(isLegalReadinessError(problem)).toBe(true);
+    expect(problem).toBeNull();
+    expect(isLegalReadinessError(problem)).toBe(false);
   });
 
   it("still requires the viewer's acceptance once the pages are published", async () => {
