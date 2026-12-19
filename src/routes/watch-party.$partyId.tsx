@@ -81,6 +81,9 @@ function WatchPartyPage() {
   const [token, setToken] = useState("");
   // Fill the TV-shaped box by default, like the main player; double-tap or the button shows the whole picture.
   const [fillScreen, setFillScreen] = useState(true);
+  // Pinch (or Ctrl + scroll on a computer) zooms the picture up to 4x, like the main player.
+  const [videoZoom, setVideoZoom] = useState(1);
+  const pinchRef = useRef<{ distance: number; zoom: number } | null>(null);
   const [currentUid, setCurrentUid] = useState("");
   const [party, setParty] = useState<PartyState | null>(null);
   const [loading, setLoading] = useState(true);
@@ -365,7 +368,38 @@ function WatchPartyPage() {
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-3 xl:grid-cols-4 overflow-hidden">
         {/* Left: Player & Sync Controls */}
         <section className="lg:col-span-2 xl:col-span-3 flex flex-col bg-black border-b lg:border-b-0 lg:border-r border-white/10">
-          <div className="relative aspect-video w-full bg-slate-950 flex items-center justify-center overflow-hidden">
+          <div
+            className="relative aspect-video w-full bg-slate-950 flex items-center justify-center overflow-hidden"
+            // Lets the page scroll with one finger but stops the browser zooming the whole page on a pinch.
+            style={{ touchAction: "pan-x pan-y" }}
+            onWheel={(event) => {
+              if (!event.ctrlKey || !party.streamUrl) return;
+              setVideoZoom((zoom) =>
+                Math.min(4, Math.max(1, zoom * (event.deltaY < 0 ? 1.1 : 0.9))),
+              );
+            }}
+            onTouchStart={(event) => {
+              if (event.touches.length !== 2 || !party.streamUrl) return;
+              const [a, b] = [event.touches[0]!, event.touches[1]!];
+              pinchRef.current = {
+                distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+                zoom: videoZoom,
+              };
+            }}
+            onTouchMove={(event) => {
+              const start = pinchRef.current;
+              if (!start || event.touches.length !== 2 || start.distance === 0) return;
+              const [a, b] = [event.touches[0]!, event.touches[1]!];
+              const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+              setVideoZoom(Math.min(4, Math.max(1, (start.zoom * distance) / start.distance)));
+            }}
+            onTouchEnd={() => {
+              pinchRef.current = null;
+            }}
+            onTouchCancel={() => {
+              pinchRef.current = null;
+            }}
+          >
             {party.streamUrl ? (
               <HlsVideo
                 ref={videoRef}
@@ -373,8 +407,12 @@ function WatchPartyPage() {
                 poster={party.posterUrl || undefined}
                 controls={isHost}
                 playsInline
-                className={`w-full h-full ${fillScreen ? "object-cover" : "object-contain"}`}
-                onDoubleClick={() => setFillScreen((fill) => !fill)}
+                className={`w-full h-full transition-transform duration-150 ${fillScreen ? "object-cover" : "object-contain"}`}
+                style={{ transform: videoZoom > 1 ? `scale(${videoZoom})` : undefined }}
+                onDoubleClick={() => {
+                  setFillScreen((fill) => !fill);
+                  setVideoZoom(1);
+                }}
                 onPlay={() => {
                   if (isHost && party.playbackState !== "playing") handleHostPlayback("play");
                 }}
@@ -397,7 +435,10 @@ function WatchPartyPage() {
             {party.streamUrl ? (
               <button
                 type="button"
-                onClick={() => setFillScreen((fill) => !fill)}
+                onClick={() => {
+                  setFillScreen((fill) => !fill);
+                  setVideoZoom(1);
+                }}
                 aria-label={fillScreen ? "Fit the whole picture" : "Fill the screen"}
                 className="absolute right-3 top-3 z-10 rounded-md bg-black/60 px-2.5 py-1 text-xs font-semibold text-white hover:bg-black/80"
               >
