@@ -502,3 +502,19 @@
 .light [class~="border-destructive/30"] {
   border-color: rgb(239 68 68 / 0.5) !important;
 }
+
+/* Video player controls stay bright white on the black player in every theme. The light-theme
+   bridges above turned them dark, so viewers could not see play, full screen or the other buttons. */
+:root .player-chrome.player-chrome,
+:root .player-chrome.player-chrome [class*="text-white"],
+:root .player-chrome.player-chrome button:not([class*="text-slate-9"]):not([class*="text-black"]),
+:root .player-chrome.player-chrome input[type="range"] ~ span,
+:root .player-chrome.player-chrome span[class*="font-mono"] {
+  color: #ffffff !important;
+}
+:root .player-chrome.player-chrome button svg {
+  opacity: 1 !important;
+}
+:root .player-chrome.player-chrome [class*="border-white/"] {
+  border-color: rgb(255 255 255 / 0.3) !important;
+}

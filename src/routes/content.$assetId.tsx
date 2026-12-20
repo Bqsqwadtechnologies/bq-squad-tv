@@ -1617,7 +1617,7 @@ export function ContentDetailsPage() {
                 <div
                   ref={playerShellRef}
                   data-testid="player-shell"
-                  className={`relative overflow-hidden bg-black ${
+                  className={`player-chrome relative overflow-hidden bg-black ${
                     isFullscreen || (phoneLandscape && !!playbackUrl)
                       ? "fixed inset-0 z-[9999] flex h-[100dvh] w-screen items-center justify-center"
                       : "rounded-2xl"
@@ -1848,7 +1848,7 @@ export function ContentDetailsPage() {
                           type="button"
                           aria-label="Back 10 seconds"
                           onClick={() => seekBy(-10)}
-                          className="rounded-full p-2.5 text-white/85 drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]"
+                          className="rounded-full bg-black/40 p-2.5 text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]"
                         >
                           <RotateCcw size={24} />
                         </button>
@@ -1856,7 +1856,7 @@ export function ContentDetailsPage() {
                           type="button"
                           aria-label={videoPaused ? "Play video" : "Pause video"}
                           onClick={togglePlayPause}
-                          className="rounded-full p-3 text-white/90 drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)] transition hover:text-white"
+                          className="rounded-full bg-black/40 p-3 text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)] transition hover:bg-black/60"
                         >
                           {videoPaused ? (
                             <Play size={30} strokeWidth={1.5} className="fill-current" />
@@ -1868,7 +1868,7 @@ export function ContentDetailsPage() {
                           type="button"
                           aria-label="Forward 10 seconds"
                           onClick={() => seekBy(10)}
-                          className="rounded-full p-2.5 text-white/85 drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]"
+                          className="rounded-full bg-black/40 p-2.5 text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.8)]"
                         >
                           <RotateCw size={24} />
                         </button>
@@ -1891,7 +1891,7 @@ export function ContentDetailsPage() {
                             if (videoRef.current)
                               videoRef.current.currentTime = Number(event.target.value);
                           }}
-                          className="h-1 flex-1 cursor-pointer accent-cyan-400"
+                          className="h-1 min-w-0 flex-1 cursor-pointer accent-cyan-400"
                         />
                         <span className="font-mono text-[11px] tabular-nums">
                           {formatSeconds(Math.floor(videoDuration))}
@@ -1928,10 +1928,11 @@ export function ContentDetailsPage() {
                         <button
                           type="button"
                           aria-label={isFullscreen ? "Exit full screen" : "Full screen"}
+                          title={isFullscreen ? "Exit full screen" : "Full screen"}
                           onClick={() => void togglePlayerFullscreen()}
-                          className="rounded-lg p-1.5"
+                          className="shrink-0 rounded-lg bg-white/15 p-2 hover:bg-white/30"
                         >
-                          {isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
+                          {isFullscreen ? <Minimize size={20} /> : <Maximize size={20} />}
                         </button>
                       </div>
                     </div>
