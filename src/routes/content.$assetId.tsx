@@ -587,9 +587,23 @@ export function ContentDetailsPage() {
   useEffect(() => {
     // Signed-out viewers watching a free title send heartbeats too.
     if (!sessionId) return;
-    const timer = window.setInterval(() => {
+    let stopped = false;
+    let timer = 0;
+    let inFlight = false;
+    const beat = () => {
       const video = videoRef.current;
-      if (!video || !sessionRef.current) return;
+      if (stopped || !video || !sessionRef.current || inFlight) return;
+      inFlight = true;
+      // Read the real player state at send time. A buffering event used to leave the state
+      // stuck on "buffering", so the server never billed and the wallet never went down.
+      const liveState: PlaybackState = video.ended
+        ? "ended"
+        : video.paused
+          ? "paused"
+          : video.readyState < 3 && !video.seeking
+            ? "buffering"
+            : "playing";
+      playbackStateRef.current = liveState;
       // The sequence only moves on after the server accepted it, so a retry after a dropped
       // connection resends the same heartbeat instead of getting out of step.
       const clientSequence = sequenceRef.current + 1;
@@ -598,7 +612,7 @@ export function ContentDetailsPage() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           clientSequence,
-          playbackState: playbackStateRef.current,
+          playbackState: liveState,
           playbackPositionMs: Math.max(0, Math.floor(video.currentTime * 1000)),
           leaseToken: leaseTokenRef.current,
         }),
@@ -608,6 +622,12 @@ export function ContentDetailsPage() {
           heartbeatFailuresRef.current = 0;
           if (typeof result["leaseToken"] === "string")
             leaseTokenRef.current = result["leaseToken"];
+          // Show the debited balance straight away.
+          if (typeof result["walletBalanceMinor"] === "number")
+            setWallet((current) => ({
+              balanceMinor: result["walletBalanceMinor"] as number,
+              currency: String(result["currency"] ?? current?.currency ?? ""),
+            }));
           if (result["active"] === false) {
             setMessage(
               typeof result["message"] === "string"
@@ -628,9 +648,20 @@ export function ContentDetailsPage() {
           setPlaybackUrl("");
           setSessionId("");
           sessionRef.current = "";
+        })
+        .finally(() => {
+          inFlight = false;
         });
-    }, 60000); // Every 60 s: a quarter of the Firestore reads of the old 15 s beat, same billing.
-    return () => window.clearInterval(timer);
+    };
+    // First beat a few seconds in marks playback as started; after that the wallet is
+    // debited every 30 seconds for the seconds actually watched.
+    const first = window.setTimeout(beat, 5000);
+    timer = window.setInterval(beat, 30000);
+    return () => {
+      stopped = true;
+      window.clearTimeout(first);
+      window.clearInterval(timer);
+    };
   }, [sessionId]);
 
   // Viewing meter ticker
@@ -1666,6 +1697,9 @@ export function ContentDetailsPage() {
                     onVolumeChange={(event) => setVideoMuted(event.currentTarget.muted)}
                     onWaiting={() => {
                       playbackStateRef.current = "buffering";
+                    }}
+                    onPlaying={() => {
+                      playbackStateRef.current = "playing";
                     }}
                     onEnded={() => {
                       playbackStateRef.current = "ended";

@@ -262,9 +262,11 @@ function WatchPartyPage() {
   // Keep this viewer's own playback session alive; the server bills from these.
   useEffect(() => {
     if (!playbackUrl) return;
-    const timer = window.setInterval(() => {
+    let inFlight = false;
+    const beat = () => {
       const v = videoRef.current;
-      if (!v || !sessionRef.current) return;
+      if (!v || !sessionRef.current || inFlight) return;
+      inFlight = true;
       const clientSequence = sequenceRef.current + 1;
       void sessionApi(
         "/api/public/v1/sessions/" + encodeURIComponent(sessionRef.current) + "/heartbeat",
@@ -303,9 +305,18 @@ function WatchPartyPage() {
             void switchPayer(false, err instanceof Error ? err.message : undefined);
           }
           // Otherwise a missed beat is fine; the server lease lasts longer than one interval.
+        })
+        .finally(() => {
+          inFlight = false;
         });
-    }, 60000); // Same heartbeat rhythm as the watch page.
-    return () => window.clearInterval(timer);
+    };
+    // Same rhythm as the watch page: a first beat after 5 s, then a debit every 30 s.
+    const first = window.setTimeout(beat, 5000);
+    const timer = window.setInterval(beat, 30000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(timer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- restarts only with a new stream
   }, [playbackUrl]);
 
