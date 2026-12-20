@@ -11,13 +11,42 @@ import { assertAuthenticationSessionActive } from "./auth-session-revocation";
 import { currencyForCountry } from "./currency";
 import { generateErrorRef, getFriendlyErrorMessage } from "./friendly-errors";
 
+/**
+ * A short, non-sensitive label for why the database or Google sign-in failed
+ * (quota, billing, permission, …), so the owner can tell the cause without logs.
+ * Never includes the provider's own message.
+ */
+export function backendFailureCause(error: ApiError): string | undefined {
+  if (
+    error.code !== "FIRESTORE_ERROR" &&
+    error.code !== "GOOGLE_AUTH_FAILED" &&
+    error.code !== "FIREBASE_NOT_CONFIGURED"
+  )
+    return undefined;
+  if (error.code === "FIREBASE_NOT_CONFIGURED") return "service_account_missing";
+  const raw = error.message.toLowerCase();
+  if (/quota|resource_exhausted|exhausted|rate limit/.test(raw)) return "quota_exceeded";
+  if (/billing/.test(raw)) return "billing_disabled";
+  if (/has not been used|is disabled|api.*disabled|service_disabled/.test(raw))
+    return "api_disabled";
+  if (/permission|denied|unauthori[sz]ed|forbidden/.test(raw)) return "permission_denied";
+  if (/invalid_grant|invalid jwt|signature|expired|invalid_client|account not found/.test(raw))
+    return "service_account_invalid";
+  if (/database .*not exist|not_found|not found/.test(raw)) return "database_not_found";
+  if (/deadline|unavailable|timeout|timed out/.test(raw)) return "unavailable";
+  if (error.code === "GOOGLE_AUTH_FAILED") return "google_auth_failed";
+  return "other";
+}
+
 export function errorBody(error: unknown): Response {
   const ref = generateErrorRef();
   if (error instanceof ApiError) {
     const message = getFriendlyErrorMessage(error.code, error.message);
     const details = error.details && typeof error.details === "object" ? error.details : {};
+    const cause = backendFailureCause(error);
+    if (cause) console.error("Backend failure", ref, error.code, cause, error.message);
     return Response.json(
-      { code: error.code, message, error: message, ref, ...details },
+      { code: error.code, message, error: message, ref, ...(cause ? { cause } : {}), ...details },
       { status: error.status },
     );
   }

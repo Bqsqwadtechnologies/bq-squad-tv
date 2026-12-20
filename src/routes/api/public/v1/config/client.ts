@@ -1,6 +1,7 @@
 import { cachedConfigDoc } from "@/lib/server/config-cache";
 import { createFileRoute } from "@tanstack/react-router";
-import { Firestore } from "@/lib/server/firebase-admin";
+import { ApiError, Firestore } from "@/lib/server/firebase-admin";
+import { backendFailureCause } from "@/lib/server/api";
 import { getPlatformFlags, publicFlags } from "@/lib/server/flags";
 import { currencyForCountry } from "@/lib/server/currency";
 import { headerCountryFromRequest } from "@/lib/server/country-detection";
@@ -108,9 +109,13 @@ export const Route = createFileRoute("/api/public/v1/config/client")({
             },
             { headers: { "cache-control": "private, max-age=60", vary: "cf-ipcountry" } },
           );
-        } catch {
+        } catch (error) {
+          // Settings could not be read (usually the database is unreachable): say why, safely.
+          const cause = error instanceof ApiError ? backendFailureCause(error) : "other";
+          console.error("Client config fallback", error);
           return Response.json(
             {
+              ...(cause ? { degraded: { cause } } : {}),
               flags: {
                 waitingRoom: true,
                 maintenanceMode: true,

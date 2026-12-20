@@ -135,7 +135,11 @@ export async function getAdminAccessToken(
     error?: string;
   };
   if (!response.ok || !payload.access_token) {
-    throw new ApiError(502, "GOOGLE_AUTH_FAILED", "Could not obtain a Google access token.");
+    throw new ApiError(
+      502,
+      "GOOGLE_AUTH_FAILED",
+      `Could not obtain a Google access token (${payload.error ?? response.status}).`,
+    );
   }
   cachedAccessTokens.set(scope, {
     token: payload.access_token,
