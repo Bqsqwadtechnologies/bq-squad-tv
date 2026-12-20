@@ -1,0 +1,135 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod";
+import { ApiError, Firestore } from "@/lib/server/firebase-admin";
+import { errorBody, parseBody, requireUser } from "@/lib/server/api";
+import { requireZillionaireModule } from "@/lib/server/roles";
+import { writeAuditLog } from "@/lib/server/audit";
+import {
+  closeCampaignWithRefund,
+  NIGERIA,
+  publicCampaignView,
+  type LockedPrices,
+} from "@/lib/server/self-serve-ads";
+
+const placementValues = [
+  "home_banner",
+  "web_banner",
+  "pre_roll",
+  "mid_roll",
+  "half_time",
+  "between_segments",
+] as const;
+
+const schema = z.object({
+  action: z.enum(["approve", "reject", "pause", "resume", "stop"]),
+  note: z.string().trim().max(500).optional().nullable(),
+  /** Countries chosen by the admin when approving. Must be inside what the advertiser paid for. */
+  territoryCodes: z
+    .array(z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/))
+    .max(250)
+    .optional(),
+  placements: z.array(z.enum(placementValues)).min(1).max(placementValues.length).optional(),
+});
+
+export const Route = createFileRoute("/api/public/v1/zillionaire/ads/self-serve/$campaignId/review")({
+  server: {
+    handlers: {
+      POST: async ({ request, params }) => {
+        try {
+          const user = await requireUser(request);
+          const fs = await Firestore.create();
+          await requireZillionaireModule(fs, user, "ads");
+          if (!/^ss_[A-Za-z0-9]{1,40}$/.test(params.campaignId)) {
+            throw new ApiError(400, "AD_ID_INVALID", "The campaign identifier is invalid.");
+          }
+          const body = await parseBody(request, schema);
+          const path = `adCampaigns/${params.campaignId}`;
+          const before = await fs.getDoc(path);
+          if (!before || before["selfServe"] !== true) {
+            throw new ApiError(404, "AD_NOT_FOUND", "This campaign was not found.");
+          }
+          const status = String(before["status"]);
+          const now = new Date().toISOString();
+
+          if (body.action === "reject" || body.action === "stop") {
+            if (body.action === "reject" && !body.note) {
+              throw new ApiError(400, "AD_REVIEW_NOTE_REQUIRED", "Tell the advertiser why the ad was rejected.");
+            }
+            await closeCampaignWithRefund(
+              fs,
+              params.campaignId,
+              body.action === "reject" ? "REJECTED" : "STOPPED",
+              { uid: user.uid, note: body.note ?? null },
+              body.action === "reject" ? ["PENDING_REVIEW"] : ["ACTIVE", "PAUSED", "PENDING_REVIEW"],
+            );
+          } else {
+            const allowed: Record<string, string[]> = {
+              approve: ["PENDING_REVIEW"],
+              pause: ["ACTIVE"],
+              resume: ["PAUSED"],
+            };
+            if (!allowed[body.action]?.includes(status)) {
+              throw new ApiError(409, "AD_STATUS_CONFLICT", `A ${status.toLowerCase()} campaign cannot be ${body.action}d.`);
+            }
+            const patch: Record<string, unknown> = {
+              status: body.action === "pause" ? "PAUSED" : "ACTIVE",
+              updatedAt: now,
+              ...(body.note ? { reviewNote: body.note } : {}),
+            };
+            if (body.action === "approve") {
+              patch["approvedAt"] = now;
+              patch["approvedBy"] = user.uid;
+            }
+            if (body.territoryCodes) {
+              const locked = before["lockedPrices"] as LockedPrices | undefined;
+              const paidFor = Array.isArray(before["territoryCodes"]) ? (before["territoryCodes"] as string[]) : [];
+              const chosen = [...new Set(body.territoryCodes)];
+              if (paidFor.length > 0 && chosen.some((code) => !paidFor.includes(code))) {
+                throw new ApiError(400, "AD_COUNTRY_NOT_PAID", "Pick only countries the advertiser paid for.");
+              }
+              if (paidFor.length > 0 && chosen.length === 0) {
+                throw new ApiError(400, "AD_COUNTRY_REQUIRED", "Pick at least one country.");
+              }
+              const excluded = Array.isArray(before["excludedTerritoryCodes"]) ? (before["excludedTerritoryCodes"] as string[]) : [];
+              if (chosen.includes(NIGERIA) && (excluded.includes(NIGERIA) || !before["arconCertificateUrl"])) {
+                throw new ApiError(400, "ARCON_CERTIFICATE_REQUIRED", "This ad has no ARCON certificate, so it cannot show in Nigeria.");
+              }
+              if (paidFor.length === 0 && chosen.length > 0 && locked) {
+                // Worldwide campaign narrowed by the admin: unlisted countries use the locked default price.
+                const perCountryMicro = { ...locked.perCountryMicro };
+                for (const code of chosen) perCountryMicro[code] ??= locked.defaultMicro;
+                patch["lockedPrices"] = { ...locked, perCountryMicro };
+              }
+              patch["territoryCodes"] = chosen;
+            }
+            if (body.placements) {
+              const isVideo = before["format"] === "video";
+              const fits = body.placements.every((p) =>
+                isVideo ? !p.endsWith("banner") : p.endsWith("banner"),
+              );
+              if (!fits) {
+                throw new ApiError(400, "AD_PLACEMENT_FORMAT", "Banner ads go in banner places; video ads go in ad breaks.");
+              }
+              patch["placements"] = body.placements;
+            }
+            await fs.patchDoc(path, patch);
+          }
+          const after = await fs.getDoc(path);
+          await writeAuditLog(fs, {
+            actorUid: user.uid,
+            actorEmail: user.email,
+            action: `ads.self_serve.${body.action}`,
+            targetType: "adCampaign",
+            targetId: params.campaignId,
+            reason: body.note || `Advertiser campaign ${body.action}`,
+            before: { status },
+            after: { status: after?.["status"] ?? null },
+          });
+          return Response.json({ campaign: after ? publicCampaignView({ ...after, __id: params.campaignId }) : null });
+        } catch (error) {
+          return errorBody(error);
+        }
+      },
+    },
+  },
+});

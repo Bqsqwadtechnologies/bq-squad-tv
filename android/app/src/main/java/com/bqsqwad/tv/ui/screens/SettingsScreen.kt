@@ -109,6 +109,8 @@ fun SettingsScreen(
             RowDivider()
             LinkRow("Help & support") { open("https://tv.bqsqwad.com/help") }
             RowDivider()
+            LinkRow("Advertise with us") { open("https://tv.bqsqwad.com/advertise") }
+            RowDivider()
             LinkRow("Contact Us") { open("https://tv.bqsqwad.com/contact") }
             RowDivider()
             LinkRow("About BQ SQWAD TV", "Version " + BuildConfig.VERSION_NAME) { open("https://tv.bqsqwad.com/about") }

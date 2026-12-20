@@ -214,6 +214,7 @@ fun AccountScreen(
         ProfileAction("Terms of service", "Platform terms and conditions", { uriHandler.openUri("https://tv.bqsqwad.com/legal/terms") })
         ProfileAction("Privacy notice", "Privacy policy and personal data notice", { uriHandler.openUri("https://tv.bqsqwad.com/legal/privacy-policy") })
         ProfileAction("Account deletion", "Permanently delete account and data", { uriHandler.openUri("https://tv.bqsqwad.com/account-deletion") })
+        ProfileAction("Advertise with us", "Place ads on BQ SQWAD TV (opens the website)", { uriHandler.openUri("https://tv.bqsqwad.com/advertise") })
         ProfileAction("Help & support", "Get help with your account", { uriHandler.openUri("https://tv.bqsqwad.com/help") })
         ProfileAction("About BQ SQWAD TV", "Bq Sqwad Technologies", { uriHandler.openUri("https://tv.bqsqwad.com/about") })
         ProfileAction("Settings", "Playback and notifications", onSettings)

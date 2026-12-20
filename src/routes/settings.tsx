@@ -651,6 +651,12 @@ function SettingsPage() {
               </span>
               <ChevronRight size={18} className="text-muted-foreground" />
             </Link>
+            <a href="/advertise" className="flex items-center justify-between py-3 group">
+              <span className="text-sm font-medium text-foreground group-hover:text-primary">
+                Advertise with us
+              </span>
+              <ChevronRight size={18} className="text-muted-foreground" />
+            </a>
             <Link to="/contact" className="flex items-center justify-between py-3 group">
               <span className="text-sm font-medium text-foreground group-hover:text-primary">
                 Contact Us

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { AdRotator } from "@/components/ads/AdRotator";
 import { WatchNowBadge } from "@/components/WatchNowBadge";
 import { TitleStats } from "@/components/TitleStats";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -100,6 +101,8 @@ function MoviesPage() {
             Profile
           </Link>
         </header>
+        <AdRotator slot="web_banner" anchor="top" className="mt-6" />
+        <AdRotator slot="web_banner" anchor="middle" className="mt-6" />
         <section className="mt-8 rounded-3xl border border-blue-100 bg-white p-5 shadow-sm sm:p-8">
           <div className="flex items-center gap-3 text-blue-700">
             <span className="grid size-11 place-items-center rounded-xl bg-blue-50">
@@ -201,6 +204,7 @@ function MoviesPage() {
           </div>
         </section>
       </div>
+      <AdRotator slot="web_banner" anchor="bottom" className="mt-8" />
     </main>
   );
 }

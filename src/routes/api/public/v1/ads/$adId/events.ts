@@ -4,6 +4,13 @@ import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, getUserProfile, parseBody, requireUser } from "@/lib/server/api";
 import { isAdSuitableForViewer } from "@/lib/server/ads-policy";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
+import { viewerCountryFor } from "@/lib/server/residency";
+import {
+  AD_PRICES_DOC,
+  readPriceConfig,
+  recordSelfServeClick,
+  recordSelfServeView,
+} from "@/lib/server/self-serve-ads";
 
 const schema = z.object({
   event: z.enum([
@@ -49,7 +56,10 @@ export const Route = createFileRoute("/api/public/v1/ads/$adId/events")({
             );
           }
           const profile = await getUserProfile(fs, user.uid);
-          const viewerCountry = request.headers.get("cf-ipcountry")?.trim().toUpperCase() ?? "";
+          const viewerCountry =
+            campaign["selfServe"] === true
+              ? (await viewerCountryFor(fs, user.uid, request)) || ""
+              : (request.headers.get("cf-ipcountry")?.trim().toUpperCase() ?? "");
           if (!isAdSuitableForViewer(campaign, profile.adultEligible, viewerCountry)) {
             throw new ApiError(
               403,
@@ -72,7 +82,24 @@ export const Route = createFileRoute("/api/public/v1/ads/$adId/events")({
             },
             { mustNotExist: true },
           );
-          return Response.json({ recorded: true });
+          let charged = false;
+          if (campaign["selfServe"] === true) {
+            // A counted view is the impression event (banner shown on screen, or the
+            // video ad break shown in the player). Repeat views are not charged.
+            if (body.event === "impression") {
+              const prices = readPriceConfig(await fs.getDoc(AD_PRICES_DOC));
+              const outcome = await recordSelfServeView(fs, {
+                campaignId: params.adId,
+                viewerUid: user.uid,
+                country: viewerCountry,
+                prices,
+              });
+              charged = outcome.charged;
+            } else if (body.event === "click") {
+              await recordSelfServeClick(fs, params.adId, viewerCountry);
+            }
+          }
+          return Response.json({ recorded: true, charged });
         } catch (error) {
           return errorBody(error);
         }

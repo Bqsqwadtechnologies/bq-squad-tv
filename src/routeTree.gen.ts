@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as AccountDeletionRouteImport } from './routes/account-deletion'
+import { Route as AdvertiseRouteImport } from './routes/advertise'
 import { Route as AgeRestrictionRouteImport } from './routes/age-restriction'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CopyrightReportRouteImport } from './routes/copyright-report'
@@ -68,6 +69,7 @@ import { Route as WatchPartyIndexRouteImport } from './routes/watch-party.index'
 import { Route as WatchPartyPartyIdRouteImport } from './routes/watch-party.$partyId'
 import { Route as ZillionaireIndexRouteImport } from './routes/zillionaire.index'
 import { Route as ZillionaireAdsRouteImport } from './routes/zillionaire.ads'
+import { Route as ZillionaireAdvertisersRouteImport } from './routes/zillionaire.advertisers'
 import { Route as ZillionaireAnalyticsRouteImport } from './routes/zillionaire.analytics'
 import { Route as ZillionaireAnnouncementsRouteImport } from './routes/zillionaire.announcements'
 import { Route as ZillionaireApprovalsRouteImport } from './routes/zillionaire.approvals'
@@ -138,6 +140,10 @@ import { Route as ApiPublicV1AccountExportRouteImport } from './routes/api/publi
 import { Route as ApiPublicV1AdsCampaignsRouteImport } from './routes/api/public/v1/ads/campaigns'
 import { Route as ApiPublicV1AdsNextRouteImport } from './routes/api/public/v1/ads/next'
 import { Route as ApiPublicV1AdsProviderConfigRouteImport } from './routes/api/public/v1/ads/provider-config'
+import { Route as ApiPublicV1AdsRotationRouteImport } from './routes/api/public/v1/ads/rotation'
+import { Route as ApiPublicV1AdvertiseCampaignsRouteImport } from './routes/api/public/v1/advertise/campaigns'
+import { Route as ApiPublicV1AdvertisePricesRouteImport } from './routes/api/public/v1/advertise/prices'
+import { Route as ApiPublicV1AdvertiseQuoteRouteImport } from './routes/api/public/v1/advertise/quote'
 import { Route as ApiPublicV1AnalyticsViewerRouteImport } from './routes/api/public/v1/analytics/viewer'
 import { Route as ApiPublicV1CatalogHomeRouteImport } from './routes/api/public/v1/catalog/home'
 import { Route as ApiPublicV1CatalogSearchRouteImport } from './routes/api/public/v1/catalog/search'
@@ -305,9 +311,12 @@ import { Route as ApiPublicV1ZillionaireAccessStatusRouteImport } from './routes
 import { Route as ApiPublicV1ZillionaireAccessStepUpRouteImport } from './routes/api/public/v1/zillionaire/access/step-up'
 import { Route as ApiPublicV1ZillionaireAccessUnlockRouteImport } from './routes/api/public/v1/zillionaire/access/unlock'
 import { Route as ApiPublicV1ZillionaireAdsCampaignsRouteImport } from './routes/api/public/v1/zillionaire/ads/campaigns'
+import { Route as ApiPublicV1ZillionaireAdsCountryPricesRouteImport } from './routes/api/public/v1/zillionaire/ads/country-prices'
 import { Route as ApiPublicV1ZillionaireAdsCreativesRouteImport } from './routes/api/public/v1/zillionaire/ads/creatives'
+import { Route as ApiPublicV1ZillionaireAdsPlacementsRouteImport } from './routes/api/public/v1/zillionaire/ads/placements'
 import { Route as ApiPublicV1ZillionaireAdsProvidersRouteImport } from './routes/api/public/v1/zillionaire/ads/providers'
 import { Route as ApiPublicV1ZillionaireAdsReportsRouteImport } from './routes/api/public/v1/zillionaire/ads/reports'
+import { Route as ApiPublicV1ZillionaireAdsSelfServeRouteImport } from './routes/api/public/v1/zillionaire/ads/self-serve'
 import { Route as ApiPublicV1ZillionaireAdsSettingsRouteImport } from './routes/api/public/v1/zillionaire/ads/settings'
 import { Route as ApiPublicV1ZillionaireAdsUnitsRouteImport } from './routes/api/public/v1/zillionaire/ads/units'
 import { Route as ApiPublicV1ZillionaireAnalyticsOverviewRouteImport } from './routes/api/public/v1/zillionaire/analytics/overview'
@@ -392,6 +401,7 @@ import { Route as ApiPublicV1ZillionaireTrendingPromotionsRouteImport } from './
 import { Route as ApiPublicV1ZillionaireUploadIndexRouteImport } from './routes/api/public/v1/zillionaire/upload/index'
 import { Route as ApiPublicV1ZillionaireUsersIndexRouteImport } from './routes/api/public/v1/zillionaire/users/index'
 import { Route as ApiPublicV1ZillionaireWorkersWorkerIdRouteImport } from './routes/api/public/v1/zillionaire/workers/$workerId'
+import { Route as ApiPublicV1AdvertiseCampaignsCampaignIdStopRouteImport } from './routes/api/public/v1/advertise/campaigns/$campaignId/stop'
 import { Route as ApiPublicV1AuthWebHandoffRedeemRouteImport } from './routes/api/public/v1/auth/web/handoff/redeem'
 import { Route as ApiPublicV1AuthWebSessionLogoutRouteImport } from './routes/api/public/v1/auth/web/session/logout'
 import { Route as ApiPublicV1AuthWebSessionRefreshRouteImport } from './routes/api/public/v1/auth/web/session/refresh'
@@ -446,6 +456,7 @@ import { Route as ApiPublicV1ZillionaireUsersUidRiskRouteImport } from './routes
 import { Route as ApiPublicV1ZillionaireUsersUidStatusRouteImport } from './routes/api/public/v1/zillionaire/users/$uid/status'
 import { Route as ApiPublicV1ProducerChannelsChannelIdScheduleProgrammeIdRouteImport } from './routes/api/public/v1/producer/channels/$channelId/schedule/$programmeId'
 import { Route as ApiPublicV1ProducersSlugCommentsCommentIdReportRouteImport } from './routes/api/public/v1/producers/$slug/comments/$commentId/report'
+import { Route as ApiPublicV1ZillionaireAdsSelfServeCampaignIdReviewRouteImport } from './routes/api/public/v1/zillionaire/ads/self-serve/$campaignId/review'
 import { Route as ApiPublicV1ZillionaireChannelsChannelIdScheduleProgrammeIdRouteImport } from './routes/api/public/v1/zillionaire/channels/$channelId/schedule/$programmeId'
 import { Route as ApiPublicV1ZillionaireEmailOutboxOutboxIdResendRouteImport } from './routes/api/public/v1/zillionaire/email/outbox/$outboxId/resend'
 import { Route as ApiPublicV1ZillionaireStorageGroupsGroupIdBudgetRouteImport } from './routes/api/public/v1/zillionaire/storage/groups/$groupId/budget'
@@ -468,6 +479,11 @@ const AccountRoute = AccountRouteImport.update({
 const AccountDeletionRoute = AccountDeletionRouteImport.update({
   id: '/account-deletion',
   path: '/account-deletion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdvertiseRoute = AdvertiseRouteImport.update({
+  id: '/advertise',
+  path: '/advertise',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AgeRestrictionRoute = AgeRestrictionRouteImport.update({
@@ -743,6 +759,11 @@ const ZillionaireIndexRoute = ZillionaireIndexRouteImport.update({
 const ZillionaireAdsRoute = ZillionaireAdsRouteImport.update({
   id: '/zillionaire/ads',
   path: '/zillionaire/ads',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ZillionaireAdvertisersRoute = ZillionaireAdvertisersRouteImport.update({
+  id: '/zillionaire/advertisers',
+  path: '/zillionaire/advertisers',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ZillionaireAnalyticsRoute = ZillionaireAnalyticsRouteImport.update({
@@ -1115,6 +1136,29 @@ const ApiPublicV1AdsProviderConfigRoute =
   ApiPublicV1AdsProviderConfigRouteImport.update({
     id: '/api/public/v1/ads/provider-config',
     path: '/api/public/v1/ads/provider-config',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicV1AdsRotationRoute = ApiPublicV1AdsRotationRouteImport.update({
+  id: '/api/public/v1/ads/rotation',
+  path: '/api/public/v1/ads/rotation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicV1AdvertiseCampaignsRoute =
+  ApiPublicV1AdvertiseCampaignsRouteImport.update({
+    id: '/api/public/v1/advertise/campaigns',
+    path: '/api/public/v1/advertise/campaigns',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicV1AdvertisePricesRoute =
+  ApiPublicV1AdvertisePricesRouteImport.update({
+    id: '/api/public/v1/advertise/prices',
+    path: '/api/public/v1/advertise/prices',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicV1AdvertiseQuoteRoute =
+  ApiPublicV1AdvertiseQuoteRouteImport.update({
+    id: '/api/public/v1/advertise/quote',
+    path: '/api/public/v1/advertise/quote',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicV1AnalyticsViewerRoute =
@@ -2098,10 +2142,22 @@ const ApiPublicV1ZillionaireAdsCampaignsRoute =
     path: '/api/public/v1/zillionaire/ads/campaigns',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1ZillionaireAdsCountryPricesRoute =
+  ApiPublicV1ZillionaireAdsCountryPricesRouteImport.update({
+    id: '/api/public/v1/zillionaire/ads/country-prices',
+    path: '/api/public/v1/zillionaire/ads/country-prices',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1ZillionaireAdsCreativesRoute =
   ApiPublicV1ZillionaireAdsCreativesRouteImport.update({
     id: '/api/public/v1/zillionaire/ads/creatives',
     path: '/api/public/v1/zillionaire/ads/creatives',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicV1ZillionaireAdsPlacementsRoute =
+  ApiPublicV1ZillionaireAdsPlacementsRouteImport.update({
+    id: '/api/public/v1/zillionaire/ads/placements',
+    path: '/api/public/v1/zillionaire/ads/placements',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicV1ZillionaireAdsProvidersRoute =
@@ -2114,6 +2170,12 @@ const ApiPublicV1ZillionaireAdsReportsRoute =
   ApiPublicV1ZillionaireAdsReportsRouteImport.update({
     id: '/api/public/v1/zillionaire/ads/reports',
     path: '/api/public/v1/zillionaire/ads/reports',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicV1ZillionaireAdsSelfServeRoute =
+  ApiPublicV1ZillionaireAdsSelfServeRouteImport.update({
+    id: '/api/public/v1/zillionaire/ads/self-serve',
+    path: '/api/public/v1/zillionaire/ads/self-serve',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicV1ZillionaireAdsSettingsRoute =
@@ -2620,6 +2682,12 @@ const ApiPublicV1ZillionaireWorkersWorkerIdRoute =
     path: '/$workerId',
     getParentRoute: () => ApiPublicV1ZillionaireWorkersRoute,
   } as any)
+const ApiPublicV1AdvertiseCampaignsCampaignIdStopRoute =
+  ApiPublicV1AdvertiseCampaignsCampaignIdStopRouteImport.update({
+    id: '/$campaignId/stop',
+    path: '/$campaignId/stop',
+    getParentRoute: () => ApiPublicV1AdvertiseCampaignsRoute,
+  } as any)
 const ApiPublicV1AuthWebHandoffRedeemRoute =
   ApiPublicV1AuthWebHandoffRedeemRouteImport.update({
     id: '/redeem',
@@ -2944,6 +3012,12 @@ const ApiPublicV1ProducersSlugCommentsCommentIdReportRoute =
     path: '/comments/$commentId/report',
     getParentRoute: () => ApiPublicV1ProducersSlugRoute,
   } as any)
+const ApiPublicV1ZillionaireAdsSelfServeCampaignIdReviewRoute =
+  ApiPublicV1ZillionaireAdsSelfServeCampaignIdReviewRouteImport.update({
+    id: '/$campaignId/review',
+    path: '/$campaignId/review',
+    getParentRoute: () => ApiPublicV1ZillionaireAdsSelfServeRoute,
+  } as any)
 const ApiPublicV1ZillionaireChannelsChannelIdScheduleProgrammeIdRoute =
   ApiPublicV1ZillionaireChannelsChannelIdScheduleProgrammeIdRouteImport.update({
     id: '/$programmeId',
@@ -2968,6 +3042,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
   '/account-deletion': typeof AccountDeletionRoute
+  '/advertise': typeof AdvertiseRoute
   '/age-restriction': typeof AgeRestrictionRoute
   '/contact': typeof ContactRoute
   '/copyright-report': typeof CopyrightReportRoute
@@ -3019,6 +3094,7 @@ export interface FileRoutesByFullPath {
   '/sitemap/xml': typeof SitemapXmlRoute
   '/watch-party/$partyId': typeof WatchPartyPartyIdRoute
   '/zillionaire/ads': typeof ZillionaireAdsRoute
+  '/zillionaire/advertisers': typeof ZillionaireAdvertisersRoute
   '/zillionaire/analytics': typeof ZillionaireAnalyticsRoute
   '/zillionaire/announcements': typeof ZillionaireAnnouncementsRoute
   '/zillionaire/approvals': typeof ZillionaireApprovalsRoute
@@ -3093,6 +3169,10 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/ads/campaigns': typeof ApiPublicV1AdsCampaignsRoute
   '/api/public/v1/ads/next': typeof ApiPublicV1AdsNextRoute
   '/api/public/v1/ads/provider-config': typeof ApiPublicV1AdsProviderConfigRoute
+  '/api/public/v1/ads/rotation': typeof ApiPublicV1AdsRotationRoute
+  '/api/public/v1/advertise/campaigns': typeof ApiPublicV1AdvertiseCampaignsRouteWithChildren
+  '/api/public/v1/advertise/prices': typeof ApiPublicV1AdvertisePricesRoute
+  '/api/public/v1/advertise/quote': typeof ApiPublicV1AdvertiseQuoteRoute
   '/api/public/v1/analytics/viewer': typeof ApiPublicV1AnalyticsViewerRoute
   '/api/public/v1/catalog/home': typeof ApiPublicV1CatalogHomeRoute
   '/api/public/v1/catalog/search': typeof ApiPublicV1CatalogSearchRoute
@@ -3256,9 +3336,12 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/zillionaire/access/step-up': typeof ApiPublicV1ZillionaireAccessStepUpRoute
   '/api/public/v1/zillionaire/access/unlock': typeof ApiPublicV1ZillionaireAccessUnlockRoute
   '/api/public/v1/zillionaire/ads/campaigns': typeof ApiPublicV1ZillionaireAdsCampaignsRouteWithChildren
+  '/api/public/v1/zillionaire/ads/country-prices': typeof ApiPublicV1ZillionaireAdsCountryPricesRoute
   '/api/public/v1/zillionaire/ads/creatives': typeof ApiPublicV1ZillionaireAdsCreativesRoute
+  '/api/public/v1/zillionaire/ads/placements': typeof ApiPublicV1ZillionaireAdsPlacementsRoute
   '/api/public/v1/zillionaire/ads/providers': typeof ApiPublicV1ZillionaireAdsProvidersRoute
   '/api/public/v1/zillionaire/ads/reports': typeof ApiPublicV1ZillionaireAdsReportsRoute
+  '/api/public/v1/zillionaire/ads/self-serve': typeof ApiPublicV1ZillionaireAdsSelfServeRouteWithChildren
   '/api/public/v1/zillionaire/ads/settings': typeof ApiPublicV1ZillionaireAdsSettingsRoute
   '/api/public/v1/zillionaire/ads/units': typeof ApiPublicV1ZillionaireAdsUnitsRoute
   '/api/public/v1/zillionaire/analytics/overview': typeof ApiPublicV1ZillionaireAnalyticsOverviewRoute
@@ -3347,6 +3430,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/zillionaire/support/': typeof ApiPublicV1ZillionaireSupportIndexRoute
   '/api/public/v1/zillionaire/upload/': typeof ApiPublicV1ZillionaireUploadIndexRoute
   '/api/public/v1/zillionaire/users/': typeof ApiPublicV1ZillionaireUsersIndexRoute
+  '/api/public/v1/advertise/campaigns/$campaignId/stop': typeof ApiPublicV1AdvertiseCampaignsCampaignIdStopRoute
   '/api/public/v1/auth/web/handoff/redeem': typeof ApiPublicV1AuthWebHandoffRedeemRoute
   '/api/public/v1/auth/web/session/logout': typeof ApiPublicV1AuthWebSessionLogoutRoute
   '/api/public/v1/auth/web/session/refresh': typeof ApiPublicV1AuthWebSessionRefreshRoute
@@ -3401,6 +3485,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/zillionaire/users/$uid/': typeof ApiPublicV1ZillionaireUsersUidIndexRoute
   '/api/public/v1/producer/channels/$channelId/schedule/$programmeId': typeof ApiPublicV1ProducerChannelsChannelIdScheduleProgrammeIdRoute
   '/api/public/v1/producers/$slug/comments/$commentId/report': typeof ApiPublicV1ProducersSlugCommentsCommentIdReportRoute
+  '/api/public/v1/zillionaire/ads/self-serve/$campaignId/review': typeof ApiPublicV1ZillionaireAdsSelfServeCampaignIdReviewRoute
   '/api/public/v1/zillionaire/channels/$channelId/schedule/$programmeId': typeof ApiPublicV1ZillionaireChannelsChannelIdScheduleProgrammeIdRoute
   '/api/public/v1/zillionaire/email/outbox/$outboxId/resend': typeof ApiPublicV1ZillionaireEmailOutboxOutboxIdResendRoute
   '/api/public/v1/zillionaire/storage/groups/$groupId/budget': typeof ApiPublicV1ZillionaireStorageGroupsGroupIdBudgetRoute
@@ -3410,6 +3495,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
   '/account-deletion': typeof AccountDeletionRoute
+  '/advertise': typeof AdvertiseRoute
   '/age-restriction': typeof AgeRestrictionRoute
   '/contact': typeof ContactRoute
   '/copyright-report': typeof CopyrightReportRoute
@@ -3461,6 +3547,7 @@ export interface FileRoutesByTo {
   '/sitemap/xml': typeof SitemapXmlRoute
   '/watch-party/$partyId': typeof WatchPartyPartyIdRoute
   '/zillionaire/ads': typeof ZillionaireAdsRoute
+  '/zillionaire/advertisers': typeof ZillionaireAdvertisersRoute
   '/zillionaire/analytics': typeof ZillionaireAnalyticsRoute
   '/zillionaire/announcements': typeof ZillionaireAnnouncementsRoute
   '/zillionaire/approvals': typeof ZillionaireApprovalsRoute
@@ -3535,6 +3622,10 @@ export interface FileRoutesByTo {
   '/api/public/v1/ads/campaigns': typeof ApiPublicV1AdsCampaignsRoute
   '/api/public/v1/ads/next': typeof ApiPublicV1AdsNextRoute
   '/api/public/v1/ads/provider-config': typeof ApiPublicV1AdsProviderConfigRoute
+  '/api/public/v1/ads/rotation': typeof ApiPublicV1AdsRotationRoute
+  '/api/public/v1/advertise/campaigns': typeof ApiPublicV1AdvertiseCampaignsRouteWithChildren
+  '/api/public/v1/advertise/prices': typeof ApiPublicV1AdvertisePricesRoute
+  '/api/public/v1/advertise/quote': typeof ApiPublicV1AdvertiseQuoteRoute
   '/api/public/v1/analytics/viewer': typeof ApiPublicV1AnalyticsViewerRoute
   '/api/public/v1/catalog/home': typeof ApiPublicV1CatalogHomeRoute
   '/api/public/v1/catalog/search': typeof ApiPublicV1CatalogSearchRoute
@@ -3697,9 +3788,12 @@ export interface FileRoutesByTo {
   '/api/public/v1/zillionaire/access/step-up': typeof ApiPublicV1ZillionaireAccessStepUpRoute
   '/api/public/v1/zillionaire/access/unlock': typeof ApiPublicV1ZillionaireAccessUnlockRoute
   '/api/public/v1/zillionaire/ads/campaigns': typeof ApiPublicV1ZillionaireAdsCampaignsRouteWithChildren
+  '/api/public/v1/zillionaire/ads/country-prices': typeof ApiPublicV1ZillionaireAdsCountryPricesRoute
   '/api/public/v1/zillionaire/ads/creatives': typeof ApiPublicV1ZillionaireAdsCreativesRoute
+  '/api/public/v1/zillionaire/ads/placements': typeof ApiPublicV1ZillionaireAdsPlacementsRoute
   '/api/public/v1/zillionaire/ads/providers': typeof ApiPublicV1ZillionaireAdsProvidersRoute
   '/api/public/v1/zillionaire/ads/reports': typeof ApiPublicV1ZillionaireAdsReportsRoute
+  '/api/public/v1/zillionaire/ads/self-serve': typeof ApiPublicV1ZillionaireAdsSelfServeRouteWithChildren
   '/api/public/v1/zillionaire/ads/settings': typeof ApiPublicV1ZillionaireAdsSettingsRoute
   '/api/public/v1/zillionaire/ads/units': typeof ApiPublicV1ZillionaireAdsUnitsRoute
   '/api/public/v1/zillionaire/analytics/overview': typeof ApiPublicV1ZillionaireAnalyticsOverviewRoute
@@ -3788,6 +3882,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/zillionaire/support': typeof ApiPublicV1ZillionaireSupportIndexRoute
   '/api/public/v1/zillionaire/upload': typeof ApiPublicV1ZillionaireUploadIndexRoute
   '/api/public/v1/zillionaire/users': typeof ApiPublicV1ZillionaireUsersIndexRoute
+  '/api/public/v1/advertise/campaigns/$campaignId/stop': typeof ApiPublicV1AdvertiseCampaignsCampaignIdStopRoute
   '/api/public/v1/auth/web/handoff/redeem': typeof ApiPublicV1AuthWebHandoffRedeemRoute
   '/api/public/v1/auth/web/session/logout': typeof ApiPublicV1AuthWebSessionLogoutRoute
   '/api/public/v1/auth/web/session/refresh': typeof ApiPublicV1AuthWebSessionRefreshRoute
@@ -3842,6 +3937,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/zillionaire/users/$uid': typeof ApiPublicV1ZillionaireUsersUidIndexRoute
   '/api/public/v1/producer/channels/$channelId/schedule/$programmeId': typeof ApiPublicV1ProducerChannelsChannelIdScheduleProgrammeIdRoute
   '/api/public/v1/producers/$slug/comments/$commentId/report': typeof ApiPublicV1ProducersSlugCommentsCommentIdReportRoute
+  '/api/public/v1/zillionaire/ads/self-serve/$campaignId/review': typeof ApiPublicV1ZillionaireAdsSelfServeCampaignIdReviewRoute
   '/api/public/v1/zillionaire/channels/$channelId/schedule/$programmeId': typeof ApiPublicV1ZillionaireChannelsChannelIdScheduleProgrammeIdRoute
   '/api/public/v1/zillionaire/email/outbox/$outboxId/resend': typeof ApiPublicV1ZillionaireEmailOutboxOutboxIdResendRoute
   '/api/public/v1/zillionaire/storage/groups/$groupId/budget': typeof ApiPublicV1ZillionaireStorageGroupsGroupIdBudgetRoute
@@ -3852,6 +3948,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/account': typeof AccountRoute
   '/account-deletion': typeof AccountDeletionRoute
+  '/advertise': typeof AdvertiseRoute
   '/age-restriction': typeof AgeRestrictionRoute
   '/contact': typeof ContactRoute
   '/copyright-report': typeof CopyrightReportRoute
@@ -3903,6 +4000,7 @@ export interface FileRoutesById {
   '/sitemap/xml': typeof SitemapXmlRoute
   '/watch-party/$partyId': typeof WatchPartyPartyIdRoute
   '/zillionaire/ads': typeof ZillionaireAdsRoute
+  '/zillionaire/advertisers': typeof ZillionaireAdvertisersRoute
   '/zillionaire/analytics': typeof ZillionaireAnalyticsRoute
   '/zillionaire/announcements': typeof ZillionaireAnnouncementsRoute
   '/zillionaire/approvals': typeof ZillionaireApprovalsRoute
@@ -3977,6 +4075,10 @@ export interface FileRoutesById {
   '/api/public/v1/ads/campaigns': typeof ApiPublicV1AdsCampaignsRoute
   '/api/public/v1/ads/next': typeof ApiPublicV1AdsNextRoute
   '/api/public/v1/ads/provider-config': typeof ApiPublicV1AdsProviderConfigRoute
+  '/api/public/v1/ads/rotation': typeof ApiPublicV1AdsRotationRoute
+  '/api/public/v1/advertise/campaigns': typeof ApiPublicV1AdvertiseCampaignsRouteWithChildren
+  '/api/public/v1/advertise/prices': typeof ApiPublicV1AdvertisePricesRoute
+  '/api/public/v1/advertise/quote': typeof ApiPublicV1AdvertiseQuoteRoute
   '/api/public/v1/analytics/viewer': typeof ApiPublicV1AnalyticsViewerRoute
   '/api/public/v1/catalog/home': typeof ApiPublicV1CatalogHomeRoute
   '/api/public/v1/catalog/search': typeof ApiPublicV1CatalogSearchRoute
@@ -4140,9 +4242,12 @@ export interface FileRoutesById {
   '/api/public/v1/zillionaire/access/step-up': typeof ApiPublicV1ZillionaireAccessStepUpRoute
   '/api/public/v1/zillionaire/access/unlock': typeof ApiPublicV1ZillionaireAccessUnlockRoute
   '/api/public/v1/zillionaire/ads/campaigns': typeof ApiPublicV1ZillionaireAdsCampaignsRouteWithChildren
+  '/api/public/v1/zillionaire/ads/country-prices': typeof ApiPublicV1ZillionaireAdsCountryPricesRoute
   '/api/public/v1/zillionaire/ads/creatives': typeof ApiPublicV1ZillionaireAdsCreativesRoute
+  '/api/public/v1/zillionaire/ads/placements': typeof ApiPublicV1ZillionaireAdsPlacementsRoute
   '/api/public/v1/zillionaire/ads/providers': typeof ApiPublicV1ZillionaireAdsProvidersRoute
   '/api/public/v1/zillionaire/ads/reports': typeof ApiPublicV1ZillionaireAdsReportsRoute
+  '/api/public/v1/zillionaire/ads/self-serve': typeof ApiPublicV1ZillionaireAdsSelfServeRouteWithChildren
   '/api/public/v1/zillionaire/ads/settings': typeof ApiPublicV1ZillionaireAdsSettingsRoute
   '/api/public/v1/zillionaire/ads/units': typeof ApiPublicV1ZillionaireAdsUnitsRoute
   '/api/public/v1/zillionaire/analytics/overview': typeof ApiPublicV1ZillionaireAnalyticsOverviewRoute
@@ -4231,6 +4336,7 @@ export interface FileRoutesById {
   '/api/public/v1/zillionaire/support/': typeof ApiPublicV1ZillionaireSupportIndexRoute
   '/api/public/v1/zillionaire/upload/': typeof ApiPublicV1ZillionaireUploadIndexRoute
   '/api/public/v1/zillionaire/users/': typeof ApiPublicV1ZillionaireUsersIndexRoute
+  '/api/public/v1/advertise/campaigns/$campaignId/stop': typeof ApiPublicV1AdvertiseCampaignsCampaignIdStopRoute
   '/api/public/v1/auth/web/handoff/redeem': typeof ApiPublicV1AuthWebHandoffRedeemRoute
   '/api/public/v1/auth/web/session/logout': typeof ApiPublicV1AuthWebSessionLogoutRoute
   '/api/public/v1/auth/web/session/refresh': typeof ApiPublicV1AuthWebSessionRefreshRoute
@@ -4285,6 +4391,7 @@ export interface FileRoutesById {
   '/api/public/v1/zillionaire/users/$uid/': typeof ApiPublicV1ZillionaireUsersUidIndexRoute
   '/api/public/v1/producer/channels/$channelId/schedule/$programmeId': typeof ApiPublicV1ProducerChannelsChannelIdScheduleProgrammeIdRoute
   '/api/public/v1/producers/$slug/comments/$commentId/report': typeof ApiPublicV1ProducersSlugCommentsCommentIdReportRoute
+  '/api/public/v1/zillionaire/ads/self-serve/$campaignId/review': typeof ApiPublicV1ZillionaireAdsSelfServeCampaignIdReviewRoute
   '/api/public/v1/zillionaire/channels/$channelId/schedule/$programmeId': typeof ApiPublicV1ZillionaireChannelsChannelIdScheduleProgrammeIdRoute
   '/api/public/v1/zillionaire/email/outbox/$outboxId/resend': typeof ApiPublicV1ZillionaireEmailOutboxOutboxIdResendRoute
   '/api/public/v1/zillionaire/storage/groups/$groupId/budget': typeof ApiPublicV1ZillionaireStorageGroupsGroupIdBudgetRoute
@@ -4296,6 +4403,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/account-deletion'
+    | '/advertise'
     | '/age-restriction'
     | '/contact'
     | '/copyright-report'
@@ -4347,6 +4455,7 @@ export interface FileRouteTypes {
     | '/sitemap/xml'
     | '/watch-party/$partyId'
     | '/zillionaire/ads'
+    | '/zillionaire/advertisers'
     | '/zillionaire/analytics'
     | '/zillionaire/announcements'
     | '/zillionaire/approvals'
@@ -4421,6 +4530,10 @@ export interface FileRouteTypes {
     | '/api/public/v1/ads/campaigns'
     | '/api/public/v1/ads/next'
     | '/api/public/v1/ads/provider-config'
+    | '/api/public/v1/ads/rotation'
+    | '/api/public/v1/advertise/campaigns'
+    | '/api/public/v1/advertise/prices'
+    | '/api/public/v1/advertise/quote'
     | '/api/public/v1/analytics/viewer'
     | '/api/public/v1/catalog/home'
     | '/api/public/v1/catalog/search'
@@ -4584,9 +4697,12 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/access/step-up'
     | '/api/public/v1/zillionaire/access/unlock'
     | '/api/public/v1/zillionaire/ads/campaigns'
+    | '/api/public/v1/zillionaire/ads/country-prices'
     | '/api/public/v1/zillionaire/ads/creatives'
+    | '/api/public/v1/zillionaire/ads/placements'
     | '/api/public/v1/zillionaire/ads/providers'
     | '/api/public/v1/zillionaire/ads/reports'
+    | '/api/public/v1/zillionaire/ads/self-serve'
     | '/api/public/v1/zillionaire/ads/settings'
     | '/api/public/v1/zillionaire/ads/units'
     | '/api/public/v1/zillionaire/analytics/overview'
@@ -4675,6 +4791,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/support/'
     | '/api/public/v1/zillionaire/upload/'
     | '/api/public/v1/zillionaire/users/'
+    | '/api/public/v1/advertise/campaigns/$campaignId/stop'
     | '/api/public/v1/auth/web/handoff/redeem'
     | '/api/public/v1/auth/web/session/logout'
     | '/api/public/v1/auth/web/session/refresh'
@@ -4729,6 +4846,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/users/$uid/'
     | '/api/public/v1/producer/channels/$channelId/schedule/$programmeId'
     | '/api/public/v1/producers/$slug/comments/$commentId/report'
+    | '/api/public/v1/zillionaire/ads/self-serve/$campaignId/review'
     | '/api/public/v1/zillionaire/channels/$channelId/schedule/$programmeId'
     | '/api/public/v1/zillionaire/email/outbox/$outboxId/resend'
     | '/api/public/v1/zillionaire/storage/groups/$groupId/budget'
@@ -4738,6 +4856,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/account-deletion'
+    | '/advertise'
     | '/age-restriction'
     | '/contact'
     | '/copyright-report'
@@ -4789,6 +4908,7 @@ export interface FileRouteTypes {
     | '/sitemap/xml'
     | '/watch-party/$partyId'
     | '/zillionaire/ads'
+    | '/zillionaire/advertisers'
     | '/zillionaire/analytics'
     | '/zillionaire/announcements'
     | '/zillionaire/approvals'
@@ -4863,6 +4983,10 @@ export interface FileRouteTypes {
     | '/api/public/v1/ads/campaigns'
     | '/api/public/v1/ads/next'
     | '/api/public/v1/ads/provider-config'
+    | '/api/public/v1/ads/rotation'
+    | '/api/public/v1/advertise/campaigns'
+    | '/api/public/v1/advertise/prices'
+    | '/api/public/v1/advertise/quote'
     | '/api/public/v1/analytics/viewer'
     | '/api/public/v1/catalog/home'
     | '/api/public/v1/catalog/search'
@@ -5025,9 +5149,12 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/access/step-up'
     | '/api/public/v1/zillionaire/access/unlock'
     | '/api/public/v1/zillionaire/ads/campaigns'
+    | '/api/public/v1/zillionaire/ads/country-prices'
     | '/api/public/v1/zillionaire/ads/creatives'
+    | '/api/public/v1/zillionaire/ads/placements'
     | '/api/public/v1/zillionaire/ads/providers'
     | '/api/public/v1/zillionaire/ads/reports'
+    | '/api/public/v1/zillionaire/ads/self-serve'
     | '/api/public/v1/zillionaire/ads/settings'
     | '/api/public/v1/zillionaire/ads/units'
     | '/api/public/v1/zillionaire/analytics/overview'
@@ -5116,6 +5243,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/support'
     | '/api/public/v1/zillionaire/upload'
     | '/api/public/v1/zillionaire/users'
+    | '/api/public/v1/advertise/campaigns/$campaignId/stop'
     | '/api/public/v1/auth/web/handoff/redeem'
     | '/api/public/v1/auth/web/session/logout'
     | '/api/public/v1/auth/web/session/refresh'
@@ -5170,6 +5298,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/users/$uid'
     | '/api/public/v1/producer/channels/$channelId/schedule/$programmeId'
     | '/api/public/v1/producers/$slug/comments/$commentId/report'
+    | '/api/public/v1/zillionaire/ads/self-serve/$campaignId/review'
     | '/api/public/v1/zillionaire/channels/$channelId/schedule/$programmeId'
     | '/api/public/v1/zillionaire/email/outbox/$outboxId/resend'
     | '/api/public/v1/zillionaire/storage/groups/$groupId/budget'
@@ -5179,6 +5308,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/account'
     | '/account-deletion'
+    | '/advertise'
     | '/age-restriction'
     | '/contact'
     | '/copyright-report'
@@ -5230,6 +5360,7 @@ export interface FileRouteTypes {
     | '/sitemap/xml'
     | '/watch-party/$partyId'
     | '/zillionaire/ads'
+    | '/zillionaire/advertisers'
     | '/zillionaire/analytics'
     | '/zillionaire/announcements'
     | '/zillionaire/approvals'
@@ -5304,6 +5435,10 @@ export interface FileRouteTypes {
     | '/api/public/v1/ads/campaigns'
     | '/api/public/v1/ads/next'
     | '/api/public/v1/ads/provider-config'
+    | '/api/public/v1/ads/rotation'
+    | '/api/public/v1/advertise/campaigns'
+    | '/api/public/v1/advertise/prices'
+    | '/api/public/v1/advertise/quote'
     | '/api/public/v1/analytics/viewer'
     | '/api/public/v1/catalog/home'
     | '/api/public/v1/catalog/search'
@@ -5467,9 +5602,12 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/access/step-up'
     | '/api/public/v1/zillionaire/access/unlock'
     | '/api/public/v1/zillionaire/ads/campaigns'
+    | '/api/public/v1/zillionaire/ads/country-prices'
     | '/api/public/v1/zillionaire/ads/creatives'
+    | '/api/public/v1/zillionaire/ads/placements'
     | '/api/public/v1/zillionaire/ads/providers'
     | '/api/public/v1/zillionaire/ads/reports'
+    | '/api/public/v1/zillionaire/ads/self-serve'
     | '/api/public/v1/zillionaire/ads/settings'
     | '/api/public/v1/zillionaire/ads/units'
     | '/api/public/v1/zillionaire/analytics/overview'
@@ -5558,6 +5696,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/support/'
     | '/api/public/v1/zillionaire/upload/'
     | '/api/public/v1/zillionaire/users/'
+    | '/api/public/v1/advertise/campaigns/$campaignId/stop'
     | '/api/public/v1/auth/web/handoff/redeem'
     | '/api/public/v1/auth/web/session/logout'
     | '/api/public/v1/auth/web/session/refresh'
@@ -5612,6 +5751,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/users/$uid/'
     | '/api/public/v1/producer/channels/$channelId/schedule/$programmeId'
     | '/api/public/v1/producers/$slug/comments/$commentId/report'
+    | '/api/public/v1/zillionaire/ads/self-serve/$campaignId/review'
     | '/api/public/v1/zillionaire/channels/$channelId/schedule/$programmeId'
     | '/api/public/v1/zillionaire/email/outbox/$outboxId/resend'
     | '/api/public/v1/zillionaire/storage/groups/$groupId/budget'
@@ -5622,6 +5762,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AccountRoute: typeof AccountRoute
   AccountDeletionRoute: typeof AccountDeletionRoute
+  AdvertiseRoute: typeof AdvertiseRoute
   AgeRestrictionRoute: typeof AgeRestrictionRoute
   ContactRoute: typeof ContactRoute
   CopyrightReportRoute: typeof CopyrightReportRoute
@@ -5672,6 +5813,7 @@ export interface RootRouteChildren {
   SitemapXmlRoute: typeof SitemapXmlRoute
   WatchPartyPartyIdRoute: typeof WatchPartyPartyIdRoute
   ZillionaireAdsRoute: typeof ZillionaireAdsRoute
+  ZillionaireAdvertisersRoute: typeof ZillionaireAdvertisersRoute
   ZillionaireAnalyticsRoute: typeof ZillionaireAnalyticsRoute
   ZillionaireAnnouncementsRoute: typeof ZillionaireAnnouncementsRoute
   ZillionaireApprovalsRoute: typeof ZillionaireApprovalsRoute
@@ -5745,6 +5887,10 @@ export interface RootRouteChildren {
   ApiPublicV1AdsCampaignsRoute: typeof ApiPublicV1AdsCampaignsRoute
   ApiPublicV1AdsNextRoute: typeof ApiPublicV1AdsNextRoute
   ApiPublicV1AdsProviderConfigRoute: typeof ApiPublicV1AdsProviderConfigRoute
+  ApiPublicV1AdsRotationRoute: typeof ApiPublicV1AdsRotationRoute
+  ApiPublicV1AdvertiseCampaignsRoute: typeof ApiPublicV1AdvertiseCampaignsRouteWithChildren
+  ApiPublicV1AdvertisePricesRoute: typeof ApiPublicV1AdvertisePricesRoute
+  ApiPublicV1AdvertiseQuoteRoute: typeof ApiPublicV1AdvertiseQuoteRoute
   ApiPublicV1AnalyticsViewerRoute: typeof ApiPublicV1AnalyticsViewerRoute
   ApiPublicV1CatalogHomeRoute: typeof ApiPublicV1CatalogHomeRoute
   ApiPublicV1CatalogSearchRoute: typeof ApiPublicV1CatalogSearchRoute
@@ -5886,9 +6032,12 @@ export interface RootRouteChildren {
   ApiPublicV1ZillionaireAccessStepUpRoute: typeof ApiPublicV1ZillionaireAccessStepUpRoute
   ApiPublicV1ZillionaireAccessUnlockRoute: typeof ApiPublicV1ZillionaireAccessUnlockRoute
   ApiPublicV1ZillionaireAdsCampaignsRoute: typeof ApiPublicV1ZillionaireAdsCampaignsRouteWithChildren
+  ApiPublicV1ZillionaireAdsCountryPricesRoute: typeof ApiPublicV1ZillionaireAdsCountryPricesRoute
   ApiPublicV1ZillionaireAdsCreativesRoute: typeof ApiPublicV1ZillionaireAdsCreativesRoute
+  ApiPublicV1ZillionaireAdsPlacementsRoute: typeof ApiPublicV1ZillionaireAdsPlacementsRoute
   ApiPublicV1ZillionaireAdsProvidersRoute: typeof ApiPublicV1ZillionaireAdsProvidersRoute
   ApiPublicV1ZillionaireAdsReportsRoute: typeof ApiPublicV1ZillionaireAdsReportsRoute
+  ApiPublicV1ZillionaireAdsSelfServeRoute: typeof ApiPublicV1ZillionaireAdsSelfServeRouteWithChildren
   ApiPublicV1ZillionaireAdsSettingsRoute: typeof ApiPublicV1ZillionaireAdsSettingsRoute
   ApiPublicV1ZillionaireAdsUnitsRoute: typeof ApiPublicV1ZillionaireAdsUnitsRoute
   ApiPublicV1ZillionaireAnalyticsOverviewRoute: typeof ApiPublicV1ZillionaireAnalyticsOverviewRoute
@@ -6045,6 +6194,13 @@ declare module '@tanstack/react-router' {
       path: '/account-deletion'
       fullPath: '/account-deletion'
       preLoaderRoute: typeof AccountDeletionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/advertise': {
+      id: '/advertise'
+      path: '/advertise'
+      fullPath: '/advertise'
+      preLoaderRoute: typeof AdvertiseRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/age-restriction': {
@@ -6430,6 +6586,13 @@ declare module '@tanstack/react-router' {
       path: '/zillionaire/ads'
       fullPath: '/zillionaire/ads'
       preLoaderRoute: typeof ZillionaireAdsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/zillionaire/advertisers': {
+      id: '/zillionaire/advertisers'
+      path: '/zillionaire/advertisers'
+      fullPath: '/zillionaire/advertisers'
+      preLoaderRoute: typeof ZillionaireAdvertisersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/zillionaire/analytics': {
@@ -6920,6 +7083,34 @@ declare module '@tanstack/react-router' {
       path: '/api/public/v1/ads/provider-config'
       fullPath: '/api/public/v1/ads/provider-config'
       preLoaderRoute: typeof ApiPublicV1AdsProviderConfigRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/ads/rotation': {
+      id: '/api/public/v1/ads/rotation'
+      path: '/api/public/v1/ads/rotation'
+      fullPath: '/api/public/v1/ads/rotation'
+      preLoaderRoute: typeof ApiPublicV1AdsRotationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/advertise/campaigns': {
+      id: '/api/public/v1/advertise/campaigns'
+      path: '/api/public/v1/advertise/campaigns'
+      fullPath: '/api/public/v1/advertise/campaigns'
+      preLoaderRoute: typeof ApiPublicV1AdvertiseCampaignsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/advertise/prices': {
+      id: '/api/public/v1/advertise/prices'
+      path: '/api/public/v1/advertise/prices'
+      fullPath: '/api/public/v1/advertise/prices'
+      preLoaderRoute: typeof ApiPublicV1AdvertisePricesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/advertise/quote': {
+      id: '/api/public/v1/advertise/quote'
+      path: '/api/public/v1/advertise/quote'
+      fullPath: '/api/public/v1/advertise/quote'
+      preLoaderRoute: typeof ApiPublicV1AdvertiseQuoteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/analytics/viewer': {
@@ -8091,11 +8282,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1ZillionaireAdsCampaignsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/zillionaire/ads/country-prices': {
+      id: '/api/public/v1/zillionaire/ads/country-prices'
+      path: '/api/public/v1/zillionaire/ads/country-prices'
+      fullPath: '/api/public/v1/zillionaire/ads/country-prices'
+      preLoaderRoute: typeof ApiPublicV1ZillionaireAdsCountryPricesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/zillionaire/ads/creatives': {
       id: '/api/public/v1/zillionaire/ads/creatives'
       path: '/api/public/v1/zillionaire/ads/creatives'
       fullPath: '/api/public/v1/zillionaire/ads/creatives'
       preLoaderRoute: typeof ApiPublicV1ZillionaireAdsCreativesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/zillionaire/ads/placements': {
+      id: '/api/public/v1/zillionaire/ads/placements'
+      path: '/api/public/v1/zillionaire/ads/placements'
+      fullPath: '/api/public/v1/zillionaire/ads/placements'
+      preLoaderRoute: typeof ApiPublicV1ZillionaireAdsPlacementsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/zillionaire/ads/providers': {
@@ -8110,6 +8315,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/v1/zillionaire/ads/reports'
       fullPath: '/api/public/v1/zillionaire/ads/reports'
       preLoaderRoute: typeof ApiPublicV1ZillionaireAdsReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/zillionaire/ads/self-serve': {
+      id: '/api/public/v1/zillionaire/ads/self-serve'
+      path: '/api/public/v1/zillionaire/ads/self-serve'
+      fullPath: '/api/public/v1/zillionaire/ads/self-serve'
+      preLoaderRoute: typeof ApiPublicV1ZillionaireAdsSelfServeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/zillionaire/ads/settings': {
@@ -8700,6 +8912,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1ZillionaireWorkersWorkerIdRouteImport
       parentRoute: typeof ApiPublicV1ZillionaireWorkersRoute
     }
+    '/api/public/v1/advertise/campaigns/$campaignId/stop': {
+      id: '/api/public/v1/advertise/campaigns/$campaignId/stop'
+      path: '/$campaignId/stop'
+      fullPath: '/api/public/v1/advertise/campaigns/$campaignId/stop'
+      preLoaderRoute: typeof ApiPublicV1AdvertiseCampaignsCampaignIdStopRouteImport
+      parentRoute: typeof ApiPublicV1AdvertiseCampaignsRoute
+    }
     '/api/public/v1/auth/web/handoff/redeem': {
       id: '/api/public/v1/auth/web/handoff/redeem'
       path: '/redeem'
@@ -9078,6 +9297,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1ProducersSlugCommentsCommentIdReportRouteImport
       parentRoute: typeof ApiPublicV1ProducersSlugRoute
     }
+    '/api/public/v1/zillionaire/ads/self-serve/$campaignId/review': {
+      id: '/api/public/v1/zillionaire/ads/self-serve/$campaignId/review'
+      path: '/$campaignId/review'
+      fullPath: '/api/public/v1/zillionaire/ads/self-serve/$campaignId/review'
+      preLoaderRoute: typeof ApiPublicV1ZillionaireAdsSelfServeCampaignIdReviewRouteImport
+      parentRoute: typeof ApiPublicV1ZillionaireAdsSelfServeRoute
+    }
     '/api/public/v1/zillionaire/channels/$channelId/schedule/$programmeId': {
       id: '/api/public/v1/zillionaire/channels/$channelId/schedule/$programmeId'
       path: '/$programmeId'
@@ -9174,6 +9400,21 @@ const ApiPublicV1WalletRouteChildren: ApiPublicV1WalletRouteChildren = {
 
 const ApiPublicV1WalletRouteWithChildren =
   ApiPublicV1WalletRoute._addFileChildren(ApiPublicV1WalletRouteChildren)
+
+interface ApiPublicV1AdvertiseCampaignsRouteChildren {
+  ApiPublicV1AdvertiseCampaignsCampaignIdStopRoute: typeof ApiPublicV1AdvertiseCampaignsCampaignIdStopRoute
+}
+
+const ApiPublicV1AdvertiseCampaignsRouteChildren: ApiPublicV1AdvertiseCampaignsRouteChildren =
+  {
+    ApiPublicV1AdvertiseCampaignsCampaignIdStopRoute:
+      ApiPublicV1AdvertiseCampaignsCampaignIdStopRoute,
+  }
+
+const ApiPublicV1AdvertiseCampaignsRouteWithChildren =
+  ApiPublicV1AdvertiseCampaignsRoute._addFileChildren(
+    ApiPublicV1AdvertiseCampaignsRouteChildren,
+  )
 
 interface ApiPublicV1ChannelsChannelIdRouteChildren {
   ApiPublicV1ChannelsChannelIdChatRoute: typeof ApiPublicV1ChannelsChannelIdChatRoute
@@ -9447,11 +9688,27 @@ const ApiPublicV1ZillionaireAdsCampaignsRouteWithChildren =
     ApiPublicV1ZillionaireAdsCampaignsRouteChildren,
   )
 
+interface ApiPublicV1ZillionaireAdsSelfServeRouteChildren {
+  ApiPublicV1ZillionaireAdsSelfServeCampaignIdReviewRoute: typeof ApiPublicV1ZillionaireAdsSelfServeCampaignIdReviewRoute
+}
+
+const ApiPublicV1ZillionaireAdsSelfServeRouteChildren: ApiPublicV1ZillionaireAdsSelfServeRouteChildren =
+  {
+    ApiPublicV1ZillionaireAdsSelfServeCampaignIdReviewRoute:
+      ApiPublicV1ZillionaireAdsSelfServeCampaignIdReviewRoute,
+  }
+
+const ApiPublicV1ZillionaireAdsSelfServeRouteWithChildren =
+  ApiPublicV1ZillionaireAdsSelfServeRoute._addFileChildren(
+    ApiPublicV1ZillionaireAdsSelfServeRouteChildren,
+  )
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   AccountRoute: AccountRoute,
   AccountDeletionRoute: AccountDeletionRoute,
+  AdvertiseRoute: AdvertiseRoute,
   AgeRestrictionRoute: AgeRestrictionRoute,
   ContactRoute: ContactRoute,
   CopyrightReportRoute: CopyrightReportRoute,
@@ -9502,6 +9759,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapXmlRoute: SitemapXmlRoute,
   WatchPartyPartyIdRoute: WatchPartyPartyIdRoute,
   ZillionaireAdsRoute: ZillionaireAdsRoute,
+  ZillionaireAdvertisersRoute: ZillionaireAdvertisersRoute,
   ZillionaireAnalyticsRoute: ZillionaireAnalyticsRoute,
   ZillionaireAnnouncementsRoute: ZillionaireAnnouncementsRoute,
   ZillionaireApprovalsRoute: ZillionaireApprovalsRoute,
@@ -9575,6 +9833,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1AdsCampaignsRoute: ApiPublicV1AdsCampaignsRoute,
   ApiPublicV1AdsNextRoute: ApiPublicV1AdsNextRoute,
   ApiPublicV1AdsProviderConfigRoute: ApiPublicV1AdsProviderConfigRoute,
+  ApiPublicV1AdsRotationRoute: ApiPublicV1AdsRotationRoute,
+  ApiPublicV1AdvertiseCampaignsRoute:
+    ApiPublicV1AdvertiseCampaignsRouteWithChildren,
+  ApiPublicV1AdvertisePricesRoute: ApiPublicV1AdvertisePricesRoute,
+  ApiPublicV1AdvertiseQuoteRoute: ApiPublicV1AdvertiseQuoteRoute,
   ApiPublicV1AnalyticsViewerRoute: ApiPublicV1AnalyticsViewerRoute,
   ApiPublicV1CatalogHomeRoute: ApiPublicV1CatalogHomeRoute,
   ApiPublicV1CatalogSearchRoute: ApiPublicV1CatalogSearchRoute,
@@ -9759,11 +10022,17 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPublicV1ZillionaireAccessUnlockRoute,
   ApiPublicV1ZillionaireAdsCampaignsRoute:
     ApiPublicV1ZillionaireAdsCampaignsRouteWithChildren,
+  ApiPublicV1ZillionaireAdsCountryPricesRoute:
+    ApiPublicV1ZillionaireAdsCountryPricesRoute,
   ApiPublicV1ZillionaireAdsCreativesRoute:
     ApiPublicV1ZillionaireAdsCreativesRoute,
+  ApiPublicV1ZillionaireAdsPlacementsRoute:
+    ApiPublicV1ZillionaireAdsPlacementsRoute,
   ApiPublicV1ZillionaireAdsProvidersRoute:
     ApiPublicV1ZillionaireAdsProvidersRoute,
   ApiPublicV1ZillionaireAdsReportsRoute: ApiPublicV1ZillionaireAdsReportsRoute,
+  ApiPublicV1ZillionaireAdsSelfServeRoute:
+    ApiPublicV1ZillionaireAdsSelfServeRouteWithChildren,
   ApiPublicV1ZillionaireAdsSettingsRoute:
     ApiPublicV1ZillionaireAdsSettingsRoute,
   ApiPublicV1ZillionaireAdsUnitsRoute: ApiPublicV1ZillionaireAdsUnitsRoute,
@@ -10007,3 +10276,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

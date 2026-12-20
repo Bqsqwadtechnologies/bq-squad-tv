@@ -221,6 +221,9 @@ function RootComponent() {
             <a href="/producer" className="font-semibold text-primary/80 hover:text-primary">
               Producer Console
             </a>
+            <a href="/advertise" className="font-semibold text-primary/80 hover:text-primary">
+              Advertise with us
+            </a>
             <a href="mailto:tv@bqsqwad.com" className="hover:text-foreground">
               Contact
             </a>

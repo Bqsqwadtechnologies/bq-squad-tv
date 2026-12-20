@@ -243,6 +243,11 @@ export const CONSOLE_PAGE_HELP: Record<string, { description: string; keywords: 
     description: "Audit revenue split calculations, changes and allocation history.",
     keywords: "revenue share audit allocation",
   },
+  "/zillionaire/advertisers": {
+    description:
+      "BQ SQWAD Ads: approve advertiser ads, set prices per country, see views and taps, and place website banners from a live preview.",
+    keywords: "advertise with us self-serve advertisers approval country price cpm placement preview",
+  },
   "/zillionaire/ads": {
     description: "Manage advertising units, creatives, partner networks, placement and reporting.",
     keywords: "advert campaigns banners native ads",
@@ -837,6 +842,13 @@ export function ConsoleShell({
             id: "ads",
             label: "Advertising",
             href: "/zillionaire/ads",
+            icon: Megaphone,
+            module: "ads",
+          },
+          {
+            id: "advertisers",
+            label: "BQ SQWAD Ads",
+            href: "/zillionaire/advertisers",
             icon: Megaphone,
             module: "ads",
           },

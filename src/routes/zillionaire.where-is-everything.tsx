@@ -106,6 +106,26 @@ const SECTIONS: ConsoleSection[] = [
     icon: Compass,
   },
 
+  {
+    id: "advertisers",
+    name: "BQ SQWAD Ads (Advertise with us)",
+    path: "/zillionaire/advertisers",
+    category: "marketing",
+    module: "ads",
+    description:
+      "Self-serve advertisers: approve or reject ads, choose countries, set prices per country and place website banners.",
+    whatLivesThere: [
+      "Approval queue with banner, video, tap link, privacy policy, terms and ARCON certificate",
+      "Choose the countries an ad shows in before approving",
+      "Views, impressions, taps and spend per ad and per country",
+      "Country prices per 1,000 views for banner and video ads",
+      "Placement preview: move the rotating banner top, middle or bottom and save",
+      "Advertisers use /advertise (linked in the footer, settings and the Android profile)",
+    ],
+    whoCanAccess: "Owner and operators with the Ads module",
+    icon: Megaphone,
+  },
+
   // 2. Content, Channels & Broadcast
   {
     id: "approvals",

@@ -282,5 +282,10 @@ export function isAdSuitableForViewer(
   ) {
     return false;
   }
+  const excluded = campaign["excludedTerritoryCodes"];
+  if (Array.isArray(excluded) && excluded.length > 0) {
+    // Unknown country: do not risk showing an ad in a country it is excluded from.
+    if (!viewerCountry || excluded.includes(viewerCountry)) return false;
+  }
   return true;
 }

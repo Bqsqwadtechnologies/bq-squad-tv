@@ -316,7 +316,7 @@ async function liveUsdRates(): Promise<Record<string, number>> {
 }
 
 /** Rates per 1 USD: owner-configured rates win, then today's market rate. */
-async function usdRates(fs: Firestore, currencies: string[]): Promise<Record<string, number>> {
+export async function usdRates(fs: Firestore, currencies: string[]): Promise<Record<string, number>> {
   let configured: Record<string, number> = {};
   try {
     const pricing = (await getPricingConfig(fs)) as unknown as Record<string, unknown>;

@@ -100,7 +100,9 @@ export const Route = createFileRoute("/api/public/v1/ads/next")({
           const profile = await getUserProfile(fs, user.uid);
           const viewerCountry = await viewerCountryFor(fs, user.uid, request, userDoc);
           const provider = await fs.getDoc("adProviders/" + rawPlatform);
-          if (!provider || provider["enabled"] !== true) return Response.json(null);
+          // Self-serve (BQ SQWAD Ads) campaigns are approved by an admin and paid from the
+          // advertiser's wallet, so they serve even when the network provider is switched off.
+          const providerEnabled = !!provider && provider["enabled"] === true;
 
           const campaigns = await fs.query("adCampaigns", {
             filters: [{ field: "status", op: "EQUAL", value: "ACTIVE" }],
@@ -109,6 +111,7 @@ export const Route = createFileRoute("/api/public/v1/ads/next")({
 
           const now = Date.now();
           const eligible = campaigns.filter((campaign) => {
+            if (!providerEnabled && campaign["selfServe"] !== true) return false;
             const suitability = isAdPlacementAllowed({
               slot,
               isKidsMode: isKid,
@@ -141,7 +144,8 @@ export const Route = createFileRoute("/api/public/v1/ads/next")({
             );
           });
 
-          const ad = eligible[0];
+          // Rotate between eligible campaigns so every approved advertiser gets views.
+          const ad = eligible[Math.floor(Math.random() * eligible.length)];
           if (!ad) return Response.json(null);
 
           const creativeUrl = typeof ad["creativeUrl"] === "string" ? ad["creativeUrl"] : "";
