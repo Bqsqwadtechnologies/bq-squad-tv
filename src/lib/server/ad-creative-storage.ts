@@ -1,15 +1,19 @@
-import { ApiError, getAdminAccessToken, getFirebaseProjectId } from "./firebase-admin";
+import { ApiError } from "./firebase-admin";
 
 /**
  * Ad creatives (banners, video ads, ARCON certificates, business documents) are stored in the
- * project's own Firebase Storage bucket. The browser uploads straight to the bucket through a
- * resumable session the server opens, so large videos upload fast and never pass through the
- * site's server. Files are then played straight from Firebase Storage, which supports seeking
- * (range requests), so ads stream normally. No Cloudflare and no File Box are involved.
+ * project's own Lovable Cloud storage, spread across a dedicated pool of 20 buckets
+ * (`bucket-1` … `bucket-20`) that movie and series uploads never use. The browser uploads
+ * straight to the chosen bucket through a one-time signed upload link the server creates, so
+ * large videos never pass through the site's server. Ads are then served through
+ * `/api/public/v1/advertise/media/<uploadId>`, which redirects to a short-lived signed link;
+ * Lovable Cloud storage answers range requests (206), so video ads stream and seek normally.
+ * No Firebase Storage, no Cloudflare and no File Box are involved.
  */
 
-const STORAGE_SCOPE = "https://www.googleapis.com/auth/devstorage.read_write";
 export const AD_UPLOADS = "adCreativeUploads";
+export const AD_BUCKET_POOL_SIZE = 20;
+const BUCKET_NAME = /^[a-z0-9][a-z0-9._-]{1,62}$/;
 
 export type AdUploadKind = "image" | "video" | "document";
 
@@ -59,100 +63,130 @@ export function validateAdUpload(kind: AdUploadKind, contentType: string, sizeBy
   return ext;
 }
 
-export function adStorageBuckets(): string[] {
-  const configured = process.env["FIREBASE_STORAGE_BUCKET"]?.trim();
-  if (configured) return [configured.replace(/^gs:\/\//, "")];
-  const projectId = getFirebaseProjectId();
-  return [`${projectId}.firebasestorage.app`, `${projectId}.appspot.com`];
+/** The 20-bucket ads pool. `AD_STORAGE_BUCKETS` (comma separated) may rename the buckets. */
+export function adStorageBuckets(env: Record<string, string | undefined> = process.env): string[] {
+  const configured = (env["AD_STORAGE_BUCKETS"] ?? "")
+    .split(",")
+    .map((name) => name.trim())
+    .filter((name) => BUCKET_NAME.test(name));
+  if (configured.length > 0) return [...new Set(configured)];
+  return Array.from({ length: AD_BUCKET_POOL_SIZE }, (_, index) => `bucket-${index + 1}`);
 }
 
-/** Public Firebase Storage link that streams the file (supports seeking) with its download token. */
-export function firebaseDownloadUrl(bucket: string, objectName: string, token: string) {
-  return (
-    `https://firebasestorage.googleapis.com/v0/b/${encodeURIComponent(bucket)}/o/` +
-    `${encodeURIComponent(objectName)}?alt=media&token=${encodeURIComponent(token)}`
-  );
+/** True when a bucket belongs to the ads pool, so the movie pool never registers it. */
+export function isAdPoolBucket(
+  name: string,
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return adStorageBuckets(env).includes(name);
 }
 
-/** True for links that point at files stored in this project's Firebase Storage. */
-export function isFirebaseStorageUrl(value: string): boolean {
+/**
+ * Order in which buckets are tried for one upload. The start bucket comes from the upload id,
+ * so new uploads spread evenly over the pool (round robin in effect); if a bucket is full or
+ * missing, the next one in the pool is used.
+ */
+export function bucketOrderFor(uploadId: string, buckets: string[] = adStorageBuckets()): string[] {
+  if (buckets.length === 0) return [];
+  let hash = 0;
+  for (const char of uploadId) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  const start = hash % buckets.length;
+  return [...buckets.slice(start), ...buckets.slice(0, start)];
+}
+
+/** Link the site hands out for an uploaded ad file; it always resolves to the right bucket. */
+export function adMediaUrl(origin: string, uploadId: string): string {
+  return `${origin.replace(/\/+$/, "")}/api/public/v1/advertise/media/${uploadId}`;
+}
+
+/** True for links that point at ad files stored in the ads pool. */
+export function isAdMediaUrl(value: string): boolean {
   try {
     const url = new URL(value);
-    return url.protocol === "https:" && url.hostname === "firebasestorage.googleapis.com";
+    return (
+      url.protocol === "https:" &&
+      /^\/api\/public\/v1\/advertise\/media\/up_[a-f0-9]{20}$/.test(url.pathname)
+    );
   } catch {
     return false;
   }
 }
 
-/** Opens a resumable upload; the browser then sends the file bytes straight to Firebase Storage. */
-export async function openResumableUpload(input: {
+async function adminStorage() {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  return supabaseAdmin.storage;
+}
+
+function isMissingBucket(error: unknown): boolean {
+  const text = String((error as { message?: string })?.message ?? error).toLowerCase();
+  return text.includes("bucket not found") || text.includes("not found");
+}
+function isFull(error: unknown): boolean {
+  const text = String((error as { message?: string })?.message ?? error).toLowerCase();
+  return text.includes("quota") || text.includes("exceeded") || text.includes("too large");
+}
+
+/** Creates a one-time signed upload link in the first healthy bucket of the ads pool. */
+export async function openAdUpload(input: {
+  uploadId: string;
   objectName: string;
-  contentType: string;
-  sizeBytes: number;
-  origin: string;
-  downloadToken: string;
 }): Promise<{ bucket: string; uploadUrl: string }> {
-  const token = await getAdminAccessToken(STORAGE_SCOPE);
-  let lastStatus = 0;
-  for (const bucket of adStorageBuckets()) {
-    const response = await fetch(
-      `https://storage.googleapis.com/upload/storage/v1/b/${encodeURIComponent(bucket)}/o` +
-        `?uploadType=resumable&name=${encodeURIComponent(input.objectName)}`,
-      {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${token}`,
-          "content-type": "application/json; charset=UTF-8",
-          "x-upload-content-type": input.contentType,
-          "x-upload-content-length": String(input.sizeBytes),
-          // Lets the browser send the file to this session from the site (CORS).
-          origin: input.origin,
-        },
-        body: JSON.stringify({
-          name: input.objectName,
-          contentType: input.contentType,
-          cacheControl: "public, max-age=31536000, immutable",
-          metadata: { firebaseStorageDownloadTokens: input.downloadToken },
-        }),
-      },
-    );
-    const uploadUrl = response.headers.get("location");
-    if (response.ok && uploadUrl) return { bucket, uploadUrl };
-    lastStatus = response.status;
-    if (response.status !== 404) break;
+  const storage = await adminStorage();
+  let missing = 0;
+  const order = bucketOrderFor(input.uploadId);
+  for (const bucket of order) {
+    try {
+      const { data, error } = await storage.from(bucket).createSignedUploadUrl(input.objectName);
+      if (!error && data?.signedUrl) return { bucket, uploadUrl: data.signedUrl };
+      if (error && isMissingBucket(error)) missing++;
+      else if (error && !isFull(error)) break;
+    } catch {
+      break;
+    }
   }
-  if (lastStatus === 404) {
+  if (missing === order.length) {
     throw new ApiError(
       503,
       "AD_STORAGE_NOT_SET_UP",
-      "Firebase Storage isn't turned on for this project yet. Turn it on in the Firebase console (Storage → Get started).",
+      "The ad storage buckets (bucket-1 to bucket-20) haven't been created in Lovable Cloud yet.",
     );
   }
   throw new ApiError(503, "AD_STORAGE_UNAVAILABLE", "File uploads are unavailable right now.");
 }
 
-/** Reads the uploaded file's details from Firebase Storage, or null if it isn't there. */
+/** Reads the uploaded file's size and type from its bucket, or null if it isn't there. */
 export async function statUploadedObject(bucket: string, objectName: string) {
-  const token = await getAdminAccessToken(STORAGE_SCOPE);
-  const response = await fetch(
-    `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(bucket)}/o/${encodeURIComponent(objectName)}`,
-    { headers: { authorization: `Bearer ${token}` } },
-  );
-  if (response.status === 404) return null;
-  if (!response.ok) {
+  const storage = await adminStorage();
+  const slash = objectName.lastIndexOf("/");
+  const folder = objectName.slice(0, slash);
+  const file = objectName.slice(slash + 1);
+  const { data, error } = await storage.from(bucket).list(folder, { search: file, limit: 10 });
+  if (error) {
     throw new ApiError(503, "AD_STORAGE_UNAVAILABLE", "File uploads are unavailable right now.");
   }
-  const body = (await response.json()) as { size?: string; contentType?: string };
-  return { sizeBytes: Number(body.size ?? 0), contentType: String(body.contentType ?? "") };
+  const found = data?.find((item) => item.name === file);
+  if (!found) return null;
+  const meta = (found.metadata ?? {}) as { size?: number; mimetype?: string };
+  return { sizeBytes: Number(meta.size ?? 0), contentType: String(meta.mimetype ?? "") };
 }
 
-/** Removes a rejected upload (wrong size or type) from the bucket. */
+/** Removes a rejected upload (wrong size or type) from its bucket. */
 export async function deleteUploadedObject(bucket: string, objectName: string) {
-  const token = await getAdminAccessToken(STORAGE_SCOPE);
-  await fetch(
-    `https://storage.googleapis.com/storage/v1/b/${encodeURIComponent(bucket)}/o/${encodeURIComponent(objectName)}`,
-    { method: "DELETE", headers: { authorization: `Bearer ${token}` } },
-  ).catch(() => undefined);
+  const storage = await adminStorage();
+  await storage
+    .from(bucket)
+    .remove([objectName])
+    .catch(() => undefined);
+}
+
+/** Short-lived signed link to stream an ad file (range requests supported). */
+export async function signedAdMediaUrl(bucket: string, objectName: string, ttlSeconds = 3600) {
+  const storage = await adminStorage();
+  const { data, error } = await storage.from(bucket).createSignedUrl(objectName, ttlSeconds);
+  if (error || !data?.signedUrl) {
+    throw new ApiError(503, "AD_STORAGE_UNAVAILABLE", "This ad file is unavailable right now.");
+  }
+  return data.signedUrl;
 }
 
 const SITE_ORIGINS = [

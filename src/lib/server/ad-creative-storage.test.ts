@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  firebaseDownloadUrl,
-  isFirebaseStorageUrl,
+  adMediaUrl,
+  adStorageBuckets,
+  bucketOrderFor,
+  isAdMediaUrl,
   uploadOriginFor,
   validateAdUpload,
 } from "./ad-creative-storage";
@@ -21,13 +23,30 @@ describe("ad creative uploads", () => {
     expect(() => validateAdUpload("video", "video/mp4", 301 * 1024 * 1024)).toThrow(/too large/);
   });
 
-  it("builds a Firebase Storage streaming link", () => {
-    const url = firebaseDownloadUrl("bq.firebasestorage.app", "adCreatives/u1/up_1.mp4", "t-1");
-    expect(url).toBe(
-      "https://firebasestorage.googleapis.com/v0/b/bq.firebasestorage.app/o/adCreatives%2Fu1%2Fup_1.mp4?alt=media&token=t-1",
+  it("uses a 20-bucket ads pool and spreads uploads over it", () => {
+    const pool = adStorageBuckets({});
+    expect(pool).toHaveLength(20);
+    expect(pool[0]).toBe("bucket-1");
+    expect(pool[19]).toBe("bucket-20");
+    expect(adStorageBuckets({ AD_STORAGE_BUCKETS: "ads-a, ads-b" })).toEqual(["ads-a", "ads-b"]);
+    const order = bucketOrderFor("up_0123456789abcdef0123", pool);
+    expect(new Set(order)).toEqual(new Set(pool));
+    const starts = new Set(
+      Array.from(
+        { length: 200 },
+        (_, i) => bucketOrderFor(`up_${String(i).padStart(20, "0")}`, pool)[0],
+      ),
     );
-    expect(isFirebaseStorageUrl(url)).toBe(true);
-    expect(isFirebaseStorageUrl("https://example.com/a.mp4")).toBe(false);
+    expect(starts.size).toBeGreaterThan(10);
+  });
+
+  it("builds a streaming link that always resolves to the right bucket", () => {
+    const url = adMediaUrl("https://tv.bqsqwad.com/", "up_0123456789abcdef0123");
+    expect(url).toBe(
+      "https://tv.bqsqwad.com/api/public/v1/advertise/media/up_0123456789abcdef0123",
+    );
+    expect(isAdMediaUrl(url)).toBe(true);
+    expect(isAdMediaUrl("https://example.com/a.mp4")).toBe(false);
   });
 
   it("only opens uploads for the site's own origins", () => {

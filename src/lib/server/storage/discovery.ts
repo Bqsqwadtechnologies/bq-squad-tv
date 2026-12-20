@@ -11,6 +11,38 @@ const GB = 1_000_000_000;
 const DEFAULT_LOVABLE_SOFT_CAP = 4_500_000_000;
 const DEFAULT_LOVABLE_EGRESS = 9_000_000_000;
 const DEFAULT_B2_SOFT_CAP = 9_000_000_000;
+/** Lovable Cloud buckets are overflow capacity behind Backblaze B2 (priority 10). */
+const LOVABLE_OVERFLOW_PRIORITY = 20;
+const BUCKET_NAME = /^[a-z0-9][a-z0-9._-]{1,62}$/;
+
+/** The ads pool (bucket-1 … bucket-20, or AD_STORAGE_BUCKETS) never holds movies or series. */
+export function adPoolBuckets(env: Record<string, string | undefined>): Set<string> {
+  const configured = (env["AD_STORAGE_BUCKETS"] ?? "")
+    .split(",")
+    .map((name) => name.trim())
+    .filter((name) => BUCKET_NAME.test(name));
+  if (configured.length > 0) return new Set(configured);
+  return new Set(Array.from({ length: 20 }, (_, index) => `bucket-${index + 1}`));
+}
+
+/**
+ * The project's own Lovable Cloud buckets for movie and series overflow:
+ * bucket-21 … bucket-326 by default, or LOVABLE_MEDIA_BUCKETS ("21-326" or a list of names).
+ */
+export function projectMediaBuckets(env: Record<string, string | undefined>): string[] {
+  const raw = (env["LOVABLE_MEDIA_BUCKETS"] ?? "").trim();
+  const ads = adPoolBuckets(env);
+  let names: string[];
+  const range = /^(\d{1,4})\s*-\s*(\d{1,4})$/.exec(raw);
+  if (!raw) names = Array.from({ length: 306 }, (_, index) => `bucket-${index + 21}`);
+  else if (range) {
+    const from = Number(range[1]);
+    const to = Math.min(Number(range[2]), from + 499);
+    names = [];
+    for (let n = from; n <= to; n++) names.push(`bucket-${n}`);
+  } else names = raw.split(",").map((name) => name.trim());
+  return [...new Set(names.filter((name) => BUCKET_NAME.test(name) && !ads.has(name)))];
+}
 
 export type DiscoveredStorageDestination = Pick<
   StorageDestinationMetadata,
@@ -131,8 +163,16 @@ async function discoverB2Bucket(
 function addLovableDestination(
   output: DiscoveredStorageDestination[],
   seen: Set<string>,
-  input: { destinationId: string; bucketName: string; secretPrefix: string; url: string },
+  input: {
+    destinationId: string;
+    bucketName: string;
+    secretPrefix: string;
+    url: string;
+    ownGroup?: boolean;
+  },
+  ads: Set<string> = new Set(),
 ): void {
+  if (ads.has(input.bucketName)) return;
   if (
     !/^[a-z0-9][a-z0-9_-]{1,79}$/.test(input.destinationId) ||
     !/^[a-z0-9][a-z0-9._-]{1,62}$/.test(input.bucketName) ||
@@ -146,7 +186,10 @@ function addLovableDestination(
   } catch {
     return;
   }
-  const accountGroup = accountGroupForHost(host);
+  // Each project overflow bucket has its own 4.5 GB soft cap, so it gets its own group.
+  const accountGroup = input.ownGroup
+    ? accountGroupForHost(host + "-" + input.bucketName)
+    : accountGroupForHost(host);
   if (!/^lovable:[a-z0-9_-]{2,90}$/.test(accountGroup)) return;
   seen.add(input.destinationId);
   output.push({
@@ -160,7 +203,7 @@ function addLovableDestination(
     softCapBytes: DEFAULT_LOVABLE_SOFT_CAP,
     accountCapBytes: DEFAULT_LOVABLE_SOFT_CAP,
     dailyEgressCapBytes: null,
-    priority: 100,
+    priority: LOVABLE_OVERFLOW_PRIORITY,
     enabled: true,
     accountGroup,
     mode: "active",
@@ -196,6 +239,26 @@ export async function discoverStorageDestinations(
     .sort();
   let skippedRegistered = 0;
   let unresolvedBackblaze = 0;
+  const ads = adPoolBuckets(env);
+
+  // The project's own Lovable Cloud buckets (bucket-21 … bucket-326) join as overflow.
+  const projectUrl = env["SUPABASE_URL"]?.trim() || env["VITE_SUPABASE_URL"]?.trim() || "";
+  if (projectUrl && env["SUPABASE_SERVICE_ROLE_KEY"]?.trim()) {
+    for (const bucket of projectMediaBuckets(env)) {
+      addLovableDestination(
+        output,
+        seen,
+        {
+          destinationId: "lov-" + safeId(bucket),
+          bucketName: bucket,
+          secretPrefix: "SUPABASE",
+          url: projectUrl,
+          ownGroup: true,
+        },
+        ads,
+      );
+    }
+  }
 
   for (const name of secretNames.filter((value) => LOVABLE_BUNDLE.test(value))) {
     const raw = env[name]?.trim() ?? "";
@@ -214,12 +277,17 @@ export async function discoverStorageDestinations(
             !item["serviceRoleKey"].trim()
           )
             continue;
-          addLovableDestination(output, seen, {
-            destinationId: item["destinationId"],
-            bucketName: item["bucket"],
-            secretPrefix: name,
-            url: item["url"],
-          });
+          addLovableDestination(
+            output,
+            seen,
+            {
+              destinationId: item["destinationId"],
+              bucketName: item["bucket"],
+              secretPrefix: name,
+              url: item["url"],
+            },
+            ads,
+          );
         }
       } else if (
         Array.isArray(parsed["buckets"]) &&
@@ -233,12 +301,17 @@ export async function discoverStorageDestinations(
       ) {
         for (const bucket of parsed["buckets"] as string[]) {
           const destinationId = "lov-" + safeId(bucket);
-          addLovableDestination(output, seen, {
-            destinationId,
-            bucketName: bucket,
-            secretPrefix: name,
-            url: parsed["url"],
-          });
+          addLovableDestination(
+            output,
+            seen,
+            {
+              destinationId,
+              bucketName: bucket,
+              secretPrefix: name,
+              url: parsed["url"],
+            },
+            ads,
+          );
         }
       }
     } catch {
@@ -286,7 +359,7 @@ export async function discoverStorageDestinations(
       softCapBytes: DEFAULT_B2_SOFT_CAP,
       accountCapBytes: DEFAULT_B2_SOFT_CAP,
       dailyEgressCapBytes: null,
-      // Backblaze is the preferred upload destination; Lovable storage (priority 100) is fallback.
+      // Backblaze is the preferred upload destination; Lovable storage (priority 20) is overflow.
       priority: 10,
       enabled: true,
       accountGroup: "b2:" + safeId(found.bucketId),

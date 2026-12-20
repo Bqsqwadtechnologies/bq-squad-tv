@@ -19,6 +19,8 @@ export const PUBLIC_ROUTE_ALLOWLIST = new Set([
   "/api/public/firebase-schema-inspect",
   "/api/public/v1/ads/campaigns",
   "/api/public/v1/ads/serve",
+  // Streams uploaded ad files; serves only files that passed the upload checks.
+  "/api/public/v1/advertise/media/$uploadId",
   "/api/public/v1/ads/view",
   "/api/public/v1/ads/rotation",
   "/api/public/v1/epg/",

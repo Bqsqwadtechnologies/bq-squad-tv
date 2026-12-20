@@ -26,7 +26,7 @@ async function errorMessage(response: Response) {
   }
 }
 
-/** Uploads one file straight to Firebase Storage and returns its streaming link. */
+/** Uploads one file straight to the Lovable Cloud ads pool and returns its streaming link. */
 export async function uploadAdFile(
   file: File,
   kind: AdUploadKind,

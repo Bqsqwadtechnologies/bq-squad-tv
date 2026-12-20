@@ -177,3 +177,26 @@ describe("storage discovery", () => {
     expect(result.counts.total).toBe(0);
   });
 });
+
+describe("project Lovable Cloud overflow buckets", () => {
+  it("registers bucket-21 … bucket-326 behind Backblaze and never the ads pool", async () => {
+    const { discoverStorageDestinations: discover, projectMediaBuckets } =
+      await import("./discovery");
+    const env = {
+      SUPABASE_URL: "https://abcdefgh.supabase.co",
+      SUPABASE_SERVICE_ROLE_KEY: "service-role",
+    };
+    expect(projectMediaBuckets(env)).toHaveLength(306);
+    const result = await discover(env);
+    const names = result.destinations.map((item) => item.bucketName);
+    expect(names).toContain("bucket-21");
+    expect(names).toContain("bucket-326");
+    expect(names).not.toContain("bucket-20");
+    expect(names).not.toContain("bucket-1");
+    const first = result.destinations[0]!;
+    expect(first.priority).toBe(20);
+    expect(first.softCapBytes).toBe(4_500_000_000);
+    expect(first.secretPrefix).toBe("SUPABASE");
+    expect(new Set(result.destinations.map((item) => item.accountGroup)).size).toBe(306);
+  });
+});

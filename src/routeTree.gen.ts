@@ -254,6 +254,7 @@ import { Route as ApiPublicV1ZillionaireVideoJobsRouteImport } from './routes/ap
 import { Route as ApiPublicV1ZillionaireWorkersRouteImport } from './routes/api/public/v1/zillionaire/workers'
 import { Route as ApiPublicV1AdsAdIdEventsRouteImport } from './routes/api/public/v1/ads/$adId/events'
 import { Route as ApiPublicV1AdvertiseAccountDepositRouteImport } from './routes/api/public/v1/advertise/account/deposit'
+import { Route as ApiPublicV1AdvertiseMediaUploadIdRouteImport } from './routes/api/public/v1/advertise/media/$uploadId'
 import { Route as ApiPublicV1AuthDevicesIndexRouteImport } from './routes/api/public/v1/auth/devices/index'
 import { Route as ApiPublicV1AuthDevicesSignoutAllRouteImport } from './routes/api/public/v1/auth/devices/signout-all'
 import { Route as ApiPublicV1AuthEmailSendCodeRouteImport } from './routes/api/public/v1/auth/email/send-code'
@@ -1808,6 +1809,12 @@ const ApiPublicV1AdvertiseAccountDepositRoute =
     path: '/deposit',
     getParentRoute: () => ApiPublicV1AdvertiseAccountRoute,
   } as any)
+const ApiPublicV1AdvertiseMediaUploadIdRoute =
+  ApiPublicV1AdvertiseMediaUploadIdRouteImport.update({
+    id: '/api/public/v1/advertise/media/$uploadId',
+    path: '/api/public/v1/advertise/media/$uploadId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1AuthDevicesIndexRoute =
   ApiPublicV1AuthDevicesIndexRouteImport.update({
     id: '/api/public/v1/auth/devices/',
@@ -3350,6 +3357,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/watchlist/': typeof ApiPublicV1WatchlistIndexRoute
   '/api/public/v1/ads/$adId/events': typeof ApiPublicV1AdsAdIdEventsRoute
   '/api/public/v1/advertise/account/deposit': typeof ApiPublicV1AdvertiseAccountDepositRoute
+  '/api/public/v1/advertise/media/$uploadId': typeof ApiPublicV1AdvertiseMediaUploadIdRoute
   '/api/public/v1/auth/devices/signout-all': typeof ApiPublicV1AuthDevicesSignoutAllRoute
   '/api/public/v1/auth/email/send-code': typeof ApiPublicV1AuthEmailSendCodeRoute
   '/api/public/v1/auth/email/verify-code': typeof ApiPublicV1AuthEmailVerifyCodeRoute
@@ -3812,6 +3820,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/watchlist': typeof ApiPublicV1WatchlistIndexRoute
   '/api/public/v1/ads/$adId/events': typeof ApiPublicV1AdsAdIdEventsRoute
   '/api/public/v1/advertise/account/deposit': typeof ApiPublicV1AdvertiseAccountDepositRoute
+  '/api/public/v1/advertise/media/$uploadId': typeof ApiPublicV1AdvertiseMediaUploadIdRoute
   '/api/public/v1/auth/devices/signout-all': typeof ApiPublicV1AuthDevicesSignoutAllRoute
   '/api/public/v1/auth/email/send-code': typeof ApiPublicV1AuthEmailSendCodeRoute
   '/api/public/v1/auth/email/verify-code': typeof ApiPublicV1AuthEmailVerifyCodeRoute
@@ -4276,6 +4285,7 @@ export interface FileRoutesById {
   '/api/public/v1/watchlist/': typeof ApiPublicV1WatchlistIndexRoute
   '/api/public/v1/ads/$adId/events': typeof ApiPublicV1AdsAdIdEventsRoute
   '/api/public/v1/advertise/account/deposit': typeof ApiPublicV1AdvertiseAccountDepositRoute
+  '/api/public/v1/advertise/media/$uploadId': typeof ApiPublicV1AdvertiseMediaUploadIdRoute
   '/api/public/v1/auth/devices/signout-all': typeof ApiPublicV1AuthDevicesSignoutAllRoute
   '/api/public/v1/auth/email/send-code': typeof ApiPublicV1AuthEmailSendCodeRoute
   '/api/public/v1/auth/email/verify-code': typeof ApiPublicV1AuthEmailVerifyCodeRoute
@@ -4741,6 +4751,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/watchlist/'
     | '/api/public/v1/ads/$adId/events'
     | '/api/public/v1/advertise/account/deposit'
+    | '/api/public/v1/advertise/media/$uploadId'
     | '/api/public/v1/auth/devices/signout-all'
     | '/api/public/v1/auth/email/send-code'
     | '/api/public/v1/auth/email/verify-code'
@@ -5203,6 +5214,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/watchlist'
     | '/api/public/v1/ads/$adId/events'
     | '/api/public/v1/advertise/account/deposit'
+    | '/api/public/v1/advertise/media/$uploadId'
     | '/api/public/v1/auth/devices/signout-all'
     | '/api/public/v1/auth/email/send-code'
     | '/api/public/v1/auth/email/verify-code'
@@ -5666,6 +5678,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/watchlist/'
     | '/api/public/v1/ads/$adId/events'
     | '/api/public/v1/advertise/account/deposit'
+    | '/api/public/v1/advertise/media/$uploadId'
     | '/api/public/v1/auth/devices/signout-all'
     | '/api/public/v1/auth/email/send-code'
     | '/api/public/v1/auth/email/verify-code'
@@ -6118,6 +6131,7 @@ export interface RootRouteChildren {
   ApiPublicV1WatchPartiesIndexRoute: typeof ApiPublicV1WatchPartiesIndexRoute
   ApiPublicV1WatchlistIndexRoute: typeof ApiPublicV1WatchlistIndexRoute
   ApiPublicV1AdsAdIdEventsRoute: typeof ApiPublicV1AdsAdIdEventsRoute
+  ApiPublicV1AdvertiseMediaUploadIdRoute: typeof ApiPublicV1AdvertiseMediaUploadIdRoute
   ApiPublicV1AuthDevicesSignoutAllRoute: typeof ApiPublicV1AuthDevicesSignoutAllRoute
   ApiPublicV1AuthEmailSendCodeRoute: typeof ApiPublicV1AuthEmailSendCodeRoute
   ApiPublicV1AuthEmailVerifyCodeRoute: typeof ApiPublicV1AuthEmailVerifyCodeRoute
@@ -8015,6 +8029,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/v1/advertise/account/deposit'
       preLoaderRoute: typeof ApiPublicV1AdvertiseAccountDepositRouteImport
       parentRoute: typeof ApiPublicV1AdvertiseAccountRoute
+    }
+    '/api/public/v1/advertise/media/$uploadId': {
+      id: '/api/public/v1/advertise/media/$uploadId'
+      path: '/api/public/v1/advertise/media/$uploadId'
+      fullPath: '/api/public/v1/advertise/media/$uploadId'
+      preLoaderRoute: typeof ApiPublicV1AdvertiseMediaUploadIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/auth/devices/': {
       id: '/api/public/v1/auth/devices/'
@@ -10210,6 +10231,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1WatchPartiesIndexRoute: ApiPublicV1WatchPartiesIndexRoute,
   ApiPublicV1WatchlistIndexRoute: ApiPublicV1WatchlistIndexRoute,
   ApiPublicV1AdsAdIdEventsRoute: ApiPublicV1AdsAdIdEventsRoute,
+  ApiPublicV1AdvertiseMediaUploadIdRoute:
+    ApiPublicV1AdvertiseMediaUploadIdRoute,
   ApiPublicV1AuthDevicesSignoutAllRoute: ApiPublicV1AuthDevicesSignoutAllRoute,
   ApiPublicV1AuthEmailSendCodeRoute: ApiPublicV1AuthEmailSendCodeRoute,
   ApiPublicV1AuthEmailVerifyCodeRoute: ApiPublicV1AuthEmailVerifyCodeRoute,

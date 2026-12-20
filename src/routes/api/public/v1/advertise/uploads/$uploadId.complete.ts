@@ -4,11 +4,12 @@ import { errorBody, requireUser } from "@/lib/server/api";
 import {
   AD_UPLOADS,
   deleteUploadedObject,
-  firebaseDownloadUrl,
+  adMediaUrl,
   statUploadedObject,
+  uploadOriginFor,
 } from "@/lib/server/ad-creative-storage";
 
-/** Confirms the file reached Firebase Storage intact and returns its streaming link. */
+/** Confirms the file reached its ads bucket intact and returns its streaming link. */
 export const Route = createFileRoute("/api/public/v1/advertise/uploads/$uploadId/complete")({
   server: {
     handlers: {
@@ -25,9 +26,10 @@ export const Route = createFileRoute("/api/public/v1/advertise/uploads/$uploadId
           }
           const bucket = String(doc["bucket"]);
           const objectName = String(doc["objectName"]);
-          const token = String(doc["downloadToken"]);
+          const origin =
+            typeof doc["origin"] === "string" ? doc["origin"] : uploadOriginFor(request);
           if (doc["status"] === "READY") {
-            return Response.json({ url: firebaseDownloadUrl(bucket, objectName, token) });
+            return Response.json({ url: adMediaUrl(origin, params.uploadId) });
           }
           const info = await statUploadedObject(bucket, objectName);
           if (!info) {
@@ -45,7 +47,7 @@ export const Route = createFileRoute("/api/public/v1/advertise/uploads/$uploadId
               "The file didn't upload correctly. Try again.",
             );
           }
-          const url = firebaseDownloadUrl(bucket, objectName, token);
+          const url = adMediaUrl(origin, params.uploadId);
           await fs.patchDoc(`${AD_UPLOADS}/${params.uploadId}`, {
             status: "READY",
             url,

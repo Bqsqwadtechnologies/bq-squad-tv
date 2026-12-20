@@ -5,7 +5,7 @@ import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import {
   AD_UPLOADS,
-  openResumableUpload,
+  openAdUpload,
   uploadOriginFor,
   validateAdUpload,
 } from "@/lib/server/ad-creative-storage";
@@ -22,7 +22,7 @@ function randomId(bytes = 16) {
   ).join("");
 }
 
-/** Starts an ad file upload to Firebase Storage and returns where the browser sends the file. */
+/** Starts an ad file upload to the Lovable Cloud ads pool and returns where the browser sends the file. */
 export const Route = createFileRoute("/api/public/v1/advertise/uploads")({
   server: {
     handlers: {
@@ -39,22 +39,17 @@ export const Route = createFileRoute("/api/public/v1/advertise/uploads")({
           });
           const uploadId = "up_" + randomId(10);
           const objectName = `adCreatives/${user.uid}/${uploadId}.${ext}`;
-          const downloadToken = crypto.randomUUID();
-          const { bucket, uploadUrl } = await openResumableUpload({
-            objectName,
-            contentType: body.contentType,
-            sizeBytes: body.sizeBytes,
-            origin,
-            downloadToken,
-          });
+          const { bucket, uploadUrl } = await openAdUpload({ uploadId, objectName });
           await fs.setDoc(`${AD_UPLOADS}/${uploadId}`, {
             uid: user.uid,
             kind: body.kind,
             contentType: body.contentType.toLowerCase(),
             sizeBytes: body.sizeBytes,
             bucket,
+            bucketId: bucket,
+            storageProvider: "lovable_storage",
             objectName,
-            downloadToken,
+            origin,
             status: "UPLOADING",
             createdAt: new Date().toISOString(),
           });

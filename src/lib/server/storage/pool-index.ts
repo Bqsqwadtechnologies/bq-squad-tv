@@ -10,7 +10,11 @@ import {
   validateStorageDestinationMetadata,
   type StoragePurpose,
 } from "./registry";
-import { discoverStorageDestinations, storageMetadataFromDiscovery } from "./discovery";
+import {
+  discoverStorageDestinations,
+  projectMediaBuckets,
+  storageMetadataFromDiscovery,
+} from "./discovery";
 
 export type StoragePoolEntry = {
   id: string;
@@ -128,11 +132,19 @@ export async function seedBackblazeDestinations(
     const discovery = await discoverStorageDestinations(env, registeredIds);
     const now = new Date(nowMs).toISOString();
     let seeded = 0;
-    for (const item of discovery.destinations.filter(
-      (entry) => entry.providerType === "backblaze_b2",
-    )) {
-      const metadata = storageMetadataFromDiscovery({ ...item, priority: 10 });
-      const write: FirestoreWrite = {
+    const items = discovery.destinations.filter(
+      (entry) =>
+        entry.providerType === "backblaze_b2" ||
+        // The project's own Lovable Cloud overflow buckets (bucket-21 … bucket-326).
+        (entry.providerType === "lovable_storage" && entry.credentialSource === "SUPABASE"),
+    );
+    const writes: FirestoreWrite[] = items.map((item) => {
+      const metadata = storageMetadataFromDiscovery(
+        item.providerType === "backblaze_b2"
+          ? { ...item, priority: 10 }
+          : { ...item, priority: 20 },
+      );
+      return {
         update: {
           name: fs.docName("storageDestinations/" + metadata.destinationId),
           fields: encodeFields({
@@ -152,17 +164,30 @@ export async function seedBackblazeDestinations(
         },
         currentDocument: { exists: false },
       };
+    });
+    for (let offset = 0; offset < writes.length; offset += 100) {
+      const batch = writes.slice(offset, offset + 100);
       try {
-        await fs.commit([write]);
-        seeded++;
+        await fs.commit(batch);
+        seeded += batch.length;
+        continue;
       } catch (err) {
-        // Another request registered this bucket first; keep its record and move on.
-        if (err instanceof ApiError && (err.code === "CONFLICT" || err.status === 409)) continue;
-        throw err;
+        if (!(err instanceof ApiError && (err.code === "CONFLICT" || err.status === 409)))
+          throw err;
+      }
+      // Another request registered one of these first; keep its record and add the rest singly.
+      for (const write of batch) {
+        try {
+          await fs.commit([write]);
+          seeded++;
+        } catch (err) {
+          if (err instanceof ApiError && (err.code === "CONFLICT" || err.status === 409)) continue;
+          throw err;
+        }
       }
     }
     if (seeded > 0) {
-      console.info("[storage-pool] Registered Backblaze destinations", {
+      console.info("[storage-pool] Registered storage destinations", {
         count: seeded,
         unresolved: discovery.counts.unresolvedBackblaze,
       });
@@ -177,6 +202,18 @@ export async function seedBackblazeDestinations(
   }
 }
 
+/** True when the project's own overflow buckets (bucket-21 … bucket-326) are not all registered. */
+export function missingProjectOverflowBuckets(
+  registeredIds: Set<string>,
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  const url = env["SUPABASE_URL"]?.trim() || env["VITE_SUPABASE_URL"]?.trim();
+  if (!url || !env["SUPABASE_SERVICE_ROLE_KEY"]?.trim()) return false;
+  return projectMediaBuckets(env).some(
+    (bucket) => !registeredIds.has("lov-" + bucket.toLowerCase().replace(/[^a-z0-9_-]+/g, "-")),
+  );
+}
+
 export async function rebuildStoragePoolIndex(
   fs: Firestore,
   purposes: StoragePurpose[] = PURPOSES,
@@ -189,7 +226,8 @@ export async function rebuildStoragePoolIndex(
   let rows = await fs.query("storageDestinations", { limit: 1000 });
   const registeredB2 = rows.filter((row) => row["providerType"] === "backblaze_b2").length;
   if (
-    registeredB2 < configuredBackblazeAccountCount() &&
+    (registeredB2 < configuredBackblazeAccountCount() ||
+      missingProjectOverflowBuckets(new Set(rows.map((row) => String(row.__id))))) &&
     (await seedBackblazeDestinations(
       fs,
       process.env,
