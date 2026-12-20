@@ -66,20 +66,23 @@ export const Route = createFileRoute("/api/public/v1/legal/status")({
             }),
           );
           await Promise.allSettled(
-            status.filter((page) => page.updatedSinceAccepted).map((page) =>
-              notifyLegalUpdateToUser(fs, user.uid, {
-                slug: page.slug,
-                title: page.title,
-                version: page.version,
-                changeSummary: page.changeSummary,
-              }),
-            ),
+            status
+              .filter((page) => page.updatedSinceAccepted)
+              .map((page) =>
+                notifyLegalUpdateToUser(fs, user.uid, {
+                  slug: page.slug,
+                  title: page.title,
+                  version: page.version,
+                  changeSummary: page.changeSummary,
+                }),
+              ),
           );
           return Response.json(
             {
               audience,
               pages: status,
-              acceptanceRequired: status.some((page) => !page.accepted),
+              // Anyone who has accepted before is never asked again; updates arrive as a notification.
+              acceptanceRequired: !status.some((page) => page.accepted),
               updatesAvailable: status.some((page) => page.updatedSinceAccepted),
             },
             {

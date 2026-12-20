@@ -700,7 +700,6 @@ export function ContentDetailsPage() {
     setError("");
     setMessage("");
     setNeedsTopUp(false);
-    setNeedsLegal(false);
     try {
       const result = await api("/api/public/v1/sessions/start", {
         method: "POST",
@@ -1461,7 +1460,8 @@ export function ContentDetailsPage() {
                 </p>
                 <p className="mt-3 text-sm font-bold text-cyan-200">
                   {titleIsPaid
-                    ? formatRatePerMinute(content.ratePerMinuteMinor, content.currency) + " per minute"
+                    ? formatRatePerMinute(content.ratePerMinuteMinor, content.currency) +
+                      " per minute"
                     : "Free viewing"}
                 </p>
 

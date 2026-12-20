@@ -62,32 +62,25 @@ export async function assertLegalAcceptance(
   uid: string,
   audience: LegalAudience = "public",
 ): Promise<void> {
+  // Someone who has accepted the legal documents before is never asked again: a newer version
+  // is announced with a notification, not a block. Only an account that has never accepted
+  // any version of the required documents (a brand-new sign-up) must accept once.
   const pages = await getRequiredLegalPages(fs, audience);
   for (const page of pages) {
-    const exact = await fs.getDoc(
-      "legalAcceptances/" + uid + "_" + page.slug + "_v" + page.version,
-    );
-    let accepted = exact;
-    if (!accepted) {
-      for (let version = page.version - 1; version >= 1; version -= 1) {
-        accepted = await fs.getDoc("legalAcceptances/" + uid + "_" + page.slug + "_v" + version);
-        if (accepted) break;
-      }
-    }
-    if (
-      !accepted ||
-      accepted["uid"] !== uid ||
-      accepted["slug"] !== page.slug ||
-      !Number.isSafeInteger(accepted["version"]) ||
-    ) {
-      throw new ApiError(
-        403,
-        "LEGAL_ACCEPTANCE_REQUIRED",
-        "Please review and accept the current service terms and privacy notice before continuing.",
-        { audience, slug: page.slug, version: page.version },
+    for (let version = page.version; version >= 1; version -= 1) {
+      const accepted = await fs.getDoc(
+        "legalAcceptances/" + uid + "_" + page.slug + "_v" + version,
       );
+      if (accepted && accepted["uid"] === uid && accepted["slug"] === page.slug) return;
     }
   }
+  const first = pages[0];
+  throw new ApiError(
+    403,
+    "LEGAL_ACCEPTANCE_REQUIRED",
+    "Please review and accept the current service terms and privacy notice before continuing.",
+    { audience, slug: first?.slug, version: first?.version },
+  );
 }
 
 /** True when the platform's own legal pages are missing or unfinished (not the viewer's fault). */
