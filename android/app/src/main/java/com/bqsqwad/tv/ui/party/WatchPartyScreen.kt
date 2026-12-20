@@ -83,7 +83,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 private const val PARTY_POLL_MS = 5_000L
-private const val HEARTBEAT_MS = 60_000L
+private const val HEARTBEAT_MS = 30_000L
 private const val PRESENCE_MS = 40_000L
 
 /**
@@ -284,18 +284,24 @@ fun WatchPartyScreen(
     // Keep this viewer's own stream alive; the server bills from these.
     LaunchedEffect(session?.sessionId) {
         val active = session ?: return@LaunchedEffect
+        // Numbered from 1 for each new stream, and only moved on once the server accepts it.
+        heartbeatSeq = 0L
+        var first = true
         while (isActive) {
-            delay(HEARTBEAT_MS)
+            delay(
+                if (first) com.bqsqwad.tv.domain.session.HeartbeatPolicy.FIRST_BEAT_MILLIS else HEARTBEAT_MS,
+            )
+            first = false
             if (session?.sessionId != active.sessionId) return@LaunchedEffect
-            heartbeatSeq++
             try {
                 val updated =
                     sessionRepo.heartbeat(
                         active.sessionId,
-                        heartbeatSeq,
+                        heartbeatSeq + 1,
                         if (player.isPlaying) "playing" else "paused",
                         player.currentPosition.coerceAtLeast(0L),
                     )
+                heartbeatSeq += 1
                 if (updated.switchToOwnWallet) {
                     // The payer ran out of balance: carry on, on this viewer's own wallet.
                     switchPayer(true, updated.message ?: "Switching to your own wallet.")

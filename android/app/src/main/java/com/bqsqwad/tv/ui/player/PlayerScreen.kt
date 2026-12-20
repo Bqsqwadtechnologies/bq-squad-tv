@@ -86,6 +86,7 @@ import com.google.android.gms.cast.framework.CastButtonFactory
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.util.Currency
@@ -128,6 +129,10 @@ fun PlayerScreen(
     var duration by remember { mutableLongStateOf(0L) }
     var fullscreen by remember { mutableStateOf(false) }
     var heartbeatSequence by remember { mutableLongStateOf(0L) }
+    // One heartbeat at a time, numbered only after the server accepts it. Overlapping or failed
+    // beats used to skip numbers; the server then refused every later beat and stopped billing.
+    val heartbeatLock = remember { kotlinx.coroutines.sync.Mutex() }
+    var heartbeatSessionId by remember { mutableStateOf<String?>(null) }
     var localElapsed by remember { mutableLongStateOf(0L) }
     var showTopUp by remember { mutableStateOf(false) }
     var showSignIn by remember { mutableStateOf(false) }
@@ -266,29 +271,46 @@ fun PlayerScreen(
                 }
         }
     }
-    LaunchedEffect(session?.sessionId) {
-        val active = session ?: return@LaunchedEffect
-        while (isActive) {
-            delay(com.bqsqwad.tv.domain.session.HeartbeatPolicy.INTERVAL_MILLIS)
-            heartbeatSequence++
-            var updated: SessionSnapshot? = null
+    suspend fun sendHeartbeat(sessionId: String): SessionSnapshot? =
+        heartbeatLock.withLock {
+            if (heartbeatSessionId != sessionId) {
+                heartbeatSessionId = sessionId
+                heartbeatSequence = 0L
+            }
+            val sequence = heartbeatSequence + 1
             var attempt = 0
-            while (attempt < 3 && updated == null) {
+            var result: SessionSnapshot? = null
+            while (attempt < 3 && result == null) {
                 runCatching {
                     repo.heartbeat(
-                        active.sessionId,
-                        heartbeatSequence,
+                        sessionId,
+                        sequence,
                         reportedPlaybackState(player),
                         player.currentPosition.coerceAtLeast(0L),
                     )
-                }.onSuccess {
-                    updated =
-                        it
-                }.onFailure {
-                    attempt++
-                    if (attempt < 3)delay(1000L shl attempt)
-                }
+                }.onSuccess { result = it }
+                    .onFailure {
+                        if (it is kotlinx.coroutines.CancellationException) throw it
+                        attempt++
+                        if (attempt < 3) delay(1000L shl attempt)
+                    }
             }
+            if (result != null) heartbeatSequence = sequence
+            result
+        }
+    LaunchedEffect(session?.sessionId) {
+        val active = session ?: return@LaunchedEffect
+        var first = true
+        while (isActive) {
+            delay(
+                if (first) {
+                    com.bqsqwad.tv.domain.session.HeartbeatPolicy.FIRST_BEAT_MILLIS
+                } else {
+                    com.bqsqwad.tv.domain.session.HeartbeatPolicy.INTERVAL_MILLIS
+                },
+            )
+            first = false
+            val updated = sendHeartbeat(active.sessionId)
             if (updated == null) {
                 player.pause()
                 error = ErrorMessages.TRY_AGAIN
@@ -326,35 +348,14 @@ fun PlayerScreen(
                 if (event == androidx.lifecycle.Lifecycle.Event.ON_START) {
                     scope.launch {
                         session?.let { s ->
-                            runCatching {
-                                repo.heartbeat(
-                                    s.sessionId,
-                                    ++heartbeatSequence,
-                                    reportedPlaybackState(player),
-                                    player.currentPosition.coerceAtLeast(0L),
-                                )
-                            }.onSuccess {
-                                session =
-                                    it
-                            }.onFailure { player.pause() }
+                            val updated = sendHeartbeat(s.sessionId)
+                            if (updated != null) session = updated else player.pause()
                         }
                     }
                 }
                 if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
                     scope.launch {
-                        session?.let { s ->
-                            runCatching {
-                                repo.heartbeat(
-                                    s.sessionId,
-                                    ++heartbeatSequence,
-                                    reportedPlaybackState(player),
-                                    player.currentPosition.coerceAtLeast(0L),
-                                )
-                            }.onSuccess {
-                                session =
-                                    it
-                            }
-                        }
+                        session?.let { s -> sendHeartbeat(s.sessionId)?.let { session = it } }
                     }
                 }
             }
