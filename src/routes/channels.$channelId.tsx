@@ -588,7 +588,9 @@ function ChannelPage() {
                   <span className="text-xs font-bold uppercase tracking-wider text-[#00D8F5]">
                     {details.channel.category}
                   </span>
-                  <h1 className="mt-1 text-2xl font-black sm:text-3xl">{details.channel.title}</h1>
+                  <h1 className="mt-1 text-2xl font-black text-white sm:text-3xl">
+                    {details.channel.title}
+                  </h1>
                   <p className="mt-1 text-sm text-slate-300">
                     Now: {details.channel.currentProgramme ?? "Live Streaming Programme"}
                   </p>

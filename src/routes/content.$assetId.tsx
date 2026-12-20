@@ -1400,7 +1400,7 @@ export function ContentDetailsPage() {
                 authorised preview link. Playback is unbilled and does not publish the content.
               </div>
             )}
-            <section className="mt-7 grid gap-7 rounded-3xl border border-white/10 bg-gradient-to-br from-[#0b286f] to-[#07143d] p-5 sm:grid-cols-[240px_1fr] sm:p-8">
+            <section className="mt-7 grid gap-7 rounded-3xl border border-white/10 bg-gradient-to-br from-[#0b286f] to-[#07143d] p-5 text-white sm:grid-cols-[240px_1fr] sm:p-8">
               <div className="relative overflow-hidden rounded-2xl bg-[#020824]">
                 {content.posterUrl ? (
                   <img
@@ -1419,7 +1419,7 @@ export function ContentDetailsPage() {
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-300">
                   {content.category} · {content.contentRating}
                 </p>
-                <h1 className="mt-3 text-3xl font-black sm:text-4xl">{content.title}</h1>
+                <h1 className="mt-3 text-3xl font-black text-white sm:text-4xl">{content.title}</h1>
                 {content.producer && (
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                     <span className="text-blue-100/60">By</span>
@@ -1564,7 +1564,7 @@ export function ContentDetailsPage() {
 
             {/* Video Player Section with Batch 5 Controls */}
             {playbackUrl ? (
-              <section className="mt-7 rounded-3xl border border-cyan-300/20 bg-[#07143d] p-4 sm:p-6 space-y-4">
+              <section className="mt-7 rounded-3xl border border-cyan-300/20 bg-[#07143d] text-white p-4 sm:p-6 space-y-4">
                 {/* Low Balance Warning */}
                 {wallet && titleIsPaid && wallet.balanceMinor / content.ratePerMinuteMinor < 5 ? (
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-amber-200">
@@ -2066,7 +2066,7 @@ export function ContentDetailsPage() {
             ) : null}
 
             <section className="mt-7 grid gap-6 lg:grid-cols-2">
-              <div className="rounded-3xl border border-white/10 bg-[#07143d] p-6">
+              <div className="rounded-3xl border border-white/10 bg-[#07143d] text-white p-6">
                 <h2 className="text-xl font-bold">Rate this title</h2>
                 <div
                   className="mt-4 flex gap-2"
@@ -2086,7 +2086,7 @@ export function ContentDetailsPage() {
               </div>
               <form
                 onSubmit={submitComment}
-                className="grid gap-3 rounded-3xl border border-white/10 bg-[#07143d] p-6"
+                className="grid gap-3 rounded-3xl border border-white/10 bg-[#07143d] text-white p-6"
               >
                 <h2 className="text-xl font-bold">Join the conversation</h2>
                 <textarea
@@ -2107,7 +2107,7 @@ export function ContentDetailsPage() {
                 </button>
               </form>
             </section>
-            <section className="mt-7 rounded-3xl border border-white/10 bg-[#07143d] p-6">
+            <section className="mt-7 rounded-3xl border border-white/10 bg-[#07143d] text-white p-6">
               <h2 className="text-xl font-bold">Viewer comments</h2>
               {comments.length ? (
                 <div className="mt-4 divide-y divide-white/10">
