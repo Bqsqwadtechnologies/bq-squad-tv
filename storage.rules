@@ -1,0 +1,10 @@
+rules_version = '2';
+// Ad creatives are uploaded through server-opened sessions and played through
+// tokenised download links, so apps never read or write the bucket directly.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
