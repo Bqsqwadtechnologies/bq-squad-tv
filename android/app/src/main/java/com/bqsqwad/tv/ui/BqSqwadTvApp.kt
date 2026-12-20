@@ -326,6 +326,7 @@ fun BqSqwadTvApp(
                         onTopUp = { nav.navigate("wallet") },
                         onSignIn = { nav.navigate("signin") },
                         contentAssetId = entry.arguments?.getString("assetId"),
+                        onOpenParty = { partyId -> nav.navigate("watch-party/" + Uri.encode(partyId)) },
                         onPlayNext = { nextChannel, nextAsset ->
                             nav.navigate("title/${android.net.Uri.encode(nextChannel)}/${android.net.Uri.encode(nextAsset)}") {
                                 popUpTo("title/{channelId}/{assetId}") { inclusive = true }

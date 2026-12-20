@@ -3,6 +3,7 @@ import com.bqsqwad.tv.ui.ErrorMessages
 
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.content.pm.ActivityInfo
 import android.view.TextureView
 import android.view.WindowManager
@@ -100,6 +101,8 @@ fun PlayerScreen(
     onSignIn: () -> Unit = {},
     /** Opens the next episode's player (channelId, assetId) when this one finishes. */
     onPlayNext: (String, String) -> Unit = { _, _ -> },
+    /** Opens the watch party room (shared player, video call, chat) by its room id. */
+    onOpenParty: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
@@ -626,7 +629,17 @@ fun PlayerScreen(
                                     actionBusy = true
                                     scope.launch {
                                         runCatching { chatRepo.createWatchParty(contentAssetId, titleName) }
-                                            .onSuccess { link -> shareText("Join my BQ SQWAD TV watch party: $link") }
+                                            .onSuccess { link ->
+                                                // Take the host straight into the room; it has the invite link to share.
+                                                val partyId = Uri.parse(link).lastPathSegment.orEmpty()
+                                                val open = onOpenParty
+                                                if (open != null && partyId.isNotBlank()) {
+                                                    player.pause()
+                                                    open(partyId)
+                                                } else {
+                                                    shareText("Join my BQ SQWAD TV watch party: $link")
+                                                }
+                                            }
                                             .onFailure { actionNote = "The watch party could not be created. Try again." }
                                         actionBusy = false
                                     }
