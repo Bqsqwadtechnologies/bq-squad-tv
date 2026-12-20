@@ -481,14 +481,38 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
             typeof channel["minimumBalanceByCurrency"] === "object"
               ? (channel["minimumBalanceByCurrency"] as Record<string, unknown>)
               : {};
+          // Older channels/assets and pricing config may store the minimum as
+          // missing, null, a numeric string or a fractional number. None of those
+          // should block playback with a raw validation error. Use the first
+          // usable value (rounded UP so we never let a session start below the
+          // configured floor) and otherwise fall back to one minute of playback.
+          const toMinimumMinor = (value: unknown): number | undefined => {
+            const num =
+              typeof value === "number"
+                ? value
+                : typeof value === "string" && value.trim() !== ""
+                  ? Number(value)
+                  : Number.NaN;
+            if (!Number.isFinite(num) || num < 0) return undefined;
+            const rounded = Math.ceil(num);
+            return Number.isSafeInteger(rounded) ? rounded : undefined;
+          };
+          const minimumCandidates: unknown[] = [
+            assetMinimums[currency],
+            channelMinimums[currency],
+            asset["minimumBalanceMinor"],
+            channel["minimumBalanceMinor"],
+            configuredMinimum,
+            currency === "NGN" ? pricing["minimumSessionBalanceMinor"] : undefined,
+          ];
+          let resolvedMinimum: number | undefined;
+          for (const candidate of minimumCandidates) {
+            resolvedMinimum = toMinimumMinor(candidate);
+            if (resolvedMinimum !== undefined) break;
+          }
           const minimumBalanceMinor = paidPlayback
             ? requireMinorUnitAmount(
-                assetMinimums[currency] ??
-                  channelMinimums[currency] ??
-                  asset["minimumBalanceMinor"] ??
-                  channel["minimumBalanceMinor"] ??
-                  configuredMinimum ??
-                  (currency === "NGN" ? pricing["minimumSessionBalanceMinor"] : 100),
+                resolvedMinimum ?? Math.max(Math.ceil(ratePerMinuteMinor), currency === "NGN" ? 0 : 100),
                 "minimumBalanceMinor",
               )
             : 0;
