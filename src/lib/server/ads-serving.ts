@@ -5,7 +5,7 @@
 import { ApiError, type Firestore } from "@/lib/server/firebase-admin";
 import { requireUser, userProfileFromDoc } from "@/lib/server/api";
 import { requireAppCheck } from "@/lib/server/firebase-app-check";
-import { headerCountryFromRequest } from "@/lib/server/country-detection";
+import { detectCountryFromRequest } from "@/lib/server/country-detection";
 import { viewerCountryFor } from "@/lib/server/residency";
 import { isAdSuitableForViewer } from "@/lib/server/ads-policy";
 import { canKidsProfileReceiveAds } from "@/lib/server/kids-mode";
@@ -32,6 +32,19 @@ export type Viewer = {
 };
 
 /** Signed-in when a valid sign-in token is sent; otherwise a signed-out visitor. */
+/**
+ * Signed-out visitors: the host's location header when there is one, otherwise a cached IP
+ * lookup (capped at 3 seconds), so guests on any host still get ads for their country.
+ */
+async function guestCountry(request: Request): Promise<string> {
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000));
+  const country = await Promise.race([
+    detectCountryFromRequest(request).catch(() => null),
+    timeout,
+  ]);
+  return country ?? "";
+}
+
 export async function resolveViewer(fs: Firestore, request: Request): Promise<Viewer> {
   let uid: string | null = null;
   if (request.headers.get("authorization")?.startsWith("Bearer ")) {
@@ -45,7 +58,7 @@ export async function resolveViewer(fs: Firestore, request: Request): Promise<Vi
   const userDoc = uid ? await fs.getDoc("users/" + uid).catch(() => null) : null;
   const country = uid
     ? await viewerCountryFor(fs, uid, request, userDoc)
-    : (headerCountryFromRequest(request) ?? "");
+    : await guestCountry(request);
   return {
     uid,
     key: await viewerKeyFor(request, uid),
