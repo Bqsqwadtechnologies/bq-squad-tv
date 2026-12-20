@@ -149,6 +149,17 @@ class WatchPartyRepository {
                 .post(body.toString().toRequestBody(json)),
         )
 
+    /** Finds the room for a code a friend shared, the same lookup the website's Join page uses. */
+    suspend fun findPartyIdByCode(code: String): String {
+        val clean = code.uppercase().filter { it.isLetterOrDigit() }
+        if (clean.length < 4) throw PartyException("Enter the room code your friend shared with you.", "BAD_CODE")
+        val url = (base + "v1/watch-parties").toHttpUrl().newBuilder().addQueryParameter("code", clean).build()
+        val body = send(Request.Builder().url(url).get())
+        return body.optString("id").ifBlank { body.optString("partyId") }.ifBlank {
+            throw PartyException("No active watch party found with this room code.", "ROOM_NOT_FOUND")
+        }
+    }
+
     suspend fun join(partyId: String) = action(partyId, JSONObject().put("action", "join"))
 
     suspend fun presence(partyId: String) = action(partyId, JSONObject().put("action", "heartbeat"))

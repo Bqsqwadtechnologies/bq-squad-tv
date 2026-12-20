@@ -224,6 +224,9 @@ fun BqSqwadTvApp(
                         onLive = { goTab("live") },
                         onLibrary = { goTab("library") },
                         onTitle = { channelId, assetId -> openTitle(channelId, assetId) },
+                        onNotifications = { nav.navigate("notifications") },
+                        onHistory = { nav.navigate("history") },
+                        onOpenParty = { partyId -> nav.navigate("watch-party/" + Uri.encode(partyId)) },
                     )
                 }
                 composable("live") {
