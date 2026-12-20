@@ -8,6 +8,7 @@ import android.content.pm.ActivityInfo
 import android.view.TextureView
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -690,14 +691,13 @@ fun PlayerScreen(
                     }
                     IconButton(
                         onClick = { if (playing) player.pause() else player.play() },
-                        modifier = Modifier.size(60.dp),
+                        modifier = Modifier.size(64.dp).background(Color.Black.copy(alpha = 0.35f), CircleShape),
                     ) {
-                        // Plain white icon, no dark circle, so it doesn't cover the picture.
                         Icon(
                             if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                             contentDescription = if (playing) "Pause" else "Play",
-                            tint = Color.White.copy(alpha = 0.9f),
-                            modifier = Modifier.size(40.dp),
+                            tint = Color.White,
+                            modifier = Modifier.size(44.dp),
                         )
                     }
                     IconButton(onClick = { player.seekTo(player.currentPosition + 10_000L) }) {
@@ -721,6 +721,18 @@ fun PlayerScreen(
                             modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                         )
                         Text(formatClock(duration), color = Color.White, style = MaterialTheme.typography.labelSmall)
+                        // Always on screen (not in the scrolling row), so viewers can find it.
+                        IconButton(
+                            onClick = { setFullscreen(!fullscreen) },
+                            modifier = Modifier.padding(start = 4.dp).background(Color.White.copy(alpha = 0.18f), RoundedCornerShape(10.dp)),
+                        ) {
+                            Icon(
+                                if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
+                                contentDescription = if (fullscreen) "Exit full screen" else "Full screen",
+                                tint = Color.White,
+                                modifier = Modifier.size(28.dp),
+                            )
+                        }
                     }
                     Row(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -770,13 +782,6 @@ fun PlayerScreen(
                             }
                         }) {
                             Icon(Icons.Filled.PictureInPictureAlt, contentDescription = "Picture in picture", tint = Color.White)
-                        }
-                        IconButton(onClick = { setFullscreen(!fullscreen) }) {
-                            Icon(
-                                if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
-                                contentDescription = if (fullscreen) "Exit full screen" else "Full screen",
-                                tint = Color.White,
-                            )
                         }
                         session?.let { s ->
                             if (s.ratePerMinuteMinor > 0L) {
