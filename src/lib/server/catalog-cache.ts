@@ -28,7 +28,72 @@ function evictIfFull(now: number): void {
   }
 }
 
-/** Return the cached value for `key`, loading it at most once per `ttlMs`. Errors are not cached. */
+/**
+ * Second tier shared by every server in the same data centre (the hosting platform's cache),
+ * so a fresh server does not re-read hundreds of Firestore documents. Entries are kept for a
+ * day so the last good copy can still be served when the database is failing (for example
+ * when its daily quota runs out); freshness is checked against `ttlMs` on every read.
+ */
+const SHARED_KEEP_SECONDS = 24 * 60 * 60;
+const SHARED_ORIGIN = "https://catalog-cache.bqsqwad.internal/v1/";
+
+type SharedEntry = { at: number; value: unknown };
+
+function sharedCache(): Cache | null {
+  if (disabledForTests) return null;
+  const store = (globalThis as { caches?: { default?: Cache } }).caches;
+  return store?.default ?? null;
+}
+
+async function sharedGet(key: string): Promise<SharedEntry | null> {
+  const cache = sharedCache();
+  if (!cache) return null;
+  try {
+    const hit = await cache.match(SHARED_ORIGIN + encodeURIComponent(key));
+    if (!hit) return null;
+    const entry = (await hit.json()) as SharedEntry;
+    return typeof entry?.at === "number" ? entry : null;
+  } catch {
+    return null;
+  }
+}
+
+function sharedPut(key: string, value: unknown, at: number): void {
+  const cache = sharedCache();
+  if (!cache) return;
+  let body: string;
+  try {
+    body = JSON.stringify({ at, value });
+  } catch {
+    return;
+  }
+  if (body.length > 4_000_000) return;
+  void cache
+    .put(
+      SHARED_ORIGIN + encodeURIComponent(key),
+      new Response(body, {
+        headers: {
+          "content-type": "application/json",
+          "cache-control": "public, max-age=" + SHARED_KEEP_SECONDS,
+        },
+      }),
+    )
+    .catch(() => undefined);
+}
+
+const disabledForTests =
+  typeof process !== "undefined" &&
+  (process.env?.["VITEST"] === "true" || process.env?.["NODE_ENV"] === "test");
+
+/** Last good value per key, kept even after it expires, to serve while the database fails. */
+const lastGood = new Map<string, unknown>();
+/** After a failure, wait this long before asking the database again for the same key. */
+const FAILURE_BACKOFF_MS = 30_000;
+
+/**
+ * Return the cached value for `key`, loading it at most once per `ttlMs`. When loading fails,
+ * the last good copy (from this server or the shared cache) is served instead of an error.
+ */
 export async function cachedValue<T>(
   key: string,
   loader: () => Promise<T>,
@@ -39,16 +104,31 @@ export async function cachedValue<T>(
   if (current?.pending) return current.pending as Promise<T>;
   if (current && current.expiresAt > now() && "value" in current) return current.value as T;
   evictIfFull(now());
-  const pending = loader().then(
-    (value) => {
-      entries.set(key, { expiresAt: now() + ttlMs, value });
+  const pending = (async (): Promise<T> => {
+    const shared = await sharedGet(key);
+    if (shared && shared.at + ttlMs > now()) {
+      entries.set(key, { expiresAt: shared.at + ttlMs, value: shared.value });
+      lastGood.set(key, shared.value);
+      return shared.value as T;
+    }
+    try {
+      const value = await loader();
+      const at = now();
+      entries.set(key, { expiresAt: at + ttlMs, value });
+      lastGood.set(key, value);
+      if (lastGood.size > MAX_ENTRIES * 2) lastGood.delete(lastGood.keys().next().value as string);
+      sharedPut(key, value, at);
       return value;
-    },
-    (error: unknown) => {
+    } catch (error) {
+      const stale = lastGood.has(key) ? lastGood.get(key) : shared ? shared.value : undefined;
+      if (stale !== undefined) {
+        entries.set(key, { expiresAt: now() + Math.min(ttlMs, FAILURE_BACKOFF_MS), value: stale });
+        return stale as T;
+      }
       entries.delete(key);
       throw error;
-    },
-  );
+    }
+  })();
   entries.set(key, { expiresAt: 0, pending });
   return pending;
 }
@@ -56,6 +136,13 @@ export async function cachedValue<T>(
 /** Drop cached catalog data (e.g. right after a title is approved) so it shows immediately. */
 export function invalidateCatalogCache(prefix = ""): void {
   for (const key of [...entries.keys()]) if (key.startsWith(prefix)) entries.delete(key);
+  // The shared copy for the main catalog lists is dropped too, so changes show at once.
+  const cache = sharedCache();
+  if (!cache) return;
+  for (const key of [...lastGood.keys()]) {
+    if (key.startsWith(prefix))
+      void cache.delete(SHARED_ORIGIN + encodeURIComponent(key)).catch(() => undefined);
+  }
 }
 
 type Row = Record<string, unknown> & { __id: string };

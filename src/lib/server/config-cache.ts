@@ -37,6 +37,12 @@ export async function cachedConfigDoc(
       return value;
     },
     (error: unknown) => {
+      // Database failing (e.g. daily quota used up): keep serving the last good settings for
+      // a while instead of failing every request, and retry after 30 seconds.
+      if (hit && "value" in hit) {
+        entries.set(path, { expiresAt: Date.now() + 30_000, value: hit.value ?? null });
+        return hit.value ?? null;
+      }
       entries.delete(path);
       throw error;
     },

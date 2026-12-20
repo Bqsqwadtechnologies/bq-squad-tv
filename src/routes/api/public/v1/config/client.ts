@@ -116,11 +116,13 @@ export const Route = createFileRoute("/api/public/v1/config/client")({
           return Response.json(
             {
               ...(cause ? { degraded: { cause } } : {}),
+              // A database problem is not maintenance: keep the site open. Each action is
+              // still checked by the server, which refuses what it cannot verify.
               flags: {
-                waitingRoom: true,
-                maintenanceMode: true,
-                signupsOpen: false,
-                commentsOpen: false,
+                waitingRoom: false,
+                maintenanceMode: false,
+                signupsOpen: true,
+                commentsOpen: true,
                 newStreamGrants: false,
                 adultChannels: false,
               },
@@ -128,8 +130,8 @@ export const Route = createFileRoute("/api/public/v1/config/client")({
               currency: "USD",
               currencySymbol: "$",
               maintenance: {
-                active: true,
-                message: "Scheduled maintenance in progress.",
+                active: false,
+                message: "",
                 endsAt: null,
               },
               announcement: {
