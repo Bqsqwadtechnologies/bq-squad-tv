@@ -11,27 +11,43 @@ import {
   type LockedPrices,
 } from "@/lib/server/self-serve-ads";
 
-const placementValues = [
-  "home_banner",
-  "web_banner",
-  "pre_roll",
-  "mid_roll",
-  "half_time",
-  "between_segments",
-] as const;
+const placementValues = ["home_banner", "web_banner", "app_banner", "interstitial"] as const;
+const countryList = z
+  .array(
+    z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{2}$/),
+  )
+  .max(250);
 
 const schema = z.object({
-  action: z.enum(["approve", "reject", "pause", "resume", "stop"]),
+  action: z.enum(["approve", "reject", "pause", "resume", "stop", "update"]),
   note: z.string().trim().max(500).optional().nullable(),
   /** Countries chosen by the admin when approving. Must be inside what the advertiser paid for. */
   territoryCodes: z
-    .array(z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/))
+    .array(
+      z
+        .string()
+        .trim()
+        .toUpperCase()
+        .regex(/^[A-Z]{2}$/),
+    )
     .max(250)
     .optional(),
   placements: z.array(z.enum(placementValues)).min(1).max(placementValues.length).optional(),
+  /** Who sees the ad: everybody, only signed-in viewers, or only signed-out visitors. */
+  audience: z.enum(["everyone", "signed_in", "signed_out"]).optional(),
+  /** Countries where this ad is switched off for now (can be switched back on). */
+  pausedCountries: countryList.optional(),
+  /** Change how many days the ad runs from approval. */
+  durationDays: z.number().int().min(1).max(365).optional(),
 });
 
-export const Route = createFileRoute("/api/public/v1/zillionaire/ads/self-serve/$campaignId/review")({
+export const Route = createFileRoute(
+  "/api/public/v1/zillionaire/ads/self-serve/$campaignId/review",
+)({
   server: {
     handlers: {
       POST: async ({ request, params }) => {
@@ -53,46 +69,97 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/ads/self-serve/
 
           if (body.action === "reject" || body.action === "stop") {
             if (body.action === "reject" && !body.note) {
-              throw new ApiError(400, "AD_REVIEW_NOTE_REQUIRED", "Tell the advertiser why the ad was rejected.");
+              throw new ApiError(
+                400,
+                "AD_REVIEW_NOTE_REQUIRED",
+                "Tell the advertiser why the ad was rejected.",
+              );
             }
             await closeCampaignWithRefund(
               fs,
               params.campaignId,
               body.action === "reject" ? "REJECTED" : "STOPPED",
               { uid: user.uid, note: body.note ?? null },
-              body.action === "reject" ? ["PENDING_REVIEW"] : ["ACTIVE", "PAUSED", "PENDING_REVIEW"],
+              body.action === "reject"
+                ? ["PENDING_REVIEW", "AWAITING_FUNDS"]
+                : ["ACTIVE", "PAUSED", "PENDING_REVIEW", "AWAITING_FUNDS"],
             );
           } else {
             const allowed: Record<string, string[]> = {
               approve: ["PENDING_REVIEW"],
               pause: ["ACTIVE"],
               resume: ["PAUSED"],
+              update: ["PENDING_REVIEW", "ACTIVE", "PAUSED"],
             };
             if (!allowed[body.action]?.includes(status)) {
-              throw new ApiError(409, "AD_STATUS_CONFLICT", `A ${status.toLowerCase()} campaign cannot be ${body.action}d.`);
+              throw new ApiError(
+                409,
+                "AD_STATUS_CONFLICT",
+                `A ${status.toLowerCase()} campaign cannot be ${body.action}d.`,
+              );
             }
             const patch: Record<string, unknown> = {
-              status: body.action === "pause" ? "PAUSED" : "ACTIVE",
+              status:
+                body.action === "update" ? status : body.action === "pause" ? "PAUSED" : "ACTIVE",
               updatedAt: now,
               ...(body.note ? { reviewNote: body.note } : {}),
             };
             if (body.action === "approve") {
+              // Advertisers must have a verified ads account first; producers promoting
+              // their own approved title are already known to BQ SQWAD.
+              const account = await fs.getDoc(`adAccounts/${String(before["advertiserUid"])}`);
+              if (before["format"] !== "promo" && account?.["status"] !== "VERIFIED") {
+                throw new ApiError(
+                  409,
+                  "AD_ACCOUNT_NOT_VERIFIED",
+                  "Verify this advertiser's business (website, terms and documents) before approving the ad.",
+                );
+              }
+              const days =
+                body.durationDays ??
+                (typeof before["durationDays"] === "number" ? before["durationDays"] : 30);
               patch["approvedAt"] = now;
               patch["approvedBy"] = user.uid;
+              patch["endsAt"] = new Date(Date.now() + days * 86_400_000).toISOString();
+              patch["durationDays"] = days;
+            } else if (body.durationDays && before["approvedAt"]) {
+              patch["durationDays"] = body.durationDays;
+              patch["endsAt"] = new Date(
+                Date.parse(String(before["approvedAt"])) + body.durationDays * 86_400_000,
+              ).toISOString();
             }
+            if (body.audience) patch["audience"] = body.audience;
+            if (body.pausedCountries) patch["pausedCountries"] = [...new Set(body.pausedCountries)];
             if (body.territoryCodes) {
               const locked = before["lockedPrices"] as LockedPrices | undefined;
-              const paidFor = Array.isArray(before["territoryCodes"]) ? (before["territoryCodes"] as string[]) : [];
+              const paidFor = Array.isArray(before["territoryCodes"])
+                ? (before["territoryCodes"] as string[])
+                : [];
               const chosen = [...new Set(body.territoryCodes)];
               if (paidFor.length > 0 && chosen.some((code) => !paidFor.includes(code))) {
-                throw new ApiError(400, "AD_COUNTRY_NOT_PAID", "Pick only countries the advertiser paid for.");
+                throw new ApiError(
+                  400,
+                  "AD_COUNTRY_NOT_PAID",
+                  "Pick only countries the advertiser paid for.",
+                );
               }
               if (paidFor.length > 0 && chosen.length === 0) {
                 throw new ApiError(400, "AD_COUNTRY_REQUIRED", "Pick at least one country.");
               }
-              const excluded = Array.isArray(before["excludedTerritoryCodes"]) ? (before["excludedTerritoryCodes"] as string[]) : [];
-              if (chosen.includes(NIGERIA) && (excluded.includes(NIGERIA) || !before["arconCertificateUrl"])) {
-                throw new ApiError(400, "ARCON_CERTIFICATE_REQUIRED", "This ad has no ARCON certificate, so it cannot show in Nigeria.");
+              const excluded = Array.isArray(before["excludedTerritoryCodes"])
+                ? (before["excludedTerritoryCodes"] as string[])
+                : [];
+              if (
+                chosen.includes(NIGERIA) &&
+                (excluded.includes(NIGERIA) ||
+                  !before["arconCertificateUrl"] ||
+                  !before["arconCertificateNumber"])
+              ) {
+                throw new ApiError(
+                  400,
+                  "ARCON_CERTIFICATE_REQUIRED",
+                  "This ad has no ARCON certificate, so it cannot show in Nigeria.",
+                );
               }
               if (paidFor.length === 0 && chosen.length > 0 && locked) {
                 // Worldwide campaign narrowed by the admin: unlisted countries use the locked default price.
@@ -104,11 +171,15 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/ads/self-serve/
             }
             if (body.placements) {
               const isVideo = before["format"] === "video";
-              const fits = body.placements.every((p) =>
-                isVideo ? !p.endsWith("banner") : p.endsWith("banner"),
+              const fits = body.placements.every(
+                (p) => !isVideo || p === "interstitial" || p === "home_banner",
               );
               if (!fits) {
-                throw new ApiError(400, "AD_PLACEMENT_FORMAT", "Banner ads go in banner places; video ads go in ad breaks.");
+                throw new ApiError(
+                  400,
+                  "AD_PLACEMENT_FORMAT",
+                  "Video ads go in the pop-up or the home page banner.",
+                );
               }
               patch["placements"] = body.placements;
             }
@@ -125,7 +196,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/ads/self-serve/
             before: { status },
             after: { status: after?.["status"] ?? null },
           });
-          return Response.json({ campaign: after ? publicCampaignView({ ...after, __id: params.campaignId }) : null });
+          return Response.json({
+            campaign: after ? publicCampaignView({ ...after, __id: params.campaignId }) : null,
+          });
         } catch (error) {
           return errorBody(error);
         }

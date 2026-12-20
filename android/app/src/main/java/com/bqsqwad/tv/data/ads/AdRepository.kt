@@ -36,6 +36,24 @@ class AdRepository {
         return "Bearer " + (user.freshIdToken() ?: error("Authentication expired"))
     }
 
+    /** Signed-out visitors see ads too, so the token is optional here. */
+    private suspend fun optionalBearer(): String? {
+        val user = FirebaseAuth.getInstance().currentUser ?: return null
+        return runCatching { user.freshIdToken() }.getOrNull()?.let { "Bearer $it" }
+    }
+
+    /** Approved BQ SQWAD Ads for one app placement: "app_banner" or "interstitial". */
+    suspend fun serve(slot: String): AdPayload = api.serve(optionalBearer(), slot)
+
+    /** Counts a view (charged at the viewer's country price) or a tap, using the server's signed token. */
+    suspend fun report(
+        ad: ServedAd,
+        event: String,
+    ): AdViewResponse? {
+        val token = ad.viewToken ?: return null
+        return runCatching { api.view(optionalBearer(), AdViewRequest(token, event)) }.getOrNull()
+    }
+
     suspend fun next(
         channelId: String,
         slot: String,

@@ -1,17 +1,11 @@
-import {
-  BarChart3,
-  CheckCircle2,
-  MousePointerClick,
-  PlayCircle,
-  Wallet,
-} from "lucide-react";
+import { BarChart3, CheckCircle2, MousePointerClick, PlayCircle, Wallet } from "lucide-react";
 import { formatMinorCurrency } from "@/lib/format-money";
 
 export type Campaign = {
   id: string;
   title: string;
   advertiserName: string;
-  format: "banner" | "video";
+  format: "banner" | "video" | "promo";
   category: string;
   creativeUrl: string;
   videoUrl: string | null;
@@ -19,6 +13,14 @@ export type Campaign = {
   privacyPolicyUrl: string;
   termsUrl: string;
   arconCertificateUrl: string | null;
+  arconCertificateNumber?: string | null;
+  assetId?: string | null;
+  pausedCountries?: string[];
+  audience?: "everyone" | "signed_in" | "signed_out";
+  budgetRequiredMinor?: number;
+  endsAt?: string | null;
+  submittedAt?: string | null;
+  lastViewAt?: string | null;
   placements: string[];
   platforms: string[];
   territoryCodes: string[];
@@ -57,6 +59,7 @@ export const countryName = (code: string) => {
 };
 
 export const STATUS_STYLE: Record<string, string> = {
+  AWAITING_FUNDS: "bg-orange-100 text-orange-800",
   PENDING_REVIEW: "bg-amber-100 text-amber-800",
   ACTIVE: "bg-emerald-100 text-emerald-800",
   PAUSED: "bg-slate-200 text-slate-700",
@@ -65,6 +68,7 @@ export const STATUS_STYLE: Record<string, string> = {
   COMPLETED: "bg-blue-100 text-blue-800",
 };
 export const STATUS_LABEL: Record<string, string> = {
+  AWAITING_FUNDS: "Waiting for deposit",
   PENDING_REVIEW: "Waiting for approval",
   ACTIVE: "Running",
   PAUSED: "Paused by BQ SQWAD",
@@ -75,8 +79,14 @@ export const STATUS_LABEL: Record<string, string> = {
 
 export function CampaignStats({ campaign }: { campaign: Campaign }) {
   const ctr = campaign.chargedViews > 0 ? (campaign.clicks / campaign.chargedViews) * 100 : 0;
-  const progress = campaign.viewsTarget > 0 ? Math.min(100, (campaign.chargedViews / campaign.viewsTarget) * 100) : 0;
-  const remaining = Math.max(0, campaign.budgetHeldMinor - campaign.spentMinor - campaign.refundedMinor);
+  const progress =
+    campaign.viewsTarget > 0
+      ? Math.min(100, (campaign.chargedViews / campaign.viewsTarget) * 100)
+      : 0;
+  const remaining = Math.max(
+    0,
+    campaign.budgetHeldMinor - campaign.spentMinor - campaign.refundedMinor,
+  );
   const countries = Object.entries(campaign.viewsByCountry).sort((a, b) => b[1] - a[1]);
   return (
     <div className="space-y-4">
@@ -86,7 +96,11 @@ export function CampaignStats({ campaign }: { campaign: Campaign }) {
           { label: "Impressions", value: campaign.impressions.toLocaleString(), icon: BarChart3 },
           { label: "Taps", value: campaign.clicks.toLocaleString(), icon: MousePointerClick },
           { label: "Tap rate", value: `${ctr.toFixed(2)}%`, icon: CheckCircle2 },
-          { label: "Spent", value: formatMinorCurrency(campaign.spentMinor, campaign.currency), icon: Wallet },
+          {
+            label: "Spent",
+            value: formatMinorCurrency(campaign.spentMinor, campaign.currency),
+            icon: Wallet,
+          },
         ].map(({ label, value, icon: Icon }) => (
           <div key={label} className="rounded-2xl bg-slate-50 p-3">
             <p className="flex items-center gap-1 text-xs text-slate-500">
@@ -99,11 +113,13 @@ export function CampaignStats({ campaign }: { campaign: Campaign }) {
       <div>
         <div className="flex justify-between text-xs text-slate-500">
           <span>
-            {campaign.chargedViews.toLocaleString()} of {campaign.viewsTarget.toLocaleString()} views
+            {campaign.chargedViews.toLocaleString()} of {campaign.viewsTarget.toLocaleString()}{" "}
+            views
+            {campaign.endsAt ? ` · ends ${new Date(campaign.endsAt).toLocaleDateString()}` : ""}
           </span>
           <span>
             {campaign.refundedMinor > 0
-              ? `Returned to wallet: ${formatMinorCurrency(campaign.refundedMinor, campaign.currency)}`
+              ? `Returned to ads account: ${formatMinorCurrency(campaign.refundedMinor, campaign.currency)}`
               : `Budget left: ${formatMinorCurrency(remaining, campaign.currency)}`}
           </span>
         </div>
@@ -141,4 +157,3 @@ export function CampaignStats({ campaign }: { campaign: Campaign }) {
     </div>
   );
 }
-

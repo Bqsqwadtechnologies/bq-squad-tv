@@ -13,10 +13,17 @@ const setting = z.object({
   rotateSeconds: z.number().int().min(3).max(60),
   showSponsoredLabel: z.boolean(),
   maxAdsInRotation: z.number().int().min(1).max(20),
+  frequencyMinutes: z.number().int().min(1).max(1_440).default(10),
+  closeAfterSeconds: z.number().int().min(0).max(30).default(5),
 });
-const schema = z.object({ home_banner: setting, web_banner: setting });
+const schema = z.object({
+  home_banner: setting.optional(),
+  web_banner: setting.optional(),
+  app_banner: setting.optional(),
+  interstitial: setting.optional(),
+});
 
-/** Where website banners sit and how they rotate, edited from the preview page. */
+/** Where banners and the pop-up sit and how they rotate, edited from the preview page. */
 export const Route = createFileRoute("/api/public/v1/zillionaire/ads/placements")({
   server: {
     handlers: {
@@ -25,7 +32,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/ads/placements"
           const user = await requireUser(request);
           const fs = await Firestore.create();
           await requireZillionaireModule(fs, user, "ads");
-          return Response.json({ placements: readPlacementConfig(await fs.getDoc(AD_PLACEMENTS_DOC)) });
+          return Response.json({
+            placements: readPlacementConfig(await fs.getDoc(AD_PLACEMENTS_DOC)),
+          });
         } catch (error) {
           return errorBody(error);
         }
@@ -37,7 +46,13 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/ads/placements"
           await requireZillionaireModule(fs, user, "ads");
           const body = await parseBody(request, schema);
           const before = await fs.getDoc(AD_PLACEMENTS_DOC);
-          const next = { ...body, updatedAt: new Date().toISOString(), updatedBy: user.uid };
+          // Unsent places keep their current settings.
+          const next = {
+            ...readPlacementConfig(before),
+            ...Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined)),
+            updatedAt: new Date().toISOString(),
+            updatedBy: user.uid,
+          };
           await fs.setDoc(AD_PLACEMENTS_DOC, next);
           await writeAuditLog(fs, {
             actorUid: user.uid,
@@ -45,7 +60,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/ads/placements"
             action: "ads.placements.update",
             targetType: "config",
             targetId: "adPlacements",
-            reason: "Updated website ad placements",
+            reason: "Updated ad placements (website and app)",
             before,
             after: next,
           });

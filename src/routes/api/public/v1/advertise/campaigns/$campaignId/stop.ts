@@ -24,7 +24,7 @@ export const Route = createFileRoute("/api/public/v1/advertise/campaigns/$campai
             params.campaignId,
             "STOPPED",
             { uid: user.uid },
-            ["PENDING_REVIEW", "ACTIVE", "PAUSED"],
+            ["AWAITING_FUNDS", "PENDING_REVIEW", "ACTIVE", "PAUSED"],
           );
           return Response.json(result);
         } catch (error) {

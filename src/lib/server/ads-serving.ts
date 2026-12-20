@@ -1,0 +1,177 @@
+/**
+ * Serves approved BQ SQWAD ads to everyone — signed-in or not — on the website and
+ * the Android app, and issues a signed view token with every ad served.
+ */
+import { ApiError, type Firestore } from "@/lib/server/firebase-admin";
+import { requireUser, userProfileFromDoc } from "@/lib/server/api";
+import { requireAppCheck } from "@/lib/server/firebase-app-check";
+import { headerCountryFromRequest } from "@/lib/server/country-detection";
+import { viewerCountryFor } from "@/lib/server/residency";
+import { isAdSuitableForViewer } from "@/lib/server/ads-policy";
+import { canKidsProfileReceiveAds } from "@/lib/server/kids-mode";
+import { signViewToken, viewerKeyFor } from "@/lib/server/ads-account";
+import {
+  AD_PLACEMENTS_DOC,
+  AD_PRICES_DOC,
+  audienceAllows,
+  expireCampaign,
+  isCountryOpenForAds,
+  isExpired,
+  readPlacementConfig,
+  readPriceConfig,
+  type PlacementSetting,
+  type PlacementSlot,
+} from "@/lib/server/self-serve-ads";
+
+export type Viewer = {
+  uid: string | null;
+  key: string;
+  country: string;
+  adultEligible: boolean;
+  userDoc: Record<string, unknown> | null;
+};
+
+/** Signed-in when a valid sign-in token is sent; otherwise a signed-out visitor. */
+export async function resolveViewer(fs: Firestore, request: Request): Promise<Viewer> {
+  let uid: string | null = null;
+  if (request.headers.get("authorization")?.startsWith("Bearer ")) {
+    try {
+      uid = (await requireUser(request)).uid;
+    } catch {
+      uid = null; // An expired sign-in still sees ads, as a signed-out visitor.
+    }
+  }
+  if (!uid) await requireAppCheck(request);
+  const userDoc = uid ? await fs.getDoc("users/" + uid).catch(() => null) : null;
+  const country = uid
+    ? await viewerCountryFor(fs, uid, request, userDoc)
+    : (headerCountryFromRequest(request) ?? "");
+  return {
+    uid,
+    key: await viewerKeyFor(request, uid),
+    country,
+    adultEligible: uid ? userProfileFromDoc(userDoc).adultEligible : false,
+    userDoc,
+  };
+}
+
+export type ServedAd = {
+  id: string;
+  format: "banner" | "video" | "promo";
+  title: string;
+  advertiserName: string;
+  creativeUrl: string;
+  videoUrl: string | null;
+  durationSeconds: number;
+  clickUrl: string | null;
+  assetId: string | null;
+  viewToken: string | null;
+};
+
+const https = (value: unknown) =>
+  typeof value === "string" && /^https:\/\//i.test(value) ? value : null;
+
+export async function serveAds(
+  fs: Firestore,
+  request: Request,
+  slot: PlacementSlot,
+  platform: "web" | "android",
+): Promise<{
+  setting: PlacementSetting;
+  ads: ServedAd[];
+  country: string | null;
+  signedIn: boolean;
+}> {
+  const viewer = await resolveViewer(fs, request);
+  const [rawPlacements, rawPrices, adSettings] = await Promise.all([
+    fs.getDoc(AD_PLACEMENTS_DOC),
+    fs.getDoc(AD_PRICES_DOC),
+    fs.getDoc("config/adSettings").catch(() => null),
+  ]);
+  const setting = readPlacementConfig(rawPlacements)[slot];
+  const empty = {
+    setting,
+    ads: [] as ServedAd[],
+    country: viewer.country || null,
+    signedIn: !!viewer.uid,
+  };
+  if (!setting.enabled) return empty;
+  if (slot === "app_banner" && platform !== "android") return empty;
+  const prices = readPriceConfig(rawPrices);
+  if (!isCountryOpenForAds(prices, viewer.country)) return empty;
+  if (viewer.userDoc) {
+    const doc = viewer.userDoc;
+    const isKid =
+      doc["childProfile"] === true || doc["childMode"] === true || doc["profileType"] === "child";
+    if (!canKidsProfileReceiveAds(isKid)) return empty;
+    if (adSettings?.["paidViewersAdFree"] === true) {
+      const paid =
+        doc["hasPaidSubscription"] === true ||
+        doc["isPaidViewer"] === true ||
+        (Array.isArray(doc["roleTags"]) && doc["roleTags"].includes("subscriber"));
+      if (paid) return empty;
+    }
+  }
+
+  const rows = await fs.query("adCampaigns", {
+    filters: [{ field: "status", op: "EQUAL", value: "ACTIVE" }],
+    limit: 300,
+  });
+  const now = Date.now();
+  const expired: string[] = [];
+  const eligible = rows.filter((row) => {
+    if (row["selfServe"] !== true) return false;
+    if (isExpired(row, now)) {
+      expired.push(row.__id);
+      return false;
+    }
+    const paused = Array.isArray(row["pausedCountries"])
+      ? (row["pausedCountries"] as string[])
+      : [];
+    return (
+      Array.isArray(row["platforms"]) &&
+      row["platforms"].includes(platform) &&
+      Array.isArray(row["placements"]) &&
+      row["placements"].includes(slot) &&
+      !!https(row["creativeUrl"]) &&
+      (row["format"] !== "video" || !!https(row["videoUrl"])) &&
+      row["advertiserUid"] !== viewer.uid &&
+      !paused.includes(viewer.country) &&
+      audienceAllows(row, !!viewer.uid) &&
+      isAdSuitableForViewer(row, viewer.adultEligible, viewer.country)
+    );
+  });
+  // Ads whose end date passed disappear and their unused budget goes back.
+  await Promise.all(expired.slice(0, 5).map((id) => expireCampaign(fs, id)));
+
+  const picked = eligible.sort(() => Math.random() - 0.5).slice(0, setting.maxAdsInRotation);
+  const ads: ServedAd[] = [];
+  for (const row of picked) {
+    let viewToken: string | null = null;
+    try {
+      viewToken = await signViewToken({
+        c: row.__id,
+        v: viewer.key,
+        k: viewer.country,
+        s: slot,
+        p: platform,
+        t: Date.now(),
+      });
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+    }
+    ads.push({
+      id: row.__id,
+      format: (row["format"] as ServedAd["format"]) ?? "banner",
+      title: typeof row["title"] === "string" ? row["title"] : "Sponsored",
+      advertiserName: typeof row["advertiserName"] === "string" ? row["advertiserName"] : "",
+      creativeUrl: row["creativeUrl"] as string,
+      videoUrl: https(row["videoUrl"]),
+      durationSeconds: typeof row["durationSeconds"] === "number" ? row["durationSeconds"] : 15,
+      clickUrl: https(row["clickUrl"]),
+      assetId: typeof row["assetId"] === "string" ? row["assetId"] : null,
+      viewToken,
+    });
+  }
+  return { ...empty, ads };
+}

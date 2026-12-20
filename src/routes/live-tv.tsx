@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AdRotator } from "@/components/ads/AdRotator";
+import { AdInterstitial } from "@/components/ads/AdInterstitial";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ViewerBottomNav } from "@/components/ViewerBottomNav";
@@ -293,6 +294,7 @@ function LiveTvPage() {
       {/* Main Container */}
       <main className="relative z-10 mx-auto max-w-7xl px-4 sm:px-8 space-y-6">
         <AdRotator slot="web_banner" anchor="top" />
+        <AdInterstitial />
         <AdRotator slot="web_banner" anchor="middle" />
         {/* Low-Balance Notice Banner (if balance is empty or low) */}
         {isLowBalance && (

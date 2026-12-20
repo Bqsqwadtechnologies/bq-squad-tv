@@ -5,12 +5,6 @@ import { errorBody, getUserProfile, parseBody, requireUser } from "@/lib/server/
 import { isAdSuitableForViewer } from "@/lib/server/ads-policy";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { viewerCountryFor } from "@/lib/server/residency";
-import {
-  AD_PRICES_DOC,
-  readPriceConfig,
-  recordSelfServeClick,
-  recordSelfServeView,
-} from "@/lib/server/self-serve-ads";
 
 const schema = z.object({
   event: z.enum([
@@ -82,23 +76,9 @@ export const Route = createFileRoute("/api/public/v1/ads/$adId/events")({
             },
             { mustNotExist: true },
           );
-          let charged = false;
-          if (campaign["selfServe"] === true) {
-            // A counted view is the impression event (banner shown on screen, or the
-            // video ad break shown in the player). Repeat views are not charged.
-            if (body.event === "impression") {
-              const prices = readPriceConfig(await fs.getDoc(AD_PRICES_DOC));
-              const outcome = await recordSelfServeView(fs, {
-                campaignId: params.adId,
-                viewerUid: user.uid,
-                country: viewerCountry,
-                prices,
-              });
-              charged = outcome.charged;
-            } else if (body.event === "click") {
-              await recordSelfServeClick(fs, params.adId, viewerCountry);
-            }
-          }
+          // Self-serve ads are counted and charged only through /ads/view, with the
+          // signed token the server issued when it served the ad.
+          const charged = false;
           return Response.json({ recorded: true, charged });
         } catch (error) {
           return errorBody(error);

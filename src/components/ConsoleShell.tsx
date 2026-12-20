@@ -170,6 +170,10 @@ export const CONSOLE_PAGE_HELP: Record<string, { description: string; keywords: 
       "Every uploaded video in one place. Reuse a stored video instead of uploading it again.",
     keywords: "file box files videos library storage duplicate reuse",
   },
+  "/producer/promote": {
+    description: "Share links for your titles and paid promotion from your ads account.",
+    keywords: "promote promotion ads advertise share link views boost",
+  },
   "/producer/file-box": {
     description: "All your uploaded videos. Reuse one instead of uploading it again.",
     keywords: "file box files videos library duplicate reuse",
@@ -246,7 +250,8 @@ export const CONSOLE_PAGE_HELP: Record<string, { description: string; keywords: 
   "/zillionaire/advertisers": {
     description:
       "BQ SQWAD Ads: approve advertiser ads, set prices per country, see views and taps, and place website banners from a live preview.",
-    keywords: "advertise with us self-serve advertisers approval country price cpm placement preview",
+    keywords:
+      "advertise with us self-serve advertisers approval country price cpm placement preview",
   },
   "/zillionaire/ads": {
     description: "Manage advertising units, creatives, partner networks, placement and reporting.",
@@ -1102,6 +1107,12 @@ export function ConsoleShell({
             label: "Upload Studio",
             href: "/producer/upload",
             icon: UploadCloud,
+          },
+          {
+            id: "producer-promote",
+            label: "Promote & Share",
+            href: "/producer/promote",
+            icon: Megaphone,
           },
           {
             id: "producer-file-box",

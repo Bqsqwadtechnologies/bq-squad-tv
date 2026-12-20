@@ -1,60 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getActiveWebIdToken, getWebAuthHeaders } from "@/lib/firebase-web-auth";
+import { loadAds, reportAd, type AdSetting, type ServedAd } from "./ad-client";
 
-export type RotatorAd = {
-  id: string;
-  title: string;
-  advertiserName: string;
-  creativeUrl: string;
-  clickUrl: string | null;
-};
-
-export type RotatorSetting = {
-  enabled: boolean;
-  anchor: "top" | "middle" | "bottom";
-  size: "compact" | "standard" | "large";
-  rotateSeconds: number;
-  showSponsoredLabel: boolean;
-  maxAdsInRotation: number;
-};
+export type RotatorAd = ServedAd;
+export type RotatorSetting = AdSetting;
 
 type Slot = "home_banner" | "web_banner";
-
-const cache = new Map<Slot, Promise<{ setting: RotatorSetting; ads: RotatorAd[] } | null>>();
-
-function loadRotation(slot: Slot) {
-  const existing = cache.get(slot);
-  if (existing) return existing;
-  const pending = (async () => {
-    const token = await getActiveWebIdToken();
-    if (!token) return null;
-    const response = await fetch(`/api/public/v1/ads/rotation?slot=${slot}`, {
-      headers: await getWebAuthHeaders(token),
-      cache: "no-store",
-    });
-    if (!response.ok) return null;
-    return (await response.json()) as { setting: RotatorSetting; ads: RotatorAd[] };
-  })().catch(() => null);
-  cache.set(slot, pending);
-  // Fresh rotation on the next page visit.
-  setTimeout(() => cache.delete(slot), 60_000);
-  return pending;
-}
-
-async function track(adId: string, event: "impression" | "click", slot: Slot) {
-  try {
-    const token = await getActiveWebIdToken();
-    if (!token) return;
-    await fetch(`/api/public/v1/ads/${encodeURIComponent(adId)}/events`, {
-      method: "POST",
-      headers: { ...(await getWebAuthHeaders(token)), "Content-Type": "application/json" },
-      body: JSON.stringify({ event, platform: "web", slot, positionSeconds: 0 }),
-      keepalive: true,
-    });
-  } catch {
-    // Tracking never interrupts viewing.
-  }
-}
 
 const HEIGHTS: Record<RotatorSetting["size"], string> = {
   compact: "h-20 sm:h-24",
@@ -63,9 +13,10 @@ const HEIGHTS: Record<RotatorSetting["size"], string> = {
 };
 
 /**
- * Self-changing banner for BQ SQWAD Ads. It shows only when the admin placed the
- * slot at this `anchor`. A view is counted once per ad per page while at least
- * half of the banner is on screen.
+ * Self-changing banner for BQ SQWAD Ads, shown to everyone (signed in or not).
+ * Image banners and muted video ads rotate by themselves. It appears only where the
+ * Zillionaire placed the slot (`anchor`). A view counts once per ad per page after
+ * at least half of it has been on screen for one second.
  */
 export function AdRotator({
   slot,
@@ -75,7 +26,7 @@ export function AdRotator({
 }: {
   slot: Slot;
   anchor: RotatorSetting["anchor"];
-  /** Admin preview: render with these values, never track. */
+  /** Admin preview: render with these values, never count. */
   preview?: { setting: RotatorSetting; ads: RotatorAd[] };
   className?: string;
 }) {
@@ -94,7 +45,7 @@ export function AdRotator({
       return;
     }
     let alive = true;
-    void loadRotation(slot).then((value) => alive && setData(value));
+    void loadAds(slot).then((value) => alive && setData(value));
     return () => {
       alive = false;
     };
@@ -103,15 +54,17 @@ export function AdRotator({
   const ads = useMemo(() => data?.ads ?? [], [data]);
   const setting = data?.setting;
   const show = !!setting && setting.enabled && setting.anchor === anchor && ads.length > 0;
+  const current = ads[index % Math.max(1, ads.length)];
+  const isVideo = current?.format === "video" && !!current.videoUrl;
 
   useEffect(() => {
     if (!show || ads.length < 2 || paused) return;
-    const timer = setInterval(
-      () => setIndex((value) => (value + 1) % ads.length),
-      Math.max(3, setting?.rotateSeconds ?? 7) * 1000,
-    );
-    return () => clearInterval(timer);
-  }, [show, ads.length, paused, setting?.rotateSeconds]);
+    const seconds = isVideo
+      ? Math.max(setting?.rotateSeconds ?? 7, current?.durationSeconds ?? 15)
+      : Math.max(3, setting?.rotateSeconds ?? 7);
+    const timer = setTimeout(() => setIndex((value) => (value + 1) % ads.length), seconds * 1000);
+    return () => clearTimeout(timer);
+  }, [show, ads.length, paused, setting?.rotateSeconds, index, isVideo, current?.durationSeconds]);
 
   useEffect(() => {
     const element = box.current;
@@ -124,17 +77,15 @@ export function AdRotator({
     return () => observer.disconnect();
   }, [show]);
 
-  const current = ads[index % Math.max(1, ads.length)];
   useEffect(() => {
     if (preview || !visible || !current || seen.current.has(current.id)) return;
     if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
-    // Count after the banner has been on screen for one second.
     const timer = setTimeout(() => {
       seen.current.add(current.id);
-      void track(current.id, "impression", slot);
-    }, 1000);
+      void reportAd(current, "impression");
+    }, 1200);
     return () => clearTimeout(timer);
-  }, [visible, current, slot, preview]);
+  }, [visible, current, preview]);
 
   if (!show || !current || !setting) return null;
 
@@ -149,29 +100,44 @@ export function AdRotator({
     >
       <a
         href={current.clickUrl ?? undefined}
-        target="_blank"
+        target={current.format === "promo" ? undefined : "_blank"}
         rel="noopener noreferrer sponsored"
         onClick={(event) => {
           if (preview) {
             event.preventDefault();
             return;
           }
-          void track(current.id, "click", slot);
+          void reportAd(current, "click");
         }}
         className={`block w-full ${HEIGHTS[setting.size]}`}
       >
-        <img
-          key={current.id}
-          src={current.creativeUrl}
-          alt={current.title}
-          className="h-full w-full object-cover animate-in fade-in duration-500"
-          loading="lazy"
-          referrerPolicy="no-referrer"
-        />
+        {isVideo ? (
+          <video
+            key={current.id}
+            src={current.videoUrl ?? undefined}
+            poster={current.creativeUrl}
+            className="h-full w-full object-cover"
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="metadata"
+          />
+        ) : (
+          <img
+            key={current.id}
+            src={current.creativeUrl}
+            alt={current.title}
+            className="h-full w-full object-cover animate-in fade-in duration-500"
+            loading="lazy"
+            referrerPolicy="no-referrer"
+          />
+        )}
       </a>
       {setting.showSponsoredLabel && (
         <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-          Sponsored{current.advertiserName ? ` · ${current.advertiserName}` : ""}
+          {current.format === "promo" ? "Promoted" : "Sponsored"}
+          {current.advertiserName ? ` · ${current.advertiserName}` : ""}
         </span>
       )}
       <a

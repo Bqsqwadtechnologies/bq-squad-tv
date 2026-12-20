@@ -1,19 +1,31 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ApiError, encodeFields, Firestore } from "@/lib/server/firebase-admin";
-import { errorBody, getWallet, parseBody, requireUser } from "@/lib/server/api";
+import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
+import { upsertAdAccount } from "@/lib/server/ads-account";
 import {
-  AD_PRICES_DOC,
   budgetHoldMinor,
+  isCountryOpenForAds,
   lockCampaignPrices,
   NIGERIA,
   publicCampaignView,
-  readPriceConfig,
+  reserveCampaignBudget,
+  type PlacementSlot,
 } from "@/lib/server/self-serve-ads";
 import { campaignInputSchema } from "./-campaign-input";
+import { advertiserContext } from "./-context";
 
-const BANNER_PLACEMENTS = ["home_banner", "web_banner"];
-const VIDEO_PLACEMENTS = ["pre_roll", "mid_roll", "half_time", "between_segments"];
+const PLACEMENTS: Record<"banner" | "video" | "promo", PlacementSlot[]> = {
+  banner: ["home_banner", "web_banner", "app_banner"],
+  video: ["interstitial", "home_banner"],
+  promo: ["home_banner", "web_banner", "app_banner", "interstitial"],
+};
+
+function isApprovedTitle(asset: Record<string, unknown>): boolean {
+  const status = String(asset["status"] ?? asset["contentStatus"] ?? "");
+  if (asset["hardDeleted"] === true || asset["deletedAt"] || asset["removedAt"]) return false;
+  return status === "ready" || status === "published" || status === "ACTIVE";
+}
 
 export const Route = createFileRoute("/api/public/v1/advertise/campaigns")({
   server: {
@@ -22,18 +34,27 @@ export const Route = createFileRoute("/api/public/v1/advertise/campaigns")({
         try {
           const user = await requireUser(request);
           const fs = await Firestore.create();
-          const rows = await fs.query("adCampaigns", {
-            filters: [{ field: "advertiserUid", op: "EQUAL", value: user.uid }],
-            limit: 200,
-          });
+          const [rows, context] = await Promise.all([
+            fs.query("adCampaigns", {
+              filters: [{ field: "advertiserUid", op: "EQUAL", value: user.uid }],
+              limit: 200,
+            }),
+            advertiserContext(fs, user.uid, request),
+          ]);
           const campaigns = rows
             .filter((row) => row["selfServe"] === true)
             .map(publicCampaignView)
             .sort((a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? "")));
-          const wallet = await getWallet(fs, user.uid);
           return Response.json({
             campaigns,
-            wallet: { balanceMinor: wallet.balanceMinor, currency: wallet.currency },
+            account: context.account,
+            currency: context.currency,
+            minDepositMinor: context.minDepositMinor,
+            // Kept for older screens: the money that pays for ads is the ads account balance.
+            wallet: {
+              balanceMinor: context.account?.balanceMinor ?? 0,
+              currency: context.currency,
+            },
           });
         } catch (error) {
           return errorBody(error);
@@ -47,122 +68,203 @@ export const Route = createFileRoute("/api/public/v1/advertise/campaigns")({
           }
           const body = await parseBody(request, campaignInputSchema);
           const fs = await Firestore.create();
-          await enforceRateLimit(fs, "advertise-create:" + user.uid, { limit: 10, windowMs: 3_600_000 });
-          const prices = readPriceConfig(await fs.getDoc(AD_PRICES_DOC));
+          await enforceRateLimit(fs, "advertise-create:" + user.uid, {
+            limit: 10,
+            windowMs: 3_600_000,
+          });
+          const context = await advertiserContext(fs, user.uid, request);
+          const { prices } = context;
+
+          // 1. The ads account is created with the first ad. Advertisers must give their
+          //    business details; producers promoting their own title may skip them.
+          if (!context.account && !body.business && body.format !== "promo") {
+            throw new ApiError(
+              400,
+              "AD_BUSINESS_DETAILS_REQUIRED",
+              "Add your business details (website, privacy policy, terms and contacts) to open your ads account.",
+            );
+          }
+          if (context.account?.status === "SUSPENDED") {
+            throw new ApiError(
+              403,
+              "AD_ACCOUNT_BLOCKED",
+              "Your ads account is suspended. Contact BQ SQWAD support.",
+            );
+          }
+          if (!context.account || body.business) {
+            await upsertAdAccount(fs, {
+              uid: user.uid,
+              email: user.email ?? null,
+              country: context.country,
+              business: body.business ?? null,
+              kind: body.format === "promo" ? "producer" : "advertiser",
+            });
+          }
+
+          // 2. Views and countries.
           if (body.viewsTarget < prices.minViews) {
             throw new ApiError(
               400,
               "AD_VIEWS_TOO_LOW",
-              `The smallest campaign is ${prices.minViews.toLocaleString()} views.`,
+              `The smallest ad is ${prices.minViews.toLocaleString()} views.`,
+            );
+          }
+          if (body.durationDays > prices.maxDurationDays) {
+            throw new ApiError(
+              400,
+              "AD_DURATION_TOO_LONG",
+              `An ad can run for at most ${prices.maxDurationDays} days.`,
             );
           }
           const targets = [...new Set(body.targetCountries)];
-          const hasArcon = !!body.arconCertificateUrl;
+          const closed = targets.filter((code) => !isCountryOpenForAds(prices, code));
+          if (closed.length) {
+            throw new ApiError(
+              400,
+              "AD_COUNTRY_CLOSED",
+              `Ads are not open in: ${closed.join(", ")}. Remove them to continue.`,
+            );
+          }
+          const hasArcon = !!body.arconCertificateUrl && !!body.arconCertificateNumber;
           if (targets.includes(NIGERIA) && !hasArcon) {
             throw new ApiError(
               400,
               "ARCON_CERTIFICATE_REQUIRED",
-              "Ads shown in Nigeria need an ARCON approval certificate. Add the certificate link, or remove Nigeria from your countries.",
+              "Ads shown in Nigeria need an ARCON approval certificate. Add the certificate number and link, or remove Nigeria.",
             );
           }
           // Worldwide ads without an ARCON certificate never show in Nigeria.
           const excluded = targets.length === 0 && !hasArcon ? [NIGERIA] : [];
 
-          const wallet = await getWallet(fs, user.uid);
-          const locked = await lockCampaignPrices(fs, prices, body.format, targets, wallet.currency);
+          // 3. Producer promotions use the producer's own approved title and its share link.
+          let creativeUrl = body.creativeUrl ?? null;
+          let clickUrl = body.clickUrl ?? null;
+          let assetTitle: string | null = null;
+          if (body.format === "promo") {
+            const asset = await fs.getDoc(`contentAssets/${body.assetId}`);
+            if (!asset || asset["ownerUid"] !== user.uid) {
+              throw new ApiError(
+                404,
+                "TITLE_NOT_FOUND",
+                "This title was not found in your producer account.",
+              );
+            }
+            if (!isApprovedTitle(asset)) {
+              throw new ApiError(
+                409,
+                "TITLE_NOT_APPROVED",
+                "Only approved titles can be promoted.",
+              );
+            }
+            creativeUrl =
+              creativeUrl ||
+              (asset["backdropUrl"] as string) ||
+              (asset["posterUrl"] as string) ||
+              null;
+            if (!creativeUrl) {
+              throw new ApiError(
+                400,
+                "AD_IMAGE_REQUIRED",
+                "Add a poster image link for this promotion.",
+              );
+            }
+            clickUrl = new URL(
+              `/content/${encodeURIComponent(String(body.assetId))}`,
+              request.url,
+            ).toString();
+            assetTitle = typeof asset["title"] === "string" ? asset["title"] : null;
+          }
+
+          // 4. Price lock in the ads-account currency.
+          const accountDoc = await fs.getDoc(`adAccounts/${user.uid}`);
+          const currency =
+            typeof accountDoc?.["currency"] === "string"
+              ? (accountDoc["currency"] as string)
+              : context.currency;
+          const locked = await lockCampaignPrices(fs, prices, body.format, targets, currency);
           if (excluded.length) delete locked.perCountryMicro[NIGERIA];
-          const holdMinor = budgetHoldMinor(locked, body.viewsTarget);
-          if (holdMinor <= 0) {
-            throw new ApiError(400, "AD_PRICE_MISSING", "Prices for these countries are not set yet.");
+          const requiredMinor = budgetHoldMinor(locked, body.viewsTarget);
+          if (requiredMinor <= 0) {
+            throw new ApiError(
+              400,
+              "AD_PRICE_MISSING",
+              "Prices for these countries are not set yet.",
+            );
           }
 
           const id = "ss_" + crypto.randomUUID().replace(/-/g, "").slice(0, 20);
           const now = new Date().toISOString();
-          const walletPath = `wallets/${user.uid}`;
-          await fs.transact([walletPath], async ([walletDoc]) => {
-            const balance = typeof walletDoc?.["balanceMinor"] === "number" ? walletDoc["balanceMinor"] : 0;
-            if (balance < holdMinor) {
-              throw new ApiError(
-                402,
-                "INSUFFICIENT_FUNDS",
-                "Your wallet balance is too low for this campaign. Top up your wallet and try again.",
-              );
-            }
-            const campaign = {
-              selfServe: true,
-              campaignId: id,
-              title: body.title,
-              advertiserName: body.advertiserName,
-              advertiserUid: user.uid,
-              advertiserEmail: user.email ?? null,
-              format: body.format,
-              category: body.category,
-              ageRating: "G",
-              adultOnly: false,
-              creativeUrl: body.creativeUrl,
-              videoUrl: body.format === "video" ? (body.videoUrl ?? null) : null,
-              durationSeconds: body.durationSeconds,
-              skipAfterSeconds: 5,
-              clickUrl: body.clickUrl,
-              privacyPolicyUrl: body.privacyPolicyUrl,
-              termsUrl: body.termsUrl,
-              arconCertificateUrl: body.arconCertificateUrl ?? null,
-              territoryCodes: targets,
-              excludedTerritoryCodes: excluded,
-              platforms: body.platforms,
-              placements: body.format === "video" ? VIDEO_PLACEMENTS : BANNER_PLACEMENTS,
-              status: "PENDING_REVIEW",
-              viewsTarget: body.viewsTarget,
-              chargedViews: 0,
-              impressions: 0,
-              clicks: 0,
-              viewsByCountry: {},
-              clicksByCountry: {},
-              spentByCountryMicro: {},
-              spentMicro: 0,
-              currency: wallet.currency,
-              budgetHeldMinor: holdMinor,
-              refundedMinor: 0,
-              lockedPrices: locked,
-              createdAt: now,
-              updatedAt: now,
-            };
-            return {
-              result: null,
-              writes: [
-                {
-                  update: { name: fs.docName(`adCampaigns/${id}`), fields: encodeFields(campaign) },
-                  currentDocument: { exists: false },
-                },
-                {
-                  transform: {
-                    document: fs.docName(walletPath),
-                    fieldTransforms: [
-                      { fieldPath: "balanceMinor", increment: { integerValue: String(-holdMinor) } },
-                    ],
-                  },
-                },
-                {
-                  update: {
-                    name: fs.docName(`ledger/adhold_${id}`),
-                    fields: encodeFields({
-                      uid: user.uid,
-                      kind: "ad_budget_hold",
-                      description: `Ad budget held — ${body.title}`,
-                      amountMinor: -holdMinor,
-                      currency: wallet.currency,
-                      campaignId: id,
-                      createdAt: now,
-                    }),
-                  },
-                  currentDocument: { exists: false },
-                },
-              ],
-            };
-          });
+          const campaign = {
+            selfServe: true,
+            campaignId: id,
+            title: body.title,
+            advertiserName: body.advertiserName,
+            advertiserUid: user.uid,
+            advertiserEmail: user.email ?? null,
+            format: body.format,
+            category: body.format === "promo" ? "entertainment" : body.category,
+            ageRating: "G",
+            adultOnly: false,
+            creativeUrl,
+            videoUrl: body.format === "video" ? (body.videoUrl ?? null) : null,
+            durationSeconds: body.durationSeconds,
+            skipAfterSeconds: 5,
+            clickUrl,
+            privacyPolicyUrl: body.privacyPolicyUrl ?? null,
+            termsUrl: body.termsUrl ?? null,
+            arconCertificateUrl: body.arconCertificateUrl ?? null,
+            arconCertificateNumber: body.arconCertificateNumber ?? null,
+            assetId: body.format === "promo" ? body.assetId : null,
+            assetTitle,
+            territoryCodes: targets,
+            excludedTerritoryCodes: excluded,
+            pausedCountries: [],
+            platforms: body.platforms,
+            placements: PLACEMENTS[body.format],
+            audience: "everyone",
+            status: "AWAITING_FUNDS",
+            viewsTarget: body.viewsTarget,
+            durationDays: body.durationDays,
+            endsAt: null,
+            chargedViews: 0,
+            impressions: 0,
+            clicks: 0,
+            viewsByCountry: {},
+            clicksByCountry: {},
+            spentByCountryMicro: {},
+            spentMicro: 0,
+            currency,
+            budgetRequiredMinor: requiredMinor,
+            budgetHeldMinor: 0,
+            refundedMinor: 0,
+            lockedPrices: locked,
+            createdAt: now,
+            updatedAt: now,
+          };
+          await fs.commit([
+            {
+              update: { name: fs.docName(`adCampaigns/${id}`), fields: encodeFields(campaign) },
+              currentDocument: { exists: false },
+            },
+          ]);
+
+          // 5. Reserve the money now if the ads account has enough; otherwise it waits for a deposit.
+          let submitted = false;
+          try {
+            await reserveCampaignBudget(fs, id, user.uid);
+            submitted = true;
+          } catch (error) {
+            if (!(error instanceof ApiError && error.code === "INSUFFICIENT_FUNDS")) throw error;
+          }
           const saved = await fs.getDoc(`adCampaigns/${id}`);
           return Response.json(
-            { campaign: saved ? publicCampaignView({ ...saved, __id: id }) : { id } },
+            {
+              campaign: saved ? publicCampaignView({ ...saved, __id: id }) : { id },
+              submitted,
+              needsDepositMinor: submitted
+                ? 0
+                : Math.max(0, requiredMinor - ((accountDoc?.["balanceMinor"] as number) ?? 0)),
+            },
             { status: 201 },
           );
         } catch (error) {

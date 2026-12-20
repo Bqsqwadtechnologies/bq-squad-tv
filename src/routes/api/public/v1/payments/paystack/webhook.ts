@@ -8,6 +8,7 @@ import {
   verifyPaystackSignature,
 } from "@/lib/server/paystack";
 import { rewardReferralSafely } from "@/lib/server/referrals";
+import { creditAdsDeposit } from "@/lib/server/ads-account";
 import { activateProducerBlueTickPayment } from "@/lib/server/producer-blue-verification";
 
 export const Route = createFileRoute("/api/public/v1/payments/paystack/webhook")({
@@ -63,9 +64,20 @@ export const Route = createFileRoute("/api/public/v1/payments/paystack/webhook")
             verified["amount"] !== payment["amountMinor"] ||
             metadata?.["uid"] !== payment["uid"] ||
             (payment["paymentType"] === "producer_blue_tick" &&
-              metadata?.["paymentType"] !== "producer_blue_tick")
+              metadata?.["paymentType"] !== "producer_blue_tick") ||
+            (payment["paymentType"] === "ads_deposit" &&
+              metadata?.["paymentType"] !== "ads_deposit")
           ) {
             return Response.json({ received: true });
+          }
+          if (payment["paymentType"] === "ads_deposit") {
+            await creditAdsDeposit(fs, {
+              reference,
+              uid: payment["uid"] as string,
+              amountMinor: payment["amountMinor"] as number,
+              currency,
+            });
+            return Response.json({ received: true, adsDeposit: true });
           }
           if (payment["paymentType"] === "producer_blue_tick") {
             await activateProducerBlueTickPayment(fs, {

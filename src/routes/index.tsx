@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AdRotator } from "@/components/ads/AdRotator";
+import { AdInterstitial } from "@/components/ads/AdInterstitial";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ViewerBottomNav } from "@/components/ViewerBottomNav";
@@ -354,6 +355,7 @@ function HomePage() {
       {/* Main Content Area */}
       <main className="relative z-10 mx-auto max-w-7xl px-4 pt-6 sm:px-8">
         <AdRotator slot="home_banner" anchor="top" className="mb-6" />
+        <AdInterstitial />
         {/* Welcome Banner Card */}
         <section className="relative overflow-hidden rounded-3xl border border-blue-200/50 bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-900 p-6 sm:p-9 text-white shadow-lg">
           <div className="relative z-10 max-w-xl">

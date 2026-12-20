@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { decodeFields, decodeValue, type Firestore, type FirestoreWrite } from "./firebase-admin";
 import { isAdSuitableForViewer } from "./ads-policy";
+import { creditAdsDeposit, signViewToken, verifyViewToken, viewerKeyFor } from "./ads-account";
 import {
+  audienceAllows,
   budgetHoldMinor,
+  isCampaignLive,
+  minDepositMinor,
+  reserveCampaignBudget,
   closeCampaignWithRefund,
   lockCampaignPrices,
   MICRO,
@@ -26,7 +31,9 @@ function fakeFirestore(initial: Record<string, Record<string, unknown>>) {
     },
     async transact<T>(
       paths: string[],
-      fn: (d: Array<Record<string, unknown> | null>) => Promise<{ result: T; writes: FirestoreWrite[] }>,
+      fn: (
+        d: Array<Record<string, unknown> | null>,
+      ) => Promise<{ result: T; writes: FirestoreWrite[] }>,
     ) {
       const { result, writes } = await fn(paths.map((p) => structuredClone(docs.get(p) ?? null)));
       for (const write of writes) {
@@ -43,7 +50,8 @@ function fakeFirestore(initial: Record<string, Record<string, unknown>>) {
           const path = write.transform.document.slice(prefix.length);
           const current = { ...(docs.get(path) ?? {}) };
           for (const t of write.transform.fieldTransforms) {
-            current[t.fieldPath] = Number(current[t.fieldPath] ?? 0) + Number(decodeValue(t.increment!));
+            current[t.fieldPath] =
+              Number(current[t.fieldPath] ?? 0) + Number(decodeValue(t.increment!));
           }
           docs.set(path, current);
         }
@@ -100,13 +108,19 @@ describe("BQ SQWAD Ads pricing", () => {
   });
 
   it("charges unlisted countries the default price only for worldwide ads", () => {
-    const worldwide = activeCampaign({ territoryCodes: [], lockedPrices: { walletCurrency: "NGN", perCountryMicro: { NG: 5 }, defaultMicro: 7 } });
+    const worldwide = activeCampaign({
+      territoryCodes: [],
+      lockedPrices: { walletCurrency: "NGN", perCountryMicro: { NG: 5 }, defaultMicro: 7 },
+    });
     expect(viewPriceMicro(worldwide, "FR")).toBe(7);
     expect(viewPriceMicro(activeCampaign(), "FR")).toBeNull();
   });
 
   it("reads saved config safely and keeps defaults for bad values", () => {
-    const config = readPriceConfig({ minViews: -5, countries: { ng: { currency: "NGN", bannerCpmMinor: 5, videoCpmMinor: 9 } } });
+    const config = readPriceConfig({
+      minViews: -5,
+      countries: { ng: { currency: "NGN", bannerCpmMinor: 5, videoCpmMinor: 9 } },
+    });
     expect(config.minViews).toBe(100);
     expect(config.countries["NG"]?.bannerCpmMinor).toBe(5);
     expect(readPlacementConfig({ home_banner: { anchor: "sideways" } }).home_banner.anchor).toBe(
@@ -128,7 +142,12 @@ describe("BQ SQWAD Ads country rules", () => {
 describe("BQ SQWAD Ads charging", () => {
   it("charges each counted view at the viewer's country price", async () => {
     const { fs, docs } = fakeFirestore({ "adCampaigns/c1": activeCampaign() });
-    const outcome = await recordSelfServeView(fs, { campaignId: "c1", viewerUid: "v1", country: "GH", prices });
+    const outcome = await recordSelfServeView(fs, {
+      campaignId: "c1",
+      viewerKey: "v1",
+      country: "GH",
+      prices,
+    });
     expect(outcome).toMatchObject({ charged: true, costMicro: 50 * MICRO });
     const campaign = docs.get("adCampaigns/c1")!;
     expect(campaign["chargedViews"]).toBe(1);
@@ -139,10 +158,16 @@ describe("BQ SQWAD Ads charging", () => {
   it("does not charge the same viewer twice inside the cooldown", async () => {
     const { fs, docs } = fakeFirestore({ "adCampaigns/c1": activeCampaign() });
     const now = new Date("2026-12-20T10:00:00Z");
-    await recordSelfServeView(fs, { campaignId: "c1", viewerUid: "v1", country: "NG", prices, now });
+    await recordSelfServeView(fs, {
+      campaignId: "c1",
+      viewerKey: "v1",
+      country: "NG",
+      prices,
+      now,
+    });
     const again = await recordSelfServeView(fs, {
       campaignId: "c1",
-      viewerUid: "v1",
+      viewerKey: "v1",
       country: "NG",
       prices,
       now: new Date(now.getTime() + 60_000),
@@ -154,40 +179,50 @@ describe("BQ SQWAD Ads charging", () => {
 
   it("does not charge advertisers for their own views or untargeted countries", async () => {
     const { fs } = fakeFirestore({ "adCampaigns/c1": activeCampaign() });
-    expect(await recordSelfServeView(fs, { campaignId: "c1", viewerUid: "adv", country: "NG", prices })).toEqual({ charged: false, reason: "own_ad" });
-    expect(await recordSelfServeView(fs, { campaignId: "c1", viewerUid: "v2", country: "US", prices })).toEqual({ charged: false, reason: "country_not_targeted" });
+    expect(
+      await recordSelfServeView(fs, { campaignId: "c1", viewerKey: "adv", country: "NG", prices }),
+    ).toEqual({ charged: false, reason: "own_ad" });
+    expect(
+      await recordSelfServeView(fs, { campaignId: "c1", viewerKey: "v2", country: "US", prices }),
+    ).toEqual({ charged: false, reason: "country_not_targeted" });
   });
 
   it("never charges a stopped ad", async () => {
     const { fs, docs } = fakeFirestore({ "adCampaigns/c1": activeCampaign({ status: "STOPPED" }) });
-    expect(await recordSelfServeView(fs, { campaignId: "c1", viewerUid: "v1", country: "NG", prices })).toEqual({ charged: false, reason: "inactive" });
+    expect(
+      await recordSelfServeView(fs, { campaignId: "c1", viewerKey: "v1", country: "NG", prices }),
+    ).toEqual({ charged: false, reason: "inactive" });
     expect(docs.get("adCampaigns/c1")!["spentMicro"]).toBe(0);
   });
 
   it("finishes the ad at its view target and refunds what is left", async () => {
     const { fs, docs } = fakeFirestore({
       "adCampaigns/c1": activeCampaign(),
-      "wallets/adv": { balanceMinor: 0 },
+      "adAccounts/adv": { balanceMinor: 0 },
     });
-    for (const [uid, country] of [["a", "GH"], ["b", "GH"], ["c", "GH"]] as const) {
-      await recordSelfServeView(fs, { campaignId: "c1", viewerUid: uid, country, prices });
+    for (const [uid, country] of [
+      ["a", "GH"],
+      ["b", "GH"],
+      ["c", "GH"],
+    ] as const) {
+      await recordSelfServeView(fs, { campaignId: "c1", viewerKey: uid, country, prices });
     }
     const campaign = docs.get("adCampaigns/c1")!;
     expect(campaign["status"]).toBe("COMPLETED");
     expect(campaign["chargedViews"]).toBe(3);
     // Held ₦3.00, spent 3 x ₦0.50 = ₦1.50, so ₦1.50 comes back.
     expect(campaign["refundedMinor"]).toBe(150);
-    expect(docs.get("wallets/adv")!["balanceMinor"]).toBe(150);
+    expect(docs.get("adAccounts/adv")!["balanceMinor"]).toBe(150);
   });
 
   it("stopping refunds the unspent budget once and stops charging", async () => {
     const { fs, docs } = fakeFirestore({
       "adCampaigns/c1": activeCampaign({ spentMicro: 100 * MICRO }),
-      "wallets/adv": { balanceMinor: 10 },
+      "adAccounts/adv": { balanceMinor: 10 },
     });
     const result = await closeCampaignWithRefund(fs, "c1", "STOPPED", { uid: "adv" }, ["ACTIVE"]);
     expect(result.refundedMinor).toBe(200);
-    expect(docs.get("wallets/adv")!["balanceMinor"]).toBe(210);
+    expect(docs.get("adAccounts/adv")!["balanceMinor"]).toBe(210);
     expect(refundableMinor(docs.get("adCampaigns/c1")!)).toBe(0);
     await expect(
       closeCampaignWithRefund(fs, "c1", "STOPPED", { uid: "adv" }, ["ACTIVE"]),
@@ -199,5 +234,176 @@ describe("BQ SQWAD Ads charging", () => {
     await recordSelfServeClick(fs, "c1", "NG");
     expect(docs.get("adCampaigns/c1")!["clicks"]).toBe(1);
     expect(docs.get("adCampaigns/c1")!["clicksByCountry"]).toEqual({ NG: 1 });
+  });
+});
+
+describe("BQ SQWAD Ads account", () => {
+  it("asks for the US$1 minimum in each advertiser's own currency", () => {
+    const rates = { USD: 1, NGN: 1500, GHS: 15.2, JPY: 150 };
+    expect(minDepositMinor(prices, "USD", rates)).toBe(100);
+    expect(minDepositMinor(prices, "NGN", rates)).toBe(150_000); // ₦1,500
+    expect(minDepositMinor(prices, "GHS", rates)).toBe(1_600); // rounded up to GH₵16
+    expect(minDepositMinor(prices, "JPY", rates)).toBe(150); // no minor unit
+  });
+
+  it("reserves the budget from the ads account, never from the viewing wallet", async () => {
+    const { fs, docs } = fakeFirestore({
+      "adCampaigns/c1": activeCampaign({
+        status: "AWAITING_FUNDS",
+        budgetHeldMinor: 0,
+        budgetRequiredMinor: 300,
+      }),
+      "adAccounts/adv": { balanceMinor: 500, currency: "NGN", status: "VERIFIED" },
+      "wallets/adv": { balanceMinor: 9_999 },
+    });
+    await reserveCampaignBudget(fs, "c1", "adv");
+    expect(docs.get("adAccounts/adv")!["balanceMinor"]).toBe(200);
+    expect(docs.get("wallets/adv")!["balanceMinor"]).toBe(9_999);
+    expect(docs.get("adCampaigns/c1")!["status"]).toBe("PENDING_REVIEW");
+    expect(docs.get("adCampaigns/c1")!["budgetHeldMinor"]).toBe(300);
+    await expect(reserveCampaignBudget(fs, "c1", "adv")).rejects.toThrow(/already been sent/);
+  });
+
+  it("keeps an ad waiting when the ads balance is too low", async () => {
+    const { fs, docs } = fakeFirestore({
+      "adCampaigns/c1": activeCampaign({
+        status: "AWAITING_FUNDS",
+        budgetHeldMinor: 0,
+        budgetRequiredMinor: 300,
+      }),
+      "adAccounts/adv": { balanceMinor: 299, currency: "NGN", status: "PENDING_VERIFICATION" },
+    });
+    await expect(reserveCampaignBudget(fs, "c1", "adv")).rejects.toThrow(/too low/);
+    expect(docs.get("adAccounts/adv")!["balanceMinor"]).toBe(299);
+    expect(docs.get("adCampaigns/c1")!["status"]).toBe("AWAITING_FUNDS");
+  });
+
+  it("credits a Paystack ads deposit to the ads account exactly once", async () => {
+    const ref = "BQAD_abcdef123456";
+    const { fs, docs } = fakeFirestore({
+      [`payments/paystack_${ref}`]: {
+        uid: "adv",
+        paymentType: "ads_deposit",
+        provider: "paystack",
+        amountMinor: 150_000,
+        creditMinor: 100,
+        currency: "NGN",
+        accountCurrency: "USD",
+        status: "pending",
+      },
+      "adAccounts/adv": { balanceMinor: 0, currency: "USD" },
+    });
+    const first = await creditAdsDeposit(fs, {
+      reference: ref,
+      uid: "adv",
+      amountMinor: 150_000,
+      currency: "NGN",
+    });
+    expect(first).toEqual({ credited: true, balanceMinor: 100 });
+    const again = await creditAdsDeposit(fs, {
+      reference: ref,
+      uid: "adv",
+      amountMinor: 150_000,
+      currency: "NGN",
+    });
+    expect(again.credited).toBe(false);
+    expect(docs.get("adAccounts/adv")!["balanceMinor"]).toBe(100);
+    await expect(
+      creditAdsDeposit(fs, {
+        reference: ref,
+        uid: "someone-else",
+        amountMinor: 150_000,
+        currency: "NGN",
+      }),
+    ).rejects.toThrow(/does not match/);
+  });
+
+  it("returns leftover money to the ads account when the budget runs out", async () => {
+    const { fs, docs } = fakeFirestore({
+      "adCampaigns/c1": activeCampaign({ budgetHeldMinor: 120, viewsTarget: 100 }),
+      "adAccounts/adv": { balanceMinor: 0 },
+    });
+    await recordSelfServeView(fs, { campaignId: "c1", viewerKey: "a", country: "GH", prices });
+    await recordSelfServeView(fs, { campaignId: "c1", viewerKey: "b", country: "GH", prices });
+    const campaign = docs.get("adCampaigns/c1")!;
+    expect(campaign["status"]).toBe("COMPLETED");
+    expect(docs.get("adAccounts/adv")!["balanceMinor"]).toBe(20);
+  });
+});
+
+describe("BQ SQWAD Ads showing rules", () => {
+  it("shows to everyone unless the Zillionaire narrows the audience", () => {
+    expect(audienceAllows({}, false)).toBe(true);
+    expect(audienceAllows({ audience: "signed_in" }, false)).toBe(false);
+    expect(audienceAllows({ audience: "signed_out" }, true)).toBe(false);
+  });
+
+  it("disappears on its end date", () => {
+    const now = Date.parse("2026-12-20T10:00:00Z");
+    expect(isCampaignLive(activeCampaign({ endsAt: "2026-12-21T00:00:00Z" }), now)).toBe(true);
+    expect(isCampaignLive(activeCampaign({ endsAt: "2026-12-19T00:00:00Z" }), now)).toBe(false);
+  });
+
+  it("does not show or charge in a country the Zillionaire switched off", async () => {
+    const closed = readPriceConfig({
+      countries: { NG: { currency: "NGN", bannerCpmMinor: 1, videoCpmMinor: 1, enabled: false } },
+    });
+    const { fs } = fakeFirestore({ "adCampaigns/c1": activeCampaign() });
+    expect(
+      await recordSelfServeView(fs, {
+        campaignId: "c1",
+        viewerKey: "v",
+        country: "NG",
+        prices: closed,
+      }),
+    ).toEqual({
+      charged: false,
+      reason: "country_closed",
+    });
+    expect(viewPriceMicro(activeCampaign({ pausedCountries: ["GH"] }), "GH")).toBeNull();
+  });
+});
+
+describe("BQ SQWAD Ads view tokens", () => {
+  const secret = "x".repeat(40);
+  const claims = {
+    c: "ss_1",
+    v: "anon_1",
+    k: "NG",
+    s: "home_banner",
+    p: "web" as const,
+    t: 1_000_000,
+  };
+
+  it("accepts a real token and rejects a changed one", async () => {
+    const token = await signViewToken(claims, secret);
+    expect(await verifyViewToken(token, 1_005_000, secret)).toEqual(claims);
+    const [payload, signature] = token.split(".");
+    const forged = Buffer.from(JSON.stringify({ ...claims, k: "US" })).toString("base64url");
+    await expect(verifyViewToken(`${forged}.${signature}`, 1_005_000, secret)).rejects.toThrow(
+      /could not be confirmed/,
+    );
+    await expect(verifyViewToken(`${payload}.${signature}x`, 1_005_000, secret)).rejects.toThrow();
+  });
+
+  it("refuses views reported too fast or too late", async () => {
+    const token = await signViewToken(claims, secret);
+    await expect(verifyViewToken(token, 1_000_100, secret)).rejects.toThrow(
+      /too early or too late/,
+    );
+    await expect(verifyViewToken(token, 1_000_000 + 31 * 60_000, secret)).rejects.toThrow(
+      /too early or too late/,
+    );
+  });
+
+  it("gives signed-out visitors a private, stable key", async () => {
+    const request = new Request("https://x.test", {
+      headers: { "cf-connecting-ip": "1.2.3.4", "user-agent": "UA" },
+    });
+    const a = await viewerKeyFor(request, null, secret);
+    expect(a).toMatch(/^anon_/);
+    expect(a).not.toContain("1.2.3.4");
+    expect(await viewerKeyFor(request, null, secret)).toBe(a);
+    expect(await viewerKeyFor(request, "uid1", secret)).toBe("uid1");
   });
 });

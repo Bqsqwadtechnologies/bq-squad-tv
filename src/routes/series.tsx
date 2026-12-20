@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { AdRotator } from "@/components/ads/AdRotator";
+import { AdInterstitial } from "@/components/ads/AdInterstitial";
 import { WatchNowBadge } from "@/components/WatchNowBadge";
 import { TitleStats } from "@/components/TitleStats";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -102,6 +103,7 @@ function SeriesPage() {
           </Link>
         </header>
         <AdRotator slot="web_banner" anchor="top" className="mt-6" />
+        <AdInterstitial />
         <AdRotator slot="web_banner" anchor="middle" className="mt-6" />
         <section className="mt-8 rounded-3xl border border-blue-100 bg-white p-5 shadow-sm sm:p-8">
           <div className="flex items-center gap-3 text-blue-700">

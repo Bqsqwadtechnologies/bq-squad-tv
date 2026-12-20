@@ -222,6 +222,7 @@ export async function creditPaystackPayment(
         throw new ApiError(404, "PAYMENT_NOT_FOUND", "The payment record could not be found.");
       }
       if (
+        payment["paymentType"] === "ads_deposit" ||
         payment["uid"] !== input.uid ||
         payment["reference"] !== input.reference ||
         payment["provider"] !== "paystack" ||

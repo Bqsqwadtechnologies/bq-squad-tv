@@ -6768,9 +6768,9 @@
   {
     "route": "/api/public/v1/ads/rotation",
     "file": "src/routes/api/public/v1/ads/rotation.ts",
-    "guard": "viewer",
+    "guard": "public",
     "expected": {
-      "anonymous": 401,
+      "anonymous": 200,
       "viewer": 200,
       "producer A": 200,
       "producer B": 200,
@@ -6778,7 +6778,7 @@
       "provider B": 200,
       "delegate with module": 200,
       "delegate without module": 200,
-      "worker": 401,
+      "worker": 200,
       "owner": 200
     }
   },
@@ -6933,6 +6933,142 @@
       "delegate without module": 403,
       "worker": 401,
       "owner": 200
+    }
+  },
+  {
+    "route": "/api/public/v1/ads/serve",
+    "file": "src/routes/api/public/v1/ads/serve.ts",
+    "guard": "public",
+    "expected": {
+      "anonymous": 200,
+      "viewer": 200,
+      "producer A": 200,
+      "producer B": 200,
+      "provider A": 200,
+      "provider B": 200,
+      "delegate with module": 200,
+      "delegate without module": 200,
+      "worker": 200,
+      "owner": 200
+    }
+  },
+  {
+    "route": "/api/public/v1/ads/view",
+    "file": "src/routes/api/public/v1/ads/view.ts",
+    "guard": "public",
+    "expected": {
+      "anonymous": 200,
+      "viewer": 200,
+      "producer A": 200,
+      "producer B": 200,
+      "provider A": 200,
+      "provider B": 200,
+      "delegate with module": 200,
+      "delegate without module": 200,
+      "worker": 200,
+      "owner": 200
+    }
+  },
+  {
+    "route": "/api/public/v1/advertise/account/deposit",
+    "file": "src/routes/api/public/v1/advertise/account/deposit.ts",
+    "guard": "viewer",
+    "expected": {
+      "anonymous": 401,
+      "viewer": 200,
+      "producer A": 200,
+      "producer B": 200,
+      "provider A": 200,
+      "provider B": 200,
+      "delegate with module": 200,
+      "delegate without module": 200,
+      "worker": 401,
+      "owner": 200
+    }
+  },
+  {
+    "route": "/api/public/v1/advertise/account",
+    "file": "src/routes/api/public/v1/advertise/account.ts",
+    "guard": "viewer",
+    "expected": {
+      "anonymous": 401,
+      "viewer": 200,
+      "producer A": 200,
+      "producer B": 200,
+      "provider A": 200,
+      "provider B": 200,
+      "delegate with module": 200,
+      "delegate without module": 200,
+      "worker": 401,
+      "owner": 200
+    }
+  },
+  {
+    "route": "/api/public/v1/advertise/campaigns/$campaignId/submit",
+    "file": "src/routes/api/public/v1/advertise/campaigns/$campaignId/submit.ts",
+    "guard": "viewer",
+    "expected": {
+      "anonymous": 401,
+      "viewer": 200,
+      "producer A": 200,
+      "producer B": 200,
+      "provider A": 200,
+      "provider B": 200,
+      "delegate with module": 200,
+      "delegate without module": 200,
+      "worker": 401,
+      "owner": 200
+    }
+  },
+  {
+    "route": "/api/public/v1/zillionaire/ads/accounts/$uid",
+    "file": "src/routes/api/public/v1/zillionaire/ads/accounts/$uid.ts",
+    "guard": "zillionaire module",
+    "expected": {
+      "anonymous": 401,
+      "viewer": 403,
+      "producer A": 403,
+      "producer B": 403,
+      "provider A": 403,
+      "provider B": 403,
+      "delegate with module": 200,
+      "delegate without module": 403,
+      "worker": 401,
+      "owner": 200
+    }
+  },
+  {
+    "route": "/api/public/v1/zillionaire/ads/accounts",
+    "file": "src/routes/api/public/v1/zillionaire/ads/accounts.ts",
+    "guard": "zillionaire module",
+    "expected": {
+      "anonymous": 401,
+      "viewer": 403,
+      "producer A": 403,
+      "producer B": 403,
+      "provider A": 403,
+      "provider B": 403,
+      "delegate with module": 200,
+      "delegate without module": 403,
+      "worker": 401,
+      "owner": 200
+    }
+  },
+  {
+    "route": "/producer/promote",
+    "file": "src/routes/producer.promote.tsx",
+    "guard": "producer",
+    "expected": {
+      "anonymous": 401,
+      "viewer": 403,
+      "producer A": 200,
+      "producer B": 200,
+      "provider A": 403,
+      "provider B": 403,
+      "delegate with module": 403,
+      "delegate without module": 403,
+      "worker": 401,
+      "owner": 403
     }
   }
 ]

@@ -2,20 +2,21 @@
 
 Automatically maintained by `scripts/route-access-matrix.mjs`.
 
-Total scanned routes: **372**
+Total scanned routes: **416**
 
 ### Summary by Guard Class
 
 | Guard Class | Count |
 |---|---|
-| `public` | 19 |
-| `viewer` | 125 |
-| `zillionaire module` | 191 |
+| `public` | 25 |
+| `viewer` | 147 |
+| `zillionaire module` | 202 |
+| `cron secret` | 1 |
 | `webhook signature` | 1 |
 | `provider` | 14 |
 | `playback token` | 2 |
-| `worker signature` | 13 |
-| `producer` | 7 |
+| `worker signature` | 14 |
+| `producer` | 10 |
 
 ### Inventory
 
@@ -28,6 +29,16 @@ Total scanned routes: **372**
 | `/api/public/v1/ads/campaigns` | `public` | Public Allow-List (Reviewed unauthenticated public endpoint) | `src/routes/api/public/v1/ads/campaigns.ts` |
 | `/api/public/v1/ads/next` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/ads/next.ts` |
 | `/api/public/v1/ads/provider-config` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/ads/provider-config.ts` |
+| `/api/public/v1/ads/rotation` | `public` | Public Allow-List (Reviewed unauthenticated public endpoint) | `src/routes/api/public/v1/ads/rotation.ts` |
+| `/api/public/v1/ads/serve` | `public` | Public Allow-List (Reviewed unauthenticated public endpoint) | `src/routes/api/public/v1/ads/serve.ts` |
+| `/api/public/v1/ads/view` | `public` | Public Allow-List (Reviewed unauthenticated public endpoint) | `src/routes/api/public/v1/ads/view.ts` |
+| `/api/public/v1/advertise/account` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/advertise/account.ts` |
+| `/api/public/v1/advertise/account/deposit` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/advertise/account/deposit.ts` |
+| `/api/public/v1/advertise/campaigns` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/advertise/campaigns.ts` |
+| `/api/public/v1/advertise/campaigns/$campaignId/stop` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/advertise/campaigns/$campaignId/stop.ts` |
+| `/api/public/v1/advertise/campaigns/$campaignId/submit` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/advertise/campaigns/$campaignId/submit.ts` |
+| `/api/public/v1/advertise/prices` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/advertise/prices.ts` |
+| `/api/public/v1/advertise/quote` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/advertise/quote.ts` |
 | `/api/public/v1/analytics/viewer` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/analytics/viewer.ts` |
 | `/api/public/v1/auth/devices/` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/auth/devices/index.ts` |
 | `/api/public/v1/auth/devices/signout-all` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/auth/devices/signout-all.ts` |
@@ -35,6 +46,8 @@ Total scanned routes: **372**
 | `/api/public/v1/auth/email/verify-code` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/auth/email/verify-code.ts` |
 | `/api/public/v1/auth/session/revoke-all` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/auth/session/revoke-all.ts` |
 | `/api/public/v1/auth/web/config` | `public` | Public Allow-List (Reviewed unauthenticated public endpoint) | `src/routes/api/public/v1/auth/web/config.ts` |
+| `/api/public/v1/auth/web/handoff` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/auth/web/handoff.ts` |
+| `/api/public/v1/auth/web/handoff/redeem` | `public` | Public Allow-List (Reviewed unauthenticated public endpoint) | `src/routes/api/public/v1/auth/web/handoff/redeem.ts` |
 | `/api/public/v1/auth/web/me` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/auth/web/me.ts` |
 | `/api/public/v1/auth/web/session` | `public` | Public Allow-List (Reviewed unauthenticated public endpoint) | `src/routes/api/public/v1/auth/web/session.ts` |
 | `/api/public/v1/auth/web/session/logout` | `public` | Public Allow-List (Reviewed unauthenticated public endpoint) | `src/routes/api/public/v1/auth/web/session/logout.ts` |
@@ -63,6 +76,10 @@ Total scanned routes: **372**
 | `/api/public/v1/epg/remind` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/epg/remind.ts` |
 | `/api/public/v1/errors/beacon` | `public` | Public Allow-List (Reviewed unauthenticated public endpoint) | `src/routes/api/public/v1/errors/beacon.ts` |
 | `/api/public/v1/errors/report` | `public` | Public Allow-List (Reviewed unauthenticated public endpoint) | `src/routes/api/public/v1/errors/report.ts` |
+| `/api/public/v1/file-box/` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/file-box/index.ts` |
+| `/api/public/v1/file-box/$assetId/delete` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/file-box/$assetId/delete.ts` |
+| `/api/public/v1/file-box/$assetId/use` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/file-box/$assetId/use.ts` |
+| `/api/public/v1/hooks/reminders-deliver` | `cron secret` | requireCron (Internal platform cron secret bearer token) | `src/routes/api/public/v1/hooks/reminders-deliver.ts` |
 | `/api/public/v1/kyc/handoff/create` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/kyc/handoff/create.ts` |
 | `/api/public/v1/kyc/handoff/resolve` | `public` | Public Allow-List (Reviewed unauthenticated public endpoint) | `src/routes/api/public/v1/kyc/handoff/resolve.ts` |
 | `/api/public/v1/kyc/otp` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/kyc/otp.ts` |
@@ -81,8 +98,10 @@ Total scanned routes: **372**
 | `/api/public/v1/payments/paystack/initialize` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/payments/paystack/initialize.ts` |
 | `/api/public/v1/payments/paystack/verify` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/payments/paystack/verify.ts` |
 | `/api/public/v1/payments/paystack/webhook` | `webhook signature` | verifyPaystackSignature (HMAC-SHA512 webhook signature verification) | `src/routes/api/public/v1/payments/paystack/webhook.ts` |
+| `/api/public/v1/posters/$posterId` | `public` | Public Allow-List (Reviewed unauthenticated public endpoint) | `src/routes/api/public/v1/posters/$posterId.ts` |
 | `/api/public/v1/preview/grant` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/preview/grant.ts` |
 | `/api/public/v1/producer/analytics` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/producer/analytics.ts` |
+| `/api/public/v1/producer/blue-verification` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/producer/blue-verification.ts` |
 | `/api/public/v1/producer/channels` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/producer/channels.ts` |
 | `/api/public/v1/producer/channels/$channelId/assets` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/producer/channels/$channelId/assets.ts` |
 | `/api/public/v1/producer/channels/$channelId/schedule` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/producer/channels/$channelId/schedule.ts` |
@@ -98,6 +117,7 @@ Total scanned routes: **372**
 | `/api/public/v1/producer/payouts` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/producer/payouts.ts` |
 | `/api/public/v1/producer/payouts/request` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/producer/payouts/request.ts` |
 | `/api/public/v1/producer/profile` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/producer/profile.ts` |
+| `/api/public/v1/producer/profile-media` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/producer/profile-media.ts` |
 | `/api/public/v1/producer/team` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/producer/team.ts` |
 | `/api/public/v1/producer/tier2-verification` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/producer/tier2-verification.ts` |
 | `/api/public/v1/producer/uploads/` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/producer/uploads/index.ts` |
@@ -128,6 +148,9 @@ Total scanned routes: **372**
 | `/api/public/v1/quality/settings` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/quality/settings.ts` |
 | `/api/public/v1/reactions` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/reactions.ts` |
 | `/api/public/v1/recommendations/` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/recommendations/index.ts` |
+| `/api/public/v1/referrals/` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/referrals/index.ts` |
+| `/api/public/v1/reminders/titles/` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/reminders/titles/index.ts` |
+| `/api/public/v1/reminders/titles/$titleId` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/reminders/titles/$titleId.ts` |
 | `/api/public/v1/search/v2` | `public` | Public Allow-List (Reviewed unauthenticated public endpoint) | `src/routes/api/public/v1/search/v2.ts` |
 | `/api/public/v1/security/integrity/challenge` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/security/integrity/challenge.ts` |
 | `/api/public/v1/sessions/$sessionId/end` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/sessions/$sessionId/end.ts` |
@@ -140,12 +163,18 @@ Total scanned routes: **372**
 | `/api/public/v1/sports/matches` | `public` | Public Allow-List (Reviewed unauthenticated public endpoint) | `src/routes/api/public/v1/sports/matches.ts` |
 | `/api/public/v1/storage/complete` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/storage/complete.ts` |
 | `/api/public/v1/storage/intent` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/storage/intent.ts` |
+| `/api/public/v1/storage/multipart` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/storage/multipart.ts` |
+| `/api/public/v1/storage/relay` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/storage/relay.ts` |
+| `/api/public/v1/storage/upload-diagnostics` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/storage/upload-diagnostics.ts` |
 | `/api/public/v1/streaming/hls/$` | `playback token` | verifyPlaybackToken (Session lease / content playback token verification) | `src/routes/api/public/v1/streaming/hls/$.ts` |
 | `/api/public/v1/streaming/key/$assetId` | `playback token` | verifyPlaybackToken (Session lease / content playback token verification) | `src/routes/api/public/v1/streaming/key/$assetId.ts` |
 | `/api/public/v1/support/tickets` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/support/tickets.ts` |
 | `/api/public/v1/titles/$titleId/rate` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/titles/$titleId/rate.ts` |
+| `/api/public/v1/uploads/poster` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/uploads/poster.ts` |
 | `/api/public/v1/user/library/liked` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/user/library/liked.ts` |
 | `/api/public/v1/user/notification-preferences` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/user/notification-preferences.ts` |
+| `/api/public/v1/viewer/profile` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/viewer/profile.ts` |
+| `/api/public/v1/viewers/$username` | `public` | Public Allow-List (Reviewed unauthenticated public endpoint) | `src/routes/api/public/v1/viewers/$username.ts` |
 | `/api/public/v1/wallet` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/wallet.ts` |
 | `/api/public/v1/wallet/google-play/products` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/wallet/google-play/products.ts` |
 | `/api/public/v1/wallet/google-play/verify` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/wallet/google-play/verify.ts` |
@@ -161,6 +190,7 @@ Total scanned routes: **372**
 | `/api/public/v1/watch-parties/$partyId` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/watch-parties/$partyId.ts` |
 | `/api/public/v1/watchlist/` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/watchlist/index.ts` |
 | `/api/public/v1/watchlist/$titleId` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/watchlist/$titleId.ts` |
+| `/api/public/v1/worker/diagnostics/uploads` | `worker signature` | requireVideoWorker (Ed25519 / HMAC video worker signature check) | `src/routes/api/public/v1/worker/diagnostics/uploads.ts` |
 | `/api/public/v1/worker/jobs/$assetId/complete` | `worker signature` | requireVideoWorker (Ed25519 / HMAC video worker signature check) | `src/routes/api/public/v1/worker/jobs/$assetId/complete.ts` |
 | `/api/public/v1/worker/jobs/$assetId/fail` | `worker signature` | requireVideoWorker (Ed25519 / HMAC video worker signature check) | `src/routes/api/public/v1/worker/jobs/$assetId/fail.ts` |
 | `/api/public/v1/worker/jobs/$assetId/heartbeat` | `worker signature` | requireVideoWorker (Ed25519 / HMAC video worker signature check) | `src/routes/api/public/v1/worker/jobs/$assetId/heartbeat.ts` |
@@ -180,11 +210,17 @@ Total scanned routes: **372**
 | `/api/public/v1/zillionaire/access/status` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/zillionaire/access/status.ts` |
 | `/api/public/v1/zillionaire/access/step-up` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/zillionaire/access/step-up.ts` |
 | `/api/public/v1/zillionaire/access/unlock` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/zillionaire/access/unlock.ts` |
+| `/api/public/v1/zillionaire/ads/accounts` | `zillionaire module` | requireZillionaire (Module: ads) | `src/routes/api/public/v1/zillionaire/ads/accounts.ts` |
+| `/api/public/v1/zillionaire/ads/accounts/$uid` | `zillionaire module` | requireZillionaire (Module: ads) | `src/routes/api/public/v1/zillionaire/ads/accounts/$uid.ts` |
 | `/api/public/v1/zillionaire/ads/campaigns` | `zillionaire module` | requireZillionaire (Module: ads) | `src/routes/api/public/v1/zillionaire/ads/campaigns.ts` |
 | `/api/public/v1/zillionaire/ads/campaigns/$campaignId` | `zillionaire module` | requireZillionaire (Module: ads) | `src/routes/api/public/v1/zillionaire/ads/campaigns/$campaignId.ts` |
+| `/api/public/v1/zillionaire/ads/country-prices` | `zillionaire module` | requireZillionaire (Module: ads) | `src/routes/api/public/v1/zillionaire/ads/country-prices.ts` |
 | `/api/public/v1/zillionaire/ads/creatives` | `zillionaire module` | requireZillionaire (Module: ads) | `src/routes/api/public/v1/zillionaire/ads/creatives.ts` |
+| `/api/public/v1/zillionaire/ads/placements` | `zillionaire module` | requireZillionaire (Module: ads) | `src/routes/api/public/v1/zillionaire/ads/placements.ts` |
 | `/api/public/v1/zillionaire/ads/providers` | `zillionaire module` | requireZillionaire (Module: ads) | `src/routes/api/public/v1/zillionaire/ads/providers.ts` |
 | `/api/public/v1/zillionaire/ads/reports` | `zillionaire module` | requireZillionaire (Module: ads) | `src/routes/api/public/v1/zillionaire/ads/reports.ts` |
+| `/api/public/v1/zillionaire/ads/self-serve` | `zillionaire module` | requireZillionaire (Module: ads) | `src/routes/api/public/v1/zillionaire/ads/self-serve.ts` |
+| `/api/public/v1/zillionaire/ads/self-serve/$campaignId/review` | `zillionaire module` | requireZillionaire (Module: ads) | `src/routes/api/public/v1/zillionaire/ads/self-serve/$campaignId/review.ts` |
 | `/api/public/v1/zillionaire/ads/settings` | `zillionaire module` | requireZillionaire (Module: ads) | `src/routes/api/public/v1/zillionaire/ads/settings.ts` |
 | `/api/public/v1/zillionaire/ads/units` | `zillionaire module` | requireZillionaire (Module: ads) | `src/routes/api/public/v1/zillionaire/ads/units.ts` |
 | `/api/public/v1/zillionaire/analytics/overview` | `zillionaire module` | requireZillionaire (Module: overview) | `src/routes/api/public/v1/zillionaire/analytics/overview.ts` |
@@ -206,6 +242,7 @@ Total scanned routes: **372**
 | `/api/public/v1/zillionaire/config/flags` | `zillionaire module` | requireZillionaire (Module: system) | `src/routes/api/public/v1/zillionaire/config/flags.ts` |
 | `/api/public/v1/zillionaire/config/modal-spend` | `zillionaire module` | requireZillionaire (Module: system) | `src/routes/api/public/v1/zillionaire/config/modal-spend.ts` |
 | `/api/public/v1/zillionaire/config/pricing` | `zillionaire module` | requireZillionaire (Module: pricing) | `src/routes/api/public/v1/zillionaire/config/pricing.ts` |
+| `/api/public/v1/zillionaire/config/producer-blue-tick` | `zillionaire module` | requireZillionaire (Module: system) | `src/routes/api/public/v1/zillionaire/config/producer-blue-tick.ts` |
 | `/api/public/v1/zillionaire/config/settings` | `zillionaire module` | requireZillionaire (Module: settings) | `src/routes/api/public/v1/zillionaire/config/settings.ts` |
 | `/api/public/v1/zillionaire/content-assets/` | `zillionaire module` | requireZillionaire (Module: content) | `src/routes/api/public/v1/zillionaire/content-assets/index.ts` |
 | `/api/public/v1/zillionaire/content-assets/$assetId/actions` | `zillionaire module` | requireZillionaire (Module: content) | `src/routes/api/public/v1/zillionaire/content-assets/$assetId/actions.ts` |
@@ -230,6 +267,7 @@ Total scanned routes: **372**
 | `/api/public/v1/zillionaire/kyc/country-rules` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/zillionaire/kyc/country-rules.ts` |
 | `/api/public/v1/zillionaire/kyc/detail` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/zillionaire/kyc/detail.ts` |
 | `/api/public/v1/zillionaire/kyc/export-case` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/zillionaire/kyc/export-case.ts` |
+| `/api/public/v1/zillionaire/kyc/fake-scan` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/zillionaire/kyc/fake-scan.ts` |
 | `/api/public/v1/zillionaire/kyc/lifecycle/account-closure` | `zillionaire module` | requireZillionaire (Module: compliance) | `src/routes/api/public/v1/zillionaire/kyc/lifecycle/account-closure.ts` |
 | `/api/public/v1/zillionaire/kyc/lifecycle/erasure-request` | `zillionaire module` | requireZillionaire (Module: compliance) | `src/routes/api/public/v1/zillionaire/kyc/lifecycle/erasure-request.ts` |
 | `/api/public/v1/zillionaire/kyc/lifecycle/name-change` | `zillionaire module` | requireZillionaire (Module: compliance) | `src/routes/api/public/v1/zillionaire/kyc/lifecycle/name-change.ts` |
@@ -292,6 +330,7 @@ Total scanned routes: **372**
 | `/api/public/v1/zillionaire/sports/competitions` | `zillionaire module` | requireZillionaire (Module: sports) | `src/routes/api/public/v1/zillionaire/sports/competitions.ts` |
 | `/api/public/v1/zillionaire/sports/fixtures` | `zillionaire module` | requireZillionaire (Module: sports) | `src/routes/api/public/v1/zillionaire/sports/fixtures.ts` |
 | `/api/public/v1/zillionaire/sports/teams` | `zillionaire module` | requireZillionaire (Module: sports) | `src/routes/api/public/v1/zillionaire/sports/teams.ts` |
+| `/api/public/v1/zillionaire/storage/b2-cors` | `zillionaire module` | requireZillionaire (Module: system) | `src/routes/api/public/v1/zillionaire/storage/b2-cors.ts` |
 | `/api/public/v1/zillionaire/storage/backups/restore` | `zillionaire module` | requireZillionaire (Module: system) | `src/routes/api/public/v1/zillionaire/storage/backups/restore.ts` |
 | `/api/public/v1/zillionaire/storage/destinations` | `zillionaire module` | requireZillionaire (Module: system) | `src/routes/api/public/v1/zillionaire/storage/destinations.ts` |
 | `/api/public/v1/zillionaire/storage/discover` | `zillionaire module` | requireZillionaire (Module: system) | `src/routes/api/public/v1/zillionaire/storage/discover.ts` |
@@ -311,6 +350,7 @@ Total scanned routes: **372**
 | `/api/public/v1/zillionaire/test-lab` | `zillionaire module` | requireZillionaire (Module: video) | `src/routes/api/public/v1/zillionaire/test-lab.ts` |
 | `/api/public/v1/zillionaire/trending/config` | `zillionaire module` | requireZillionaire (Module: catalog) | `src/routes/api/public/v1/zillionaire/trending/config.ts` |
 | `/api/public/v1/zillionaire/trending/promotions` | `zillionaire module` | requireZillionaire (Module: catalog) | `src/routes/api/public/v1/zillionaire/trending/promotions.ts` |
+| `/api/public/v1/zillionaire/upload-diagnostics` | `zillionaire module` | requireZillionaire (Module: storage) | `src/routes/api/public/v1/zillionaire/upload-diagnostics.ts` |
 | `/api/public/v1/zillionaire/upload/` | `zillionaire module` | requireZillionaire (Module: video) | `src/routes/api/public/v1/zillionaire/upload/index.ts` |
 | `/api/public/v1/zillionaire/users/` | `zillionaire module` | requireZillionaire (Module: users) | `src/routes/api/public/v1/zillionaire/users/index.ts` |
 | `/api/public/v1/zillionaire/users/$uid/` | `zillionaire module` | requireZillionaire (Module: users) | `src/routes/api/public/v1/zillionaire/users/$uid/index.ts` |
@@ -325,6 +365,9 @@ Total scanned routes: **372**
 | `/producer/channels/$channelId/team` | `producer` | Producer Verified Shell (Protected producer page shell) | `src/routes/producer.channels.$channelId.team.tsx` |
 | `/producer/collaborations` | `producer` | Producer Verified Shell (Protected producer page shell) | `src/routes/producer.collaborations.tsx` |
 | `/producer/docs` | `producer` | Producer Verified Shell (Protected producer page shell) | `src/routes/producer.docs.tsx` |
+| `/producer/file-box` | `producer` | Producer Verified Shell (Protected producer page shell) | `src/routes/producer.file-box.tsx` |
+| `/producer/profile` | `producer` | Producer Verified Shell (Protected producer page shell) | `src/routes/producer.profile.tsx` |
+| `/producer/promote` | `producer` | Producer Verified Shell (Protected producer page shell) | `src/routes/producer.promote.tsx` |
 | `/producer/team` | `producer` | Producer Verified Shell (Protected producer page shell) | `src/routes/producer.team.tsx` |
 | `/producer/upload` | `producer` | Producer Verified Shell (Protected producer page shell) | `src/routes/producer.upload.tsx` |
 | `/provider/` | `provider` | Provider Binding Shell (Protected provider page shell) | `src/routes/provider.index.tsx` |
@@ -336,6 +379,7 @@ Total scanned routes: **372**
 | `/provider/team` | `provider` | Provider Binding Shell (Protected provider page shell) | `src/routes/provider.team.tsx` |
 | `/zillionaire/` | `zillionaire module` | Zillionaire Owner / Delegated Module Shell (Protected console page shell) | `src/routes/zillionaire.index.tsx` |
 | `/zillionaire/ads` | `zillionaire module` | Zillionaire Owner / Delegated Module Shell (Protected console page shell) | `src/routes/zillionaire.ads.tsx` |
+| `/zillionaire/advertisers` | `zillionaire module` | Zillionaire Owner / Delegated Module Shell (Protected console page shell) | `src/routes/zillionaire.advertisers.tsx` |
 | `/zillionaire/analytics` | `zillionaire module` | Zillionaire Owner / Delegated Module Shell (Protected console page shell) | `src/routes/zillionaire.analytics.tsx` |
 | `/zillionaire/announcements` | `zillionaire module` | Zillionaire Owner / Delegated Module Shell (Protected console page shell) | `src/routes/zillionaire.announcements.tsx` |
 | `/zillionaire/approvals` | `zillionaire module` | Zillionaire Owner / Delegated Module Shell (Protected console page shell) | `src/routes/zillionaire.approvals.tsx` |
@@ -350,6 +394,7 @@ Total scanned routes: **372**
 | `/zillionaire/delivery` | `zillionaire module` | Zillionaire Owner / Delegated Module Shell (Protected console page shell) | `src/routes/zillionaire.delivery.tsx` |
 | `/zillionaire/errors` | `zillionaire module` | Zillionaire Owner / Delegated Module Shell (Protected console page shell) | `src/routes/zillionaire.errors.tsx` |
 | `/zillionaire/features` | `zillionaire module` | Zillionaire Owner / Delegated Module Shell (Protected console page shell) | `src/routes/zillionaire.features.tsx` |
+| `/zillionaire/file-box` | `zillionaire module` | Zillionaire Owner / Delegated Module Shell (Protected console page shell) | `src/routes/zillionaire.file-box.tsx` |
 | `/zillionaire/finance` | `zillionaire module` | Zillionaire Owner / Delegated Module Shell (Protected console page shell) | `src/routes/zillionaire.finance.tsx` |
 | `/zillionaire/firebase-schema` | `zillionaire module` | Zillionaire Owner / Delegated Module Shell (Protected console page shell) | `src/routes/zillionaire.firebase-schema.tsx` |
 | `/zillionaire/fraud-watch` | `zillionaire module` | Zillionaire Owner / Delegated Module Shell (Protected console page shell) | `src/routes/zillionaire.fraud-watch.tsx` |

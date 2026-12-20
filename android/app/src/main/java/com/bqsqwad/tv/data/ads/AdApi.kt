@@ -20,7 +20,61 @@ data class AdEventRequest(
     val slot: String = "pre_roll",
 )
 
+/** A BQ SQWAD Ads campaign served to this viewer (signed in or not). */
+data class ServedAd(
+    val id: String,
+    val format: String,
+    val title: String,
+    val advertiserName: String,
+    val creativeUrl: String,
+    val videoUrl: String? = null,
+    val durationSeconds: Int = 15,
+    val clickUrl: String? = null,
+    val assetId: String? = null,
+    val viewToken: String? = null,
+)
+
+data class AdSetting(
+    val enabled: Boolean = true,
+    val anchor: String = "top",
+    val size: String = "standard",
+    val rotateSeconds: Int = 8,
+    val showSponsoredLabel: Boolean = true,
+    val maxAdsInRotation: Int = 5,
+    val frequencyMinutes: Int = 30,
+    val closeAfterSeconds: Int = 5,
+)
+
+data class AdPayload(
+    val setting: AdSetting,
+    val ads: List<ServedAd> = emptyList(),
+)
+
+data class AdViewRequest(
+    val token: String,
+    val event: String,
+)
+
+data class AdViewResponse(
+    val recorded: Boolean = false,
+    val charged: Boolean = false,
+    val completed: Boolean = false,
+)
+
 interface AdApi {
+    @GET("v1/ads/serve")
+    suspend fun serve(
+        @Header("Authorization") bearer: String?,
+        @Query("slot") slot: String,
+        @Query("platform") platform: String = "android",
+    ): AdPayload
+
+    @POST("v1/ads/view")
+    suspend fun view(
+        @Header("Authorization") bearer: String?,
+        @Body body: AdViewRequest,
+    ): AdViewResponse
+
     @GET("v1/ads/next")
     suspend fun next(
         @Header("Authorization") bearer: String,

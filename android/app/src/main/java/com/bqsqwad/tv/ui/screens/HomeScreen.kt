@@ -133,6 +133,9 @@ fun HomeScreen(
 
     val brandBlue = Color(0xFF1D4ED8)
 
+    // BQ SQWAD Ads pop-up, shown to signed-in viewers and visitors alike.
+    com.bqsqwad.tv.ui.ads.AppAdInterstitial()
+
     Column(
         Modifier
             .fillMaxSize()
@@ -184,6 +187,8 @@ fun HomeScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(top = 8.dp, bottom = 24.dp),
         ) {
+            com.bqsqwad.tv.ui.ads.AppAdBanner(anchor = "top")
+
             // Welcome banner, as on the website.
             Box(
                 Modifier
@@ -245,6 +250,8 @@ fun HomeScreen(
                 QuickAccessCard("Kids", Icons.Default.ChildCare, onLibrary, Modifier.weight(1f))
             }
 
+            com.bqsqwad.tv.ui.ads.AppAdBanner(anchor = "middle")
+
             // Join a friend's room with the code they shared.
             Card(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp).clickable { showJoin = true },
@@ -302,6 +309,8 @@ fun HomeScreen(
                     }
                 }
             }
+
+            com.bqsqwad.tv.ui.ads.AppAdBanner(anchor = "bottom")
         }
     }
 }

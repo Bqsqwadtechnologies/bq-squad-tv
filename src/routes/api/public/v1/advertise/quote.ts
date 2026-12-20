@@ -1,14 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Firestore } from "@/lib/server/firebase-admin";
-import { errorBody, getWallet, parseBody, requireUser } from "@/lib/server/api";
+import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
-import {
-  AD_PRICES_DOC,
-  budgetHoldMinor,
-  lockCampaignPrices,
-  readPriceConfig,
-} from "@/lib/server/self-serve-ads";
+import { budgetHoldMinor, lockCampaignPrices } from "@/lib/server/self-serve-ads";
 import { quoteSchema } from "./-campaign-input";
+import { advertiserContext } from "./-context";
 
 export const Route = createFileRoute("/api/public/v1/advertise/quote")({
   server: {
@@ -18,20 +14,31 @@ export const Route = createFileRoute("/api/public/v1/advertise/quote")({
           const user = await requireUser(request);
           const body = await parseBody(request, quoteSchema);
           const fs = await Firestore.create();
-          await enforceRateLimit(fs, "advertise-quote:" + user.uid, { limit: 60, windowMs: 60_000 });
-          const prices = readPriceConfig(await fs.getDoc(AD_PRICES_DOC));
-          const wallet = await getWallet(fs, user.uid);
+          await enforceRateLimit(fs, "advertise-quote:" + user.uid, {
+            limit: 60,
+            windowMs: 60_000,
+          });
+          const context = await advertiserContext(fs, user.uid, request);
           const countries = [...new Set(body.targetCountries)];
-          const locked = await lockCampaignPrices(fs, prices, body.format, countries, wallet.currency);
+          const locked = await lockCampaignPrices(
+            fs,
+            context.prices,
+            body.format,
+            countries,
+            context.currency,
+          );
           const holdMinor = budgetHoldMinor(locked, body.viewsTarget);
+          const balanceMinor = context.account?.balanceMinor ?? 0;
           return Response.json({
-            currency: wallet.currency,
-            balanceMinor: wallet.balanceMinor,
+            currency: context.currency,
+            balanceMinor,
             perCountryMicro: locked.perCountryMicro,
             defaultMicro: locked.defaultMicro,
             holdMinor,
-            enoughBalance: wallet.balanceMinor >= holdMinor,
-            minViews: prices.minViews,
+            enoughBalance: balanceMinor >= holdMinor,
+            shortMinor: Math.max(0, holdMinor - balanceMinor),
+            minViews: context.prices.minViews,
+            minDepositMinor: context.minDepositMinor,
           });
         } catch (error) {
           return errorBody(error);
