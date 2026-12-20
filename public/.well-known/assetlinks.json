@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.bqsqwad.tv",
+      "sha256_cert_fingerprints": [
+        "1B:63:B7:BD:41:96:58:31:E6:6F:50:6D:BE:0C:41:44:22:9A:32:01:56:36:07:3B:71:15:5D:39:FA:CD:02:8C"
+      ]
+    }
+  }
+]

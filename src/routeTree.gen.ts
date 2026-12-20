@@ -64,6 +64,7 @@ import { Route as ProviderDocsRouteImport } from './routes/provider.docs'
 import { Route as ProviderStatementsRouteImport } from './routes/provider.statements'
 import { Route as ProviderTeamRouteImport } from './routes/provider.team'
 import { Route as SitemapXmlRouteImport } from './routes/sitemap.xml'
+import { Route as WatchPartyIndexRouteImport } from './routes/watch-party.index'
 import { Route as WatchPartyPartyIdRouteImport } from './routes/watch-party.$partyId'
 import { Route as ZillionaireIndexRouteImport } from './routes/zillionaire.index'
 import { Route as ZillionaireAdsRouteImport } from './routes/zillionaire.ads'
@@ -722,6 +723,11 @@ const ProviderTeamRoute = ProviderTeamRouteImport.update({
 const SitemapXmlRoute = SitemapXmlRouteImport.update({
   id: '/sitemap/xml',
   path: '/sitemap/xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WatchPartyIndexRoute = WatchPartyIndexRouteImport.update({
+  id: '/watch-party/',
+  path: '/watch-party/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WatchPartyPartyIdRoute = WatchPartyPartyIdRouteImport.update({
@@ -3073,6 +3079,7 @@ export interface FileRoutesByFullPath {
   '/zillionaire/where-is-everything': typeof ZillionaireWhereIsEverythingRoute
   '/producer/': typeof ProducerIndexRoute
   '/provider/': typeof ProviderIndexRoute
+  '/watch-party/': typeof WatchPartyIndexRoute
   '/zillionaire/': typeof ZillionaireIndexRoute
   '/api/public/firebase-schema-inspect': typeof ApiPublicFirebaseSchemaInspectRoute
   '/api/public/v1/comment-reports': typeof ApiPublicV1CommentReportsRoute
@@ -3514,6 +3521,7 @@ export interface FileRoutesByTo {
   '/zillionaire/where-is-everything': typeof ZillionaireWhereIsEverythingRoute
   '/producer': typeof ProducerIndexRoute
   '/provider': typeof ProviderIndexRoute
+  '/watch-party': typeof WatchPartyIndexRoute
   '/zillionaire': typeof ZillionaireIndexRoute
   '/api/public/firebase-schema-inspect': typeof ApiPublicFirebaseSchemaInspectRoute
   '/api/public/v1/comment-reports': typeof ApiPublicV1CommentReportsRoute
@@ -3955,6 +3963,7 @@ export interface FileRoutesById {
   '/zillionaire/where-is-everything': typeof ZillionaireWhereIsEverythingRoute
   '/producer/': typeof ProducerIndexRoute
   '/provider/': typeof ProviderIndexRoute
+  '/watch-party/': typeof WatchPartyIndexRoute
   '/zillionaire/': typeof ZillionaireIndexRoute
   '/api/public/firebase-schema-inspect': typeof ApiPublicFirebaseSchemaInspectRoute
   '/api/public/v1/comment-reports': typeof ApiPublicV1CommentReportsRoute
@@ -4398,6 +4407,7 @@ export interface FileRouteTypes {
     | '/zillionaire/where-is-everything'
     | '/producer/'
     | '/provider/'
+    | '/watch-party/'
     | '/zillionaire/'
     | '/api/public/firebase-schema-inspect'
     | '/api/public/v1/comment-reports'
@@ -4839,6 +4849,7 @@ export interface FileRouteTypes {
     | '/zillionaire/where-is-everything'
     | '/producer'
     | '/provider'
+    | '/watch-party'
     | '/zillionaire'
     | '/api/public/firebase-schema-inspect'
     | '/api/public/v1/comment-reports'
@@ -5279,6 +5290,7 @@ export interface FileRouteTypes {
     | '/zillionaire/where-is-everything'
     | '/producer/'
     | '/provider/'
+    | '/watch-party/'
     | '/zillionaire/'
     | '/api/public/firebase-schema-inspect'
     | '/api/public/v1/comment-reports'
@@ -5720,6 +5732,7 @@ export interface RootRouteChildren {
   ZillionaireWhereIsEverythingRoute: typeof ZillionaireWhereIsEverythingRoute
   ProducerIndexRoute: typeof ProducerIndexRoute
   ProviderIndexRoute: typeof ProviderIndexRoute
+  WatchPartyIndexRoute: typeof WatchPartyIndexRoute
   ZillionaireIndexRoute: typeof ZillionaireIndexRoute
   ApiPublicFirebaseSchemaInspectRoute: typeof ApiPublicFirebaseSchemaInspectRoute
   ApiPublicV1CommentReportsRoute: typeof ApiPublicV1CommentReportsRoute
@@ -6389,6 +6402,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap/xml'
       fullPath: '/sitemap/xml'
       preLoaderRoute: typeof SitemapXmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/watch-party/': {
+      id: '/watch-party/'
+      path: '/watch-party'
+      fullPath: '/watch-party/'
+      preLoaderRoute: typeof WatchPartyIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/watch-party/$partyId': {
@@ -9542,6 +9562,7 @@ const rootRouteChildren: RootRouteChildren = {
   ZillionaireWhereIsEverythingRoute: ZillionaireWhereIsEverythingRoute,
   ProducerIndexRoute: ProducerIndexRoute,
   ProviderIndexRoute: ProviderIndexRoute,
+  WatchPartyIndexRoute: WatchPartyIndexRoute,
   ZillionaireIndexRoute: ZillionaireIndexRoute,
   ApiPublicFirebaseSchemaInspectRoute: ApiPublicFirebaseSchemaInspectRoute,
   ApiPublicV1CommentReportsRoute: ApiPublicV1CommentReportsRoute,

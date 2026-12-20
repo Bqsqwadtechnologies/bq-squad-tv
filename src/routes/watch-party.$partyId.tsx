@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { HlsVideo } from "@/components/HlsVideo";
 import { WatchPartyCall } from "@/components/WatchPartyCall";
+import { OpenInAppBanner } from "@/components/OpenInAppBanner";
 import { WatchPartyUpNext, type PartyQueueItem } from "@/components/WatchPartyUpNext";
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
 
@@ -691,6 +692,10 @@ function WatchPartyPage() {
           )}
         </div>
       </header>
+      <OpenInAppBanner
+        appPath={`party/${encodeURIComponent(party.id)}`}
+        label="Watch with the room in the BQ SQWAD TV app."
+      />
 
       {/* Main Grid: Player on left, Party Sidebar on right */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-3 xl:grid-cols-4 overflow-hidden">
