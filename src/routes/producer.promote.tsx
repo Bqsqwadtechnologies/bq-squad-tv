@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Check, Copy, Megaphone, Share2, StopCircle, Wallet } from "lucide-react";
 import { ConsolePageGuard } from "@/components/ConsolePageGuard";
 import { ConsoleShell } from "@/components/ConsoleShell";
+import { AdFileUpload } from "@/components/ads/AdFileUpload";
 import {
   CampaignStats,
   countryName,
@@ -527,6 +528,7 @@ function PromoteForm({
             onChange={(e) => setPosterUrl(e.target.value)}
           />
         </label>
+        <AdFileUpload kind="image" label="Upload a poster" onUploaded={setPosterUrl} />
       </div>
       <div>
         <p className="text-sm font-semibold">

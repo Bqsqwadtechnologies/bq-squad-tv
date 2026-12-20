@@ -2,14 +2,14 @@
 
 Automatically maintained by `scripts/route-access-matrix.mjs`.
 
-Total scanned routes: **416**
+Total scanned routes: **418**
 
 ### Summary by Guard Class
 
 | Guard Class | Count |
 |---|---|
 | `public` | 25 |
-| `viewer` | 147 |
+| `viewer` | 149 |
 | `zillionaire module` | 202 |
 | `cron secret` | 1 |
 | `webhook signature` | 1 |
@@ -39,6 +39,8 @@ Total scanned routes: **416**
 | `/api/public/v1/advertise/campaigns/$campaignId/submit` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/advertise/campaigns/$campaignId/submit.ts` |
 | `/api/public/v1/advertise/prices` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/advertise/prices.ts` |
 | `/api/public/v1/advertise/quote` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/advertise/quote.ts` |
+| `/api/public/v1/advertise/uploads` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/advertise/uploads.ts` |
+| `/api/public/v1/advertise/uploads/$uploadId/complete` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/advertise/uploads/$uploadId.complete.ts` |
 | `/api/public/v1/analytics/viewer` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/analytics/viewer.ts` |
 | `/api/public/v1/auth/devices/` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/auth/devices/index.ts` |
 | `/api/public/v1/auth/devices/signout-all` | `viewer` | requireViewer (Authenticated Firebase viewer token + active account session) | `src/routes/api/public/v1/auth/devices/signout-all.ts` |

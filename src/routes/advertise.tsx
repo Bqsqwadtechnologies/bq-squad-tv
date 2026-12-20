@@ -14,6 +14,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { AdFileUpload } from "@/components/ads/AdFileUpload";
 import {
   CampaignStats,
   countryName,
@@ -506,7 +507,13 @@ function BusinessForm({
 }) {
   const set = <K extends keyof Business>(key: K, v: Business[K]) =>
     onChange({ ...value, [key]: v });
-  const text = (key: keyof Business, label: string, hint?: string, type = "text") => (
+  const text = (
+    key: keyof Business,
+    label: string,
+    hint?: string,
+    type = "text",
+    upload?: "document",
+  ) => (
     <Field label={label} hint={hint}>
       <input
         className={inputClass}
@@ -515,6 +522,9 @@ function BusinessForm({
         value={(value[key] as string | null) ?? ""}
         onChange={(e) => set(key, e.target.value as never)}
       />
+      {upload && !locked && (
+        <AdFileUpload kind={upload} onUploaded={(url) => set(key, url as never)} />
+      )}
     </Field>
   );
   return (
@@ -549,13 +559,17 @@ function BusinessForm({
       {text("taxId", "Tax ID / TIN (optional)")}
       {text(
         "businessDocumentUrl",
-        "Link to registration certificate",
-        "A https link to a PDF or image",
+        "Registration certificate",
+        "Upload a PDF or image, or paste an https link",
+        "text",
+        "document",
       )}
       {text(
         "idDocumentUrl",
-        "Link to the contact person's ID",
-        "A https link; only BQ SQWAD reviewers can open it",
+        "Contact person's ID",
+        "Upload it or paste an https link; only BQ SQWAD reviewers can open it",
+        "text",
+        "document",
       )}
       {text("arconRegistrationNumber", "ARCON practitioner/agency number (if any)")}
     </div>
@@ -934,20 +948,29 @@ function CreateCampaign({
           </Field>
           <Field
             label={form.format === "video" ? "Poster image link" : "Banner image link"}
-            hint="A public https link to a JPG, PNG or WebP. Wide images (about 1200×300) look best."
+            hint="Upload a JPG, PNG or WebP, or paste an https link. Wide images (about 1200×300) look best."
           >
             <input
               className={inputClass}
               value={form.creativeUrl}
               onChange={(e) => set("creativeUrl", e.target.value)}
             />
+            <AdFileUpload kind="image" onUploaded={(url) => set("creativeUrl", url)} />
           </Field>
           {form.format === "video" && (
-            <Field label="Video link" hint="A public https link to an MP4 file, 5–60 seconds.">
+            <Field
+              label="Video"
+              hint="Upload an MP4 (5–60 seconds, up to 300 MB), or paste an https link."
+            >
               <input
                 className={inputClass}
                 value={form.videoUrl}
                 onChange={(e) => set("videoUrl", e.target.value)}
+              />
+              <AdFileUpload
+                kind="video"
+                label="Upload video"
+                onUploaded={(url) => set("videoUrl", url)}
               />
             </Field>
           )}
@@ -1085,11 +1108,16 @@ function CreateCampaign({
                 onChange={(e) => set("arconCertificateNumber", e.target.value)}
               />
             </Field>
-            <Field label="Link to the certificate" hint="A https link to the PDF or image">
+            <Field label="Certificate" hint="Upload the PDF or image, or paste an https link">
               <input
                 className={inputClass}
                 value={form.arconCertificateUrl}
                 onChange={(e) => set("arconCertificateUrl", e.target.value)}
+              />
+              <AdFileUpload
+                kind="document"
+                label="Upload certificate"
+                onUploaded={(url) => set("arconCertificateUrl", url)}
               />
             </Field>
           </div>

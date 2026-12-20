@@ -148,6 +148,7 @@ import { Route as ApiPublicV1AdvertiseAccountRouteImport } from './routes/api/pu
 import { Route as ApiPublicV1AdvertiseCampaignsRouteImport } from './routes/api/public/v1/advertise/campaigns'
 import { Route as ApiPublicV1AdvertisePricesRouteImport } from './routes/api/public/v1/advertise/prices'
 import { Route as ApiPublicV1AdvertiseQuoteRouteImport } from './routes/api/public/v1/advertise/quote'
+import { Route as ApiPublicV1AdvertiseUploadsRouteImport } from './routes/api/public/v1/advertise/uploads'
 import { Route as ApiPublicV1AnalyticsViewerRouteImport } from './routes/api/public/v1/analytics/viewer'
 import { Route as ApiPublicV1CatalogHomeRouteImport } from './routes/api/public/v1/catalog/home'
 import { Route as ApiPublicV1CatalogSearchRouteImport } from './routes/api/public/v1/catalog/search'
@@ -409,6 +410,7 @@ import { Route as ApiPublicV1ZillionaireUsersIndexRouteImport } from './routes/a
 import { Route as ApiPublicV1ZillionaireWorkersWorkerIdRouteImport } from './routes/api/public/v1/zillionaire/workers/$workerId'
 import { Route as ApiPublicV1AdvertiseCampaignsCampaignIdStopRouteImport } from './routes/api/public/v1/advertise/campaigns/$campaignId/stop'
 import { Route as ApiPublicV1AdvertiseCampaignsCampaignIdSubmitRouteImport } from './routes/api/public/v1/advertise/campaigns/$campaignId/submit'
+import { Route as ApiPublicV1AdvertiseUploadsUploadIdCompleteRouteImport } from './routes/api/public/v1/advertise/uploads/$uploadId.complete'
 import { Route as ApiPublicV1AuthWebHandoffRedeemRouteImport } from './routes/api/public/v1/auth/web/handoff/redeem'
 import { Route as ApiPublicV1AuthWebSessionLogoutRouteImport } from './routes/api/public/v1/auth/web/session/logout'
 import { Route as ApiPublicV1AuthWebSessionRefreshRouteImport } from './routes/api/public/v1/auth/web/session/refresh'
@@ -1188,6 +1190,12 @@ const ApiPublicV1AdvertiseQuoteRoute =
   ApiPublicV1AdvertiseQuoteRouteImport.update({
     id: '/api/public/v1/advertise/quote',
     path: '/api/public/v1/advertise/quote',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicV1AdvertiseUploadsRoute =
+  ApiPublicV1AdvertiseUploadsRouteImport.update({
+    id: '/api/public/v1/advertise/uploads',
+    path: '/api/public/v1/advertise/uploads',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicV1AnalyticsViewerRoute =
@@ -2735,6 +2743,12 @@ const ApiPublicV1AdvertiseCampaignsCampaignIdSubmitRoute =
     path: '/$campaignId/submit',
     getParentRoute: () => ApiPublicV1AdvertiseCampaignsRoute,
   } as any)
+const ApiPublicV1AdvertiseUploadsUploadIdCompleteRoute =
+  ApiPublicV1AdvertiseUploadsUploadIdCompleteRouteImport.update({
+    id: '/$uploadId/complete',
+    path: '/$uploadId/complete',
+    getParentRoute: () => ApiPublicV1AdvertiseUploadsRoute,
+  } as any)
 const ApiPublicV1AuthWebHandoffRedeemRoute =
   ApiPublicV1AuthWebHandoffRedeemRouteImport.update({
     id: '/redeem',
@@ -3230,6 +3244,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/advertise/campaigns': typeof ApiPublicV1AdvertiseCampaignsRouteWithChildren
   '/api/public/v1/advertise/prices': typeof ApiPublicV1AdvertisePricesRoute
   '/api/public/v1/advertise/quote': typeof ApiPublicV1AdvertiseQuoteRoute
+  '/api/public/v1/advertise/uploads': typeof ApiPublicV1AdvertiseUploadsRouteWithChildren
   '/api/public/v1/analytics/viewer': typeof ApiPublicV1AnalyticsViewerRoute
   '/api/public/v1/catalog/home': typeof ApiPublicV1CatalogHomeRoute
   '/api/public/v1/catalog/search': typeof ApiPublicV1CatalogSearchRoute
@@ -3491,6 +3506,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/zillionaire/users/': typeof ApiPublicV1ZillionaireUsersIndexRoute
   '/api/public/v1/advertise/campaigns/$campaignId/stop': typeof ApiPublicV1AdvertiseCampaignsCampaignIdStopRoute
   '/api/public/v1/advertise/campaigns/$campaignId/submit': typeof ApiPublicV1AdvertiseCampaignsCampaignIdSubmitRoute
+  '/api/public/v1/advertise/uploads/$uploadId/complete': typeof ApiPublicV1AdvertiseUploadsUploadIdCompleteRoute
   '/api/public/v1/auth/web/handoff/redeem': typeof ApiPublicV1AuthWebHandoffRedeemRoute
   '/api/public/v1/auth/web/session/logout': typeof ApiPublicV1AuthWebSessionLogoutRoute
   '/api/public/v1/auth/web/session/refresh': typeof ApiPublicV1AuthWebSessionRefreshRoute
@@ -3691,6 +3707,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/advertise/campaigns': typeof ApiPublicV1AdvertiseCampaignsRouteWithChildren
   '/api/public/v1/advertise/prices': typeof ApiPublicV1AdvertisePricesRoute
   '/api/public/v1/advertise/quote': typeof ApiPublicV1AdvertiseQuoteRoute
+  '/api/public/v1/advertise/uploads': typeof ApiPublicV1AdvertiseUploadsRouteWithChildren
   '/api/public/v1/analytics/viewer': typeof ApiPublicV1AnalyticsViewerRoute
   '/api/public/v1/catalog/home': typeof ApiPublicV1CatalogHomeRoute
   '/api/public/v1/catalog/search': typeof ApiPublicV1CatalogSearchRoute
@@ -3951,6 +3968,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/zillionaire/users': typeof ApiPublicV1ZillionaireUsersIndexRoute
   '/api/public/v1/advertise/campaigns/$campaignId/stop': typeof ApiPublicV1AdvertiseCampaignsCampaignIdStopRoute
   '/api/public/v1/advertise/campaigns/$campaignId/submit': typeof ApiPublicV1AdvertiseCampaignsCampaignIdSubmitRoute
+  '/api/public/v1/advertise/uploads/$uploadId/complete': typeof ApiPublicV1AdvertiseUploadsUploadIdCompleteRoute
   '/api/public/v1/auth/web/handoff/redeem': typeof ApiPublicV1AuthWebHandoffRedeemRoute
   '/api/public/v1/auth/web/session/logout': typeof ApiPublicV1AuthWebSessionLogoutRoute
   '/api/public/v1/auth/web/session/refresh': typeof ApiPublicV1AuthWebSessionRefreshRoute
@@ -4152,6 +4170,7 @@ export interface FileRoutesById {
   '/api/public/v1/advertise/campaigns': typeof ApiPublicV1AdvertiseCampaignsRouteWithChildren
   '/api/public/v1/advertise/prices': typeof ApiPublicV1AdvertisePricesRoute
   '/api/public/v1/advertise/quote': typeof ApiPublicV1AdvertiseQuoteRoute
+  '/api/public/v1/advertise/uploads': typeof ApiPublicV1AdvertiseUploadsRouteWithChildren
   '/api/public/v1/analytics/viewer': typeof ApiPublicV1AnalyticsViewerRoute
   '/api/public/v1/catalog/home': typeof ApiPublicV1CatalogHomeRoute
   '/api/public/v1/catalog/search': typeof ApiPublicV1CatalogSearchRoute
@@ -4413,6 +4432,7 @@ export interface FileRoutesById {
   '/api/public/v1/zillionaire/users/': typeof ApiPublicV1ZillionaireUsersIndexRoute
   '/api/public/v1/advertise/campaigns/$campaignId/stop': typeof ApiPublicV1AdvertiseCampaignsCampaignIdStopRoute
   '/api/public/v1/advertise/campaigns/$campaignId/submit': typeof ApiPublicV1AdvertiseCampaignsCampaignIdSubmitRoute
+  '/api/public/v1/advertise/uploads/$uploadId/complete': typeof ApiPublicV1AdvertiseUploadsUploadIdCompleteRoute
   '/api/public/v1/auth/web/handoff/redeem': typeof ApiPublicV1AuthWebHandoffRedeemRoute
   '/api/public/v1/auth/web/session/logout': typeof ApiPublicV1AuthWebSessionLogoutRoute
   '/api/public/v1/auth/web/session/refresh': typeof ApiPublicV1AuthWebSessionRefreshRoute
@@ -4615,6 +4635,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/advertise/campaigns'
     | '/api/public/v1/advertise/prices'
     | '/api/public/v1/advertise/quote'
+    | '/api/public/v1/advertise/uploads'
     | '/api/public/v1/analytics/viewer'
     | '/api/public/v1/catalog/home'
     | '/api/public/v1/catalog/search'
@@ -4876,6 +4897,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/users/'
     | '/api/public/v1/advertise/campaigns/$campaignId/stop'
     | '/api/public/v1/advertise/campaigns/$campaignId/submit'
+    | '/api/public/v1/advertise/uploads/$uploadId/complete'
     | '/api/public/v1/auth/web/handoff/redeem'
     | '/api/public/v1/auth/web/session/logout'
     | '/api/public/v1/auth/web/session/refresh'
@@ -5076,6 +5098,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/advertise/campaigns'
     | '/api/public/v1/advertise/prices'
     | '/api/public/v1/advertise/quote'
+    | '/api/public/v1/advertise/uploads'
     | '/api/public/v1/analytics/viewer'
     | '/api/public/v1/catalog/home'
     | '/api/public/v1/catalog/search'
@@ -5336,6 +5359,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/users'
     | '/api/public/v1/advertise/campaigns/$campaignId/stop'
     | '/api/public/v1/advertise/campaigns/$campaignId/submit'
+    | '/api/public/v1/advertise/uploads/$uploadId/complete'
     | '/api/public/v1/auth/web/handoff/redeem'
     | '/api/public/v1/auth/web/session/logout'
     | '/api/public/v1/auth/web/session/refresh'
@@ -5536,6 +5560,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/advertise/campaigns'
     | '/api/public/v1/advertise/prices'
     | '/api/public/v1/advertise/quote'
+    | '/api/public/v1/advertise/uploads'
     | '/api/public/v1/analytics/viewer'
     | '/api/public/v1/catalog/home'
     | '/api/public/v1/catalog/search'
@@ -5797,6 +5822,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/users/'
     | '/api/public/v1/advertise/campaigns/$campaignId/stop'
     | '/api/public/v1/advertise/campaigns/$campaignId/submit'
+    | '/api/public/v1/advertise/uploads/$uploadId/complete'
     | '/api/public/v1/auth/web/handoff/redeem'
     | '/api/public/v1/auth/web/session/logout'
     | '/api/public/v1/auth/web/session/refresh'
@@ -5996,6 +6022,7 @@ export interface RootRouteChildren {
   ApiPublicV1AdvertiseCampaignsRoute: typeof ApiPublicV1AdvertiseCampaignsRouteWithChildren
   ApiPublicV1AdvertisePricesRoute: typeof ApiPublicV1AdvertisePricesRoute
   ApiPublicV1AdvertiseQuoteRoute: typeof ApiPublicV1AdvertiseQuoteRoute
+  ApiPublicV1AdvertiseUploadsRoute: typeof ApiPublicV1AdvertiseUploadsRouteWithChildren
   ApiPublicV1AnalyticsViewerRoute: typeof ApiPublicV1AnalyticsViewerRoute
   ApiPublicV1CatalogHomeRoute: typeof ApiPublicV1CatalogHomeRoute
   ApiPublicV1CatalogSearchRoute: typeof ApiPublicV1CatalogSearchRoute
@@ -7245,6 +7272,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/v1/advertise/quote'
       fullPath: '/api/public/v1/advertise/quote'
       preLoaderRoute: typeof ApiPublicV1AdvertiseQuoteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/advertise/uploads': {
+      id: '/api/public/v1/advertise/uploads'
+      path: '/api/public/v1/advertise/uploads'
+      fullPath: '/api/public/v1/advertise/uploads'
+      preLoaderRoute: typeof ApiPublicV1AdvertiseUploadsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/analytics/viewer': {
@@ -9074,6 +9108,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1AdvertiseCampaignsCampaignIdSubmitRouteImport
       parentRoute: typeof ApiPublicV1AdvertiseCampaignsRoute
     }
+    '/api/public/v1/advertise/uploads/$uploadId/complete': {
+      id: '/api/public/v1/advertise/uploads/$uploadId/complete'
+      path: '/$uploadId/complete'
+      fullPath: '/api/public/v1/advertise/uploads/$uploadId/complete'
+      preLoaderRoute: typeof ApiPublicV1AdvertiseUploadsUploadIdCompleteRouteImport
+      parentRoute: typeof ApiPublicV1AdvertiseUploadsRoute
+    }
     '/api/public/v1/auth/web/handoff/redeem': {
       id: '/api/public/v1/auth/web/handoff/redeem'
       path: '/redeem'
@@ -9596,6 +9637,21 @@ const ApiPublicV1AdvertiseCampaignsRouteWithChildren =
     ApiPublicV1AdvertiseCampaignsRouteChildren,
   )
 
+interface ApiPublicV1AdvertiseUploadsRouteChildren {
+  ApiPublicV1AdvertiseUploadsUploadIdCompleteRoute: typeof ApiPublicV1AdvertiseUploadsUploadIdCompleteRoute
+}
+
+const ApiPublicV1AdvertiseUploadsRouteChildren: ApiPublicV1AdvertiseUploadsRouteChildren =
+  {
+    ApiPublicV1AdvertiseUploadsUploadIdCompleteRoute:
+      ApiPublicV1AdvertiseUploadsUploadIdCompleteRoute,
+  }
+
+const ApiPublicV1AdvertiseUploadsRouteWithChildren =
+  ApiPublicV1AdvertiseUploadsRoute._addFileChildren(
+    ApiPublicV1AdvertiseUploadsRouteChildren,
+  )
+
 interface ApiPublicV1ChannelsChannelIdRouteChildren {
   ApiPublicV1ChannelsChannelIdChatRoute: typeof ApiPublicV1ChannelsChannelIdChatRoute
 }
@@ -10038,6 +10094,8 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPublicV1AdvertiseCampaignsRouteWithChildren,
   ApiPublicV1AdvertisePricesRoute: ApiPublicV1AdvertisePricesRoute,
   ApiPublicV1AdvertiseQuoteRoute: ApiPublicV1AdvertiseQuoteRoute,
+  ApiPublicV1AdvertiseUploadsRoute:
+    ApiPublicV1AdvertiseUploadsRouteWithChildren,
   ApiPublicV1AnalyticsViewerRoute: ApiPublicV1AnalyticsViewerRoute,
   ApiPublicV1CatalogHomeRoute: ApiPublicV1CatalogHomeRoute,
   ApiPublicV1CatalogSearchRoute: ApiPublicV1CatalogSearchRoute,
