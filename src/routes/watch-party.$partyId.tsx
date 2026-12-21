@@ -27,6 +27,7 @@ import { WatchPartyCall } from "@/components/WatchPartyCall";
 import { OpenInAppBanner } from "@/components/OpenInAppBanner";
 import { WatchPartyUpNext, type PartyQueueItem } from "@/components/WatchPartyUpNext";
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
+import { VoiceNotePlayer, VoiceNoteRecorder } from "@/components/party/VoiceNote";
 
 interface Participant {
   uid: string;
@@ -47,6 +48,9 @@ interface ChatMessage {
   isHost: boolean;
   message: string;
   createdAt: string;
+  kind?: "text" | "voice";
+  voiceId?: string;
+  durationMs?: number;
 }
 
 interface PartyState {
@@ -585,6 +589,25 @@ function WatchPartyPage() {
     } catch {
       // Sync error
     }
+  }
+
+  async function sendVoiceNote(note: { audio: string; mimeType: string; durationMs: number }) {
+    if (!token) return;
+    const res = await fetch(`/api/public/v1/watch-parties/${encodeURIComponent(partyId)}`, {
+      method: "POST",
+      headers: await getWebAuthHeaders(token),
+      body: JSON.stringify({
+        action: "voice_note",
+        audio: note.audio,
+        audioMimeType: note.mimeType,
+        durationMs: Math.max(500, Math.round(note.durationMs)),
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || "Could not send the voice note.");
+    setParty((prev) =>
+      prev ? { ...prev, chatMessages: [...(prev.chatMessages || []), data.message] } : prev,
+    );
   }
 
   async function handleSendChat(e: FormEvent) {
@@ -1131,7 +1154,17 @@ function WatchPartyPage() {
                   <span>{msg.senderName}</span>
                   {msg.isHost && <span className="text-[9px] text-cyan-400">★ Host</span>}
                 </div>
-                <p className="break-words leading-relaxed">{msg.message}</p>
+                {msg.kind === "voice" && msg.voiceId ? (
+                  <VoiceNotePlayer
+                    partyId={partyId}
+                    voiceId={msg.voiceId}
+                    durationMs={msg.durationMs ?? 0}
+                    token={token}
+                    mine={msg.senderUid === currentUid}
+                  />
+                ) : (
+                  <p className="break-words leading-relaxed">{msg.message}</p>
+                )}
               </div>
             ))}
           </div>
@@ -1148,6 +1181,7 @@ function WatchPartyPage() {
               placeholder="Chat with the room…"
               className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
             />
+            <VoiceNoteRecorder disabled={!token} onSend={sendVoiceNote} />
             <button
               type="submit"
               disabled={!chatMessage.trim() || chatSending}

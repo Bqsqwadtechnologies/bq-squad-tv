@@ -423,6 +423,7 @@ import { Route as ApiPublicV1ProducerContentAssetsAssetIdAppealRouteImport } fro
 import { Route as ApiPublicV1ProducersSlugCommentsIndexRouteImport } from './routes/api/public/v1/producers/$slug/comments/index'
 import { Route as ApiPublicV1ProviderChannelsIdChecklistRouteImport } from './routes/api/public/v1/provider/channels/$id/checklist'
 import { Route as ApiPublicV1SessionsSessionIdReplicaNextRouteImport } from './routes/api/public/v1/sessions/$sessionId/replica/next'
+import { Route as ApiPublicV1WatchPartiesPartyIdVoiceVoiceIdRouteImport } from './routes/api/public/v1/watch-parties/$partyId/voice.$voiceId'
 import { Route as ApiPublicV1WorkerJobsAssetIdCompleteRouteImport } from './routes/api/public/v1/worker/jobs/$assetId/complete'
 import { Route as ApiPublicV1WorkerJobsAssetIdFailRouteImport } from './routes/api/public/v1/worker/jobs/$assetId/fail'
 import { Route as ApiPublicV1WorkerJobsAssetIdHeartbeatRouteImport } from './routes/api/public/v1/worker/jobs/$assetId/heartbeat'
@@ -2823,6 +2824,12 @@ const ApiPublicV1SessionsSessionIdReplicaNextRoute =
     path: '/api/public/v1/sessions/$sessionId/replica/next',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1WatchPartiesPartyIdVoiceVoiceIdRoute =
+  ApiPublicV1WatchPartiesPartyIdVoiceVoiceIdRouteImport.update({
+    id: '/voice/$voiceId',
+    path: '/voice/$voiceId',
+    getParentRoute: () => ApiPublicV1WatchPartiesPartyIdRoute,
+  } as any)
 const ApiPublicV1WorkerJobsAssetIdCompleteRoute =
   ApiPublicV1WorkerJobsAssetIdCompleteRouteImport.update({
     id: '/api/public/v1/worker/jobs/$assetId/complete',
@@ -3333,7 +3340,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/wallet/summary': typeof ApiPublicV1WalletSummaryRoute
   '/api/public/v1/wallet/topups': typeof ApiPublicV1WalletTopupsRoute
   '/api/public/v1/wallet/watch-history': typeof ApiPublicV1WalletWatchHistoryRoute
-  '/api/public/v1/watch-parties/$partyId': typeof ApiPublicV1WatchPartiesPartyIdRoute
+  '/api/public/v1/watch-parties/$partyId': typeof ApiPublicV1WatchPartiesPartyIdRouteWithChildren
   '/api/public/v1/watchlist/$titleId': typeof ApiPublicV1WatchlistTitleIdRoute
   '/api/public/v1/zillionaire/approvals': typeof ApiPublicV1ZillionaireApprovalsRoute
   '/api/public/v1/zillionaire/audit': typeof ApiPublicV1ZillionaireAuditRoute
@@ -3532,6 +3539,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/producer/content-assets/$assetId/appeal': typeof ApiPublicV1ProducerContentAssetsAssetIdAppealRoute
   '/api/public/v1/provider/channels/$id/checklist': typeof ApiPublicV1ProviderChannelsIdChecklistRoute
   '/api/public/v1/sessions/$sessionId/replica/next': typeof ApiPublicV1SessionsSessionIdReplicaNextRoute
+  '/api/public/v1/watch-parties/$partyId/voice/$voiceId': typeof ApiPublicV1WatchPartiesPartyIdVoiceVoiceIdRoute
   '/api/public/v1/worker/jobs/$assetId/complete': typeof ApiPublicV1WorkerJobsAssetIdCompleteRoute
   '/api/public/v1/worker/jobs/$assetId/fail': typeof ApiPublicV1WorkerJobsAssetIdFailRoute
   '/api/public/v1/worker/jobs/$assetId/heartbeat': typeof ApiPublicV1WorkerJobsAssetIdHeartbeatRoute
@@ -3798,7 +3806,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/wallet/summary': typeof ApiPublicV1WalletSummaryRoute
   '/api/public/v1/wallet/topups': typeof ApiPublicV1WalletTopupsRoute
   '/api/public/v1/wallet/watch-history': typeof ApiPublicV1WalletWatchHistoryRoute
-  '/api/public/v1/watch-parties/$partyId': typeof ApiPublicV1WatchPartiesPartyIdRoute
+  '/api/public/v1/watch-parties/$partyId': typeof ApiPublicV1WatchPartiesPartyIdRouteWithChildren
   '/api/public/v1/watchlist/$titleId': typeof ApiPublicV1WatchlistTitleIdRoute
   '/api/public/v1/zillionaire/approvals': typeof ApiPublicV1ZillionaireApprovalsRoute
   '/api/public/v1/zillionaire/audit': typeof ApiPublicV1ZillionaireAuditRoute
@@ -3996,6 +4004,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/producer/content-assets/$assetId/appeal': typeof ApiPublicV1ProducerContentAssetsAssetIdAppealRoute
   '/api/public/v1/provider/channels/$id/checklist': typeof ApiPublicV1ProviderChannelsIdChecklistRoute
   '/api/public/v1/sessions/$sessionId/replica/next': typeof ApiPublicV1SessionsSessionIdReplicaNextRoute
+  '/api/public/v1/watch-parties/$partyId/voice/$voiceId': typeof ApiPublicV1WatchPartiesPartyIdVoiceVoiceIdRoute
   '/api/public/v1/worker/jobs/$assetId/complete': typeof ApiPublicV1WorkerJobsAssetIdCompleteRoute
   '/api/public/v1/worker/jobs/$assetId/fail': typeof ApiPublicV1WorkerJobsAssetIdFailRoute
   '/api/public/v1/worker/jobs/$assetId/heartbeat': typeof ApiPublicV1WorkerJobsAssetIdHeartbeatRoute
@@ -4263,7 +4272,7 @@ export interface FileRoutesById {
   '/api/public/v1/wallet/summary': typeof ApiPublicV1WalletSummaryRoute
   '/api/public/v1/wallet/topups': typeof ApiPublicV1WalletTopupsRoute
   '/api/public/v1/wallet/watch-history': typeof ApiPublicV1WalletWatchHistoryRoute
-  '/api/public/v1/watch-parties/$partyId': typeof ApiPublicV1WatchPartiesPartyIdRoute
+  '/api/public/v1/watch-parties/$partyId': typeof ApiPublicV1WatchPartiesPartyIdRouteWithChildren
   '/api/public/v1/watchlist/$titleId': typeof ApiPublicV1WatchlistTitleIdRoute
   '/api/public/v1/zillionaire/approvals': typeof ApiPublicV1ZillionaireApprovalsRoute
   '/api/public/v1/zillionaire/audit': typeof ApiPublicV1ZillionaireAuditRoute
@@ -4462,6 +4471,7 @@ export interface FileRoutesById {
   '/api/public/v1/producer/content-assets/$assetId/appeal': typeof ApiPublicV1ProducerContentAssetsAssetIdAppealRoute
   '/api/public/v1/provider/channels/$id/checklist': typeof ApiPublicV1ProviderChannelsIdChecklistRoute
   '/api/public/v1/sessions/$sessionId/replica/next': typeof ApiPublicV1SessionsSessionIdReplicaNextRoute
+  '/api/public/v1/watch-parties/$partyId/voice/$voiceId': typeof ApiPublicV1WatchPartiesPartyIdVoiceVoiceIdRoute
   '/api/public/v1/worker/jobs/$assetId/complete': typeof ApiPublicV1WorkerJobsAssetIdCompleteRoute
   '/api/public/v1/worker/jobs/$assetId/fail': typeof ApiPublicV1WorkerJobsAssetIdFailRoute
   '/api/public/v1/worker/jobs/$assetId/heartbeat': typeof ApiPublicV1WorkerJobsAssetIdHeartbeatRoute
@@ -4929,6 +4939,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/producer/content-assets/$assetId/appeal'
     | '/api/public/v1/provider/channels/$id/checklist'
     | '/api/public/v1/sessions/$sessionId/replica/next'
+    | '/api/public/v1/watch-parties/$partyId/voice/$voiceId'
     | '/api/public/v1/worker/jobs/$assetId/complete'
     | '/api/public/v1/worker/jobs/$assetId/fail'
     | '/api/public/v1/worker/jobs/$assetId/heartbeat'
@@ -5393,6 +5404,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/producer/content-assets/$assetId/appeal'
     | '/api/public/v1/provider/channels/$id/checklist'
     | '/api/public/v1/sessions/$sessionId/replica/next'
+    | '/api/public/v1/watch-parties/$partyId/voice/$voiceId'
     | '/api/public/v1/worker/jobs/$assetId/complete'
     | '/api/public/v1/worker/jobs/$assetId/fail'
     | '/api/public/v1/worker/jobs/$assetId/heartbeat'
@@ -5858,6 +5870,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/producer/content-assets/$assetId/appeal'
     | '/api/public/v1/provider/channels/$id/checklist'
     | '/api/public/v1/sessions/$sessionId/replica/next'
+    | '/api/public/v1/watch-parties/$partyId/voice/$voiceId'
     | '/api/public/v1/worker/jobs/$assetId/complete'
     | '/api/public/v1/worker/jobs/$assetId/fail'
     | '/api/public/v1/worker/jobs/$assetId/heartbeat'
@@ -6114,7 +6127,7 @@ export interface RootRouteChildren {
   ApiPublicV1UserNotificationPreferencesRoute: typeof ApiPublicV1UserNotificationPreferencesRoute
   ApiPublicV1ViewerProfileRoute: typeof ApiPublicV1ViewerProfileRoute
   ApiPublicV1ViewersUsernameRoute: typeof ApiPublicV1ViewersUsernameRoute
-  ApiPublicV1WatchPartiesPartyIdRoute: typeof ApiPublicV1WatchPartiesPartyIdRoute
+  ApiPublicV1WatchPartiesPartyIdRoute: typeof ApiPublicV1WatchPartiesPartyIdRouteWithChildren
   ApiPublicV1WatchlistTitleIdRoute: typeof ApiPublicV1WatchlistTitleIdRoute
   ApiPublicV1ZillionaireApprovalsRoute: typeof ApiPublicV1ZillionaireApprovalsRoute
   ApiPublicV1ZillionaireAuditRoute: typeof ApiPublicV1ZillionaireAuditRoute
@@ -9227,6 +9240,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1SessionsSessionIdReplicaNextRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/watch-parties/$partyId/voice/$voiceId': {
+      id: '/api/public/v1/watch-parties/$partyId/voice/$voiceId'
+      path: '/voice/$voiceId'
+      fullPath: '/api/public/v1/watch-parties/$partyId/voice/$voiceId'
+      preLoaderRoute: typeof ApiPublicV1WatchPartiesPartyIdVoiceVoiceIdRouteImport
+      parentRoute: typeof ApiPublicV1WatchPartiesPartyIdRoute
+    }
     '/api/public/v1/worker/jobs/$assetId/complete': {
       id: '/api/public/v1/worker/jobs/$assetId/complete'
       path: '/api/public/v1/worker/jobs/$assetId/complete'
@@ -9849,6 +9869,21 @@ const ApiPublicV1ProviderVerificationRouteWithChildren =
     ApiPublicV1ProviderVerificationRouteChildren,
   )
 
+interface ApiPublicV1WatchPartiesPartyIdRouteChildren {
+  ApiPublicV1WatchPartiesPartyIdVoiceVoiceIdRoute: typeof ApiPublicV1WatchPartiesPartyIdVoiceVoiceIdRoute
+}
+
+const ApiPublicV1WatchPartiesPartyIdRouteChildren: ApiPublicV1WatchPartiesPartyIdRouteChildren =
+  {
+    ApiPublicV1WatchPartiesPartyIdVoiceVoiceIdRoute:
+      ApiPublicV1WatchPartiesPartyIdVoiceVoiceIdRoute,
+  }
+
+const ApiPublicV1WatchPartiesPartyIdRouteWithChildren =
+  ApiPublicV1WatchPartiesPartyIdRoute._addFileChildren(
+    ApiPublicV1WatchPartiesPartyIdRouteChildren,
+  )
+
 interface ApiPublicV1ZillionaireChannelsChannelIdScheduleRouteChildren {
   ApiPublicV1ZillionaireChannelsChannelIdScheduleProgrammeIdRoute: typeof ApiPublicV1ZillionaireChannelsChannelIdScheduleProgrammeIdRoute
 }
@@ -10216,7 +10251,8 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPublicV1UserNotificationPreferencesRoute,
   ApiPublicV1ViewerProfileRoute: ApiPublicV1ViewerProfileRoute,
   ApiPublicV1ViewersUsernameRoute: ApiPublicV1ViewersUsernameRoute,
-  ApiPublicV1WatchPartiesPartyIdRoute: ApiPublicV1WatchPartiesPartyIdRoute,
+  ApiPublicV1WatchPartiesPartyIdRoute:
+    ApiPublicV1WatchPartiesPartyIdRouteWithChildren,
   ApiPublicV1WatchlistTitleIdRoute: ApiPublicV1WatchlistTitleIdRoute,
   ApiPublicV1ZillionaireApprovalsRoute: ApiPublicV1ZillionaireApprovalsRoute,
   ApiPublicV1ZillionaireAuditRoute: ApiPublicV1ZillionaireAuditRoute,

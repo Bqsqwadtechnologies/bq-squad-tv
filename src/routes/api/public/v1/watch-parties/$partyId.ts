@@ -8,6 +8,11 @@ import { ApiError, encodeFields, Firestore } from "@/lib/server/firebase-admin";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { canControlParty, displayName, partySponsors, publicParty } from "@/lib/server/watch-party";
+import {
+  VOICE_NOTE_MAX_BASE64,
+  VOICE_NOTE_MIME_TYPES,
+  checkVoiceNote,
+} from "@/lib/server/watch-party-voice";
 
 const partyActionSchema = z.object({
   action: z.enum([
@@ -15,6 +20,7 @@ const partyActionSchema = z.object({
     "sync",
     "heartbeat",
     "chat",
+    "voice_note",
     "kick",
     "end",
     "set_control",
@@ -49,6 +55,14 @@ const partyActionSchema = z.object({
   currentTime: z.number().min(0).optional(),
   playbackState: z.enum(["playing", "paused", "buffering"]).optional(),
   message: z.string().trim().max(500).optional(),
+  /** voice_note: a short recording (base64), up to 60 seconds and about 300 KB. */
+  audio: z
+    .string()
+    .max(VOICE_NOTE_MAX_BASE64)
+    .regex(/^[A-Za-z0-9+/=]+$/)
+    .optional(),
+  audioMimeType: z.enum(VOICE_NOTE_MIME_TYPES).optional(),
+  durationMs: z.number().int().min(500).max(60_000).optional(),
   targetUid: z.string().trim().optional(),
 });
 
@@ -430,6 +444,41 @@ async function handlePartyAction({
       // Tells everyone's app the chat changed, so unchanged chats are never re-read.
       await fs.patchDoc(`watch_parties/${partyId}`, { lastChatAt: now });
 
+      return Response.json({ success: true, message: chatMsg });
+    }
+
+    // 4b. VOICE NOTE: kept in the room's own records (no outside storage), played by people in the room.
+    if (body.action === "voice_note") {
+      if (party["status"] === "ended") {
+        throw new ApiError(400, "PARTY_ENDED", "This watch party has already ended.");
+      }
+      if (!participants.some((p) => p.uid === user.uid)) {
+        throw new ApiError(403, "NOT_IN_PARTY", "Join the watch party to send voice notes.");
+      }
+      await enforceRateLimit(fs, "party-voice:" + user.uid, { limit: 12, windowMs: 60_000 });
+      const voice = checkVoiceNote(body.audio, body.audioMimeType, body.durationMs);
+      const msgId = `msg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      await fs.setDoc(`watch_parties/${partyId}/voice/${msgId}`, {
+        senderUid: user.uid,
+        mimeType: voice.mimeType,
+        audio: voice.audio,
+        bytes: voice.bytes,
+        durationMs: voice.durationMs,
+        createdAt: now,
+      });
+      const chatMsg = {
+        id: msgId,
+        senderUid: user.uid,
+        senderName: displayName(user.email),
+        isHost,
+        kind: "voice",
+        message: "Voice note",
+        voiceId: msgId,
+        durationMs: voice.durationMs,
+        createdAt: now,
+      };
+      await fs.setDoc(`watch_parties/${partyId}/chat/${msgId}`, chatMsg);
+      await fs.patchDoc(`watch_parties/${partyId}`, { lastChatAt: now });
       return Response.json({ success: true, message: chatMsg });
     }
 
