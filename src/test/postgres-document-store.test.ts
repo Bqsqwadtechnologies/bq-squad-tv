@@ -195,4 +195,96 @@ describe.skipIf(!PSQL)("Postgres document store (live SQL)", () => {
     expect(ok).toBe("50");
     expect((await fs.getDoc(path))?.["balanceMinor"]).toBe("40");
   });
+
+  it("copies Firestore data into Postgres without overwriting newer records", async () => {
+    const mod = await import("@/lib/server/firebase-admin");
+    const sync = await import("@/lib/server/document-store-sync");
+    const fs = await mod.Firestore.create();
+    const root = "projects/p/databases/(default)/documents";
+    const legacy = {
+      legacyDocumentsUrl: () => root,
+      legacyHeaders: () => ({}),
+    } as unknown as InstanceType<typeof mod.Firestore>;
+    vi.spyOn(mod.Firestore, "createLegacy").mockResolvedValue(legacy);
+    const docs: Record<string, Array<{ name: string; fields: Record<string, unknown> }>> = {
+      [`${prefix}movies`]: [
+        { name: `${root}/${prefix}movies/m1`, fields: { title: { stringValue: "Old title" } } },
+        { name: `${root}/${prefix}movies/m2`, fields: { title: { stringValue: "Second" } } },
+      ],
+      heartbeats: [
+        {
+          name: `${root}/${prefix}sessions/s1/heartbeats/1`,
+          fields: { seq: { integerValue: "1" } },
+        },
+      ],
+    };
+    await fs.setDoc(`${prefix}movies/m1`, { title: "New title" });
+    const fetchMock = vi.fn(async (url: string, init?: { body?: string }) => {
+      const body = JSON.parse(init?.body ?? "{}") as {
+        structuredQuery?: { from: Array<{ collectionId: string }>; select?: unknown };
+      };
+      if (url.endsWith(":listCollectionIds")) {
+        return new Response(
+          JSON.stringify({
+            collectionIds: url === `${root}:listCollectionIds` ? [`${prefix}movies`] : [],
+          }),
+        );
+      }
+      const id = body.structuredQuery?.from[0]?.collectionId ?? "";
+      if (body.structuredQuery?.select) return new Response(JSON.stringify([]));
+      return new Response(JSON.stringify((docs[id] ?? []).map((document) => ({ document }))));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const state = await sync.runSyncStep({ reset: true, budgetMs: 10_000 });
+      expect(state.status).toBe("done");
+      expect(state.completed).toBe(true);
+      expect(await fs.getDoc(`${prefix}movies/m1`)).toEqual({ title: "New title" });
+      expect(await fs.getDoc(`${prefix}movies/m2`)).toEqual({ title: "Second" });
+      expect(await fs.getDoc(`${prefix}sessions/s1/heartbeats/1`)).toEqual({ seq: 1 });
+      const status = await sync.getSyncStatus();
+      expect(status.backend).toBe("postgres");
+      expect(status.state.completed).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+      await fs.deleteDoc(mod.MIGRATION_STATE_PATH);
+    }
+  });
+
+  it("copies a missing document from Firestore on first read and survives quota errors", async () => {
+    const mod = await import("@/lib/server/firebase-admin");
+    process.env["DOCUMENT_STORE_FALLBACK"] = "on";
+    process.env["FIREBASE_SERVICE_ACCOUNT_JSON"] = JSON.stringify({
+      client_email: "x@example.com",
+      private_key: "k",
+      project_id: "p",
+    });
+    mod.resetDocumentBackendForTests();
+    const legacyGet = vi.fn(async (path: string) =>
+      path.endsWith("/legacy") ? { balanceMinor: "777", currency: "NGN" } : null,
+    );
+    vi.spyOn(mod.Firestore, "createLegacy").mockResolvedValue({
+      getDoc: legacyGet,
+    } as unknown as InstanceType<typeof mod.Firestore>);
+    try {
+      const fs = await mod.Firestore.create();
+      const path = `${prefix}wallets/legacy`;
+      expect(await fs.getDoc(path)).toEqual({ balanceMinor: "777", currency: "NGN" });
+      // second read is served from Postgres, not Firestore
+      expect(await fs.getDoc(path)).toEqual({ balanceMinor: "777", currency: "NGN" });
+      expect(legacyGet).toHaveBeenCalledTimes(1);
+      // a patch on a Firestore-only wallet keeps the old balance
+      const other = `${prefix}wallets/legacy2`;
+      legacyGet.mockImplementationOnce(async () => ({ balanceMinor: "500" }));
+      await fs.patchDoc(other, { lastSeen: "now" });
+      expect(await fs.getDoc(other)).toEqual({ balanceMinor: "500", lastSeen: "now" });
+      // Firestore quota failure never breaks the request
+      legacyGet.mockRejectedValueOnce(new Error("Quota exceeded"));
+      expect(await fs.getDoc(`${prefix}wallets/none`)).toBeNull();
+    } finally {
+      process.env["DOCUMENT_STORE_FALLBACK"] = "off";
+      delete process.env["FIREBASE_SERVICE_ACCOUNT_JSON"];
+      mod.resetDocumentBackendForTests();
+    }
+  });
 });
