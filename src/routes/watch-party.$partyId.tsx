@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { subscribeToParty } from "@/lib/watch-party-realtime";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -392,8 +393,8 @@ function WatchPartyPage() {
   useEffect(() => {
     if (!party || party.status === "ended") return;
 
-    const interval = setInterval(async () => {
-      // A hidden tab does not need party updates; skipping them saves Firestore reads.
+    const tick = async () => {
+      // A hidden tab does not need party updates; skipping them saves database reads.
       if (typeof document !== "undefined" && document.hidden) return;
       try {
         const since = chatSinceRef.current;
@@ -475,9 +476,36 @@ function WatchPartyPage() {
       } catch {
         // Polling error silently handled
       }
-    }, 5000);
+    };
 
-    return () => clearInterval(interval);
+    // Instant updates: a Realtime ping makes this viewer fetch the new state at once.
+    // While Realtime is connected the safety poll slows to every 15 seconds.
+    let realtimeConnected = false;
+    let lastRun = 0;
+    let inFlight = false;
+    const run = () => {
+      if (inFlight) return;
+      inFlight = true;
+      lastRun = Date.now();
+      void tick().finally(() => {
+        inFlight = false;
+      });
+    };
+    const interval = setInterval(() => {
+      if (realtimeConnected && Date.now() - lastRun < 15_000) return;
+      run();
+    }, 5000);
+    const unsubscribe = subscribeToParty(partyId, {
+      onChanged: run,
+      onStatus: (connected) => {
+        realtimeConnected = connected;
+      },
+    });
+
+    return () => {
+      clearInterval(interval);
+      unsubscribe();
+    };
   }, [partyId, party?.status, token]);
 
   async function handleSetControl(targetUid: string, allow: boolean) {

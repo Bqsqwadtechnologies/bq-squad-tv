@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { subscribeToParty } from "@/lib/watch-party-realtime";
 import { Mic, MicOff, Phone, PhoneOff, Video, VideoOff, Volume2, VolumeX } from "lucide-react";
 
 /**
@@ -214,9 +215,18 @@ export function WatchPartyCall({ partyId, currentUid, isHost, participants, post
       if (!stopped) timer = setTimeout(tick, settled ? 10_000 : 2500);
     };
     let timer = setTimeout(tick, 300);
+    // A Realtime ping addressed to this viewer means a call message is waiting: pick it up now.
+    const unsubscribe = subscribeToParty(partyId, {
+      onSignal: (to) => {
+        if (stopped || to !== currentUid) return;
+        clearTimeout(timer);
+        timer = setTimeout(tick, 50);
+      },
+    });
     return () => {
       stopped = true;
       clearTimeout(timer);
+      unsubscribe();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs for the life of the call
   }, [inCall, currentUid]);

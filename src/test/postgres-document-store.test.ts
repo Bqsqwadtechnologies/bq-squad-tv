@@ -204,7 +204,7 @@ describe.skipIf(!PSQL)("Postgres document store (live SQL)", () => {
     const legacy = {
       legacyDocumentsUrl: () => root,
       legacyHeaders: () => ({}),
-    } as unknown as InstanceType<typeof mod.Firestore>;
+    } as unknown as import("@/lib/server/firebase-admin").Firestore;
     vi.spyOn(mod.Firestore, "createLegacy").mockResolvedValue(legacy);
     const docs: Record<string, Array<{ name: string; fields: Record<string, unknown> }>> = {
       [`${prefix}movies`]: [
@@ -260,12 +260,12 @@ describe.skipIf(!PSQL)("Postgres document store (live SQL)", () => {
       project_id: "p",
     });
     mod.resetDocumentBackendForTests();
-    const legacyGet = vi.fn(async (path: string) =>
+    const legacyGet = vi.fn(async (path: string): Promise<Record<string, unknown> | null> =>
       path.endsWith("/legacy") ? { balanceMinor: "777", currency: "NGN" } : null,
     );
     vi.spyOn(mod.Firestore, "createLegacy").mockResolvedValue({
       getDoc: legacyGet,
-    } as unknown as InstanceType<typeof mod.Firestore>);
+    } as unknown as import("@/lib/server/firebase-admin").Firestore);
     try {
       const fs = await mod.Firestore.create();
       const path = `${prefix}wallets/legacy`;
