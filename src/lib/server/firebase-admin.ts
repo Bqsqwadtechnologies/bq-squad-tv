@@ -2,6 +2,23 @@
 // Uses the service-account JSON credential with the Firestore REST API and
 // Web Crypto (no Node-only Firebase Admin SDK), so it runs on the hosting edge.
 // All credential reads happen inside functions — never at module scope.
+//
+// DATA STORE: once the Postgres schema in docs/database/postgres-document-store.sql
+// is applied to Lovable Cloud, every `Firestore` call below transparently reads
+// and writes Postgres instead (same document paths, same results). Missing
+// documents are copied over from Firestore on first read while Firestore still
+// answers. Set DOCUMENT_STORE=firestore to force the old behaviour.
+
+import {
+  DocumentStoreError,
+  PostgresDocumentStore,
+  fieldKeys,
+  pathFromDocName,
+  readNested,
+  splitDocPath,
+  type PgCheck,
+  type PgWrite,
+} from "./postgres-document-store";
 
 export class ApiError extends Error {
   constructor(
@@ -315,15 +332,260 @@ export function resolveFirestoreQueryTarget(collectionPath: string): FirestoreQu
   };
 }
 
+// ---- Postgres backend selection & Firestore read-through ----
+
+type BackendCache = { store: PostgresDocumentStore | null; checkedAt: number };
+let backendCache: BackendCache | null = null;
+let backendProbe: Promise<PostgresDocumentStore | null> | null = null;
+const BACKEND_RETRY_MS = 60_000;
+
+/** Resolves the Postgres store when its schema exists; null keeps Firestore. */
+export async function resolvePostgresStore(): Promise<PostgresDocumentStore | null> {
+  const mode = (process.env["DOCUMENT_STORE"] ?? "auto").trim().toLowerCase();
+  if (mode === "firestore") return null;
+  if (!process.env["SUPABASE_URL"] || !process.env["SUPABASE_SERVICE_ROLE_KEY"]) return null;
+  if (backendCache?.store) return backendCache.store;
+  if (backendCache && Date.now() - backendCache.checkedAt < BACKEND_RETRY_MS) return null;
+  if (!backendProbe) {
+    backendProbe = (async () => {
+      try {
+        const store = await PostgresDocumentStore.create();
+        if (mode !== "postgres") await store.probe();
+        backendCache = { store, checkedAt: Date.now() };
+        return store;
+      } catch (error) {
+        console.warn("[data-store] Postgres store unavailable; using Firestore.", String(error));
+        backendCache = { store: null, checkedAt: Date.now() };
+        return null;
+      } finally {
+        backendProbe = null;
+      }
+    })();
+  }
+  return backendProbe;
+}
+
+/** Test hook: forget the cached backend decision. */
+export function resetDocumentBackendForTests(): void {
+  backendCache = null;
+  backendProbe = null;
+  fallbackState.missing.clear();
+  fallbackState.breakerUntil = 0;
+  fallbackState.migrationCompleteCheckedAt = 0;
+  fallbackState.migrationComplete = false;
+}
+
+export const MIGRATION_STATE_PATH = "_system/documentStoreMigration";
+
+const fallbackState = {
+  missing: new Map<string, number>(),
+  breakerUntil: 0,
+  migrationComplete: false,
+  migrationCompleteCheckedAt: 0,
+};
+const MISSING_TTL_MS = 30 * 60_000;
+const MISSING_MAX = 20_000;
+const BREAKER_MS = 10 * 60_000;
+const MIGRATION_CHECK_MS = 5 * 60_000;
+
+function hasServiceAccount(): boolean {
+  try {
+    getServiceAccount();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function legacyProjectId(): string {
+  try {
+    return getServiceAccount().project_id;
+  } catch {
+    return "bq-sqwad-tv";
+  }
+}
+
+async function fallbackActive(pg: PostgresDocumentStore): Promise<boolean> {
+  const flag = (process.env["DOCUMENT_STORE_FALLBACK"] ?? "on").trim().toLowerCase();
+  if (flag === "off" || flag === "false" || flag === "0") return false;
+  if (Date.now() < fallbackState.breakerUntil) return false;
+  if (!hasServiceAccount()) return false;
+  if (Date.now() - fallbackState.migrationCompleteCheckedAt > MIGRATION_CHECK_MS) {
+    fallbackState.migrationCompleteCheckedAt = Date.now();
+    try {
+      const state = await pg.get(MIGRATION_STATE_PATH);
+      fallbackState.migrationComplete = state?.data["completed"] === true;
+    } catch {
+      // keep previous value
+    }
+  }
+  return !fallbackState.migrationComplete;
+}
+
+function rememberMissing(path: string): void {
+  if (fallbackState.missing.size >= MISSING_MAX) {
+    const oldest = fallbackState.missing.keys().next().value;
+    if (oldest !== undefined) fallbackState.missing.delete(oldest);
+  }
+  fallbackState.missing.set(path, Date.now() + MISSING_TTL_MS);
+}
+
+function knownMissing(path: string): boolean {
+  const until = fallbackState.missing.get(path);
+  if (until === undefined) return false;
+  if (until < Date.now()) {
+    fallbackState.missing.delete(path);
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Copies documents that exist in Firestore but not yet in Postgres. Firestore
+ * errors (for example the daily quota) never fail the request: they pause the
+ * read-through for a while and the app carries on with Postgres data only.
+ */
+async function hydrateFromFirestore(pg: PostgresDocumentStore, paths: string[]): Promise<number> {
+  const candidates = [...new Set(paths)].filter((path) => !knownMissing(path));
+  if (candidates.length === 0) return 0;
+  if (!(await fallbackActive(pg))) return 0;
+  let tombstoned: Set<string>;
+  try {
+    tombstoned = await pg.tombstoned(candidates);
+  } catch {
+    return 0;
+  }
+  const wanted = candidates.filter((path) => !tombstoned.has(path));
+  for (const path of tombstoned) rememberMissing(path);
+  if (wanted.length === 0) return 0;
+  let legacy: Firestore;
+  try {
+    legacy = await Firestore.createLegacy();
+  } catch {
+    fallbackState.breakerUntil = Date.now() + BREAKER_MS;
+    return 0;
+  }
+  const found: Array<{ path: string; data: Record<string, unknown> }> = [];
+  for (const path of wanted.slice(0, 25)) {
+    try {
+      const data = await legacy.getDoc(path);
+      if (data) found.push({ path, data });
+      else rememberMissing(path);
+    } catch (error) {
+      console.warn("[data-store] Firestore read-through paused:", String(error));
+      fallbackState.breakerUntil = Date.now() + BREAKER_MS;
+      break;
+    }
+  }
+  if (found.length === 0) return 0;
+  try {
+    return await pg.importMany(found);
+  } catch {
+    return 0;
+  }
+}
+
+function toApiError(error: unknown): unknown {
+  if (error instanceof DocumentStoreError) {
+    if (error.kind === "conflict") {
+      return new ApiError(409, "CONFLICT", "A concurrent update conflicted; retry the request.");
+    }
+    return new ApiError(502, "FIRESTORE_ERROR", "Database request failed.", {
+      store: "postgres",
+      ...(error.pgCode ? { pgCode: error.pgCode } : {}),
+    });
+  }
+  return error;
+}
+
+function convertWrite(write: FirestoreWrite): { write: PgWrite; needsExisting: boolean } {
+  if ("delete" in write) {
+    return {
+      write: { op: "delete", path: pathFromDocName(write.delete), exists: null },
+      needsExisting: false,
+    };
+  }
+  if ("transform" in write) {
+    const path = pathFromDocName(write.transform.document);
+    return {
+      write: {
+        op: "transform",
+        path,
+        ...splitDocPath(path),
+        transforms: write.transform.fieldTransforms.map((transform) => {
+          const keys = fieldKeys(transform.fieldPath);
+          if (transform.increment) {
+            const inc = transform.increment;
+            const raw =
+              "integerValue" in inc
+                ? String(inc["integerValue"])
+                : "doubleValue" in inc
+                  ? String(inc["doubleValue"])
+                  : "0";
+            return { keys, increment: raw };
+          }
+          return { keys, serverTime: transform.setToServerValue === "REQUEST_TIME" };
+        }),
+      },
+      needsExisting: true,
+    };
+  }
+  const path = pathFromDocName(write.update.name);
+  const data = decodeFields(write.update.fields ?? {});
+  const mask = write.updateMask?.fieldPaths;
+  const exists = write.currentDocument ? write.currentDocument.exists : null;
+  return {
+    write: {
+      op: "set",
+      path,
+      ...splitDocPath(path),
+      data,
+      mask: mask
+        ? mask.map((fieldPath) => {
+            const value = readNested(data, fieldPath);
+            return value === undefined
+              ? { keys: fieldKeys(fieldPath), remove: true }
+              : { keys: fieldKeys(fieldPath), value };
+          })
+        : null,
+      exists,
+    },
+    needsExisting: Boolean(mask) || exists === true,
+  };
+}
+
 export class Firestore {
   private constructor(
     private readonly projectId: string,
     private readonly token: string,
+    private readonly pg: PostgresDocumentStore | null = null,
   ) {}
 
   static async create(): Promise<Firestore> {
+    const pg = await resolvePostgresStore();
+    if (pg) return new Firestore(legacyProjectId(), "", pg);
+    return Firestore.createLegacy();
+  }
+
+  /** Always talks to Firestore itself (used for read-through and data sync). */
+  static async createLegacy(): Promise<Firestore> {
     const serviceAccount = getServiceAccount();
     return new Firestore(serviceAccount.project_id, await getAdminAccessToken());
+  }
+
+  /** "postgres" once the Cloud database schema is live, otherwise "firestore". */
+  get backend(): "postgres" | "firestore" {
+    return this.pg ? "postgres" : "firestore";
+  }
+
+  /** Legacy Firestore REST base URL (data sync tooling only). */
+  legacyDocumentsUrl(): string {
+    return this.documentsUrl();
+  }
+
+  /** Legacy Firestore auth headers (data sync tooling only). */
+  legacyHeaders(): Record<string, string> {
+    return this.headers();
   }
 
   private documentsUrl(): string {
@@ -378,6 +640,19 @@ export class Firestore {
   }
 
   async getDoc(path: string): Promise<Record<string, unknown> | null> {
+    if (this.pg) {
+      const pg = this.pg;
+      try {
+        const doc = await pg.get(path);
+        if (doc) return doc.data;
+        if ((await hydrateFromFirestore(pg, [path])) > 0) {
+          return (await pg.get(path))?.data ?? null;
+        }
+        return null;
+      } catch (error) {
+        throw toApiError(error);
+      }
+    }
     const response = await fetch(`${this.documentsUrl()}/${path}`, { headers: this.headers() });
     if (response.status === 404) return null;
     const body = (await response.json()) as {
@@ -449,6 +724,7 @@ export class Firestore {
   }
 
   async commit(writes: FirestoreWrite[], transaction?: string): Promise<void> {
+    if (this.pg) return this.commitPostgres(writes, []);
     const response = await fetch(`${this.documentsUrl()}:commit`, {
       method: "POST",
       headers: this.headers(),
@@ -463,6 +739,64 @@ export class Firestore {
     }
   }
 
+  private async commitPostgres(writes: FirestoreWrite[], checks: PgCheck[]): Promise<void> {
+    const pg = this.pg as PostgresDocumentStore;
+    try {
+      const converted = writes.map(convertWrite);
+      const checked = new Set(checks.map((check) => check.path));
+      const mergePaths = converted
+        .filter((entry) => entry.needsExisting && !checked.has(entry.write.path))
+        .map((entry) => entry.write.path);
+      if (mergePaths.length > 0) {
+        const present = await pg.getMany(mergePaths);
+        const absent = mergePaths.filter((path) => !present.has(path));
+        if (absent.length > 0) await hydrateFromFirestore(pg, absent);
+      }
+      await pg.commit(
+        converted.map((entry) => entry.write),
+        checks,
+      );
+    } catch (error) {
+      throw toApiError(error);
+    }
+  }
+
+  private async queryPostgres(
+    collectionId: string,
+    options?: {
+      filters?: QueryFilter[] | undefined;
+      orderByField?: string;
+      descending?: boolean;
+      limit?: number;
+      startAfter?: { fieldValue: unknown; documentId: string };
+    },
+  ): Promise<Array<Record<string, unknown> & { __id: string }>> {
+    const pg = this.pg as PostgresDocumentStore;
+    const target = resolveFirestoreQueryTarget(collectionId);
+    let afterPath: string | null = null;
+    if (options?.startAfter && options.orderByField) {
+      const raw = pathFromDocName(options.startAfter.documentId);
+      afterPath = raw.includes("/") ? raw : `${collectionId}/${raw}`;
+    }
+    try {
+      const rows = await pg.query(target.parentPath ?? "", target.collectionId, {
+        filters: (options?.filters ?? []).map((filter) => ({
+          keys: fieldKeys(filter.field),
+          op: filter.op,
+          value: filter.value === undefined ? null : filter.value,
+        })),
+        orderKeys: options?.orderByField ? fieldKeys(options.orderByField) : null,
+        descending: options?.descending === true,
+        limit: options?.limit ?? null,
+        afterValue: afterPath ? options?.startAfter?.fieldValue : undefined,
+        afterPath,
+      });
+      return rows.map((row) => ({ ...row.data, __id: row.id }));
+    } catch (error) {
+      throw toApiError(error);
+    }
+  }
+
   async query(
     collectionId: string,
     options?: {
@@ -473,6 +807,7 @@ export class Firestore {
       startAfter?: { fieldValue: unknown; documentId: string };
     },
   ): Promise<Array<Record<string, unknown> & { __id: string }>> {
+    if (this.pg) return this.queryPostgres(collectionId, options);
     const target = resolveFirestoreQueryTarget(collectionId);
     const queryUrl = target.parentPath
       ? `${this.documentsUrl()}/${target.parentPath}:runQuery`
@@ -546,6 +881,26 @@ export class Firestore {
       docs: Array<Record<string, unknown> | null>,
     ) => Promise<{ result: T; writes: FirestoreWrite[] }> | { result: T; writes: FirestoreWrite[] },
   ): Promise<T> {
+    if (this.pg) {
+      const pg = this.pg;
+      let found: Map<string, { data: Record<string, unknown>; version: number }>;
+      try {
+        found = await pg.getMany(readPaths);
+        const absent = readPaths.filter((path) => !found.has(path));
+        if (absent.length > 0 && (await hydrateFromFirestore(pg, absent)) > 0) {
+          found = await pg.getMany(readPaths);
+        }
+      } catch (error) {
+        throw toApiError(error);
+      }
+      const docs = readPaths.map((path) => found.get(path)?.data ?? null);
+      const { result, writes } = await fn(docs);
+      await this.commitPostgres(
+        writes,
+        [...new Set(readPaths)].map((path) => ({ path, version: found.get(path)?.version ?? 0 })),
+      );
+      return result;
+    }
     const begin = await fetch(`${this.documentsUrl()}:beginTransaction`, {
       method: "POST",
       headers: this.headers(),
