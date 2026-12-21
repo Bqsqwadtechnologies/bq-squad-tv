@@ -537,6 +537,13 @@ export async function reserveCampaignBudget(
         "Your ads account cannot place ads. Contact BQ SQWAD support.",
       );
     }
+    if (campaign["format"] !== "promo" && account["status"] !== "VERIFIED") {
+      throw new ApiError(
+        403,
+        "AD_ACCOUNT_NOT_APPROVED",
+        "Your ads account must be approved by BQ SQWAD before you can send ads for approval.",
+      );
+    }
     if (account["currency"] !== campaign["currency"]) {
       throw new ApiError(
         409,

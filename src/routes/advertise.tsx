@@ -136,10 +136,65 @@ async function authedFetch(url: string, init: RequestInit = {}) {
   });
 }
 
+const FIELD_LABELS: Record<string, string> = {
+  accountType: "Account type",
+  businessName: "Business or brand name",
+  contactName: "Contact person",
+  contactEmail: "Contact email",
+  phone: "Phone number",
+  address: "Business address",
+  city: "City",
+  country: "Country code",
+  websiteUrl: "Website",
+  privacyPolicyUrl: "Privacy policy link",
+  termsUrl: "Terms and conditions link",
+  socialUrl: "Social media page",
+  registrationNumber: "Business registration number",
+  taxId: "Tax ID",
+  idDocumentUrl: "Contact person's ID",
+  businessDocumentUrl: "Registration certificate",
+  arconRegistrationNumber: "ARCON number",
+  title: "Ad title",
+  advertiserName: "Brand name shown on the ad",
+  creativeUrl: "Banner image",
+  videoUrl: "Video",
+  clickUrl: "Where a tap goes",
+  arconCertificateUrl: "ARCON certificate",
+  arconCertificateNumber: "ARCON certificate number",
+  viewsTarget: "Views",
+  durationDays: "Days",
+  targetCountries: "Countries",
+};
+
+/** Turns the server's field checks into a plain list such as "Website: use a full https:// link". */
+function friendlyIssue(issue: string) {
+  const [path, ...rest] = issue.split(": ");
+  const message = rest.join(": ");
+  if (!message) return issue;
+  const key = (path ?? "").split(".").pop() ?? "";
+  const label = FIELD_LABELS[key] ?? key;
+  let text = message;
+  if (/url|https/i.test(message)) text = "use a full link that starts with https://";
+  else if (/email/i.test(message)) text = "enter a valid email address";
+  else if (/at least/i.test(message) || /Required/i.test(message)) text = "fill this in";
+  else if (/Invalid enum|Expected/i.test(message)) text = "choose an option";
+  else if (/regex|Invalid/i.test(message) && key === "country") text = "use two letters, e.g. NG";
+  return `${label}: ${text}`;
+}
+
 async function readError(response: Response) {
   try {
-    const body = (await response.json()) as { error?: { message?: string }; message?: string };
-    return body.error?.message ?? body.message ?? "Something went wrong.";
+    const body = (await response.json()) as {
+      error?: { message?: string } | string;
+      message?: string;
+      issues?: string[];
+    };
+    if (Array.isArray(body.issues) && body.issues.length > 0) {
+      const list = [...new Set(body.issues.map(friendlyIssue))].slice(0, 8);
+      return `Please fix: ${list.join(" · ")}`;
+    }
+    const message = typeof body.error === "string" ? body.error : body.error?.message;
+    return message ?? body.message ?? "Something went wrong.";
   } catch {
     return "Something went wrong.";
   }
@@ -190,6 +245,108 @@ function Card({
   );
 }
 
+const REQUIRED_BUSINESS: Array<[keyof Business, string]> = [
+  ["businessName", "business or brand name"],
+  ["contactName", "contact person"],
+  ["contactEmail", "contact email"],
+  ["phone", "phone number"],
+  ["address", "business address"],
+  ["city", "city"],
+  ["country", "country code"],
+  ["websiteUrl", "website"],
+  ["privacyPolicyUrl", "privacy policy link"],
+  ["termsUrl", "terms and conditions link"],
+];
+
+/** Checks the form before it is sent, so the advertiser sees exactly what is missing. */
+function missingBusinessFields(b: Business): string[] {
+  const missing = REQUIRED_BUSINESS.filter(([key]) => !String(b[key] ?? "").trim()).map(
+    ([, label]) => label,
+  );
+  if (b.phone.trim() && !/^\+?[0-9 ()-]{7,20}$/.test(b.phone.trim()))
+    missing.push("a valid phone number with country code (e.g. +234 801 234 5678)");
+  if (b.contactEmail.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.contactEmail.trim()))
+    missing.push("a valid contact email");
+  if (b.country.trim() && !/^[A-Za-z]{2}$/.test(b.country.trim()))
+    missing.push("a two-letter country code (e.g. NG)");
+  for (const [key, label] of [
+    ["websiteUrl", "website"],
+    ["privacyPolicyUrl", "privacy policy link"],
+    ["termsUrl", "terms link"],
+  ] as const) {
+    const v = b[key].trim();
+    if (v && !/^https:\/\//i.test(v)) missing.push(`${label} starting with https://`);
+  }
+  if (b.accountType === "business" && !String(b.registrationNumber ?? "").trim())
+    missing.push("business registration number");
+  return missing;
+}
+
+/** The three steps every advertiser goes through, with where they are now. */
+function AccountSteps({ account, onOpen }: { account: Account | null; onOpen: () => void }) {
+  const approved = account?.status === "VERIFIED";
+  const steps = [
+    { label: "Create your ads account", done: !!account?.business },
+    { label: "Approved by BQ SQWAD", done: approved },
+    { label: "Fund it and create ads", done: approved && account.balanceMinor > 0 },
+  ];
+  if (approved) return null;
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-4">
+      <ol className="grid gap-3 sm:grid-cols-3">
+        {steps.map((step, index) => (
+          <li key={step.label} className="flex items-center gap-3">
+            <span
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black ${step.done ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-700"}`}
+            >
+              {step.done ? "✓" : index + 1}
+            </span>
+            <span className="text-sm font-semibold text-slate-800">{step.label}</span>
+          </li>
+        ))}
+      </ol>
+      {!account && (
+        <button
+          type="button"
+          onClick={onOpen}
+          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-700 px-5 text-sm font-bold text-white hover:bg-blue-800"
+        >
+          <Building2 size={16} /> Create my ads account
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Shown on "Create an ad" until the ads account is approved. */
+function CreateLocked({ account, onOpen }: { account: Account | null; onOpen: () => void }) {
+  const text = !account?.business
+    ? "Create your ads account first. Once BQ SQWAD approves it, you can create ads here."
+    : account.status === "REJECTED"
+      ? "Your ads account was not approved. Update your business details on the Ads account tab and send them again."
+      : account.status === "SUSPENDED"
+        ? "Your ads account is suspended. Contact BQ SQWAD support."
+        : "Your ads account is being checked by BQ SQWAD. You can create ads as soon as it is approved — we usually reply within 1–2 working days.";
+  return (
+    <Card title="Create an ad" icon={Megaphone}>
+      <div className="flex flex-col items-start gap-4 rounded-2xl bg-slate-50 p-5 sm:flex-row sm:items-center">
+        <ShieldCheck size={36} className="shrink-0 text-blue-700" />
+        <p className="text-sm text-slate-700">{text}</p>
+      </div>
+      {(!account?.business || account.status === "REJECTED") && (
+        <button
+          type="button"
+          onClick={onOpen}
+          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-700 px-5 text-sm font-bold text-white hover:bg-blue-800"
+        >
+          <Building2 size={16} />{" "}
+          {account?.business ? "Update my ads account" : "Create my ads account"}
+        </button>
+      )}
+    </Card>
+  );
+}
+
 function AdvertisePage() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [tab, setTab] = useState<"campaigns" | "create" | "account">("campaigns");
@@ -202,6 +359,7 @@ function AdvertisePage() {
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   const load = useCallback(async (quiet = false) => {
+    let noCampaigns = false;
     try {
       const [pricesRes, campaignsRes, accountRes] = await Promise.all([
         quiet ? Promise.resolve(null) : authedFetch("/api/public/v1/advertise/prices"),
@@ -212,10 +370,7 @@ function AdvertisePage() {
       if (campaignsRes.ok) {
         const body = (await campaignsRes.json()) as { campaigns: Campaign[] };
         setCampaigns(body.campaigns);
-        if (!quiet)
-          setTab((current) =>
-            body.campaigns.length === 0 && current === "campaigns" ? "create" : current,
-          );
+        if (!quiet) noCampaigns = body.campaigns.length === 0;
       }
       if (accountRes.ok) {
         const body = (await accountRes.json()) as {
@@ -225,6 +380,19 @@ function AdvertisePage() {
           currency: string;
         };
         setAccount(body.account);
+        if (!quiet) {
+          // Step 1 is opening the ads account; ads can be created once it is approved.
+          const approved = body.account?.status === "VERIFIED";
+          setTab((current) =>
+            current !== "campaigns"
+              ? current
+              : !approved
+                ? "account"
+                : noCampaigns
+                  ? "create"
+                  : current,
+          );
+        }
         setLedger(body.ledger);
         setMinDeposit(body.minDepositMinor);
         setCurrency(body.currency);
@@ -412,7 +580,12 @@ function AdvertisePage() {
               )}
             </div>
 
-            {tab === "create" && info && (
+            <AccountSteps account={account} onOpen={() => setTab("account")} />
+
+            {tab === "create" && account?.status !== "VERIFIED" && (
+              <CreateLocked account={account} onOpen={() => setTab("account")} />
+            )}
+            {tab === "create" && info && account?.status === "VERIFIED" && (
               <CreateCampaign
                 info={info}
                 account={account}
@@ -452,6 +625,7 @@ function AdvertisePage() {
                 }}
                 onError={(text) => setNotice({ kind: "error", text })}
                 onCreateAd={() => setTab("create")}
+                yourCountry={info?.yourCountry ?? null}
               />
             )}
 
@@ -584,8 +758,10 @@ function AccountPanel({
   onSaved,
   onError,
   onCreateAd,
+  yourCountry,
 }: {
   account: Account | null;
+  yourCountry: string | null;
   currency: string;
   minDeposit: number | null;
   ledger: LedgerRow[];
@@ -596,7 +772,9 @@ function AccountPanel({
   const digits = digitsFor(currency);
   const minMajor = minDeposit !== null ? minDeposit / 10 ** digits : null;
   const [amount, setAmount] = useState(minMajor ? String(minMajor) : "");
-  const [business, setBusiness] = useState<Business>(account?.business ?? emptyBusiness(null));
+  const [business, setBusiness] = useState<Business>(
+    account?.business ?? emptyBusiness(yourCountry),
+  );
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (account?.business) setBusiness(account.business);
@@ -604,24 +782,6 @@ function AccountPanel({
   useEffect(() => {
     if (minMajor && !amount) setAmount(String(minMajor));
   }, [minMajor, amount]);
-
-  if (!account) {
-    return (
-      <Card title="Ads account" icon={Wallet}>
-        <p className="text-sm text-slate-600">
-          Your ads account opens automatically when you create your first ad. It keeps your ad money
-          separate from your viewing wallet.
-        </p>
-        <button
-          type="button"
-          onClick={onCreateAd}
-          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-700 px-5 font-bold text-white hover:bg-blue-800"
-        >
-          <PlusCircle size={16} /> Create my first ad
-        </button>
-      </Card>
-    );
-  }
 
   const deposit = async () => {
     const major = Number(amount);
@@ -645,6 +805,8 @@ function AccountPanel({
   };
 
   const save = async () => {
+    const missing = missingBusinessFields(business);
+    if (missing.length) return onError(`Please fill in: ${missing.join(", ")}.`);
     setBusy(true);
     try {
       const response = await authedFetch("/api/public/v1/advertise/account", {
@@ -652,11 +814,36 @@ function AccountPanel({
         body: JSON.stringify({ business: cleanBusiness(business) }),
       });
       if (!response.ok) return onError(await readError(response));
-      await onSaved("Business details saved. BQ SQWAD will check them and verify your account.");
+      await onSaved(
+        account
+          ? "Business details saved and sent again. BQ SQWAD will check them and approve your ads account."
+          : "Your ads account is created and sent to BQ SQWAD for approval. You can create ads as soon as it is approved.",
+      );
     } finally {
       setBusy(false);
     }
   };
+
+  if (!account) {
+    return (
+      <Card title="Create your ads account" icon={Building2}>
+        <p className="mb-4 text-sm text-slate-600">
+          Step 1 of 3. Tell us about your business. BQ SQWAD checks every advertiser before they can
+          place ads. Your website, privacy policy and terms must be real and on your own website.
+          Once your account is approved you can fund it and create ads.
+        </p>
+        <BusinessForm value={business} onChange={setBusiness} />
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void save()}
+          className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl bg-blue-700 px-6 font-bold text-white hover:bg-blue-800 disabled:opacity-60"
+        >
+          <BadgeCheck size={16} /> {busy ? "Creating…" : "Create ads account and send for approval"}
+        </button>
+      </Card>
+    );
+  }
 
   const locked = account.status === "VERIFIED" || account.status === "SUSPENDED";
   return (
@@ -806,7 +993,6 @@ function CreateCampaign({
         ? [info.yourCountry]
         : [],
   }));
-  const [business, setBusiness] = useState<Business>(emptyBusiness(info.yourCountry));
   const [quote, setQuote] = useState<Quote | null>(null);
   const [quoteError, setQuoteError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -814,7 +1000,8 @@ function CreateCampaign({
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
 
-  const needsBusiness = !account;
+  // The ads account is opened and approved first, on the Ads account tab.
+  void account;
   const countries = form.worldwide ? [] : form.countries;
   const needsArcon = !form.worldwide && form.countries.includes("NG");
   const openCountries = useMemo(
@@ -879,7 +1066,7 @@ function CreateCampaign({
           viewsTarget: form.viewsTarget,
           durationDays: form.durationDays,
           platforms: [...(form.web ? ["web"] : []), ...(form.android ? ["android"] : [])],
-          business: needsBusiness ? cleanBusiness(business) : null,
+          business: null,
           acceptTerms: true,
         }),
       });
@@ -893,17 +1080,7 @@ function CreateCampaign({
 
   return (
     <div className="space-y-6">
-      {needsBusiness && (
-        <Card title="1. Your business (opens your ads account)" icon={Building2}>
-          <p className="mb-4 text-sm text-slate-600">
-            BQ SQWAD checks every advertiser before their ads run. Your website, privacy policy and
-            terms must be real and on your own website.
-          </p>
-          <BusinessForm value={business} onChange={setBusiness} />
-        </Card>
-      )}
-
-      <Card title={`${needsBusiness ? "2" : "1"}. Your ad`} icon={Megaphone}>
+      <Card title="1. Your ad" icon={Megaphone}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Ad type">
             <div className="grid grid-cols-2 gap-2">
@@ -1021,7 +1198,7 @@ function CreateCampaign({
         )}
       </Card>
 
-      <Card title={`${needsBusiness ? "3" : "2"}. Countries, views and days`} icon={Globe2}>
+      <Card title="2. Countries, views and days" icon={Globe2}>
         <label className="flex items-center gap-2 text-sm font-semibold">
           <input
             type="checkbox"

@@ -30,6 +30,7 @@ import {
   Database,
 } from "lucide-react";
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
+import { AdApprovalsSection } from "@/components/ads/AdApprovalsSection";
 import {
   CountryPriceList,
   countryOverridesForApi,
@@ -708,6 +709,9 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
           )}
         </div>
       </div>
+
+      {/* BQ SQWAD Ads: ads accounts and ads waiting for approval. */}
+      {canReview && <AdApprovalsSection />}
 
       {/* 4. Approvals Table */}
       <ConsoleCard

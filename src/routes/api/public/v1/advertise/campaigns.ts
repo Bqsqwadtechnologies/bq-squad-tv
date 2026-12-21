@@ -75,15 +75,9 @@ export const Route = createFileRoute("/api/public/v1/advertise/campaigns")({
           const context = await advertiserContext(fs, user.uid, request);
           const { prices } = context;
 
-          // 1. The ads account is created with the first ad. Advertisers must give their
-          //    business details; producers promoting their own title may skip them.
-          if (!context.account && !body.business && body.format !== "promo") {
-            throw new ApiError(
-              400,
-              "AD_BUSINESS_DETAILS_REQUIRED",
-              "Add your business details (website, privacy policy, terms and contacts) to open your ads account.",
-            );
-          }
+          // 1. Advertisers open their ads account first (business details on the Ads account
+          //    tab). Ads can only be created once BQ SQWAD has approved that account.
+          //    Producers promoting their own approved title use their producer account.
           if (context.account?.status === "SUSPENDED") {
             throw new ApiError(
               403,
@@ -91,13 +85,35 @@ export const Route = createFileRoute("/api/public/v1/advertise/campaigns")({
               "Your ads account is suspended. Contact BQ SQWAD support.",
             );
           }
-          if (!context.account || body.business) {
+          if (body.format !== "promo") {
+            if (!context.account || !context.account.business) {
+              throw new ApiError(
+                403,
+                "AD_ACCOUNT_REQUIRED",
+                "Open your ads account first: add your business details on the Ads account tab. You can create ads once BQ SQWAD approves it.",
+              );
+            }
+            if (context.account.status === "REJECTED") {
+              throw new ApiError(
+                403,
+                "AD_ACCOUNT_REJECTED",
+                "Your ads account was not approved. Update your business details on the Ads account tab and send them again.",
+              );
+            }
+            if (context.account.status !== "VERIFIED") {
+              throw new ApiError(
+                403,
+                "AD_ACCOUNT_NOT_APPROVED",
+                "Your ads account is still being checked by BQ SQWAD. You can create ads as soon as it is approved.",
+              );
+            }
+          } else if (!context.account) {
             await upsertAdAccount(fs, {
               uid: user.uid,
               email: user.email ?? null,
               country: context.country,
-              business: body.business ?? null,
-              kind: body.format === "promo" ? "producer" : "advertiser",
+              business: null,
+              kind: "producer",
             });
           }
 

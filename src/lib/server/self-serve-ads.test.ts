@@ -271,10 +271,24 @@ describe("BQ SQWAD Ads account", () => {
         budgetHeldMinor: 0,
         budgetRequiredMinor: 300,
       }),
-      "adAccounts/adv": { balanceMinor: 299, currency: "NGN", status: "PENDING_VERIFICATION" },
+      "adAccounts/adv": { balanceMinor: 299, currency: "NGN", status: "VERIFIED" },
     });
     await expect(reserveCampaignBudget(fs, "c1", "adv")).rejects.toThrow(/too low/);
     expect(docs.get("adAccounts/adv")!["balanceMinor"]).toBe(299);
+    expect(docs.get("adCampaigns/c1")!["status"]).toBe("AWAITING_FUNDS");
+  });
+
+  it("does not send ads for approval until the ads account is approved", async () => {
+    const { fs, docs } = fakeFirestore({
+      "adCampaigns/c1": activeCampaign({
+        status: "AWAITING_FUNDS",
+        budgetHeldMinor: 0,
+        budgetRequiredMinor: 300,
+      }),
+      "adAccounts/adv": { balanceMinor: 5_000, currency: "NGN", status: "PENDING_VERIFICATION" },
+    });
+    await expect(reserveCampaignBudget(fs, "c1", "adv")).rejects.toThrow(/must be approved/);
+    expect(docs.get("adAccounts/adv")!["balanceMinor"]).toBe(5_000);
     expect(docs.get("adCampaigns/c1")!["status"]).toBe("AWAITING_FUNDS");
   });
 
