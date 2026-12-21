@@ -43,7 +43,14 @@ data class PartyChatMessage(
     val senderName: String,
     val isHost: Boolean,
     val message: String,
-)
+    /** "voice" for a voice note; otherwise a text message. */
+    val kind: String = "text",
+    val voiceId: String? = null,
+    val durationMs: Long = 0L,
+    val createdAt: String = "",
+) {
+    val isVoice: Boolean get() = kind == "voice" && !voiceId.isNullOrBlank()
+}
 
 data class PartyState(
     val id: String,
@@ -166,6 +173,34 @@ class WatchPartyRepository {
 
     suspend fun chat(partyId: String, message: String) =
         action(partyId, JSONObject().put("action", "chat").put("message", message))
+
+    /** Sends a recorded voice note (AAC in MP4, up to 60 seconds) to the room's chat. */
+    suspend fun voiceNote(
+        partyId: String,
+        audio: ByteArray,
+        durationMs: Long,
+    ) = action(
+        partyId,
+        JSONObject()
+            .put("action", "voice_note")
+            .put("audio", android.util.Base64.encodeToString(audio, android.util.Base64.NO_WRAP))
+            .put("audioMimeType", "audio/mp4")
+            .put("durationMs", durationMs.coerceIn(500L, 60_000L)),
+    )
+
+    /** Downloads a voice note; only people in the room can hear it. */
+    suspend fun voiceNoteAudio(
+        partyId: String,
+        voiceId: String,
+    ): ByteArray =
+        withContext(Dispatchers.IO) {
+            val request = Request.Builder().url(base + "v1/watch-parties/" + partyId + "/voice/" + voiceId).get()
+            bearer()?.let { request.header("Authorization", it) }
+            client.newCall(request.build()).execute().use { response ->
+                if (!response.isSuccessful) throw PartyException("This voice note could not be played.", "VOICE_NOTE")
+                response.body.bytes()
+            }
+        }
 
     suspend fun sync(partyId: String, playing: Boolean, seconds: Double) =
         action(
@@ -316,6 +351,10 @@ class WatchPartyRepository {
                             senderName = m.optString("senderName", "Viewer"),
                             isHost = m.optBoolean("isHost", false),
                             message = m.optString("message"),
+                            kind = m.optString("kind", "text").ifBlank { "text" },
+                            voiceId = m.optString("voiceId").ifBlank { null }?.takeIf { it != "null" },
+                            durationMs = m.optLong("durationMs", 0L),
+                            createdAt = m.optString("createdAt"),
                         )
                     },
                 lastChatAt = if (o.has("lastChatAt")) o.optString("lastChatAt") else null,
