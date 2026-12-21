@@ -1,5 +1,13 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797841176563,
+      "tag": "0000_postgres_document_store",
+      "breakpoints": true
+    }
+  ]
 }

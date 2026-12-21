@@ -14,13 +14,97 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      fs_documents: {
+        Row: {
+          collection_id: string
+          created_at: string
+          data: NonNullable<Json>
+          doc_id: string
+          parent_path: string
+          path: string
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          collection_id: string
+          created_at?: string
+          data?: NonNullable<Json>
+          doc_id: string
+          parent_path?: string
+          path: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          collection_id?: string
+          created_at?: string
+          data?: NonNullable<Json>
+          doc_id?: string
+          parent_path?: string
+          path?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: []
+      }
+      fs_tombstones: {
+        Row: {
+          deleted_at: string
+          path: string
+        }
+        ComputedFields: never
+        Insert: {
+          deleted_at?: string
+          path: string
+        }
+        Update: {
+          deleted_at?: string
+          path?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      fs_commit: {
+        Args: { p_checks?: Json; p_writes: Json }
+        Returns: undefined
+      }
+      fs_get_many: {
+        Args: { p_paths: string[] }
+        Returns: {
+          data: Json
+          path: string
+          version: number
+        }[]
+      }
+      fs_import_many: { Args: { p_docs: Json }; Returns: number }
+      fs_jsonb_set_deep: {
+        Args: { keys: string[]; target: Json; value: Json }
+        Returns: Json
+      }
+      fs_query: {
+        Args: {
+          p_after_path?: string
+          p_after_value?: Json
+          p_collection: string
+          p_descending?: boolean
+          p_filters?: Json
+          p_limit?: number
+          p_order_keys?: string[]
+          p_parent: string
+        }
+        Returns: {
+          data: Json
+          doc_id: string
+          path: string
+          version: number
+        }[]
+      }
+      fs_tombstoned: { Args: { p_paths: string[] }; Returns: string[] }
     }
     Enums: {
       [_ in never]: never
