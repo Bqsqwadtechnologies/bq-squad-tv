@@ -430,6 +430,77 @@
 }
 
 /*
+ * White-on-white fix. Translucent white chips (bg-white/10 … /20) are made for coloured
+ * backgrounds. On a brand gradient, a coloured panel or a dark overlay they stay see-through so
+ * their white text reads; everywhere else in the light theme they turn light grey, so any white
+ * text on them switches to the dark text colour instead of disappearing.
+ */
+.light
+  :is(
+    [class*="bg-gradient-"],
+    [class*="bg-blue-"],
+    [class*="bg-indigo-"],
+    [class*="bg-violet-"],
+    [class*="bg-purple-"],
+    [class*="bg-emerald-"],
+    [class*="bg-green-"],
+    [class*="bg-red-"],
+    [class*="bg-rose-"],
+    [class*="bg-orange-"],
+    [class*="bg-black"],
+    [class*="from-"]
+  )
+  :is([class~="bg-white/10"], [class~="bg-white/15"], [class~="bg-white/20"]) {
+  background-color: rgb(255 255 255 / 0.16) !important;
+  color: #fff !important;
+}
+.light
+  :is([class~="bg-white/10"], [class~="bg-white/15"], [class~="bg-white/20"]):not(
+    :is(
+        [class*="bg-gradient-"],
+        [class*="bg-blue-"],
+        [class*="bg-indigo-"],
+        [class*="bg-violet-"],
+        [class*="bg-purple-"],
+        [class*="bg-emerald-"],
+        [class*="bg-green-"],
+        [class*="bg-red-"],
+        [class*="bg-rose-"],
+        [class*="bg-orange-"],
+        [class*="bg-black"],
+        [class*="from-"]
+      )
+      *
+  ) {
+  color: var(--foreground) !important;
+}
+.light
+  :is([class~="bg-white/10"], [class~="bg-white/15"], [class~="bg-white/20"]):not(
+    :is(
+        [class*="bg-gradient-"],
+        [class*="bg-blue-"],
+        [class*="bg-indigo-"],
+        [class*="bg-violet-"],
+        [class*="bg-purple-"],
+        [class*="bg-emerald-"],
+        [class*="bg-green-"],
+        [class*="bg-red-"],
+        [class*="bg-rose-"],
+        [class*="bg-orange-"],
+        [class*="bg-black"],
+        [class*="from-"]
+      )
+      *
+  )
+  [class*="text-white"] {
+  color: var(--foreground) !important;
+}
+/* Plain white boxes never hold white text: it switches to the dark text colour. */
+.light [class~="bg-white"][class~="text-white"] {
+  color: var(--foreground) !important;
+}
+
+/*
  * Readable secondary text. Dim greys on the dark navy background were hard to read, so in the
  * dark theme they use a clearer blue-grey (the background stays as it is). In the light theme
  * the pale greys meant for dark panels switch to the theme's dark text colours.
