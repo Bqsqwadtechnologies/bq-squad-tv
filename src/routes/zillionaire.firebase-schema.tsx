@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Database, LoaderCircle, ShieldCheck, RefreshCw } from "lucide-react";
+import { Database, DatabaseZap, LoaderCircle, ShieldCheck, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConsolePageGuard, type ConsoleAccount } from "@/components/ConsolePageGuard";
 import { ConsoleShell, ConsoleWelcomeBanner, ConsoleCard } from "@/components/ConsoleShell";
@@ -87,6 +87,7 @@ function FirebaseSchemaContent({
           description="Inspect collection names and field types. Private user, payment and content record values are not displayed."
           badgeText="Owner only"
         />
+        <PostgresSyncCard token={token} />
         <ConsoleCard title="Schema inspection">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
@@ -149,5 +150,141 @@ function FirebaseSchemaContent({
         )}
       </div>
     </ConsoleShell>
+  );
+}
+
+type SyncState = {
+  status: "idle" | "running" | "paused" | "done";
+  collectionIds: string[];
+  index: number;
+  copied: number;
+  scanned: number;
+  completed: boolean;
+  lastError: string | null;
+  updatedAt: string | null;
+};
+
+type SyncResponse = { backend: "postgres" | "firestore"; state: SyncState; error?: string };
+
+function PostgresSyncCard({ token }: { token: string }) {
+  const [data, setData] = useState<SyncResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
+
+  async function call(method: "GET" | "POST", body?: Record<string, unknown>) {
+    const headers = new Headers(await getWebAuthHeaders(token));
+    if (body) headers.set("content-type", "application/json");
+    const response = await fetch("/api/public/v1/zillionaire/migration/postgres-sync", {
+      method,
+      headers,
+      cache: "no-store",
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    const result = (await response.json()) as SyncResponse & { error?: string; message?: string };
+    if (!response.ok) {
+      throw new Error(result.message ?? result.error ?? "The data copy request failed. Try again.");
+    }
+    return result;
+  }
+
+  useEffect(() => {
+    call("GET")
+      .then(setData)
+      .catch((caught: unknown) =>
+        setError(caught instanceof Error ? caught.message : "Could not load the copy status."),
+      );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  async function runCopy(reset = false) {
+    setRunning(true);
+    setError(null);
+    try {
+      let first = true;
+      for (let step = 0; step < 500; step++) {
+        const result = await call("POST", { reset: reset && first, budgetMs: 20_000 });
+        first = false;
+        setData(result);
+        if (result.state.status !== "running") break;
+      }
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "The data copy stopped. Try again.");
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  const state = data?.state;
+  const total = state?.collectionIds.length ?? 0;
+  const ready = data?.backend === "postgres";
+
+  return (
+    <ConsoleCard title="Move data to the Cloud database">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary">
+            <DatabaseZap size={20} />
+          </span>
+          <div>
+            <p className="text-sm font-semibold text-white">
+              {ready ? "The platform is using the Cloud database" : "Cloud database not set up yet"}
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              {ready
+                ? "Copies movies, wallets, users, campaigns and every other record from Firebase. Existing Cloud records are never overwritten."
+                : "Once the database tables exist, the platform switches over automatically."}
+            </p>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <Button type="button" onClick={() => void runCopy(false)} disabled={running || !ready}>
+            {running ? <LoaderCircle className="animate-spin" /> : <DatabaseZap />}
+            {running
+              ? "Copying…"
+              : state?.completed
+                ? "Copy finished"
+                : state && state.scanned > 0
+                  ? "Continue copying"
+                  : "Copy Firebase data"}
+          </Button>
+          {state?.completed && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void runCopy(true)}
+              disabled={running}
+            >
+              Copy again
+            </Button>
+          )}
+        </div>
+      </div>
+      {state && ready && (
+        <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+          <div>
+            <dt className="text-xs text-slate-400">Collections</dt>
+            <dd className="text-white">
+              {Math.min(state.index, total)} of {total || "—"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-slate-400">Records checked</dt>
+            <dd className="text-white">{state.scanned.toLocaleString()}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-slate-400">Records copied</dt>
+            <dd className="text-white">{state.copied.toLocaleString()}</dd>
+          </div>
+        </dl>
+      )}
+      {(error ?? state?.lastError) && (
+        <p
+          role="alert"
+          className="mt-4 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+        >
+          {error ?? state?.lastError}
+        </p>
+      )}
+    </ConsoleCard>
   );
 }

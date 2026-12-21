@@ -355,6 +355,7 @@ import { Route as ApiPublicV1ZillionaireKycRiskSettingsRouteImport } from './rou
 import { Route as ApiPublicV1ZillionaireKycViewDocRouteImport } from './routes/api/public/v1/zillionaire/kyc/view-doc'
 import { Route as ApiPublicV1ZillionaireLiveChannelsIndexRouteImport } from './routes/api/public/v1/zillionaire/live-channels/index'
 import { Route as ApiPublicV1ZillionaireLiveChatIndexRouteImport } from './routes/api/public/v1/zillionaire/live-chat/index'
+import { Route as ApiPublicV1ZillionaireMigrationPostgresSyncRouteImport } from './routes/api/public/v1/zillionaire/migration/postgres-sync'
 import { Route as ApiPublicV1ZillionaireMigrationZillionaireRouteImport } from './routes/api/public/v1/zillionaire/migration/zillionaire'
 import { Route as ApiPublicV1ZillionaireModerationIndexRouteImport } from './routes/api/public/v1/zillionaire/moderation/index'
 import { Route as ApiPublicV1ZillionaireModerationWorkloadRouteImport } from './routes/api/public/v1/zillionaire/moderation/workload'
@@ -2414,6 +2415,12 @@ const ApiPublicV1ZillionaireLiveChatIndexRoute =
     path: '/api/public/v1/zillionaire/live-chat/',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1ZillionaireMigrationPostgresSyncRoute =
+  ApiPublicV1ZillionaireMigrationPostgresSyncRouteImport.update({
+    id: '/api/public/v1/zillionaire/migration/postgres-sync',
+    path: '/api/public/v1/zillionaire/migration/postgres-sync',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1ZillionaireMigrationZillionaireRoute =
   ApiPublicV1ZillionaireMigrationZillionaireRouteImport.update({
     id: '/api/public/v1/zillionaire/migration/zillionaire',
@@ -3445,6 +3452,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/zillionaire/kyc/reveal': typeof ApiPublicV1ZillionaireKycRevealRoute
   '/api/public/v1/zillionaire/kyc/risk-settings': typeof ApiPublicV1ZillionaireKycRiskSettingsRoute
   '/api/public/v1/zillionaire/kyc/view-doc': typeof ApiPublicV1ZillionaireKycViewDocRoute
+  '/api/public/v1/zillionaire/migration/postgres-sync': typeof ApiPublicV1ZillionaireMigrationPostgresSyncRoute
   '/api/public/v1/zillionaire/migration/zillionaire': typeof ApiPublicV1ZillionaireMigrationZillionaireRoute
   '/api/public/v1/zillionaire/moderation/workload': typeof ApiPublicV1ZillionaireModerationWorkloadRoute
   '/api/public/v1/zillionaire/operations/live': typeof ApiPublicV1ZillionaireOperationsLiveRoute
@@ -3908,6 +3916,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/zillionaire/kyc/reveal': typeof ApiPublicV1ZillionaireKycRevealRoute
   '/api/public/v1/zillionaire/kyc/risk-settings': typeof ApiPublicV1ZillionaireKycRiskSettingsRoute
   '/api/public/v1/zillionaire/kyc/view-doc': typeof ApiPublicV1ZillionaireKycViewDocRoute
+  '/api/public/v1/zillionaire/migration/postgres-sync': typeof ApiPublicV1ZillionaireMigrationPostgresSyncRoute
   '/api/public/v1/zillionaire/migration/zillionaire': typeof ApiPublicV1ZillionaireMigrationZillionaireRoute
   '/api/public/v1/zillionaire/moderation/workload': typeof ApiPublicV1ZillionaireModerationWorkloadRoute
   '/api/public/v1/zillionaire/operations/live': typeof ApiPublicV1ZillionaireOperationsLiveRoute
@@ -4373,6 +4382,7 @@ export interface FileRoutesById {
   '/api/public/v1/zillionaire/kyc/reveal': typeof ApiPublicV1ZillionaireKycRevealRoute
   '/api/public/v1/zillionaire/kyc/risk-settings': typeof ApiPublicV1ZillionaireKycRiskSettingsRoute
   '/api/public/v1/zillionaire/kyc/view-doc': typeof ApiPublicV1ZillionaireKycViewDocRoute
+  '/api/public/v1/zillionaire/migration/postgres-sync': typeof ApiPublicV1ZillionaireMigrationPostgresSyncRoute
   '/api/public/v1/zillionaire/migration/zillionaire': typeof ApiPublicV1ZillionaireMigrationZillionaireRoute
   '/api/public/v1/zillionaire/moderation/workload': typeof ApiPublicV1ZillionaireModerationWorkloadRoute
   '/api/public/v1/zillionaire/operations/live': typeof ApiPublicV1ZillionaireOperationsLiveRoute
@@ -4839,6 +4849,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/kyc/reveal'
     | '/api/public/v1/zillionaire/kyc/risk-settings'
     | '/api/public/v1/zillionaire/kyc/view-doc'
+    | '/api/public/v1/zillionaire/migration/postgres-sync'
     | '/api/public/v1/zillionaire/migration/zillionaire'
     | '/api/public/v1/zillionaire/moderation/workload'
     | '/api/public/v1/zillionaire/operations/live'
@@ -5302,6 +5313,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/kyc/reveal'
     | '/api/public/v1/zillionaire/kyc/risk-settings'
     | '/api/public/v1/zillionaire/kyc/view-doc'
+    | '/api/public/v1/zillionaire/migration/postgres-sync'
     | '/api/public/v1/zillionaire/migration/zillionaire'
     | '/api/public/v1/zillionaire/moderation/workload'
     | '/api/public/v1/zillionaire/operations/live'
@@ -5766,6 +5778,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/kyc/reveal'
     | '/api/public/v1/zillionaire/kyc/risk-settings'
     | '/api/public/v1/zillionaire/kyc/view-doc'
+    | '/api/public/v1/zillionaire/migration/postgres-sync'
     | '/api/public/v1/zillionaire/migration/zillionaire'
     | '/api/public/v1/zillionaire/moderation/workload'
     | '/api/public/v1/zillionaire/operations/live'
@@ -6206,6 +6219,7 @@ export interface RootRouteChildren {
   ApiPublicV1ZillionaireKycRevealRoute: typeof ApiPublicV1ZillionaireKycRevealRoute
   ApiPublicV1ZillionaireKycRiskSettingsRoute: typeof ApiPublicV1ZillionaireKycRiskSettingsRoute
   ApiPublicV1ZillionaireKycViewDocRoute: typeof ApiPublicV1ZillionaireKycViewDocRoute
+  ApiPublicV1ZillionaireMigrationPostgresSyncRoute: typeof ApiPublicV1ZillionaireMigrationPostgresSyncRoute
   ApiPublicV1ZillionaireMigrationZillionaireRoute: typeof ApiPublicV1ZillionaireMigrationZillionaireRoute
   ApiPublicV1ZillionaireModerationWorkloadRoute: typeof ApiPublicV1ZillionaireModerationWorkloadRoute
   ApiPublicV1ZillionaireOperationsLiveRoute: typeof ApiPublicV1ZillionaireOperationsLiveRoute
@@ -8737,6 +8751,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1ZillionaireLiveChatIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/zillionaire/migration/postgres-sync': {
+      id: '/api/public/v1/zillionaire/migration/postgres-sync'
+      path: '/api/public/v1/zillionaire/migration/postgres-sync'
+      fullPath: '/api/public/v1/zillionaire/migration/postgres-sync'
+      preLoaderRoute: typeof ApiPublicV1ZillionaireMigrationPostgresSyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/zillionaire/migration/zillionaire': {
       id: '/api/public/v1/zillionaire/migration/zillionaire'
       path: '/api/public/v1/zillionaire/migration/zillionaire'
@@ -10352,6 +10373,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1ZillionaireKycRiskSettingsRoute:
     ApiPublicV1ZillionaireKycRiskSettingsRoute,
   ApiPublicV1ZillionaireKycViewDocRoute: ApiPublicV1ZillionaireKycViewDocRoute,
+  ApiPublicV1ZillionaireMigrationPostgresSyncRoute:
+    ApiPublicV1ZillionaireMigrationPostgresSyncRoute,
   ApiPublicV1ZillionaireMigrationZillionaireRoute:
     ApiPublicV1ZillionaireMigrationZillionaireRoute,
   ApiPublicV1ZillionaireModerationWorkloadRoute:
