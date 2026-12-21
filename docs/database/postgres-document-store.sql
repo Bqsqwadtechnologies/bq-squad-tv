@@ -22,6 +22,11 @@ create index if not exists fs_documents_collection_idx
   on public.fs_documents (parent_path, collection_id, path);
 create index if not exists fs_documents_data_gin
   on public.fs_documents using gin (data jsonb_path_ops);
+-- Speeds up "newest first" style listings and the data copy cursor.
+create index if not exists fs_documents_updated_idx
+  on public.fs_documents (parent_path, collection_id, updated_at desc);
+-- Planner statistics for the JSONB filters.
+analyze public.fs_documents;
 
 -- Paths deleted after the switch, so old Firestore copies are never re-imported.
 create table if not exists public.fs_tombstones (
@@ -241,6 +246,12 @@ begin
     field_expr := format('(d.data #> %L::text[])', array(select jsonb_array_elements_text(f -> 'keys')));
     case f ->> 'op'
       when 'EQUAL' then
+        -- Scalar equality also uses JSONB containment so the GIN index
+        -- (fs_documents_data_gin) narrows rows instead of scanning the collection.
+        if jsonb_typeof(f -> 'value') in ('string', 'number', 'boolean') then
+          sql := sql || format(' and d.data @> %L::jsonb',
+            public.fs_jsonb_set_deep('{}'::jsonb, array(select jsonb_array_elements_text(f -> 'keys')), f -> 'value'));
+        end if;
         sql := sql || format(' and %s = %L::jsonb', field_expr, f -> 'value');
       when 'LESS_THAN' then
         sql := sql || format(' and jsonb_typeof(%s) = %L and %s < %L::jsonb', field_expr, jsonb_typeof(f -> 'value'), field_expr, f -> 'value');
@@ -249,6 +260,8 @@ begin
       when 'GREATER_THAN_OR_EQUAL' then
         sql := sql || format(' and jsonb_typeof(%s) = %L and %s >= %L::jsonb', field_expr, jsonb_typeof(f -> 'value'), field_expr, f -> 'value');
       when 'ARRAY_CONTAINS' then
+        sql := sql || format(' and d.data @> %L::jsonb',
+          public.fs_jsonb_set_deep('{}'::jsonb, array(select jsonb_array_elements_text(f -> 'keys')), jsonb_build_array(f -> 'value')));
         sql := sql || format(' and jsonb_typeof(%s) = ''array'' and %s @> jsonb_build_array(%L::jsonb)', field_expr, field_expr, f -> 'value');
       else
         raise exception 'fs_query: unsupported op %', f ->> 'op';
