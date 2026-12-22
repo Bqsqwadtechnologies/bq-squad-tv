@@ -62,12 +62,12 @@ jobs:
         env:
           API_BASE_URL: ${{ github.event.inputs.api_base_url || 'https://tv.bqsqwad.com/api/public' }}
         run: |
-          gradle -p android :app:assembleDebug --no-daemon --stacktrace
+          gradle -p android :app:assemblePlayDebug --no-daemon --stacktrace
 
       - name: Verify APK and Extract SHA Fingerprints
         run: |
-          ls -lh android/app/build/outputs/apk/debug/ || exit 1
-          APK_FILE=$(find android/app/build/outputs/apk/debug/ -name "*.apk" | head -n 1)
+          ls -lh android/app/build/outputs/apk/play/debug/ || exit 1
+          APK_FILE=$(find android/app/build/outputs/apk/play/debug/ -name "*.apk" | head -n 1)
           echo "Inspecting $APK_FILE"
           
           mkdir -p build-fingerprints
@@ -82,7 +82,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: bq-sqwad-tv-debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: android/app/build/outputs/apk/play/debug/*.apk
           retention-days: 14
 
       - name: Upload Signing Fingerprints

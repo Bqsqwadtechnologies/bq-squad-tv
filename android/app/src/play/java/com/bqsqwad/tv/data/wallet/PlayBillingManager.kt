@@ -22,7 +22,9 @@ class PlayBillingManager(
     private val scope: CoroutineScope,
     private val onMessage: (String) -> Unit,
     private val onWalletUpdated: () -> Unit,
-) {
+) : StoreBilling {
+    override val storeName = "Google Play"
+
     private val client =
         BillingClient
             .newBuilder(context)
@@ -31,7 +33,7 @@ class PlayBillingManager(
             .build()
     private var details: Map<String, ProductDetails> = emptyMap()
 
-    fun connect(onReady: () -> Unit) {
+    override fun connect(onReady: () -> Unit) {
         if (client.isReady) {
             onReady()
             return
@@ -53,7 +55,7 @@ class PlayBillingManager(
         )
     }
 
-    fun loadProducts(onLoaded: (List<Pair<PlayProductOffer, ProductDetails>>) -> Unit) {
+    override fun loadProducts(onLoaded: (List<StoreOffer>) -> Unit) {
         scope.launch(Dispatchers.IO) {
             runCatching { repository.products() }
                 .onSuccess { offers ->
@@ -75,14 +77,26 @@ class PlayBillingManager(
                             onMessage("Could not load top-up products: " + billingResult.debugMessage)
                         } else {
                             details = queryResult.productDetailsList.associateBy { it.productId }
-                            onLoaded(offers.mapNotNull { offer -> details[offer.productId]?.let { offer to it } })
+                            onLoaded(
+                                offers.mapNotNull { offer ->
+                                    details[offer.productId]?.let {
+                                        StoreOffer(
+                                            productId = offer.productId,
+                                            title = offer.title,
+                                            credits = offer.credits,
+                                            description = offer.description,
+                                            price = it.oneTimePurchaseOfferDetails?.formattedPrice,
+                                        )
+                                    }
+                                },
+                            )
                         }
                     }
                 }.onFailure { onMessage(it.localizedMessage ?: "Could not load wallet products.") }
         }
     }
 
-    fun purchase(
+    override fun purchase(
         activity: Activity,
         productId: String,
     ) {
@@ -118,7 +132,7 @@ class PlayBillingManager(
         }
     }
 
-    fun restore() {
+    override fun restore() {
         client.queryPurchasesAsync(
             QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build(),
         ) { result, purchases ->
@@ -171,7 +185,7 @@ class PlayBillingManager(
         }
     }
 
-    fun close() {
+    override fun close() {
         if (client.isReady)client.endConnection()
     }
 }

@@ -46,6 +46,12 @@ data class VerifyPlayPurchaseResponse(
     val message: String? = null,
 )
 
+data class VerifyAmazonPurchaseRequest(
+    val productId: String,
+    val receiptId: String,
+    val amazonUserId: String,
+)
+
 interface WalletApi {
     @GET("v1/wallet")
     suspend fun wallet(
@@ -66,5 +72,11 @@ interface WalletApi {
     suspend fun verify(
         @Header("Authorization") bearer: String,
         @Body request: VerifyPlayPurchaseRequest,
+    ): VerifyPlayPurchaseResponse
+
+    @POST("v1/wallet/amazon/verify")
+    suspend fun verifyAmazon(
+        @Header("Authorization") bearer: String,
+        @Body request: VerifyAmazonPurchaseRequest,
     ): VerifyPlayPurchaseResponse
 }

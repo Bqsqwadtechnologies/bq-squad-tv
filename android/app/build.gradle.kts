@@ -67,6 +67,21 @@ android {
         )
     }
 
+    // Two store versions of the same app, built by separate workflows:
+    // "play" for Google Play (Google Play Billing) and "amazon" for the Amazon Appstore on
+    // Fire TV and Fire tablets (Amazon In-App Purchasing). Wallet top-ups use the store's own payments.
+    flavorDimensions += "store"
+    productFlavors {
+        create("play") {
+            dimension = "store"
+            buildConfigField("String", "STORE", "\"play\"")
+        }
+        create("amazon") {
+            dimension = "store"
+            buildConfigField("String", "STORE", "\"amazon\"")
+        }
+    }
+
     buildTypes {
         debug {}
 
@@ -158,7 +173,8 @@ dependencies {
     implementation("com.google.android.gms:play-services-cast-framework:22.0.0")
     implementation("androidx.mediarouter:mediarouter:1.8.0")
     implementation("androidx.appcompat:appcompat:1.7.1")
-    implementation("com.android.billingclient:billing-ktx:8.1.0")
+    "playImplementation"("com.android.billingclient:billing-ktx:8.1.0")
+    "amazonImplementation"("com.amazon.device:amazon-appstore-sdk:3.0.9")
     implementation("com.google.android.play:integrity:1.5.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")

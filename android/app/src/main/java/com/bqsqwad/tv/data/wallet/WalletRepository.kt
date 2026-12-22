@@ -54,4 +54,10 @@ class WalletRepository {
         token: String,
         orderId: String?,
     ) = api.verify(bearer(), VerifyPlayPurchaseRequest(productId, token, orderId))
+
+    suspend fun verifyAmazon(
+        productId: String,
+        receiptId: String,
+        amazonUserId: String,
+    ) = api.verifyAmazon(bearer(), VerifyAmazonPurchaseRequest(productId, receiptId, amazonUserId))
 }

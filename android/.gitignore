@@ -5,3 +5,4 @@ app/build/
 *.jks
 *.keystore
 google-services.json
+AppstoreAuthenticationKey.pem

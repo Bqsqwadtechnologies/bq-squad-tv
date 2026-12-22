@@ -22,14 +22,14 @@ jobs:
       - name: Install Android SDK 36
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Unit tests
-        run: gradle -p android :app:testDebugUnitTest
+        run: gradle -p android :app:testPlayDebugUnitTest
       - name: Kotlin lint
         run: gradle -p android :app:ktlintCheck
       - name: Static analysis
         run: gradle -p android :app:detekt
-      - name: Build debug APK
-        run: gradle -p android :app:assembleDebug
+      - name: Build debug APKs (Google Play and Amazon versions)
+        run: gradle -p android :app:assemblePlayDebug :app:assembleAmazonDebug
       - uses: actions/upload-artifact@v4
         with:
           name: bq-sqwad-tv-debug
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: android/app/build/outputs/apk/*/debug/*.apk

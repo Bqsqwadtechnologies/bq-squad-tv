@@ -33,12 +33,12 @@ fun WalletScreen(onBack: () -> Unit) {
     val repo = remember { WalletRepository() }
     var wallet by remember { mutableStateOf<WalletSummary?>(null) }
     var ledger by remember { mutableStateOf<List<LedgerEntry>>(emptyList()) }
-    var products by remember { mutableStateOf<List<Pair<PlayProductOffer, com.android.billingclient.api.ProductDetails>>>(emptyList()) }
+    var products by remember { mutableStateOf<List<StoreOffer>>(emptyList()) }
     var message by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
     val manager =
         remember {
-            PlayBillingManager(
+            createStoreBilling(
                 context,
                 repo,
                 scope,
@@ -78,7 +78,7 @@ fun WalletScreen(onBack: () -> Unit) {
                 onRefresh = { refresh() },
             )
             Spacer(Modifier.height(22.dp))
-            Text("Top up with Google Play", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Top up with " + manager.storeName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
                 "Purchases sync across Android and web. Minimum top-up amount applies.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -87,14 +87,13 @@ fun WalletScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             if (products.isEmpty()) {
                 Text(
-                    "Google Play top-ups are loading or are not configured.",
+                    manager.storeName + " top-ups are loading or are not configured.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
         }
-        itemsIndexed(products, key = { index, pair -> "p" + index + pair.first.productId }) { _, pair ->
-            val (offer, details) = pair
+        itemsIndexed(products, key = { index, offer -> "p" + index + offer.productId }) { _, offer ->
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surface,
@@ -111,7 +110,7 @@ fun WalletScreen(onBack: () -> Unit) {
                         )
                     }
                     Button(onClick = { if (activity != null) manager.purchase(activity, offer.productId) }) {
-                        Text(details.oneTimePurchaseOfferDetails?.formattedPrice ?: "Buy")
+                        Text(offer.price ?: "Buy")
                     }
                 }
             }

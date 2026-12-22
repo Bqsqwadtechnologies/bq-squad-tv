@@ -1,4 +1,4 @@
-name: Build Android Release
+name: Release for Amazon Appstore
 
 on:
   workflow_dispatch:
@@ -8,16 +8,19 @@ on:
         required: false
         default: ""
       version_code:
-        description: "Version code for Google Play (must be higher than the last uploaded build)"
+        description: "Version code for Amazon Appstore (must be higher than the last uploaded build)"
         required: false
         default: "1"
+
+# Builds only the Amazon Appstore version (Fire TV and Fire tablets). The Google Play version
+# has its own workflow (android-release-google-play.yml); the two never build together.
 
 permissions:
   contents: read
 
 jobs:
   release:
-    name: Signed release APK and AAB
+    name: Amazon Appstore version (Amazon In-App Purchasing) — signed APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -100,6 +103,20 @@ jobs:
             echo "Using the app's public Firebase identifiers."
           fi
 
+      - name: Add Amazon Appstore key
+        env:
+          AMAZON_APPSTORE_KEY_PEM: ${{ secrets.AMAZON_APPSTORE_KEY_PEM }}
+        run: |
+          # Amazon In-App Purchasing needs the app's public key (Amazon Developer Console →
+          # your app → Upload Your App File → View public key → download AppstoreAuthenticationKey.pem).
+          if [ -z "$AMAZON_APPSTORE_KEY_PEM" ]; then
+            echo "::warning::AMAZON_APPSTORE_KEY_PEM secret is not set. The app will build, but wallet top-ups won't work on Fire devices until you add it and rebuild."
+          else
+            mkdir -p android/app/src/amazon/assets
+            printf '%s\n' "$AMAZON_APPSTORE_KEY_PEM" > android/app/src/amazon/assets/AppstoreAuthenticationKey.pem
+            echo "Amazon Appstore key added."
+          fi
+
       - name: Build signed release
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -108,19 +125,17 @@ jobs:
           API_BASE_URL: https://tv.bqsqwad.com/api/public
           VERSION_CODE: ${{ github.event.inputs.version_code || '1' }}
           VERSION_NAME: ${{ github.event.inputs.version_name || '1.0.0' }}
-        run: gradle -p android :app:assembleRelease :app:bundleRelease --no-daemon --stacktrace
+        run: gradle -p android :app:assembleAmazonRelease --no-daemon --stacktrace
 
       - name: Check signature and record fingerprints
         run: |
-          APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
-          AAB=$(find android/app/build/outputs/bundle/release -name "*.aab" | head -n 1)
+          APK=$(find android/app/build/outputs/apk/amazon/release -name "*.apk" | head -n 1)
           mkdir -p release-info
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK" | tee release-info/apk-signature.txt
           {
-            echo "### Release build"
+            echo "### Amazon Appstore release build (upload the APK in the Amazon Developer Console)"
             echo "- Version: ${{ github.event.inputs.version_name || '1.0.0' }} (code ${{ github.event.inputs.version_code || '1' }})"
             echo "- APK: $(basename "$APK") ($(du -h "$APK" | cut -f1))"
-            echo "- AAB: $(basename "$AAB") ($(du -h "$AAB" | cut -f1))"
             echo '```'
             cat release-info/apk-signature.txt
             echo '```'
@@ -128,22 +143,16 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: bq-sqwad-tv-release-apk
-          path: android/app/build/outputs/apk/release/*.apk
+          name: bq-sqwad-tv-amazon-apk
+          path: android/app/build/outputs/apk/amazon/release/*.apk
           retention-days: 30
 
       - uses: actions/upload-artifact@v4
         with:
-          name: bq-sqwad-tv-release-aab
-          path: android/app/build/outputs/bundle/release/*.aab
-          retention-days: 30
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-signature
+          name: amazon-release-signature
           path: release-info/
           retention-days: 30
 
       - name: Remove keystore
         if: always()
-        run: rm -f "$RUNNER_TEMP/release.keystore" android/app/google-services.json
+        run: rm -f "$RUNNER_TEMP/release.keystore" android/app/google-services.json android/app/src/amazon/assets/AppstoreAuthenticationKey.pem
