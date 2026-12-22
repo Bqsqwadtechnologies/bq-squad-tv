@@ -445,6 +445,35 @@ function ProducerTeamContent({
                   <label className="block text-xs font-medium text-zinc-300 mb-2">
                     Authorized Scopes ({selectedScopes.length} selected) *
                   </label>
+                  <div className="mb-2 flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        ["Admin", ["upload", "analytics", "comments", "collaboration"]],
+                        ["Uploader", ["upload"]],
+                        ["Analyst", ["analytics"]],
+                        ["Moderator", ["comments"]],
+                        ["Collaborator", ["collaboration", "upload"]],
+                      ] as Array<[string, ProducerScope[]]>
+                    ).map(([label, scopes]) => {
+                      const active =
+                        scopes.length === selectedScopes.length &&
+                        scopes.every((s) => selectedScopes.includes(s));
+                      return (
+                        <button
+                          key={label}
+                          type="button"
+                          onClick={() => setSelectedScopes(scopes)}
+                          className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                            active
+                              ? "border-amber-400 bg-amber-500 text-black"
+                              : "border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10"
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
                   <div className="space-y-2">
                     {PRODUCER_SCOPES.map((scope) => {
                       const isChecked = selectedScopes.includes(scope.id);
