@@ -51,6 +51,11 @@ describe("website and Android payment product configuration", () => {
     expect(products.map((item) => [item.productId, item.creditMinor])).toEqual([
       ["bq_topup_200", 20000],
       ["bq_topup_500", 50000],
+      ["bq_topup_1000", 100000],
+      ["bq_topup_2000", 200000],
+      ["bq_topup_5000", 500000],
+      ["bq_topup_10000", 1000000],
+      ["bq_topup_20000", 2000000],
       ["bq_topup_50000", 5000000],
       ["bq_topup_100000", 10000000],
     ]);

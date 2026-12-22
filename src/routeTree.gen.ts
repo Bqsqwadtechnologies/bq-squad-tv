@@ -299,6 +299,7 @@ import { Route as ApiPublicV1StreamingHlsSplatRouteImport } from './routes/api/p
 import { Route as ApiPublicV1StreamingKeyAssetIdRouteImport } from './routes/api/public/v1/streaming/key/$assetId'
 import { Route as ApiPublicV1TitlesTitleIdRateRouteImport } from './routes/api/public/v1/titles/$titleId/rate'
 import { Route as ApiPublicV1UserLibraryLikedRouteImport } from './routes/api/public/v1/user/library/liked'
+import { Route as ApiPublicV1WalletAmazonVerifyRouteImport } from './routes/api/public/v1/wallet/amazon/verify'
 import { Route as ApiPublicV1WalletGooglePlayProductsRouteImport } from './routes/api/public/v1/wallet/google-play/products'
 import { Route as ApiPublicV1WalletGooglePlayVerifyRouteImport } from './routes/api/public/v1/wallet/google-play/verify'
 import { Route as ApiPublicV1WalletReceiptPaymentIdRouteImport } from './routes/api/public/v1/wallet/receipt/$paymentId'
@@ -2080,6 +2081,12 @@ const ApiPublicV1UserLibraryLikedRoute =
     path: '/api/public/v1/user/library/liked',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1WalletAmazonVerifyRoute =
+  ApiPublicV1WalletAmazonVerifyRouteImport.update({
+    id: '/amazon/verify',
+    path: '/amazon/verify',
+    getParentRoute: () => ApiPublicV1WalletRoute,
+  } as any)
 const ApiPublicV1WalletGooglePlayProductsRoute =
   ApiPublicV1WalletGooglePlayProductsRouteImport.update({
     id: '/google-play/products',
@@ -3412,6 +3419,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/streaming/key/$assetId': typeof ApiPublicV1StreamingKeyAssetIdRoute
   '/api/public/v1/titles/$titleId/rate': typeof ApiPublicV1TitlesTitleIdRateRoute
   '/api/public/v1/user/library/liked': typeof ApiPublicV1UserLibraryLikedRoute
+  '/api/public/v1/wallet/amazon/verify': typeof ApiPublicV1WalletAmazonVerifyRoute
   '/api/public/v1/wallet/google-play/products': typeof ApiPublicV1WalletGooglePlayProductsRoute
   '/api/public/v1/wallet/google-play/verify': typeof ApiPublicV1WalletGooglePlayVerifyRoute
   '/api/public/v1/wallet/receipt/$paymentId': typeof ApiPublicV1WalletReceiptPaymentIdRoute
@@ -3877,6 +3885,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/streaming/key/$assetId': typeof ApiPublicV1StreamingKeyAssetIdRoute
   '/api/public/v1/titles/$titleId/rate': typeof ApiPublicV1TitlesTitleIdRateRoute
   '/api/public/v1/user/library/liked': typeof ApiPublicV1UserLibraryLikedRoute
+  '/api/public/v1/wallet/amazon/verify': typeof ApiPublicV1WalletAmazonVerifyRoute
   '/api/public/v1/wallet/google-play/products': typeof ApiPublicV1WalletGooglePlayProductsRoute
   '/api/public/v1/wallet/google-play/verify': typeof ApiPublicV1WalletGooglePlayVerifyRoute
   '/api/public/v1/wallet/receipt/$paymentId': typeof ApiPublicV1WalletReceiptPaymentIdRoute
@@ -4344,6 +4353,7 @@ export interface FileRoutesById {
   '/api/public/v1/streaming/key/$assetId': typeof ApiPublicV1StreamingKeyAssetIdRoute
   '/api/public/v1/titles/$titleId/rate': typeof ApiPublicV1TitlesTitleIdRateRoute
   '/api/public/v1/user/library/liked': typeof ApiPublicV1UserLibraryLikedRoute
+  '/api/public/v1/wallet/amazon/verify': typeof ApiPublicV1WalletAmazonVerifyRoute
   '/api/public/v1/wallet/google-play/products': typeof ApiPublicV1WalletGooglePlayProductsRoute
   '/api/public/v1/wallet/google-play/verify': typeof ApiPublicV1WalletGooglePlayVerifyRoute
   '/api/public/v1/wallet/receipt/$paymentId': typeof ApiPublicV1WalletReceiptPaymentIdRoute
@@ -4812,6 +4822,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/streaming/key/$assetId'
     | '/api/public/v1/titles/$titleId/rate'
     | '/api/public/v1/user/library/liked'
+    | '/api/public/v1/wallet/amazon/verify'
     | '/api/public/v1/wallet/google-play/products'
     | '/api/public/v1/wallet/google-play/verify'
     | '/api/public/v1/wallet/receipt/$paymentId'
@@ -5277,6 +5288,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/streaming/key/$assetId'
     | '/api/public/v1/titles/$titleId/rate'
     | '/api/public/v1/user/library/liked'
+    | '/api/public/v1/wallet/amazon/verify'
     | '/api/public/v1/wallet/google-play/products'
     | '/api/public/v1/wallet/google-play/verify'
     | '/api/public/v1/wallet/receipt/$paymentId'
@@ -5743,6 +5755,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/streaming/key/$assetId'
     | '/api/public/v1/titles/$titleId/rate'
     | '/api/public/v1/user/library/liked'
+    | '/api/public/v1/wallet/amazon/verify'
     | '/api/public/v1/wallet/google-play/products'
     | '/api/public/v1/wallet/google-play/verify'
     | '/api/public/v1/wallet/receipt/$paymentId'
@@ -8372,6 +8385,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1UserLibraryLikedRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/wallet/amazon/verify': {
+      id: '/api/public/v1/wallet/amazon/verify'
+      path: '/amazon/verify'
+      fullPath: '/api/public/v1/wallet/amazon/verify'
+      preLoaderRoute: typeof ApiPublicV1WalletAmazonVerifyRouteImport
+      parentRoute: typeof ApiPublicV1WalletRoute
+    }
     '/api/public/v1/wallet/google-play/products': {
       id: '/api/public/v1/wallet/google-play/products'
       path: '/google-play/products'
@@ -9642,6 +9662,7 @@ interface ApiPublicV1WalletRouteChildren {
   ApiPublicV1WalletSummaryRoute: typeof ApiPublicV1WalletSummaryRoute
   ApiPublicV1WalletTopupsRoute: typeof ApiPublicV1WalletTopupsRoute
   ApiPublicV1WalletWatchHistoryRoute: typeof ApiPublicV1WalletWatchHistoryRoute
+  ApiPublicV1WalletAmazonVerifyRoute: typeof ApiPublicV1WalletAmazonVerifyRoute
   ApiPublicV1WalletGooglePlayProductsRoute: typeof ApiPublicV1WalletGooglePlayProductsRoute
   ApiPublicV1WalletGooglePlayVerifyRoute: typeof ApiPublicV1WalletGooglePlayVerifyRoute
   ApiPublicV1WalletReceiptPaymentIdRoute: typeof ApiPublicV1WalletReceiptPaymentIdRoute
@@ -9655,6 +9676,7 @@ const ApiPublicV1WalletRouteChildren: ApiPublicV1WalletRouteChildren = {
   ApiPublicV1WalletSummaryRoute: ApiPublicV1WalletSummaryRoute,
   ApiPublicV1WalletTopupsRoute: ApiPublicV1WalletTopupsRoute,
   ApiPublicV1WalletWatchHistoryRoute: ApiPublicV1WalletWatchHistoryRoute,
+  ApiPublicV1WalletAmazonVerifyRoute: ApiPublicV1WalletAmazonVerifyRoute,
   ApiPublicV1WalletGooglePlayProductsRoute:
     ApiPublicV1WalletGooglePlayProductsRoute,
   ApiPublicV1WalletGooglePlayVerifyRoute:
