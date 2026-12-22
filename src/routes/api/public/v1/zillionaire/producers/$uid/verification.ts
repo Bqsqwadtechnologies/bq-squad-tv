@@ -19,6 +19,8 @@ const schema = z
         "revoke",
         "grant_blue_tick",
         "revoke_blue_tick",
+        // Protected owner only: verify a producer directly, without KYC documents.
+        "verify_without_kyc",
       ])
       .optional(),
     // The Blue Tick actions accept an optional note; every other review needs a reason.
@@ -31,6 +33,7 @@ const schema = z
     (value) =>
       value.action === "grant_blue_tick" ||
       value.action === "revoke_blue_tick" ||
+      value.action === "verify_without_kyc" ||
       value.reason.length >= 3,
     { message: "Give a reason of at least 3 characters.", path: ["reason"] },
   );
@@ -128,7 +131,60 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/producers/$uid/
               "You cannot review your own producer verification.",
             );
           const fs = await Firestore.create();
-          await requireZillionaireModule(fs, reviewer, "producers");
+          const reviewerAccess = await requireZillionaireModule(fs, reviewer, "producers");
+          if (body.action === "verify_without_kyc") {
+            if (!reviewerAccess.isZillionaireOwner) {
+              throw new ApiError(
+                403,
+                "OWNER_ONLY",
+                "Only the Zillionaire owner can verify a producer without KYC.",
+              );
+            }
+            const target = await fs.getDoc("users/" + uid);
+            if (!target) throw new ApiError(404, "USER_NOT_FOUND", "This account was not found.");
+            const now = new Date().toISOString();
+            const existing = await fs.getDoc("producers/" + uid);
+            const fromStatus =
+              typeof existing?.["verificationStatus"] === "string"
+                ? existing["verificationStatus"]
+                : "NOT_SUBMITTED";
+            await fs.set("producers/" + uid, {
+              ...(existing ?? {
+                uid,
+                displayName: target["displayName"] ?? target["email"] ?? "Producer",
+                email: target["email"] ?? null,
+                createdAt: now,
+              }),
+              verificationStatus: "APPROVED",
+              verified: true,
+              planStatus: "ACTIVE",
+              verificationReviewedAt: now,
+              verificationReviewedBy: reviewer.uid,
+              verificationReviewReason: body.reason || "Verified by the Zillionaire without KYC",
+              verificationLastAction: "verify_without_kyc",
+              kycWaivedBy: reviewer.uid,
+              kycWaivedAt: now,
+              updatedAt: now,
+            });
+            const roleTags = Array.isArray(target["roleTags"])
+              ? (target["roleTags"] as unknown[]).filter((t): t is string => typeof t === "string")
+              : [];
+            if (!roleTags.includes("producer")) {
+              await fs.patchDoc("users/" + uid, {
+                roleTags: [...roleTags, "producer"],
+                updatedAt: now,
+              });
+            }
+            await writeAuditLog(fs, {
+              actorUid: reviewer.uid,
+              action: "producer.verified_without_kyc",
+              targetType: "producer",
+              targetId: uid,
+              reason: body.reason || "Verified by the Zillionaire without KYC",
+              metadata: { fromStatus, toStatus: "APPROVED" },
+            });
+            return Response.json({ uid, verificationStatus: "APPROVED", action: body.action });
+          }
           const producer = await fs.getDoc("producers/" + uid);
           if (!producer)
             throw new ApiError(404, "PRODUCER_NOT_FOUND", "The producer account was not found.");

@@ -176,7 +176,9 @@ export async function resolvePlatformAccess(
   const claimedProducer = Boolean(customClaims["producer"]) || storedRoles.includes("producer");
   const producer = claimedProducer ? await fs.getDoc("producers/" + uid) : null;
   const producerPlanActive = producer?.["planStatus"] === "ACTIVE";
-  const producerVerified = producer?.["verificationStatus"] === "APPROVED";
+  // Older approval paths stored "approved" in lowercase; both mean verified.
+  const producerVerified =
+    String(producer?.["verificationStatus"] ?? "").toUpperCase() === "APPROVED";
 
   if (claimedProducer && producerPlanActive && producerVerified) {
     roles.push("producer");

@@ -348,25 +348,66 @@ function ZillionaireProducersContent({
     }
   }
 
+  async function verifyWithoutKyc(p: ProducerItem) {
+    const note = window.prompt(
+      `Verify ${p.displayName} as a producer without KYC documents? They get full Producer Studio access, earnings and withdrawals. Optional reason:`,
+      "",
+    );
+    if (note === null) return;
+    setBlueTickBusyId(p.id);
+    setError("");
+    try {
+      const headers = await getWebAuthHeaders(token);
+      headers["Content-Type"] = "application/json";
+      const res = await fetch(`/api/public/v1/zillionaire/producers/${p.id}/verification`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ action: "verify_without_kyc", reason: note.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || "Could not verify this producer.");
+      setSuccessMessage(`${p.displayName} is now a verified producer.`);
+      void fetchProducers();
+      setTimeout(() => setSuccessMessage(""), 5000);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Could not verify this producer.");
+    } finally {
+      setBlueTickBusyId("");
+    }
+  }
+
   function blueTickButton(p: ProducerItem) {
     return (
-      <button
-        type="button"
-        disabled={blueTickBusyId === p.id}
-        onClick={() => void changeBlueTick(p)}
-        className={`px-2.5 py-1 rounded-lg border font-bold text-xs transition disabled:opacity-50 ${
-          p.blueTickActive
-            ? "border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300"
-            : "border-sky-500/30 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300"
-        }`}
-        title={p.blueTickActive ? "Remove the public Blue Tick" : "Give the public Blue Tick"}
-      >
-        {blueTickBusyId === p.id
-          ? "Saving…"
-          : p.blueTickActive
-            ? "Revoke Blue Tick"
-            : "Grant Blue Tick"}
-      </button>
+      <>
+        {account.isOwner && p.verificationStatus !== "APPROVED" && (
+          <button
+            type="button"
+            disabled={blueTickBusyId === p.id}
+            onClick={() => void verifyWithoutKyc(p)}
+            className="mr-1 px-2.5 py-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 font-bold text-xs transition disabled:opacity-50"
+            title="Verify this producer directly, without KYC documents"
+          >
+            Verify without KYC
+          </button>
+        )}
+        <button
+          type="button"
+          disabled={blueTickBusyId === p.id}
+          onClick={() => void changeBlueTick(p)}
+          className={`px-2.5 py-1 rounded-lg border font-bold text-xs transition disabled:opacity-50 ${
+            p.blueTickActive
+              ? "border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300"
+              : "border-sky-500/30 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300"
+          }`}
+          title={p.blueTickActive ? "Remove the public Blue Tick" : "Give the public Blue Tick"}
+        >
+          {blueTickBusyId === p.id
+            ? "Saving…"
+            : p.blueTickActive
+              ? "Revoke Blue Tick"
+              : "Grant Blue Tick"}
+        </button>
+      </>
     );
   }
 

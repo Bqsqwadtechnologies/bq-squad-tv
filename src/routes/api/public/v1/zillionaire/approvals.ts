@@ -1402,7 +1402,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                 } else if (type === "producer") {
                   await fs.patchDoc(`producers/${rawId}`, {
                     verified: isApprove,
-                    verificationStatus: isApprove ? "approved" : "rejected",
+                    // Upper case, as the access check and the KYC review use.
+                    verificationStatus: isApprove ? "APPROVED" : "REJECTED",
                     reviewNotes: notes,
                     rejectionReason: isApprove ? null : notes,
                     reviewedAt: now,

@@ -30,7 +30,7 @@ global.fetch = vi.fn((url: any) => {
       ok: true,
       json: () =>
         Promise.resolve({
-          producerStatus: "ACTIVE",
+          producerStatus: "APPROVED",
           earningsBalanceMinor: 250000,
           earningsLifetimeMinor: 1200000,
           currency: "USD",

@@ -15,7 +15,7 @@ export const Route = createFileRoute("/api/public/v1/producer/mobile-summary")({
         try {
           const user = await requireUser(request);
           const fs = await Firestore.create();
-          await requirePlatformRole(fs, user, "producer");
+          const access = await requirePlatformRole(fs, user, "producer");
           const [producer, profile, channels] = await Promise.all([
             fs.getDoc("producers/" + user.uid),
             fs.getDoc("users/" + user.uid),
@@ -42,7 +42,14 @@ export const Route = createFileRoute("/api/public/v1/producer/mobile-summary")({
                 ? amount(producer?.["earningsBalanceMinor"])
                 : 0;
           return Response.json({
-            producerStatus:
+            // Verification state for the console: the Zillionaire owner's own studio is always
+            // verified; everyone else shows their KYC review state ("APPROVED", "PENDING", ...).
+            producerStatus: access.isZillionaireOwner
+              ? "APPROVED"
+              : typeof producer?.["verificationStatus"] === "string"
+                ? String(producer["verificationStatus"]).toUpperCase()
+                : "NOT_SUBMITTED",
+            planStatus:
               typeof producer?.["planStatus"] === "string" ? producer["planStatus"] : "UNKNOWN",
             earningsBalanceMinor,
             earningsLifetimeMinor:
