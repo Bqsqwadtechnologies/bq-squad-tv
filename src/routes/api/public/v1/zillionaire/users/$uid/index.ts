@@ -7,6 +7,8 @@ import { isProtectedZillionaire, requireZillionaireModule } from "@/lib/server/r
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { requireStepUp } from "@/lib/server/zillionaire-access";
 import { currencyForCountry, normalizeCountryCode } from "@/lib/server/currency";
+import { roundRate } from "@/lib/server/pricing";
+import { readViewerCustomPricing } from "@/lib/server/viewer-custom-price";
 
 const actionSchema = z.discriminatedUnion("action", [
   z.object({
@@ -65,6 +67,17 @@ const actionSchema = z.discriminatedUnion("action", [
     action: z.literal("wallet_adjust"),
     type: z.enum(["CREDIT", "DEBIT"]),
     amountMinor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+    reason: z.string().trim().min(3).max(1000),
+  }),
+  z.object({
+    action: z.literal("custom_price"),
+    // "percent": pay this % of every title's normal price (0 = free, 50 = half price).
+    // "fixed": pay this per-minute rate (wallet currency, minor units) on every paid title.
+    // "clear": back to normal prices.
+    mode: z.enum(["percent", "fixed", "clear"]),
+    percent: z.number().min(0).max(1000).optional(),
+    ratePerMinuteMinor: z.number().min(0).max(1_000_000_000).optional(),
+    expiresAt: z.string().datetime().nullable().optional(),
     reason: z.string().trim().min(3).max(1000),
   }),
   z.object({
@@ -147,6 +160,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/$uid/")({
               parentalPinConfigured: Boolean(userDoc["parentalPinHash"]),
               riskScore: Number(userDoc["riskScore"] || 0),
               authRevocationTime: userDoc["authRevocationTime"] || null,
+              customPricing: readViewerCustomPricing(userDoc["customPricing"]),
             },
             wallet: {
               balanceMinor: Number(walletDoc["balanceMinor"] || 0),
@@ -519,6 +533,54 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/$uid/")({
               createdAt: now,
             });
             return Response.json({ success: true, notificationId: notifId });
+          }
+
+          if (body.action === "custom_price") {
+            let customPricing: Record<string, unknown> | null = null;
+            if (body.mode === "percent") {
+              if (body.percent === undefined) {
+                throw new ApiError(400, "PERCENT_REQUIRED", "Enter the percentage of the normal price.");
+              }
+              customPricing = { mode: "percent", percent: body.percent };
+            } else if (body.mode === "fixed") {
+              if (body.ratePerMinuteMinor === undefined) {
+                throw new ApiError(400, "RATE_REQUIRED", "Enter the per-minute price.");
+              }
+              const wallet = (await fs.get(`wallets/${uid}`)) || {};
+              const currency =
+                typeof wallet["currency"] === "string" && wallet["currency"]
+                  ? (wallet["currency"] as string)
+                  : currencyForCountry(
+                      typeof userDoc["country"] === "string" ? userDoc["country"] : null,
+                    );
+              customPricing = {
+                mode: "fixed",
+                currency,
+                ratePerMinuteMinor: roundRate(body.ratePerMinuteMinor),
+              };
+            }
+            if (customPricing) {
+              customPricing["expiresAt"] = body.expiresAt ?? null;
+              customPricing["setBy"] = actor.uid;
+              customPricing["setAt"] = now;
+              customPricing["note"] = body.reason;
+            }
+            await fs.patchDoc(`users/${uid}`, { customPricing, updatedAt: now });
+            await fs.set(`auditLog/${auditId}`, {
+              actorUid: actor.uid,
+              actorEmail: actor.email || null,
+              action: customPricing ? "viewer.custom_price.set" : "viewer.custom_price.clear",
+              targetType: "user",
+              targetId: uid,
+              before: userDoc["customPricing"] ?? null,
+              after: customPricing,
+              reason: body.reason,
+              createdAt: now,
+            });
+            return Response.json({
+              success: true,
+              customPricing: readViewerCustomPricing(customPricing),
+            });
           }
 
           if (body.action === "wallet_adjust") {

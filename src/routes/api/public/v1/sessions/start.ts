@@ -16,7 +16,12 @@ import {
 } from "@/lib/server/guest-viewer";
 import { z } from "zod";
 import { ApiError, Firestore, encodeFields } from "@/lib/server/firebase-admin";
-import { errorBody, getUserProfile, getWallet, parseBody, requireUser } from "@/lib/server/api";
+import { errorBody, getWallet, parseBody, requireUser, userProfileFromDoc } from "@/lib/server/api";
+import {
+  applyViewerCustomPrice,
+  customPriceIsFree,
+  readViewerCustomPricing,
+} from "@/lib/server/viewer-custom-price";
 import { assertContentAgeEligibility } from "@/lib/server/content-rating";
 import { assertContentPlaybackRights, type PlaybackPlatform } from "@/lib/server/content-rights";
 import { consumeIntegrityChallenge } from "@/lib/server/integrity-challenge";
@@ -321,7 +326,9 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
             );
           }
 
-          const profile = await getUserProfile(fs, user.uid);
+          const viewerDoc = guest ? null : await fs.getDoc(`users/${user.uid}`);
+          const profile = userProfileFromDoc(viewerDoc);
+          const viewerCustomPricing = readViewerCustomPricing(viewerDoc?.["customPricing"]);
           assertContentAgeEligibility(
             profile.adultEligible,
             channel["adultOnly"] === true || asset["adultOnly"] === true,
@@ -399,6 +406,8 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
           // Private previews (preview playback grants) are unbilled and never public.
           const isExplicitOwnerFree =
             currencySpecificRate === 0 ||
+            // The Zillionaire gave this viewer a free custom price.
+            customPriceIsFree(viewerCustomPricing, walletCurrency) ||
             // Approved as "Free in every region" in the approvals inbox.
             asset["pricingMode"] === "free" ||
             (pricing.promoPricingWindows &&
@@ -449,7 +458,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
             rateDefaults && typeof rateDefaults === "object"
               ? (rateDefaults as Record<string, unknown>)[currency]
               : undefined;
-          const ratePerMinuteMinor = paidPlayback
+          const normalRatePerMinuteMinor = paidPlayback
             ? requirePerMinuteRate(
                 currencySpecificRate ??
                   asset["ratePerMinuteMinor"] ??
@@ -459,6 +468,14 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
                 "ratePerMinuteMinor",
               )
             : 0;
+          // A custom price the Zillionaire set for this viewer replaces the normal rate.
+          const customRate = applyViewerCustomPrice(
+            normalRatePerMinuteMinor,
+            viewerCustomPricing,
+            currency,
+          );
+          const ratePerMinuteMinor =
+            paidPlayback && customRate > 0 ? customRate : normalRatePerMinuteMinor;
           if (paidPlayback && !(ratePerMinuteMinor > 0)) {
             throw new ApiError(
               503,

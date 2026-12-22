@@ -1,4 +1,8 @@
 import { useState, useEffect, useMemo, FormEvent } from "react";
+import {
+  ViewerCustomPriceButton,
+  type ViewerCustomPricing,
+} from "@/components/zillionaire/ViewerCustomPriceButton";
 import { createFileRoute } from "@tanstack/react-router";
 import { ConsolePageGuard } from "@/components/ConsolePageGuard";
 import {
@@ -79,6 +83,7 @@ interface UserProfileDetails {
     parentalPinConfigured: boolean;
     riskScore: number;
     authRevocationTime: string | null;
+    customPricing?: ViewerCustomPricing;
   };
   wallet: {
     balanceMinor: number;
@@ -655,6 +660,13 @@ function ZillionaireViewersPage({
                           <Wallet className="w-3.5 h-3.5" />
                           <span>Adjust Balance</span>
                         </button>
+
+                        <ViewerCustomPriceButton
+                          pricing={userDetails.profile.customPricing ?? null}
+                          currency={userDetails.wallet.currency || "NGN"}
+                          busy={submittingAction}
+                          onSubmit={(payload) => handleExecuteAction(payload)}
+                        />
 
                         {userDetails.profile.accountStatus === "ACTIVE" ? (
                           <button
