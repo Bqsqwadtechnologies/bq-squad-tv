@@ -357,22 +357,22 @@ function HomePage() {
         <AdRotator slot="home_banner" anchor="top" className="mb-6" />
         <AdInterstitial />
         {/* Welcome Banner Card */}
-        <section className="relative overflow-hidden rounded-3xl border border-blue-200/50 bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-900 p-6 sm:p-9 text-white shadow-lg">
+        <section className="keep-dark relative overflow-hidden rounded-3xl border border-blue-200/50 bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-900 p-6 sm:p-9 text-white shadow-lg">
           <div className="relative z-10 max-w-xl">
             <div className="flex items-center gap-2">
-              <span className="grid h-7 w-7 place-items-center rounded-lg bg-yellow-400/20 text-yellow-300">
+              <span className="grid h-7 w-7 place-items-center rounded-lg bg-white/20 text-white">
                 <Sparkles size={16} />
               </span>
-              <span className="text-xs font-bold uppercase tracking-wider text-yellow-300">
+              <span className="text-xs font-bold uppercase tracking-wider text-white">
                 Welcome to BQ SQWAD TV
               </span>
             </div>
             <h1 className="mt-3 text-2xl font-black uppercase tracking-tight sm:text-4xl text-white">
               PREMIUM ENTERTAINMENT ON BQ SQWAD TV
             </h1>
-            <p className="mt-2 text-sm text-blue-100 sm:text-base leading-relaxed">
-              Keep watching and earn more rewards. Enjoy blockbuster movies, hit series and curated
-              entertainment on your terms.
+            <p className="mt-2 text-sm text-white/90 sm:text-base leading-relaxed">
+              Watch as you go. Blockbuster movies, binge-worthy series and exclusive premieres — pay
+              only for what you watch and earn rewards every time you press play.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link
