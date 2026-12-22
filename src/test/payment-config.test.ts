@@ -49,7 +49,11 @@ describe("website and Android payment product configuration", () => {
   it("offers the standard naira top-ups, smallest first, when pricing is not configured", () => {
     const products = getGooglePlayProducts({});
     expect(products.map((item) => [item.productId, item.creditMinor])).toEqual([
+      ["bq_topup_30", 3000],
+      ["bq_topup_50", 5000],
+      ["bq_topup_100", 10000],
       ["bq_topup_200", 20000],
+      ["bq_topup_300", 30000],
       ["bq_topup_500", 50000],
       ["bq_topup_1000", 100000],
       ["bq_topup_2000", 200000],
@@ -63,7 +67,7 @@ describe("website and Android payment product configuration", () => {
 
   it("lets pricing config override or hide a standard top-up", () => {
     const products = getGooglePlayProducts({
-      googlePlayProducts: [{ ...STANDARD_GOOGLE_PLAY_TOPUPS[0], active: false }],
+      googlePlayProducts: [{ ...STANDARD_GOOGLE_PLAY_TOPUPS[3], active: false }],
     });
     expect(products.some((item) => item.productId === "bq_topup_200")).toBe(false);
     expect(products).toHaveLength(STANDARD_GOOGLE_PLAY_TOPUPS.length - 1);

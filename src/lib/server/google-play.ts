@@ -100,7 +100,11 @@ export type GooglePlayProduct = {
  * active: false, hides) the built-in row.
  */
 export const STANDARD_GOOGLE_PLAY_TOPUPS = [
+  { naira: 30, productId: "bq_topup_30" },
+  { naira: 50, productId: "bq_topup_50" },
+  { naira: 100, productId: "bq_topup_100" },
   { naira: 200, productId: "bq_topup_200" },
+  { naira: 300, productId: "bq_topup_300" },
   { naira: 500, productId: "bq_topup_500" },
   { naira: 1_000, productId: "bq_topup_1000" },
   { naira: 2_000, productId: "bq_topup_2000" },
