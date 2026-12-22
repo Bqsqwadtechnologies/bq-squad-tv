@@ -7,7 +7,11 @@ const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "x-content-type-options": "nosniff",
   "x-frame-options": "DENY",
   "referrer-policy": "strict-origin-when-cross-origin",
-  "permissions-policy": "camera=(self), microphone=(), geolocation=()",
+  // The site itself may use the camera and microphone (watch-party calls, voice notes, going
+  // live, KYC selfies). "microphone=()" used to block the mic for everyone, so the browser
+  // refused instantly without ever showing its permission prompt. Other sites embedding us
+  // still get neither.
+  "permissions-policy": "camera=(self), microphone=(self), geolocation=()",
   "content-security-policy-report-only":
     "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; connect-src 'self' https://accounts.google.com https://oauth2.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.supabase.co https://*.lovable.cloud https://*.lovable.app https://*.backblazeb2.com; frame-src 'self' https://accounts.google.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
   "content-security-policy":

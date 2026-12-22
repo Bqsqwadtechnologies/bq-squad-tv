@@ -27,6 +27,7 @@ import { WatchPartyCall } from "@/components/WatchPartyCall";
 import { OpenInAppBanner } from "@/components/OpenInAppBanner";
 import { WatchPartyUpNext, type PartyQueueItem } from "@/components/WatchPartyUpNext";
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
+import { formatMinor } from "@/lib/money-format";
 import { VoiceNotePlayer, VoiceNoteRecorder } from "@/components/party/VoiceNote";
 
 interface Participant {
@@ -66,6 +67,8 @@ interface PartyState {
   everyoneControls?: boolean;
   controlledBy?: string;
   syncedAt?: string;
+  /** Server clock when this state was read, to work out the room's live position. */
+  serverNow?: string;
   sponsors?: Record<string, { payerUid: string; payerName: string; since: string }>;
   queue?: PartyQueueItem[];
   contentRating: string;
@@ -121,6 +124,17 @@ function WatchPartyPage() {
   const [streamBusy, setStreamBusy] = useState(false);
   const [streamNote, setStreamNote] = useState("");
   const [needsTopUp, setNeedsTopUp] = useState(false);
+  /** What this viewer's stream has cost so far, from the server's billing heartbeat. */
+  const [billing, setBilling] = useState<{
+    chargedMinor: number;
+    balanceMinor: number | null;
+    currency: string;
+    paid: boolean;
+  } | null>(null);
+  /** Server clock minus this device's clock, so every viewer agrees on "now". */
+  const clockOffsetRef = useRef(0);
+  /** Set while the page itself moves the video, so that jump is not re-broadcast to the room. */
+  const remoteSeekUntilRef = useRef(0);
   const sessionRef = useRef("");
   const leaseTokenRef = useRef("");
   const sequenceRef = useRef(0);
@@ -136,6 +150,9 @@ function WatchPartyPage() {
   const pendingNewTitleRef = useRef(false);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  /** The newest room state, for timers that would otherwise see an old copy. */
+  const latestPartyRef = useRef<PartyState | null>(null);
+  latestPartyRef.current = party;
   const isHost = party ? party.hostUid === currentUid : false;
   const canControl =
     !!party &&
@@ -143,6 +160,50 @@ function WatchPartyPage() {
     (isHost ||
       party.everyoneControls === true ||
       (party.controllerUids ?? []).includes(currentUid));
+
+  /** Remember how far this device's clock is from the server's. */
+  function noteServerClock(data: { serverNow?: string }) {
+    const server = data.serverNow ? Date.parse(data.serverNow) : Number.NaN;
+    if (Number.isFinite(server)) clockOffsetRef.current = server - Date.now();
+  }
+
+  /**
+   * Where the room is right now. The stored time is the moment of the last play/pause/seek;
+   * while playing, the room has moved on since then, so add the time that has passed.
+   * Using the stored time as-is pulled players back to the same scene again and again.
+   */
+  function roomPosition(state: Pick<PartyState, "currentTime" | "playbackState" | "syncedAt">) {
+    const base = Number(state.currentTime) || 0;
+    if (state.playbackState !== "playing" || !state.syncedAt) return base;
+    const synced = Date.parse(state.syncedAt);
+    if (!Number.isFinite(synced)) return base;
+    const elapsed = (Date.now() + clockOffsetRef.current - synced) / 1000;
+    // Ignore nonsense from a badly set clock rather than jumping far away.
+    if (!(elapsed > 0) || elapsed > 6 * 60 * 60) return base;
+    const v = videoRef.current;
+    const end = v && Number.isFinite(v.duration) && v.duration > 0 ? v.duration : Infinity;
+    return Math.min(base + elapsed, end);
+  }
+
+  /** Move the video without telling the room about it (it is following the room). */
+  function seekQuietly(video: HTMLVideoElement, seconds: number) {
+    remoteSeekUntilRef.current = Date.now() + 2000;
+    video.currentTime = Math.max(0, seconds);
+  }
+
+  function readBilling(result: Record<string, unknown>, paid?: boolean) {
+    const currency = typeof result["currency"] === "string" ? result["currency"] : "NGN";
+    const charged = Number(result["sessionTotalMinor"]);
+    const balance = Number(result["walletBalanceMinor"]);
+    setBilling((prev) => ({
+      chargedMinor: Number.isFinite(charged) && charged >= 0 ? charged : (prev?.chargedMinor ?? 0),
+      // Only show the balance when it is this viewer's own wallet.
+      balanceMinor:
+        payerRef.current === currentUidRef.current && Number.isFinite(balance) ? balance : null,
+      currency,
+      paid: paid ?? prev?.paid ?? true,
+    }));
+  }
 
   async function sessionApi(path: string, init: RequestInit = {}) {
     const fresh = (await restoreWebSession()) ?? token;
@@ -198,7 +259,10 @@ function WatchPartyPage() {
       payerRef.current = String(result["payerUid"] ?? currentUid);
       streamTitleRef.current = String(party.contentAssetId ?? party.channelId ?? "");
       setPlaybackUrl(url);
-      const paid = result["paidPlayback"] !== false && Number(result["ratePerMinuteMinor"]) > 0;
+      const paid =
+        result["paidPlayback"] !== false &&
+        (Number(result["ratePerMinuteExactMinor"]) > 0 || Number(result["ratePerMinuteMinor"]) > 0);
+      readBilling({ ...result, sessionTotalMinor: 0 }, paid);
       const payerName =
         Object.values(party.sponsors ?? {}).find((s) => s.payerUid === payerRef.current)
           ?.payerName ?? "Someone";
@@ -213,7 +277,7 @@ function WatchPartyPage() {
       setTimeout(() => {
         const video = videoRef.current;
         if (!video || !party) return;
-        video.currentTime = resumeAt ?? (party.currentTime || 0);
+        seekQuietly(video, resumeAt ?? roomPosition(latestPartyRef.current ?? party));
         if (resumeAt !== null ? wasPlaying : party.playbackState === "playing")
           video.play().catch(() => {});
       }, 600);
@@ -287,6 +351,7 @@ function WatchPartyPage() {
       )
         .then((result) => {
           sequenceRef.current = clientSequence;
+          readBilling(result);
           if (typeof result["leaseToken"] === "string")
             leaseTokenRef.current = result["leaseToken"];
           if (result["switchToOwnWallet"] === true) {
@@ -368,6 +433,7 @@ function WatchPartyPage() {
         if (!res.ok) throw new Error(data.message || data.error || "Failed to load watch party");
 
         if (active) {
+          noteServerClock(data);
           setParty(data);
           chatSinceRef.current = typeof data.lastChatAt === "string" ? data.lastChatAt : null;
           lastAppliedSyncRef.current = String(data.syncedAt ?? "");
@@ -408,6 +474,7 @@ function WatchPartyPage() {
         );
         if (res.ok) {
           const data: PartyState = await res.json();
+          noteServerClock(data);
           if (data.chatUnchanged) {
             setParty((prev) => ({ ...data, chatMessages: prev?.chatMessages ?? [] }));
           } else {
@@ -461,8 +528,9 @@ function WatchPartyPage() {
             } else if (data.playbackState === "paused" && !v.paused) {
               v.pause();
             }
-            if (Math.abs(v.currentTime - data.currentTime) > 3) {
-              v.currentTime = data.currentTime;
+            const target = roomPosition(data);
+            if (Math.abs(v.currentTime - target) > 3) {
+              seekQuietly(v, target);
             }
           }
         }
@@ -568,7 +636,7 @@ function WatchPartyPage() {
     const time = seekTime !== undefined ? seekTime : videoRef.current?.currentTime || 0;
     lastOwnSyncRef.current = Date.now();
     try {
-      await fetch(`/api/public/v1/watch-parties/${encodeURIComponent(partyId)}`, {
+      const syncRes = await fetch(`/api/public/v1/watch-parties/${encodeURIComponent(partyId)}`, {
         method: "POST",
         headers: await getWebAuthHeaders(token),
         body: JSON.stringify({
@@ -577,9 +645,20 @@ function WatchPartyPage() {
           currentTime: time,
         }),
       });
+      const synced = (await syncRes.json().catch(() => ({}))) as { syncedAt?: string };
+      // This device made this change, so it must not "catch up" to it later.
+      if (typeof synced.syncedAt === "string") {
+        lastAppliedSyncRef.current = synced.syncedAt;
+        noteServerClock({ serverNow: synced.syncedAt });
+      }
       setParty((prev) =>
         prev
-          ? { ...prev, playbackState: action === "play" ? "playing" : "paused", currentTime: time }
+          ? {
+              ...prev,
+              playbackState: action === "play" ? "playing" : "paused",
+              currentTime: time,
+              ...(typeof synced.syncedAt === "string" ? { syncedAt: synced.syncedAt } : {}),
+            }
           : prev,
       );
       if (videoRef.current) {
@@ -680,7 +759,7 @@ function WatchPartyPage() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-[#020817] flex items-center justify-center text-white p-4">
+      <main className="keep-dark min-h-screen bg-[#020817] flex items-center justify-center text-white p-4">
         <p className="text-cyan-400 animate-pulse text-sm">Connecting to Watch Party…</p>
       </main>
     );
@@ -688,7 +767,7 @@ function WatchPartyPage() {
 
   if (error || !party) {
     return (
-      <main className="min-h-screen bg-[#020817] flex flex-col items-center justify-center text-white p-4">
+      <main className="keep-dark min-h-screen bg-[#020817] flex flex-col items-center justify-center text-white p-4">
         <div className="max-w-md w-full bg-slate-900/80 border border-red-500/30 rounded-2xl p-6 text-center">
           <p className="text-red-400 font-bold mb-4">{error || "Watch party unavailable."}</p>
           <Link
@@ -703,7 +782,7 @@ function WatchPartyPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#020817] text-white flex flex-col">
+    <main className="keep-dark min-h-screen bg-[#020817] text-white flex flex-col">
       {/* Top Header */}
       <header className="h-14 border-b border-white/10 px-4 flex items-center justify-between bg-black/40 backdrop-blur sticky top-0 z-20">
         <div className="flex items-center gap-3">
@@ -815,6 +894,8 @@ function WatchPartyPage() {
                   if (canControl && party.playbackState !== "paused") handleHostPlayback("pause");
                 }}
                 onSeeked={() => {
+                  // A jump the page made to follow the room is not a new seek by this viewer.
+                  if (Date.now() < remoteSeekUntilRef.current) return;
                   if (canControl && Date.now() - lastOwnSyncRef.current > 1500)
                     handleHostPlayback(
                       party.playbackState === "playing" ? "play" : "pause",
@@ -924,6 +1005,14 @@ function WatchPartyPage() {
                 {playbackUrl
                   ? streamNote || "Your viewing is billed to your own wallet."
                   : "Each viewer pays from their own wallet at the normal rate."}
+                {playbackUrl && billing?.paid ? (
+                  <span className="ml-2 font-semibold text-white">
+                    Charged so far: {formatMinor(billing.chargedMinor, billing.currency)}
+                    {billing.balanceMinor !== null
+                      ? ` · Wallet: ${formatMinor(billing.balanceMinor, billing.currency)}`
+                      : ""}
+                  </span>
+                ) : null}
               </span>
             </div>
           </div>

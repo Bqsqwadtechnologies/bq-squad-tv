@@ -235,10 +235,27 @@ export function WatchPartyCall({ partyId, currentUid, isHost, participants, post
     setJoining(true);
     setNote("");
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true },
-        video: withVideo ? { width: 640, height: 360, frameRate: 24 } : false,
-      });
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error(
+          "This browser cannot use the camera or microphone here. Open the site in Chrome or Safari over https.",
+        );
+      }
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true },
+          video: withVideo ? { width: 640, height: 360, frameRate: 24 } : false,
+        });
+      } catch (first) {
+        // A busy or missing camera should not stop someone joining by voice.
+        const name = (first as { name?: string }).name ?? "";
+        if (!withVideo || !/NotFound|NotReadable|Overconstrained|AbortError/i.test(name))
+          throw first;
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true },
+        });
+        withVideo = false;
+      }
       localRef.current = stream;
       try {
         const ice = await postRef
@@ -269,10 +286,15 @@ export function WatchPartyCall({ partyId, currentUid, isHost, participants, post
       }, 50);
     } catch (err) {
       const message = err instanceof Error ? err.message : "";
+      const name = (err as { name?: string }).name ?? "";
       setNote(
-        /Permission|NotAllowed/i.test(message)
-          ? "Allow camera and microphone access in your browser to join the call."
-          : message || "Could not join the call.",
+        /NotAllowed|Permission|Security/i.test(name + " " + message)
+          ? "Camera or microphone is blocked for this site. Tap the lock icon next to the address, allow Camera and Microphone, then try again."
+          : /NotFound/i.test(name)
+            ? "No camera or microphone was found on this device."
+            : /NotReadable/i.test(name)
+              ? "Another app is using your camera or microphone. Close it and try again."
+              : message || "Could not join the call.",
       );
     } finally {
       setJoining(false);

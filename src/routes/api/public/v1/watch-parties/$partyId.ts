@@ -223,7 +223,12 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
           const lastChatAt = String(party["lastChatAt"] ?? "");
           const chatSince = new URL(request.url).searchParams.get("chatSince");
           if (chatSince !== null && chatSince === lastChatAt) {
-            return Response.json({ ...publicParty(party), lastChatAt, chatUnchanged: true });
+            return Response.json({
+              ...publicParty(party),
+              lastChatAt,
+              chatUnchanged: true,
+              serverNow: new Date().toISOString(),
+            });
           }
           const messages = await readChat(fs, partyId, lastChatAt);
 
@@ -231,6 +236,8 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
             ...publicParty(party),
             lastChatAt,
             chatMessages: messages,
+            // Lets each player work out where a playing room is now, not where it was at syncedAt.
+            serverNow: new Date().toISOString(),
           });
         } catch (error) {
           return errorBody(error);

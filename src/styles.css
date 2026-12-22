@@ -220,34 +220,306 @@
 }
 
 /* Keep dashboard pages on the user's saved theme, including legacy hard-coded panels. */
-.console-theme-surface.light [class~="bg-[#030b2a]"],
-.console-theme-surface.light [class~="bg-slate-900"],
-.console-theme-surface.light [class~="bg-slate-900/60"] {
+.console-theme-surface.light
+  [class~="bg-[#030b2a]"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.console-theme-surface.light
+  [class~="bg-slate-900"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.console-theme-surface.light
+  [class~="bg-slate-900/60"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   background-color: var(--card) !important;
   color: var(--card-foreground) !important;
 }
-.console-theme-surface.light [class~="bg-slate-800"],
-.console-theme-surface.light [class~="bg-slate-800/60"],
-.console-theme-surface.light [class~="bg-white/5"] {
+.console-theme-surface.light
+  [class~="bg-slate-800"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.console-theme-surface.light
+  [class~="bg-slate-800/60"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.console-theme-surface.light
+  [class~="bg-white/5"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   background-color: var(--secondary) !important;
   color: var(--secondary-foreground) !important;
 }
-.console-theme-surface.light [class~="bg-white/10"] {
+.console-theme-surface.light
+  [class~="bg-white/10"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   background-color: var(--muted) !important;
 }
-.console-theme-surface.light [class~="border-white/10"],
-.console-theme-surface.light [class~="border-slate-800"],
-.console-theme-surface.light [class~="border-slate-700"],
-.console-theme-surface.light [class~="border-slate-700/80"] {
+.console-theme-surface.light
+  [class~="border-white/10"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.console-theme-surface.light
+  [class~="border-slate-800"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.console-theme-surface.light
+  [class~="border-slate-700"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.console-theme-surface.light
+  [class~="border-slate-700/80"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   border-color: var(--border) !important;
 }
-.console-theme-surface.light [class~="text-white"],
-.console-theme-surface.light [class~="text-slate-200"],
-.console-theme-surface.light [class~="text-slate-300"] {
+.console-theme-surface.light
+  [class~="text-white"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.console-theme-surface.light
+  [class~="text-slate-200"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.console-theme-surface.light
+  [class~="text-slate-300"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   color: var(--foreground) !important;
 }
-.console-theme-surface.light [class~="text-slate-400"],
-.console-theme-surface.light [class~="text-slate-500"] {
+.console-theme-surface.light
+  [class~="text-slate-400"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.console-theme-surface.light
+  [class~="text-slate-500"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   color: var(--muted-foreground) !important;
 }
 .console-theme-surface.light input,
@@ -258,29 +530,290 @@
 }
 
 /* Apply the saved light theme to legacy viewer and account surfaces too. */
-.light [class~="bg-[#030b2a]"],
-.light [class~="bg-slate-900"],
-.light [class~="bg-slate-900/60"] {
+.light
+  [class~="bg-[#030b2a]"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="bg-slate-900"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="bg-slate-900/60"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   background-color: var(--card) !important;
   color: var(--card-foreground) !important;
 }
-.light [class~="bg-slate-800"],
-.light [class~="bg-slate-800/60"],
-.light [class~="bg-white/5"] {
+.light
+  [class~="bg-slate-800"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="bg-slate-800/60"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="bg-white/5"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   background-color: var(--secondary) !important;
   color: var(--secondary-foreground) !important;
 }
-.light [class~="border-white/10"],
-.light [class~="border-slate-800"],
-.light [class~="border-slate-700"] {
+.light
+  [class~="border-white/10"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="border-slate-800"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="border-slate-700"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   border-color: var(--border) !important;
 }
-.light [class~="bg-slate-900"] [class~="text-white"],
-.light [class~="bg-slate-900/60"] [class~="text-white"],
-.light [class~="bg-slate-800"] [class~="text-white"],
-.light [class~="bg-[#030b2a]"] [class~="text-white"],
-.light [class~="bg-slate-900"] [class~="text-slate-200"],
-.light [class~="bg-slate-900"] [class~="text-slate-300"] {
+.light
+  [class~="bg-slate-900"]
+  [class~="text-white"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="bg-slate-900/60"]
+  [class~="text-white"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="bg-slate-800"]
+  [class~="text-white"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="bg-[#030b2a]"]
+  [class~="text-white"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="bg-slate-900"]
+  [class~="text-slate-200"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="bg-slate-900"]
+  [class~="text-slate-300"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   color: var(--foreground) !important;
 }
 
@@ -290,37 +823,321 @@
   background-color: var(--background) !important;
   color: var(--foreground) !important;
 }
-.light .viewer-theme-surface [class~="bg-[#07143D]"],
-.light .viewer-theme-surface [class~="bg-[#07143D]/60"],
-.light .viewer-theme-surface [class~="bg-[#030B2A]"],
-.light .viewer-theme-surface [class~="bg-[#030b2a]"],
-.light .viewer-theme-surface [class~="bg-[#0A1A4A]"] {
+.light
+  .viewer-theme-surface
+  [class~="bg-[#07143D]"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  .viewer-theme-surface
+  [class~="bg-[#07143D]/60"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  .viewer-theme-surface
+  [class~="bg-[#030B2A]"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  .viewer-theme-surface
+  [class~="bg-[#030b2a]"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  .viewer-theme-surface
+  [class~="bg-[#0A1A4A]"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   background-color: var(--card) !important;
   color: var(--card-foreground) !important;
 }
-.light .viewer-theme-surface [class~="bg-white/10"] {
+.light
+  .viewer-theme-surface
+  [class~="bg-white/10"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   background-color: var(--secondary) !important;
 }
-.light .viewer-theme-surface [class~="text-white"],
-.light .viewer-theme-surface [class~="text-slate-200"],
-.light .viewer-theme-surface [class~="text-slate-300"] {
+.light
+  .viewer-theme-surface
+  [class~="text-white"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  .viewer-theme-surface
+  [class~="text-slate-200"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  .viewer-theme-surface
+  [class~="text-slate-300"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   color: var(--foreground) !important;
 }
-.light .viewer-theme-surface [class~="text-slate-400"],
-.light .viewer-theme-surface [class~="text-slate-500"] {
+.light
+  .viewer-theme-surface
+  [class~="text-slate-400"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  .viewer-theme-surface
+  [class~="text-slate-500"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   color: var(--muted-foreground) !important;
 }
-.light .viewer-theme-surface [class~="border-white/10"] {
+.light
+  .viewer-theme-surface
+  [class~="border-white/10"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   border-color: var(--border) !important;
 }
 
 /* Theme bridge for older console/viewer pages that still contain fixed navy utility colours.
    These selectors are deliberately limited to dark navy surface tokens so brand/status colours
    and semantic action buttons keep their intended meaning in light mode. */
-:root.light [class*="bg-slate-950"],
-:root.light [class*="bg-slate-900"],
-:root.light [class*="bg-zinc-950"],
-:root.light [class*="bg-zinc-900"],
+:root.light
+  [class*="bg-slate-950"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+:root.light
+  [class*="bg-slate-900"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+:root.light
+  [class*="bg-zinc-950"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+:root.light
+  [class*="bg-zinc-900"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
 :root.light [class*="bg-[#030"],
 :root.light [class*="bg-[#061"],
 :root.light [class*="bg-[#071"],
@@ -329,16 +1146,105 @@
 :root.light [class*="bg-[#0A"],
 :root.light [class*="bg-[#0a"],
 :root.light [class*="bg-[#0B"],
-:root.light [class*="bg-[#0b"] {
+:root.light
+  [class*="bg-[#0b"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   background-color: var(--card) !important;
   color: var(--card-foreground);
   border-color: var(--border);
 }
 
-:root.light [class*="bg-slate-950"] [class*="text-white"],
-:root.light [class*="bg-slate-900"] [class*="text-white"],
-:root.light [class*="bg-zinc-950"] [class*="text-white"],
-:root.light [class*="bg-zinc-900"] [class*="text-white"],
+:root.light
+  [class*="bg-slate-950"]
+  [class*="text-white"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+:root.light
+  [class*="bg-slate-900"]
+  [class*="text-white"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+:root.light
+  [class*="bg-zinc-950"]
+  [class*="text-white"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+:root.light
+  [class*="bg-zinc-900"]
+  [class*="text-white"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
 :root.light [class*="bg-[#030"] [class*="text-white"],
 :root.light [class*="bg-[#061"] [class*="text-white"],
 :root.light [class*="bg-[#071"] [class*="text-white"],
@@ -347,33 +1253,352 @@
 :root.light [class*="bg-[#0A"] [class*="text-white"],
 :root.light [class*="bg-[#0a"] [class*="text-white"],
 :root.light [class*="bg-[#0B"] [class*="text-white"],
-:root.light [class*="bg-[#0b"] [class*="text-white"] {
+:root.light
+  [class*="bg-[#0b"]
+  [class*="text-white"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   color: var(--foreground) !important;
 }
 
-:root.light [class*="bg-slate-950"] [class*="text-slate-200"],
-:root.light [class*="bg-slate-950"] [class*="text-slate-300"],
-:root.light [class*="bg-slate-900"] [class*="text-slate-200"],
-:root.light [class*="bg-slate-900"] [class*="text-slate-300"],
-:root.light [class*="bg-zinc-950"] [class*="text-zinc-200"],
-:root.light [class*="bg-zinc-950"] [class*="text-zinc-300"] {
+:root.light
+  [class*="bg-slate-950"]
+  [class*="text-slate-200"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+:root.light
+  [class*="bg-slate-950"]
+  [class*="text-slate-300"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+:root.light
+  [class*="bg-slate-900"]
+  [class*="text-slate-200"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+:root.light
+  [class*="bg-slate-900"]
+  [class*="text-slate-300"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+:root.light
+  [class*="bg-zinc-950"]
+  [class*="text-zinc-200"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+:root.light
+  [class*="bg-zinc-950"]
+  [class*="text-zinc-300"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   color: var(--foreground) !important;
 }
 
-:root.light [class*="bg-slate-950"] [class*="text-slate-400"],
-:root.light [class*="bg-slate-950"] [class*="text-slate-500"],
-:root.light [class*="bg-slate-900"] [class*="text-slate-400"],
-:root.light [class*="bg-slate-900"] [class*="text-slate-500"],
-:root.light [class*="bg-zinc-950"] [class*="text-zinc-400"],
-:root.light [class*="bg-zinc-950"] [class*="text-zinc-500"] {
+:root.light
+  [class*="bg-slate-950"]
+  [class*="text-slate-400"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+:root.light
+  [class*="bg-slate-950"]
+  [class*="text-slate-500"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+:root.light
+  [class*="bg-slate-900"]
+  [class*="text-slate-400"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+:root.light
+  [class*="bg-slate-900"]
+  [class*="text-slate-500"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+:root.light
+  [class*="bg-zinc-950"]
+  [class*="text-zinc-400"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+:root.light
+  [class*="bg-zinc-950"]
+  [class*="text-zinc-500"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   color: var(--muted-foreground) !important;
 }
 
-:root.light [class*="border-white/"],
-:root.light [class*="border-slate-800"],
-:root.light [class*="border-slate-700"],
-:root.light [class*="border-zinc-800"],
-:root.light [class*="border-zinc-700"] {
+:root.light
+  [class*="border-white/"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+:root.light
+  [class*="border-slate-800"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+:root.light
+  [class*="border-slate-700"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+:root.light
+  [class*="border-zinc-800"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+:root.light
+  [class*="border-zinc-700"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   border-color: var(--border) !important;
 }
 
@@ -419,13 +1644,98 @@
 }
 
 /* Complete light-mode mapping for legacy translucent controls and secondary text. */
-.light [class~="bg-white/10"],
-.light [class~="bg-white/15"],
-.light [class~="bg-white/20"] {
+.light
+  [class~="bg-white/10"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="bg-white/15"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="bg-white/20"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   background-color: var(--muted) !important;
 }
-.light [class~="text-slate-200"],
-.light [class~="text-slate-300"] {
+.light
+  [class~="text-slate-200"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="text-slate-300"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   color: var(--foreground) !important;
 }
 
@@ -450,7 +1760,23 @@
     [class*="bg-black"],
     [class*="from-"]
   )
-  :is([class~="bg-white/10"], [class~="bg-white/15"], [class~="bg-white/20"]) {
+  :is([class~="bg-white/10"], [class~="bg-white/15"], [class~="bg-white/20"]):not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   background-color: rgb(255 255 255 / 0.16) !important;
   color: #fff !important;
 }
@@ -469,6 +1795,22 @@
         [class*="bg-orange-"],
         [class*="bg-black"],
         [class*="from-"]
+      )
+      *
+  ):not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
       )
       *
   ) {
@@ -492,11 +1834,44 @@
       )
       *
   )
-  [class*="text-white"] {
+  [class*="text-white"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   color: var(--foreground) !important;
 }
 /* Plain white boxes never hold white text: it switches to the dark text colour. */
-.light [class~="bg-white"][class~="text-white"] {
+.light
+  [class~="bg-white"][class~="text-white"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   color: var(--foreground) !important;
 }
 
@@ -523,14 +1898,116 @@
   color: oklch(0.7 0.03 250) !important;
 }
 /* Text sitting on photos, players and solid dark overlays keeps its light colour. */
-.light :not([class*="bg-black"] *, [class*="from-black"] *, video ~ *)[class~="text-slate-100"],
-.light :not([class*="bg-black"] *, [class*="from-black"] *, video ~ *)[class~="text-slate-200"],
-.light :not([class*="bg-black"] *, [class*="from-black"] *, video ~ *)[class~="text-slate-300"] {
+.light
+  :not([class*="bg-black"] *, [class*="from-black"] *, video ~ *)[class~="text-slate-100"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  :not([class*="bg-black"] *, [class*="from-black"] *, video ~ *)[class~="text-slate-200"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  :not([class*="bg-black"] *, [class*="from-black"] *, video ~ *)[class~="text-slate-300"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   color: var(--foreground) !important;
 }
-.light :not([class*="bg-black"] *, [class*="from-black"] *, video ~ *)[class~="text-slate-400"],
-.light :not([class*="bg-black"] *, [class*="from-black"] *, video ~ *)[class~="text-slate-500"],
-.light :not([class*="bg-black"] *, [class*="from-black"] *, video ~ *)[class~="text-slate-600"] {
+.light
+  :not([class*="bg-black"] *, [class*="from-black"] *, video ~ *)[class~="text-slate-400"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  :not([class*="bg-black"] *, [class*="from-black"] *, video ~ *)[class~="text-slate-500"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  :not([class*="bg-black"] *, [class*="from-black"] *, video ~ *)[class~="text-slate-600"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   color: var(--muted-foreground) !important;
 }
 
@@ -551,26 +2028,298 @@
 
 /* Older error alerts use low-opacity rose/destructive tints that wash out on white.
    In light mode, give them vivid, accessible red text, a solid tint and a visible border. */
-.light [class~="text-rose-200"],
-.light [class~="text-rose-200/80"],
-.light [class~="text-rose-300"],
-.light [class~="text-rose-400"],
-.light [class~="text-red-300"],
-.light [class~="text-red-400"],
-.light [class~="text-destructive"] {
+.light
+  [class~="text-rose-200"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="text-rose-200/80"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="text-rose-300"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="text-rose-400"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="text-red-300"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="text-red-400"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="text-destructive"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   color: rgb(185 28 28) !important;
 }
-.light [class~="bg-rose-500/10"],
-.light [class~="bg-rose-950/20"],
-.light [class~="bg-red-500/10"],
-.light [class~="bg-destructive/10"] {
+.light
+  [class~="bg-rose-500/10"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="bg-rose-950/20"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="bg-red-500/10"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="bg-destructive/10"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   background-color: rgb(254 226 226) !important;
 }
-.light [class~="border-rose-500/20"],
-.light [class~="border-rose-500/30"],
-.light [class~="border-red-500/20"],
-.light [class~="border-destructive/20"],
-.light [class~="border-destructive/30"] {
+.light
+  [class~="border-rose-500/20"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="border-rose-500/30"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="border-red-500/20"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="border-destructive/20"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+.light
+  [class~="border-destructive/30"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
   border-color: rgb(239 68 68 / 0.5) !important;
 }
 
@@ -588,4 +2337,198 @@
 }
 :root .player-chrome.player-chrome [class*="border-white/"] {
   border-color: rgb(255 255 255 / 0.3) !important;
+}
+
+/*
+ * Contrast guard (light theme).
+ * Rule of thumb used across the site:
+ *  - White / light background  -> black or navy text; links and accents in strong blue; errors red.
+ *  - Navy / black background    -> white text only.
+ * Areas that always stay dark (video players, the watch-party room, poster heroes with dark
+ * gradients) carry .keep-dark, or are detected by their dark gradient, and are left out of every
+ * light-theme override above, so their white text no longer turns navy-on-navy.
+ */
+.keep-dark,
+:root.light
+  :is([class*="from-[#0"], [class*="from-[#1"], [class*="from-slate-9"], [class*="from-black"]) {
+  color-scheme: dark;
+  --background: oklch(0.12 0.055 265);
+  --foreground: oklch(0.97 0.015 250);
+  --card: oklch(0.18 0.055 265);
+  --card-foreground: oklch(0.97 0.015 250);
+  --popover: oklch(0.18 0.055 265);
+  --popover-foreground: oklch(0.97 0.015 250);
+  --primary: oklch(0.72 0.17 240);
+  --primary-foreground: oklch(0.12 0.055 265);
+  --secondary: oklch(0.24 0.06 265);
+  --secondary-foreground: oklch(0.97 0.015 250);
+  --muted: oklch(0.24 0.06 265);
+  --muted-foreground: oklch(0.72 0.035 250);
+  --accent: oklch(0.78 0.13 205);
+  --accent-foreground: oklch(0.12 0.055 265);
+  --destructive: oklch(0.68 0.22 25);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 12%);
+}
+:root.light .keep-dark[class~="text-white"],
+:root.light .keep-dark [class~="text-white"],
+:root.light
+  :is([class*="from-[#0"], [class*="from-[#1"], [class*="from-slate-9"], [class*="from-black"])
+  [class~="text-white"] {
+  color: #fff !important;
+}
+
+/* Pale accent text (made for navy) becomes strong, readable shades on light surfaces. */
+:root.light
+  :is(
+    [class~="text-cyan-100"],
+    [class~="text-cyan-200"],
+    [class~="text-cyan-300"],
+    [class~="text-cyan-400"],
+    [class~="text-sky-200"],
+    [class~="text-sky-300"],
+    [class~="text-sky-400"],
+    [class~="text-blue-100"],
+    [class~="text-blue-200"],
+    [class~="text-blue-300"],
+    [class~="text-blue-400"],
+    [class~="text-blue-100/60"],
+    [class~="text-blue-100/70"],
+    [class~="text-blue-100/80"],
+    [class~="text-cyan-200/60"],
+    [class~="text-cyan-200/80"],
+    [class~="text-teal-200"],
+    [class~="text-teal-300"],
+    [class~="text-indigo-200"],
+    [class~="text-indigo-300"]
+  ):not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
+  color: oklch(0.42 0.17 255) !important;
+}
+:root.light
+  :is(
+    [class~="text-amber-100"],
+    [class~="text-amber-200"],
+    [class~="text-amber-300"],
+    [class~="text-yellow-200"],
+    [class~="text-yellow-300"]
+  ):not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
+  color: #92400e !important;
+}
+:root.light
+  :is(
+    [class~="text-emerald-200"],
+    [class~="text-emerald-300"],
+    [class~="text-emerald-400"],
+    [class~="text-green-300"],
+    [class~="text-green-400"]
+  ):not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
+  color: #047857 !important;
+}
+/* White text on a faint white chip, or hover-to-white, would vanish on a light page. */
+:root.light
+  [class~="bg-white/5"]
+  [class~="text-white"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ),
+:root.light
+  [class~="bg-white/5"][class~="text-white"]:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
+  color: var(--foreground) !important;
+}
+:root.light
+  [class*="hover:text-white"]:hover:not(
+    :is(
+      .keep-dark,
+      [class*="from-[#0"],
+      [class*="from-[#1"],
+      [class*="from-slate-9"],
+      [class*="from-black"]
+    ),
+    :is(
+        .keep-dark,
+        [class*="from-[#0"],
+        [class*="from-[#1"],
+        [class*="from-slate-9"],
+        [class*="from-black"]
+      )
+      *
+  ) {
+  color: var(--foreground) !important;
 }
