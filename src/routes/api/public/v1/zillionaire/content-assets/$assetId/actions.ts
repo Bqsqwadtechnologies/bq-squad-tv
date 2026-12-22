@@ -84,6 +84,12 @@ const actionSchema = z.discriminatedUnion("action", [
     reason: z.string().trim().max(1000).default("Price changed in Zillionaire"),
   }),
   z.object({
+    action: z.literal("set_producer_share"),
+    /** Percentage of every paid minute that goes to the producer's withdrawable balance. null = use the channel/platform default. */
+    producerSharePercent: z.number().min(0).max(100).nullable(),
+    reason: z.string().trim().max(1000).default("Producer share changed in Zillionaire"),
+  }),
+  z.object({
     action: z.literal("hard_delete"),
     confirmName: z.string().trim().min(1),
     reason: z.string().trim().min(5).max(1000),
@@ -369,6 +375,33 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
             });
             invalidateCatalogCache();
             return Response.json({ success: true, pricingMode: pricing.pricingMode, regions });
+          }
+
+          if (body.action === "set_producer_share") {
+            // Applies to viewing sessions that start after the change; the split of each
+            // billed minute is credited to the producer's withdrawable balance.
+            const producerShareBps =
+              body.producerSharePercent === null
+                ? null
+                : Math.round(body.producerSharePercent * 100);
+            await fs.patchDoc(`contentAssets/${assetId}`, {
+              producerShareBps,
+              producerSharePercent: producerShareBps === null ? null : producerShareBps / 100,
+              producerShareSetAt: now,
+              producerShareSetBy: actor.uid,
+              updatedAt: now,
+            });
+            await fs.set(`auditLog/${auditId}`, {
+              actorUid: actor.uid,
+              action: "content.producer_share_changed",
+              targetId: assetId,
+              before: { producerShareBps: asset["producerShareBps"] ?? null },
+              after: { producerShareBps },
+              reason: body.reason,
+              createdAt: now,
+            });
+            invalidateCatalogCache();
+            return Response.json({ success: true, producerShareBps });
           }
 
           if (body.action === "change_age_rating") {

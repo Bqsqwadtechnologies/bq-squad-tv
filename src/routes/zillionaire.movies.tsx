@@ -137,6 +137,7 @@ interface ContentAsset {
   commentsCount: number;
   pricingMode?: "free" | "per_minute";
   basePricePerMinuteUsdMinor?: number | null;
+  producerShareBps?: number | null;
   currencyPriceOverrides?: Record<string, number>;
   countryPriceOverrides?: Record<string, number>;
   featured: boolean;
@@ -1022,6 +1023,39 @@ function ZillionaireMoviesPage({
                             : a.basePricePerMinuteUsdMinor
                               ? `$${centsToDollarsInput(a.basePricePerMinuteUsdMinor)}/min`
                               : "Price"}
+                        </button>
+                        <button
+                          onClick={() => {
+                            const current =
+                              typeof a.producerShareBps === "number"
+                                ? String(a.producerShareBps / 100)
+                                : "";
+                            const entered = window.prompt(
+                              "Producer share for this title: % of each paid minute credited to the producer's balance (0-100). Leave empty to use the default share.",
+                              current,
+                            );
+                            if (entered === null) return;
+                            const trimmed = entered.trim();
+                            const value = trimmed === "" ? null : Number(trimmed);
+                            if (
+                              value !== null &&
+                              (!Number.isFinite(value) || value < 0 || value > 100)
+                            ) {
+                              setActionFeedback("Producer share must be between 0 and 100.");
+                              return;
+                            }
+                            void executeAction(a.id, {
+                              action: "set_producer_share",
+                              producerSharePercent: value,
+                            });
+                          }}
+                          disabled={submittingAction}
+                          title="Producer share of each paid minute (applies to new viewing sessions)"
+                          className="rounded bg-violet-950 px-2 py-1 text-[10px] font-bold text-violet-200 hover:bg-violet-900 disabled:opacity-50"
+                        >
+                          {typeof a.producerShareBps === "number"
+                            ? `Producer ${a.producerShareBps / 100}%`
+                            : "Producer %"}
                         </button>
                         {a.status === "ready" && a.contentStatus !== "published" && (
                           <button

@@ -114,6 +114,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
                 featured: Boolean(a["featured"]),
                 pricingMode:
                   a["pricingMode"] === "free" || a["isFree"] === true ? "free" : "per_minute",
+                producerShareBps:
+                  typeof a["producerShareBps"] === "number" ? a["producerShareBps"] : null,
                 basePricePerMinuteUsdMinor:
                   typeof a["basePricePerMinuteUsdMinor"] === "number"
                     ? a["basePricePerMinuteUsdMinor"]

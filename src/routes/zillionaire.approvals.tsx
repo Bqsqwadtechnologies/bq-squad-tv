@@ -254,6 +254,8 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
   const [actionError, setActionError] = useState("");
   // Pricing at approval: Free (default) or one price per minute in US dollars.
   const [pricingMode, setPricingMode] = useState<"free" | "per_minute">("free");
+  // % of each paid minute credited to the producer's withdrawable balance; "" = default share.
+  const [producerSharePercent, setProducerSharePercent] = useState("");
   const [priceDollars, setPriceDollars] = useState("0.05");
   // Where an approved video or episode is shelved for viewers. Required before approving.
   const [approvalCategory, setApprovalCategory] = useState("");
@@ -452,6 +454,13 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
           assignedTo: assignedMember.trim() || undefined,
           pricingMode: action === "approve" ? pricingMode : undefined,
           category: action === "approve" ? approvalCategory || undefined : undefined,
+          producerSharePercent:
+            action === "approve" &&
+            producerSharePercent.trim() !== "" &&
+            Number(producerSharePercent) >= 0 &&
+            Number(producerSharePercent) <= 100
+              ? Number(producerSharePercent)
+              : undefined,
           basePricePerMinuteUsdMinor:
             action === "approve" && pricingMode === "per_minute" ? priceCents : undefined,
           countryOverrides:
@@ -1369,6 +1378,23 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
                     Charge per minute
                   </button>
                 </div>
+                {pricingMode === "per_minute" && (
+                  <label className="block text-[11px] text-slate-300">
+                    Producer share (% of each paid minute, goes to the producer's balance for
+                    withdrawal). Leave empty for the default share.
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="any"
+                      inputMode="decimal"
+                      value={producerSharePercent}
+                      onChange={(e) => setProducerSharePercent(e.target.value)}
+                      placeholder="e.g. 70"
+                      className="mt-1 w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-xs text-white"
+                    />
+                  </label>
+                )}
                 {pricingMode === "per_minute" ? (
                   <div className="space-y-2">
                     <label className="block text-[11px] text-slate-300">
@@ -1446,10 +1472,9 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
                       />
                     )}
                     <p className="text-[10px] text-slate-400">
-                      Type a price next to any country to set it yourself. Every other country
-                      pays the converted price plus its percentage from Pricing →
-                      Country rules. You can change the price later by opening this title again and
-                      pressing Update price.
+                      Type a price next to any country to set it yourself. Every other country pays
+                      the converted price plus its percentage from Pricing → Country rules. You can
+                      change the price later by opening this title again and pressing Update price.
                     </p>
                   </div>
                 ) : (

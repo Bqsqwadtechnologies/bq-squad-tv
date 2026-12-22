@@ -996,6 +996,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
             assignedTo?: string;
             /** Where the approved title is shelved for viewers, e.g. "Movies". */
             category?: string;
+            /** % of each paid minute credited to the producer's balance; omitted = default share. */
+            producerSharePercent?: number | null;
           };
 
           if (
@@ -1083,7 +1085,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
             value && typeof value === "object" && !Array.isArray(value)
               ? Object.fromEntries(
                   Object.entries(value as Record<string, unknown>).filter(
-                    ([, v]) => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= 10_000_000,
+                    ([, v]) =>
+                      typeof v === "number" && Number.isFinite(v) && v > 0 && v <= 10_000_000,
                   ) as Array<[string, number]>,
                 )
               : {};
@@ -1259,15 +1262,14 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                     // Instant playback: a verified MP4/WebM upload goes live on its source file
                     // right away while HLS is built in the background.
                     const progressive = isVideo ? progressivePlaybackFields(current) : null;
-                    const goLiveNow = !isVideo || hasPlayableOutput(current) || progressive !== null;
+                    const goLiveNow =
+                      !isVideo || hasPlayableOutput(current) || progressive !== null;
                     const queued =
                       isVideo && !hasHlsOutput(current)
                         ? await queueTranscodeForApprovedTitle(
                             fs,
                             rawId,
-                            progressive
-                              ? { ...current, ...progressive, status: "ready" }
-                              : current,
+                            progressive ? { ...current, ...progressive, status: "ready" } : current,
                             channelId,
                             now,
                           )
@@ -1327,6 +1329,15 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                       pricePerMinuteMinor: pricing.basePricePerMinuteUsdMinor,
                       pricingSetAt: now,
                       pricingSetBy: user.uid,
+                      ...(typeof body.producerSharePercent === "number" &&
+                      Number.isFinite(body.producerSharePercent) &&
+                      body.producerSharePercent >= 0 &&
+                      body.producerSharePercent <= 100
+                        ? {
+                            producerShareBps: Math.round(body.producerSharePercent * 100),
+                            producerSharePercent: Math.round(body.producerSharePercent * 100) / 100,
+                          }
+                        : {}),
                       // Hand-set prices in the smallest unit (may be fractional).
                       currencyPriceOverrides: appliedOverrides?.currencyOverridesMinor ?? {},
                       countryPricingOverrides: appliedOverrides?.countryOverridesMinor ?? {},

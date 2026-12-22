@@ -529,7 +529,8 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
           }
           const minimumBalanceMinor = paidPlayback
             ? requireMinorUnitAmount(
-                resolvedMinimum ?? Math.max(Math.ceil(ratePerMinuteMinor), currency === "NGN" ? 0 : 100),
+                resolvedMinimum ??
+                  Math.max(Math.ceil(ratePerMinuteMinor), currency === "NGN" ? 0 : 100),
                 "minimumBalanceMinor",
               )
             : 0;
@@ -595,7 +596,16 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
               : {};
           // Producer title channels carry no split of their own; fall back to the platform-wide
           // default producer share so approved producer titles always play.
+          // A share set on the title itself (at approval or later in Zillionaire) wins.
+          const titleShare =
+            typeof asset["producerShareBps"] === "number" &&
+            Number.isInteger(asset["producerShareBps"]) &&
+            asset["producerShareBps"] >= 0 &&
+            asset["producerShareBps"] <= 10_000
+              ? asset["producerShareBps"]
+              : undefined;
           const explicitShare =
+            titleShare ??
             configuredShares[body.channelId] ??
             channel["producerShareBps"] ??
             pricing["defaultProducerShareBps"];

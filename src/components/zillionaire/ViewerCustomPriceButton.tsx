@@ -47,7 +47,9 @@ export function ViewerCustomPriceButton({
   const [mode, setMode] = useState<"percent" | "fixed" | "clear">(
     pricing?.mode === "fixed" ? "fixed" : "percent",
   );
-  const [percent, setPercent] = useState(pricing?.mode === "percent" ? String(pricing.percent) : "50");
+  const [percent, setPercent] = useState(
+    pricing?.mode === "percent" ? String(pricing.percent) : "50",
+  );
   const [rateMajor, setRateMajor] = useState("");
   const [until, setUntil] = useState("");
   const [reason, setReason] = useState("");
@@ -64,7 +66,8 @@ export function ViewerCustomPriceButton({
     if (mode === "fixed") {
       payload["ratePerMinuteMinor"] = Number(rateMajor) * 10 ** currencyDigits(currency);
     }
-    if (mode !== "clear" && until) payload["expiresAt"] = new Date(until + "T23:59:59").toISOString();
+    if (mode !== "clear" && until)
+      payload["expiresAt"] = new Date(until + "T23:59:59").toISOString();
     await onSubmit(payload);
     setOpen(false);
   }
@@ -87,13 +90,18 @@ export function ViewerCustomPriceButton({
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <BadgePercent className="w-5 h-5 text-violet-400" /> Custom price for this viewer
               </h3>
-              <button type="button" onClick={() => setOpen(false)} className="text-slate-400 hover:text-white">
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="text-slate-400 hover:text-white"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <p className="text-slate-300">
-              Now: <span className="font-semibold text-white">{describeCustomPricing(pricing)}</span>.
-              It applies to every paid title from the next video they start.
+              Now:{" "}
+              <span className="font-semibold text-white">{describeCustomPricing(pricing)}</span>. It
+              applies to every paid title from the next video they start.
             </p>
             <div className="flex gap-2">
               {(
@@ -162,7 +170,9 @@ export function ViewerCustomPriceButton({
               </label>
             )}
             <label className="block">
-              <span className="block font-semibold text-slate-300 mb-1">Reason (saved in the audit log)</span>
+              <span className="block font-semibold text-slate-300 mb-1">
+                Reason (saved in the audit log)
+              </span>
               <textarea
                 rows={2}
                 value={reason}
