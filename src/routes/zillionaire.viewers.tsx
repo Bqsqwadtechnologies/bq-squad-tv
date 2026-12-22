@@ -1565,8 +1565,9 @@ function ZillionaireViewersPage({
                   </label>
                   <input
                     type="number"
-                    min="1"
-                    step="1"
+                    min="0"
+                    step="any"
+                    inputMode="decimal"
                     value={walletAmountMajor}
                     onChange={(e) => setWalletAmountMajor(e.target.value)}
                     placeholder="e.g. 500"
@@ -1605,7 +1606,16 @@ function ZillionaireViewersPage({
                     actionReason.trim().length < 3
                   }
                   onClick={async () => {
-                    const amountMinor = Math.round(Number(walletAmountMajor) * 100);
+                    const currency = userDetails?.wallet.currency || "NGN";
+                    let digits = 2;
+                    try {
+                      digits =
+                        new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions()
+                          .maximumFractionDigits ?? 2;
+                    } catch {
+                      digits = 2;
+                    }
+                    const amountMinor = Math.round(Number(walletAmountMajor) * 10 ** digits);
                     await handleExecuteAction({
                       action: "wallet_adjust",
                       type: walletAdjustType,

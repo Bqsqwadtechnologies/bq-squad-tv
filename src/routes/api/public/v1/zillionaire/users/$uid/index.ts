@@ -64,7 +64,7 @@ const actionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("wallet_adjust"),
     type: z.enum(["CREDIT", "DEBIT"]),
-    amountMinor: z.number().int().positive().max(100_000_000),
+    amountMinor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
     reason: z.string().trim().min(3).max(1000),
   }),
   z.object({
@@ -522,43 +522,99 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/$uid/")({
           }
 
           if (body.action === "wallet_adjust") {
-            const walletDoc = (await fs.get(`wallets/${uid}`)) || {};
-            const currentBal = Number(walletDoc["balanceMinor"] || 0);
-            const delta = body.type === "CREDIT" ? body.amountMinor : -body.amountMinor;
-            const newBal = currentBal + delta;
-            if (newBal < 0) {
-              throw new ApiError(
-                400,
-                "INSUFFICIENT_FUNDS",
-                "Adjustment would cause negative balance.",
-              );
-            }
-
+            // Atomic with viewer billing: the wallet, its ledger entry and the audit record are
+            // written together, and a per-minute charge landing at the same time makes this
+            // retry instead of silently overwriting either change.
+            const walletPath = `wallets/${uid}`;
             const ledgerId = crypto.randomUUID();
-            await fs.set(`wallets/${uid}`, {
-              ...walletDoc,
-              balanceMinor: newBal,
-              currency: walletDoc["currency"] || "NGN",
-              updatedAt: now,
+            const ledgerPath = `${walletPath}/ledger/${ledgerId}`;
+            const auditPath = `auditLog/${auditId}`;
+            let outcome: { newBal: number; currency: string } | null = null;
+            for (let attempt = 0; attempt < 5 && !outcome; attempt += 1) {
+              try {
+                outcome = await fs.transact([walletPath], ([walletDoc]) => {
+                  const wallet = walletDoc ?? {};
+                  const currentBal = Number(wallet["balanceMinor"] || 0);
+                  const delta = body.type === "CREDIT" ? body.amountMinor : -body.amountMinor;
+                  const newBal = currentBal + delta;
+                  if (!Number.isSafeInteger(newBal)) {
+                    throw new ApiError(400, "MONEY_LIMIT_EXCEEDED", "That amount is too large.");
+                  }
+                  if (newBal < 0) {
+                    throw new ApiError(
+                      400,
+                      "INSUFFICIENT_FUNDS",
+                      "The user's balance is lower than the amount you want to remove.",
+                    );
+                  }
+                  const currency =
+                    typeof wallet["currency"] === "string" && wallet["currency"]
+                      ? (wallet["currency"] as string)
+                      : currencyForCountry(
+                          typeof userDoc["country"] === "string" ? userDoc["country"] : null,
+                        );
+                  const walletFields = { balanceMinor: newBal, currency, updatedAt: now };
+                  return {
+                    result: { newBal, currency },
+                    writes: [
+                      {
+                        update: { name: fs.docName(walletPath), fields: encodeFields(walletFields) },
+                        updateMask: { fieldPaths: Object.keys(walletFields) },
+                      },
+                      {
+                        update: {
+                          name: fs.docName(ledgerPath),
+                          fields: encodeFields({
+                            kind: body.type === "CREDIT" ? "manual_credit" : "manual_debit",
+                            type: body.type === "CREDIT" ? "credit" : "debit",
+                            description:
+                              body.type === "CREDIT"
+                                ? `Balance added by BQ SQWAD TV: ${body.reason}`
+                                : `Balance removed by BQ SQWAD TV: ${body.reason}`,
+                            amountMinor: delta,
+                            currency,
+                            balanceAfterMinor: newBal,
+                            createdAt: now,
+                            adjustedBy: actor.uid,
+                          }),
+                        },
+                        currentDocument: { exists: false },
+                      },
+                      {
+                        update: {
+                          name: fs.docName(auditPath),
+                          fields: encodeFields({
+                            actorUid: actor.uid,
+                            actorEmail: actor.email || null,
+                            action: `wallet.${body.type.toLowerCase()}`,
+                            targetType: "wallet",
+                            targetId: uid,
+                            amountMinor: body.amountMinor,
+                            currency,
+                            previousBalanceMinor: currentBal,
+                            newBalanceMinor: newBal,
+                            reason: body.reason,
+                            createdAt: now,
+                          }),
+                        },
+                        currentDocument: { exists: false },
+                      },
+                    ],
+                  };
+                });
+              } catch (error) {
+                if (error instanceof ApiError && error.code === "CONFLICT" && attempt < 4) continue;
+                throw error;
+              }
+            }
+            if (!outcome) {
+              throw new ApiError(409, "CONFLICT", "The wallet is busy. Please try again.");
+            }
+            return Response.json({
+              success: true,
+              newBalanceMinor: outcome.newBal,
+              currency: outcome.currency,
             });
-            await fs.set(`wallets/${uid}/ledger/${ledgerId}`, {
-              kind: body.type === "CREDIT" ? "manual_credit" : "manual_debit",
-              description: `Owner adjustment: ${body.reason}`,
-              amountMinor: delta,
-              balanceAfterMinor: newBal,
-              createdAt: now,
-              adjustedBy: actor.uid,
-            });
-            await fs.set(`auditLog/${auditId}`, {
-              actorUid: actor.uid,
-              action: `wallet.${body.type.toLowerCase()}`,
-              targetId: uid,
-              amountMinor: body.amountMinor,
-              newBalanceMinor: newBal,
-              reason: body.reason,
-              createdAt: now,
-            });
-            return Response.json({ success: true, newBalanceMinor: newBal });
           }
 
           if (body.action === "reverse_payment") {

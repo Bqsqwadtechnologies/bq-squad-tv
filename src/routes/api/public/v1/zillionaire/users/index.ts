@@ -118,20 +118,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/")({
             return Response.json({ users: [] });
           }
 
-          const allUsers = await fs.query("users", { limit: 100 });
-          let filtered = allUsers;
+          let filtered: Array<Record<string, unknown> & { __id: string }>;
           if (search) {
-            filtered = allUsers.filter(
-              (u) =>
-                (u["email"] as string)?.toLowerCase().includes(search) ||
-                (u["id"] as string)?.toLowerCase().includes(search) ||
-                (u["uid"] as string)?.toLowerCase().includes(search) ||
-                (u["displayName"] as string)?.toLowerCase().includes(search) ||
-                (u["username"] as string)?.toLowerCase().includes(search) ||
-                (u["phone"] as string)?.toLowerCase().includes(search) ||
-                (u["walletId"] as string)?.toLowerCase().includes(search) ||
-                (u["deviceId"] as string)?.toLowerCase().includes(search),
-            );
+            filtered = await searchAllUsers(fs, url.searchParams.get("q")?.trim() ?? "", search);
+          } else {
+            filtered = await fs.query("users", { limit: 100 });
           }
 
           const users = await Promise.all(
@@ -172,3 +163,73 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/")({
     },
   },
 });
+
+const SEARCH_FIELDS = [
+  "email",
+  "id",
+  "uid",
+  "displayName",
+  "fullName",
+  "legalName",
+  "firstName",
+  "lastName",
+  "username",
+  "phone",
+  "walletId",
+  "deviceId",
+  "accountId",
+  "publicId",
+];
+
+function digitsOnly(value: string): string {
+  return value.replace(/\D/g, "");
+}
+
+/**
+ * Finds users by email, name, user ID, account/public ID, username, phone or wallet ID
+ * across the whole user base (not just the newest 100). Exact matches come first.
+ */
+async function searchAllUsers(
+  fs: Firestore,
+  raw: string,
+  search: string,
+): Promise<Array<Record<string, unknown> & { __id: string }>> {
+  const results = new Map<string, Record<string, unknown> & { __id: string }>();
+  const add = (row: (Record<string, unknown> & { __id: string }) | null | undefined) => {
+    if (row && row.__id && !results.has(row.__id)) results.set(row.__id, row);
+  };
+
+  // Exact lookups first: a user ID, or an email typed in full.
+  if (/^[A-Za-z0-9_-]{6,128}$/.test(raw)) {
+    const byId = await fs.getDoc("users/" + raw).catch(() => null);
+    if (byId) add({ ...byId, __id: raw });
+  }
+  if (search.includes("@")) {
+    const variants = [...new Set([raw, search])];
+    for (const email of variants) {
+      const rows = await fs
+        .query("users", { filters: [{ field: "email", op: "EQUAL", value: email }], limit: 10 })
+        .catch(() => []);
+      rows.forEach(add);
+    }
+  }
+
+  // Then every user whose details contain the text (names, partial emails, phone digits...).
+  const searchDigits = digitsOnly(search);
+  const everyone = await fs.query("users", { limit: 20_000 });
+  for (const user of everyone) {
+    if (results.size >= 100) break;
+    const name = [user["firstName"], user["lastName"]].filter(Boolean).join(" ").toLowerCase();
+    const matches =
+      user.__id.toLowerCase().includes(search) ||
+      name.includes(search) ||
+      SEARCH_FIELDS.some((field) => {
+        const value = user[field];
+        if (typeof value !== "string" || !value) return false;
+        if (value.toLowerCase().includes(search)) return true;
+        return field === "phone" && searchDigits.length >= 5 && digitsOnly(value).includes(searchDigits);
+      });
+    if (matches) add(user);
+  }
+  return [...results.values()].slice(0, 100);
+}
