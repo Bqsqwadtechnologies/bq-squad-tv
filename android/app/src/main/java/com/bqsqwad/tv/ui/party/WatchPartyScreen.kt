@@ -395,6 +395,9 @@ fun WatchPartyScreen(
         }
     }
 
+    // People blocked in this room are hidden at once; the server keeps them hidden after that.
+    val hiddenSenders = remember { mutableStateMapOf<String, Boolean>().let { HiddenSenders(it) } }
+
     fun act(block: suspend () -> Unit) {
         scope.launch {
             note = ""
@@ -648,6 +651,13 @@ fun WatchPartyScreen(
             recorder = recorder,
             modifier = modifier,
             onSend = { text -> act { partyRepo.chat(partyId, text) } },
+            onBlock = { m ->
+                act {
+                    hiddenSenders.add(m.senderUid)
+                    note = partyRepo.blockChatSender(partyId, m.id)
+                }
+            },
+            hiddenSenders = hiddenSenders,
             onStartVoice = { startVoice() },
             onSendVoice = { sendVoice() },
             onCancelVoice = { recorder.stop(keep = false) },
@@ -1038,13 +1048,35 @@ private fun PartyChat(
     recorder: VoiceNoteRecorder,
     modifier: Modifier,
     onSend: (String) -> Unit,
+    onBlock: (PartyChatMessage) -> Unit,
+    hiddenSenders: HiddenSenders,
     onStartVoice: () -> Unit,
     onSendVoice: () -> Unit,
     onCancelVoice: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var draft by remember { mutableStateOf("") }
-    val messages = room.chat.distinctBy { it.id }
+    var blockTarget by remember { mutableStateOf<PartyChatMessage?>(null) }
+    val messages = room.chat.distinctBy { it.id }.filterNot { hiddenSenders.contains(it.senderUid) }
+    blockTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { blockTarget = null },
+            title = { Text("Block ${target.senderName}?") },
+            text = {
+                Text(
+                    "You won't see their chat messages, comments or voice notes on the app or the website. " +
+                        "You can unblock them in Settings on the website.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    blockTarget = null
+                    onBlock(target)
+                }) { Text("Block") }
+            },
+            dismissButton = { TextButton(onClick = { blockTarget = null }) { Text("Cancel") } },
+        )
+    }
     LaunchedEffect(voicePlayer.playingId) {
         while (voicePlayer.playingId != null) {
             voicePlayer.tick()
@@ -1076,6 +1108,7 @@ private fun PartyChat(
                         mine = m.senderUid == uid,
                         voicePlayer = voicePlayer,
                         onPlay = { id -> scope.launch { voicePlayer.toggle(id) } },
+                        onAskBlock = { blockTarget = m },
                     )
                 }
             }
@@ -1175,6 +1208,7 @@ private fun ChatBubble(
     mine: Boolean,
     voicePlayer: VoiceNotePlayer,
     onPlay: (String) -> Unit,
+    onAskBlock: () -> Unit,
 ) {
     val emojiOnly = !m.isVoice && m.message.length <= 8 && m.message.none { it.isLetterOrDigit() }
     Row(
@@ -1183,7 +1217,14 @@ private fun ChatBubble(
         verticalAlignment = Alignment.Bottom,
     ) {
         if (!mine) {
-            Box(Modifier.size(28.dp).clip(CircleShape).background(avatarColor(m.senderName)), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(avatarColor(m.senderName))
+                    .clickable(onClickLabel = "Block ${m.senderName}") { onAskBlock() },
+                contentAlignment = Alignment.Center,
+            ) {
                 Text(m.senderName.take(1).uppercase(), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.width(6.dp))
@@ -1207,6 +1248,7 @@ private fun ChatBubble(
                     color = if (m.isHost) PartyGold else Color(0xFF93C5FD),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable(onClickLabel = "Block ${m.senderName}") { onAskBlock() },
                 )
             }
             val ink = if (mine && !emojiOnly) Color(0xFF1A1300) else Color.White
@@ -1548,4 +1590,15 @@ private fun PartyUpNext(
             }
         }
     }
+}
+
+/** Senders hidden in this room after the viewer blocks them. */
+class HiddenSenders(
+    private val map: androidx.compose.runtime.snapshots.SnapshotStateMap<String, Boolean>,
+) {
+    fun add(uid: String) {
+        if (uid.isNotBlank()) map[uid] = true
+    }
+
+    fun contains(uid: String): Boolean = map[uid] == true
 }

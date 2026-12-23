@@ -167,6 +167,30 @@ class WatchPartyRepository {
         }
     }
 
+    /**
+     * Blocks the person who wrote [messageId] in this room. The block is stored on the server
+     * under this account, so it also applies on the website (and the other way round).
+     */
+    suspend fun blockChatSender(partyId: String, messageId: String): String {
+        val body =
+            JSONObject()
+                .put("kind", "party_chat")
+                .put("id", messageId)
+                .put("contextId", partyId)
+        val result =
+            send(
+                Request
+                    .Builder()
+                    .url(base + "v1/user/blocks")
+                    .post(body.toString().toRequestBody(json)),
+            )
+        // Reload the whole chat next time so the server's block filter applies to old messages too.
+        chatPartyId = null
+        chatSince = null
+        chatKept = emptyList()
+        return result.optString("message").ifBlank { "Blocked. You won't see their messages." }
+    }
+
     suspend fun join(partyId: String) = action(partyId, JSONObject().put("action", "join"))
 
     suspend fun presence(partyId: String) = action(partyId, JSONObject().put("action", "heartbeat"))
