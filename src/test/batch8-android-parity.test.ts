@@ -66,7 +66,8 @@ describe("Batch 8: Web and Android Parity", () => {
   it("ensures WalletScreen provides back navigation and balance synchronization messaging", () => {
     const walletSource = fs.readFileSync(walletScreenPath, "utf-8");
     expect(walletSource).toContain("TextButton(onClick = onBack)");
-    expect(walletSource).toContain("Top up with Google Play");
+    // Store name comes from the build (Google Play or Amazon Appstore).
+    expect(walletSource).toContain('"Top up with " + manager.storeName');
   });
 
   it("ensures SignInScreen provides Google sign-in fallback and legal consent checkboxes", () => {
