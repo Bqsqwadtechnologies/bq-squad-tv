@@ -4,6 +4,8 @@ import { Firestore, ApiError } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { resolveProducerBySlugOrId } from "@/lib/server/producer-profile";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
+import { optionalViewer } from "@/lib/server/catalog-cache";
+import { getBlockedUids, withoutBlocked } from "@/lib/server/user-blocks";
 
 const commentSchema = z.object({
   body: z
@@ -29,10 +31,13 @@ export const Route = createFileRoute("/api/public/v1/producers/$slug/comments/")
 
           // Only explicitly approved comments are public. Pending, flagged, and legacy-active
           // records stay private until a moderator approves them.
-          const visible = comments
+          const viewer = await optionalViewer(request, requireUser);
+          const blocked = await getBlockedUids(fs, viewer?.uid);
+          const visible = withoutBlocked(comments, blocked, (c) => c["authorUid"])
             .filter((c) => c["status"] === "approved")
             .map((c) => ({
               id: c.__id || c["id"],
+              isMine: Boolean(viewer && c["authorUid"] === viewer.uid),
               authorName: c["authorName"] || "Community Viewer",
               authorAvatar: c["authorAvatar"] || null,
               body: c["body"] || "",

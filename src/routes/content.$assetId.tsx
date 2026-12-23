@@ -37,10 +37,12 @@ import {
   RotateCw,
   VolumeX,
   Minimize,
+  Ban,
 } from "lucide-react";
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
 import { BrandWatermark } from "@/components/BrandWatermark";
 import { HlsVideo } from "@/components/HlsVideo";
+import { blockAuthor, confirmBlock } from "@/lib/user-blocks-client";
 
 type Content = {
   id: string;
@@ -67,7 +69,13 @@ type Content = {
     brandOverlayLogoUrl: string | null;
   } | null;
 };
-type Comment = { id: string; body: string; viewerNumber: string; createdAt: string | null };
+type Comment = {
+  id: string;
+  body: string;
+  viewerNumber: string;
+  createdAt: string | null;
+  isMine?: boolean;
+};
 
 /**
  * Comments are extra information. A failure loading them must never stop the
@@ -2157,17 +2165,45 @@ export function ContentDetailsPage() {
                             : "Recently"}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTargetCommentId(item.id);
-                          setCommentReportModalOpen(true);
-                        }}
-                        title="Report comment"
-                        className="text-slate-500 hover:text-amber-400 transition p-1"
-                      >
-                        <Flag size={13} />
-                      </button>
+                      {item.isMine ? null : (
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTargetCommentId(item.id);
+                              setCommentReportModalOpen(true);
+                            }}
+                            title="Report comment"
+                            aria-label="Report comment"
+                            className="text-slate-400 hover:text-amber-400 transition p-1"
+                          >
+                            <Flag size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!confirmBlock(item.viewerNumber || "this viewer")) return;
+                              try {
+                                const note = await blockAuthor("content_comment", item.id);
+                                setComments((list) => list.filter((c) => c.id !== item.id));
+                                setMessage(note);
+                                if (authToken)
+                                  void loadCommentsSafely(
+                                    assetId,
+                                    await getWebAuthHeaders(authToken),
+                                  ).then(setComments);
+                              } catch (err) {
+                                setError(err instanceof Error ? err.message : "Could not block.");
+                              }
+                            }}
+                            title="Block this person"
+                            aria-label="Block this person"
+                            className="text-slate-400 hover:text-red-400 transition p-1"
+                          >
+                            <Ban size={13} />
+                          </button>
+                        </div>
+                      )}
                     </article>
                   ))}
                 </div>

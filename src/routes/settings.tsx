@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { RequireSignIn } from "@/components/RequireSignIn";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BrandLogo } from "@/components/BrandLogo";
+import { BlockedAccountsSection } from "@/components/BlockedAccountsSection";
 import {
   Bell,
   ChevronRight,
@@ -632,6 +633,8 @@ function SettingsPage() {
             </Link>
           </div>
         </section>
+
+        <BlockedAccountsSection />
 
         {/* Group 4: Legal & Company */}
         <section className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-sm">

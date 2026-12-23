@@ -24,6 +24,7 @@ import {
 import { BrandLogo } from "@/components/BrandLogo";
 import { HlsVideo } from "@/components/HlsVideo";
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
+import { blockAuthor, confirmBlock } from "@/lib/user-blocks-client";
 
 type Channel = {
   id: string;
@@ -68,7 +69,7 @@ function ChannelPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(true);
   const [chat, setChat] = useState<
-    Array<{ id: string; body: string; author: string; createdAt: string }>
+    Array<{ id: string; body: string; author: string; createdAt: string; isMine?: boolean }>
   >([]);
   const [chatEnabled, setChatEnabled] = useState(false);
   const [chatText, setChatText] = useState("");
@@ -353,6 +354,7 @@ function ChannelPage() {
               body: chatText,
               author: "You",
               createdAt: new Date().toISOString(),
+              isMine: true,
             },
           ].slice(-100),
         );
@@ -718,14 +720,39 @@ function ChannelPage() {
                           <strong className="mr-2 text-cyan-300">{message.author}</strong>
                           <span className="break-words text-slate-100">{message.body}</span>
                         </p>
-                        <button
-                          type="button"
-                          onClick={() => void submitChat("REPORT", message.id)}
-                          className="shrink-0 text-xs text-slate-400 hover:text-white"
-                          aria-label="Report message"
-                        >
-                          Report
-                        </button>
+                        {message.isMine ? null : (
+                          <div className="flex shrink-0 gap-2">
+                            <button
+                              type="button"
+                              onClick={() => void submitChat("REPORT", message.id)}
+                              className="text-xs text-slate-300 hover:text-white"
+                              aria-label="Report message"
+                            >
+                              Report
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (!confirmBlock(message.author)) return;
+                                try {
+                                  await blockAuthor("live_chat", message.id, channelId);
+                                  const name = message.author;
+                                  setChat((items) =>
+                                    items.filter((m) => m.author !== name || m.isMine),
+                                  );
+                                } catch (err) {
+                                  setChatError(
+                                    err instanceof Error ? err.message : "Could not block.",
+                                  );
+                                }
+                              }}
+                              className="text-xs text-red-300 hover:text-red-200"
+                              aria-label="Block this person"
+                            >
+                              Block
+                            </button>
+                          </div>
+                        )}
                       </div>
                     ))}
                     {chat.length === 0 ? (

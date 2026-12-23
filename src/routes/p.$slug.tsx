@@ -13,6 +13,7 @@ import {
   Loader2,
   AlertCircle,
   Flag,
+  Ban,
   Send,
   Calendar,
   Sparkles,
@@ -20,6 +21,7 @@ import {
   Tv,
 } from "lucide-react";
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
+import { blockAuthor, confirmBlock, unblockAccount } from "@/lib/user-blocks-client";
 
 interface ProducerData {
   uid: string;
@@ -60,6 +62,7 @@ interface CommunityComment {
   authorAvatar: string | null;
   body: string;
   createdAt: string | null;
+  isMine?: boolean;
 }
 
 export const Route = createFileRoute("/p/$slug")({
@@ -98,6 +101,10 @@ function PublicProducerProfilePage() {
   const [reportReasonInput, setReportReasonInput] = useState("");
   const [reportSubmitting, setReportSubmitting] = useState(false);
   const [commentNotice, setCommentNotice] = useState<string | null>(null);
+  const [isBlocked, setIsBlocked] = useState(false);
+  const [blockId, setBlockId] = useState<string | null>(null);
+  const [canBlock, setCanBlock] = useState(false);
+  const [blockBusy, setBlockBusy] = useState(false);
 
   useEffect(() => {
     async function init() {
@@ -106,7 +113,7 @@ function PublicProducerProfilePage() {
         setToken(restoredToken);
       }
       loadProfile(restoredToken || null);
-      loadComments();
+      loadComments(restoredToken || null);
     }
     init();
   }, [slug]);
@@ -127,6 +134,9 @@ function PublicProducerProfilePage() {
       setTitles(data.titles || []);
       setIsFollowing(data.isFollowing || false);
       setIsSelf(data.isSelf || false);
+      setIsBlocked(data.isBlocked === true);
+      setBlockId(typeof data.blockId === "string" ? data.blockId : null);
+      setCanBlock(data.canBlock === true);
       setFollowerCount(data.producer?.followerCount || 0);
     } catch (err: unknown) {
       setError((err instanceof Error ? err.message : "") || "Failed to load producer profile.");
@@ -135,15 +145,58 @@ function PublicProducerProfilePage() {
     }
   }
 
-  async function loadComments() {
+  async function loadComments(authToken: string | null = token) {
     try {
-      const res = await fetch(`/api/public/v1/producers/${slug}/comments/`);
+      const res = await fetch(`/api/public/v1/producers/${slug}/comments/`, {
+        headers: authToken ? await getWebAuthHeaders(authToken) : {},
+        cache: "no-store",
+      });
       if (res.ok) {
         const data = await res.json();
         setComments(data.comments || []);
       }
     } catch {
       // ignore
+    }
+  }
+
+  function flash(note: string) {
+    setCommentNotice(note);
+    setTimeout(() => setCommentNotice(null), 5000);
+  }
+
+  async function handleBlockComment(c: CommunityComment) {
+    if (!token) return flash("Sign in to block people.");
+    if (!confirmBlock(c.authorName)) return;
+    try {
+      flash(await blockAuthor("producer_comment", c.id, slug));
+      setComments((list) => list.filter((item) => item.id !== c.id));
+      void loadComments();
+    } catch (err) {
+      flash(err instanceof Error ? err.message : "Could not block.");
+    }
+  }
+
+  async function handleToggleBlockProducer() {
+    if (!token) return flash("Sign in to block producers.");
+    setBlockBusy(true);
+    try {
+      if (isBlocked && blockId) {
+        await unblockAccount(blockId);
+        setIsBlocked(false);
+        setBlockId(null);
+        flash("Producer unblocked.");
+      } else {
+        if (!confirmBlock(producer?.name || "this producer")) return;
+        flash(await blockAuthor("producer", slug));
+        setIsBlocked(true);
+      }
+      void loadProfile(token);
+      void loadComments();
+    } catch (err) {
+      flash(err instanceof Error ? err.message : "Could not update block.");
+    } finally {
+      setBlockBusy(false);
     }
   }
 
@@ -398,6 +451,22 @@ function PublicProducerProfilePage() {
               </button>
             )}
 
+            {!isSelf && canBlock ? (
+              <button
+                onClick={handleToggleBlockProducer}
+                disabled={blockBusy}
+                className={`inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border text-xs font-semibold transition ${
+                  isBlocked
+                    ? "border-red-500/50 bg-red-500/10 text-red-600 hover:bg-red-500/20"
+                    : "border-border text-muted-foreground hover:text-red-600 hover:bg-muted"
+                }`}
+                title={isBlocked ? "Unblock producer" : "Block producer"}
+              >
+                <Ban className="w-4 h-4" />
+                {isBlocked ? "Unblock" : "Block"}
+              </button>
+            ) : null}
+
             <button
               onClick={handleShare}
               className="p-2.5 rounded-xl border border-border hover:bg-muted transition text-muted-foreground hover:text-foreground"
@@ -631,14 +700,26 @@ function PublicProducerProfilePage() {
                           </span>
                         )}
                       </div>
-                      <button
-                        onClick={() => handleReportComment(c.id)}
-                        className="text-muted-foreground/60 hover:text-rose-500 transition text-[11px] flex items-center gap-1"
-                        title="Report inappropriate content"
-                      >
-                        <Flag className="w-3 h-3" />
-                        Report
-                      </button>
+                      {c.isMine ? null : (
+                        <div className="flex items-center gap-3">
+                          <button
+                            onClick={() => handleReportComment(c.id)}
+                            className="text-muted-foreground hover:text-rose-500 transition text-[11px] flex items-center gap-1"
+                            title="Report inappropriate content"
+                          >
+                            <Flag className="w-3 h-3" />
+                            Report
+                          </button>
+                          <button
+                            onClick={() => handleBlockComment(c)}
+                            className="text-muted-foreground hover:text-red-600 transition text-[11px] flex items-center gap-1"
+                            title="Block this person"
+                          >
+                            <Ban className="w-3 h-3" />
+                            Block
+                          </button>
+                        </div>
+                      )}
                     </div>
                     <p className="text-xs text-muted-foreground leading-relaxed pl-9">{c.body}</p>
                   </div>

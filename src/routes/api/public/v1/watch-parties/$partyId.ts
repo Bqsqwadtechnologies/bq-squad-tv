@@ -7,6 +7,8 @@ import { z } from "zod";
 import { ApiError, encodeFields, Firestore } from "@/lib/server/firebase-admin";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
+import { optionalViewer } from "@/lib/server/catalog-cache";
+import { getBlockedUids, withoutBlocked } from "@/lib/server/user-blocks";
 import { canControlParty, displayName, partySponsors, publicParty } from "@/lib/server/watch-party";
 import {
   VOICE_NOTE_MAX_BASE64,
@@ -230,7 +232,13 @@ export const Route = createFileRoute("/api/public/v1/watch-parties/$partyId")({
               serverNow: new Date().toISOString(),
             });
           }
-          const messages = await readChat(fs, partyId, lastChatAt);
+          const viewer = await optionalViewer(request, requireUser);
+          const blocked = await getBlockedUids(fs, viewer?.uid);
+          const messages = withoutBlocked(
+            await readChat(fs, partyId, lastChatAt),
+            blocked,
+            (m) => (m as Record<string, unknown>)["senderUid"],
+          );
 
           return Response.json({
             ...publicParty(party),

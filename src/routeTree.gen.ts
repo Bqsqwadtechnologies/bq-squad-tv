@@ -222,6 +222,7 @@ import { Route as ApiPublicV1StorageRelayRouteImport } from './routes/api/public
 import { Route as ApiPublicV1StorageUploadDiagnosticsRouteImport } from './routes/api/public/v1/storage/upload-diagnostics'
 import { Route as ApiPublicV1SupportTicketsRouteImport } from './routes/api/public/v1/support/tickets'
 import { Route as ApiPublicV1UploadsPosterRouteImport } from './routes/api/public/v1/uploads/poster'
+import { Route as ApiPublicV1UserBlocksRouteImport } from './routes/api/public/v1/user/blocks'
 import { Route as ApiPublicV1UserNotificationPreferencesRouteImport } from './routes/api/public/v1/user/notification-preferences'
 import { Route as ApiPublicV1ViewerProfileRouteImport } from './routes/api/public/v1/viewer/profile'
 import { Route as ApiPublicV1ViewersUsernameRouteImport } from './routes/api/public/v1/viewers/$username'
@@ -1622,6 +1623,11 @@ const ApiPublicV1UploadsPosterRoute =
     path: '/api/public/v1/uploads/poster',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1UserBlocksRoute = ApiPublicV1UserBlocksRouteImport.update({
+  id: '/api/public/v1/user/blocks',
+  path: '/api/public/v1/user/blocks',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicV1UserNotificationPreferencesRoute =
   ApiPublicV1UserNotificationPreferencesRouteImport.update({
     id: '/api/public/v1/user/notification-preferences',
@@ -3337,6 +3343,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/storage/upload-diagnostics': typeof ApiPublicV1StorageUploadDiagnosticsRoute
   '/api/public/v1/support/tickets': typeof ApiPublicV1SupportTicketsRoute
   '/api/public/v1/uploads/poster': typeof ApiPublicV1UploadsPosterRoute
+  '/api/public/v1/user/blocks': typeof ApiPublicV1UserBlocksRoute
   '/api/public/v1/user/notification-preferences': typeof ApiPublicV1UserNotificationPreferencesRoute
   '/api/public/v1/viewer/profile': typeof ApiPublicV1ViewerProfileRoute
   '/api/public/v1/viewers/$username': typeof ApiPublicV1ViewersUsernameRoute
@@ -3804,6 +3811,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/storage/upload-diagnostics': typeof ApiPublicV1StorageUploadDiagnosticsRoute
   '/api/public/v1/support/tickets': typeof ApiPublicV1SupportTicketsRoute
   '/api/public/v1/uploads/poster': typeof ApiPublicV1UploadsPosterRoute
+  '/api/public/v1/user/blocks': typeof ApiPublicV1UserBlocksRoute
   '/api/public/v1/user/notification-preferences': typeof ApiPublicV1UserNotificationPreferencesRoute
   '/api/public/v1/viewer/profile': typeof ApiPublicV1ViewerProfileRoute
   '/api/public/v1/viewers/$username': typeof ApiPublicV1ViewersUsernameRoute
@@ -4271,6 +4279,7 @@ export interface FileRoutesById {
   '/api/public/v1/storage/upload-diagnostics': typeof ApiPublicV1StorageUploadDiagnosticsRoute
   '/api/public/v1/support/tickets': typeof ApiPublicV1SupportTicketsRoute
   '/api/public/v1/uploads/poster': typeof ApiPublicV1UploadsPosterRoute
+  '/api/public/v1/user/blocks': typeof ApiPublicV1UserBlocksRoute
   '/api/public/v1/user/notification-preferences': typeof ApiPublicV1UserNotificationPreferencesRoute
   '/api/public/v1/viewer/profile': typeof ApiPublicV1ViewerProfileRoute
   '/api/public/v1/viewers/$username': typeof ApiPublicV1ViewersUsernameRoute
@@ -4740,6 +4749,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/storage/upload-diagnostics'
     | '/api/public/v1/support/tickets'
     | '/api/public/v1/uploads/poster'
+    | '/api/public/v1/user/blocks'
     | '/api/public/v1/user/notification-preferences'
     | '/api/public/v1/viewer/profile'
     | '/api/public/v1/viewers/$username'
@@ -5207,6 +5217,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/storage/upload-diagnostics'
     | '/api/public/v1/support/tickets'
     | '/api/public/v1/uploads/poster'
+    | '/api/public/v1/user/blocks'
     | '/api/public/v1/user/notification-preferences'
     | '/api/public/v1/viewer/profile'
     | '/api/public/v1/viewers/$username'
@@ -5673,6 +5684,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/storage/upload-diagnostics'
     | '/api/public/v1/support/tickets'
     | '/api/public/v1/uploads/poster'
+    | '/api/public/v1/user/blocks'
     | '/api/public/v1/user/notification-preferences'
     | '/api/public/v1/viewer/profile'
     | '/api/public/v1/viewers/$username'
@@ -6137,6 +6149,7 @@ export interface RootRouteChildren {
   ApiPublicV1StorageUploadDiagnosticsRoute: typeof ApiPublicV1StorageUploadDiagnosticsRoute
   ApiPublicV1SupportTicketsRoute: typeof ApiPublicV1SupportTicketsRoute
   ApiPublicV1UploadsPosterRoute: typeof ApiPublicV1UploadsPosterRoute
+  ApiPublicV1UserBlocksRoute: typeof ApiPublicV1UserBlocksRoute
   ApiPublicV1UserNotificationPreferencesRoute: typeof ApiPublicV1UserNotificationPreferencesRoute
   ApiPublicV1ViewerProfileRoute: typeof ApiPublicV1ViewerProfileRoute
   ApiPublicV1ViewersUsernameRoute: typeof ApiPublicV1ViewersUsernameRoute
@@ -7844,6 +7857,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/v1/uploads/poster'
       fullPath: '/api/public/v1/uploads/poster'
       preLoaderRoute: typeof ApiPublicV1UploadsPosterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/user/blocks': {
+      id: '/api/public/v1/user/blocks'
+      path: '/api/public/v1/user/blocks'
+      fullPath: '/api/public/v1/user/blocks'
+      preLoaderRoute: typeof ApiPublicV1UserBlocksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/user/notification-preferences': {
@@ -10269,6 +10289,7 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPublicV1StorageUploadDiagnosticsRoute,
   ApiPublicV1SupportTicketsRoute: ApiPublicV1SupportTicketsRoute,
   ApiPublicV1UploadsPosterRoute: ApiPublicV1UploadsPosterRoute,
+  ApiPublicV1UserBlocksRoute: ApiPublicV1UserBlocksRoute,
   ApiPublicV1UserNotificationPreferencesRoute:
     ApiPublicV1UserNotificationPreferencesRoute,
   ApiPublicV1ViewerProfileRoute: ApiPublicV1ViewerProfileRoute,

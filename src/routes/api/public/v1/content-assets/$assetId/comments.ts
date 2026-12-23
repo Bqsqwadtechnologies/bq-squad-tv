@@ -11,6 +11,7 @@ import {
 } from "@/lib/server/api";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { recordRiskSignal } from "@/lib/server/risk-engine";
+import { getBlockedUids, withoutBlocked } from "@/lib/server/user-blocks";
 
 const schema = z.object({ body: z.string().trim().min(2).max(1500) });
 
@@ -55,9 +56,11 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId/com
             limit: 50,
           });
 
+          const blocked = await getBlockedUids(fs, user.uid);
           return Response.json(
-            comments.map((comment) => ({
+            withoutBlocked(comments, blocked, (c) => c["authorUid"]).map((comment) => ({
               id: comment.__id,
+              isMine: comment["authorUid"] === user.uid,
               body: comment["body"] ?? "",
               viewerNumber: comment["viewerNumber"] ?? "Viewer",
               createdAt: comment["createdAt"] ?? null,

@@ -10,6 +10,7 @@ import {
   parseBody,
 } from "@/lib/server/api";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
+import { getBlockedUids, withoutBlocked } from "@/lib/server/user-blocks";
 
 const sendSchema = z.object({
   action: z.literal("SEND"),
@@ -73,17 +74,19 @@ export const Route = createFileRoute("/api/public/v1/channels/$channelId/chat")(
             descending: true,
             limit: 100,
           });
+          const blocked = await getBlockedUids(fs, user.uid);
           return Response.json({
             enabled: true,
             slowModeSeconds: Number(settings["slowModeSeconds"] || 0),
             subscriberOnly: settings["subscriberOnly"] === true,
-            messages: messages
+            messages: withoutBlocked(messages, blocked, (m) => m["authorUid"])
               .filter((m) => m["status"] !== "DELETED" && m["status"] !== "SHADOW_BANNED")
               .reverse()
               .map((m) => ({
                 id: m.__id,
                 body: m["body"],
                 author: m["authorLabel"] || "Viewer",
+                isMine: m["authorUid"] === user.uid,
                 replyTo: m["replyTo"] || null,
                 reactions: m["reactions"] || {},
                 createdAt: m["createdAt"],

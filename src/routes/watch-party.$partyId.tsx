@@ -27,6 +27,7 @@ import { WatchPartyCall } from "@/components/WatchPartyCall";
 import { OpenInAppBanner } from "@/components/OpenInAppBanner";
 import { WatchPartyUpNext, type PartyQueueItem } from "@/components/WatchPartyUpNext";
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
+import { blockAuthor, confirmBlock } from "@/lib/user-blocks-client";
 import { formatMinor } from "@/lib/money-format";
 import { VoiceNotePlayer, VoiceNoteRecorder } from "@/components/party/VoiceNote";
 
@@ -104,6 +105,10 @@ export const Route = createFileRoute("/watch-party/$partyId")({
 function WatchPartyPage() {
   const { partyId } = Route.useParams();
   const [token, setToken] = useState("");
+  // People blocked from this page are hidden at once; the server hides them on every device.
+  const [blockedSenders, setBlockedSenders] = useState<Set<string>>(() => new Set());
+  const tokenForPollRef = useRef("");
+  tokenForPollRef.current = token;
   // Fill the TV-shaped box by default, like the main player; double-tap or the button shows the whole picture.
   const [fillScreen, setFillScreen] = useState(true);
   // Pinch (or Ctrl + scroll on a computer) zooms the picture up to 4x, like the main player.
@@ -468,9 +473,11 @@ function WatchPartyPage() {
       if (typeof document !== "undefined" && document.hidden) return;
       try {
         const since = chatSinceRef.current;
+        const pollToken = tokenForPollRef.current;
         const res = await fetch(
           `/api/public/v1/watch-parties/${encodeURIComponent(partyId)}` +
             (since !== null ? `?chatSince=${encodeURIComponent(since)}` : ""),
+          pollToken ? { headers: { authorization: `Bearer ${pollToken}` } } : undefined,
         );
         if (res.ok) {
           const data: PartyState = await res.json();
@@ -1230,32 +1237,52 @@ function WatchPartyPage() {
               </span>
             </div>
 
-            {party.chatMessages?.map((msg) => (
-              <div
-                key={msg.id}
-                className={`text-xs p-2 rounded-xl max-w-[85%] ${
-                  msg.senderUid === currentUid
-                    ? "bg-cyan-500/20 border border-cyan-500/30 self-end text-cyan-100"
-                    : "bg-white/5 border border-white/10 self-start text-slate-200"
-                }`}
-              >
-                <div className="flex items-center gap-1 mb-0.5 text-[10px] text-slate-400 font-bold">
-                  <span>{msg.senderName}</span>
-                  {msg.isHost && <span className="text-[9px] text-cyan-400">★ Host</span>}
+            {party.chatMessages
+              ?.filter((msg) => !blockedSenders.has(msg.senderUid))
+              .map((msg) => (
+                <div
+                  key={msg.id}
+                  className={`text-xs p-2 rounded-xl max-w-[85%] ${
+                    msg.senderUid === currentUid
+                      ? "bg-cyan-500/20 border border-cyan-500/30 self-end text-cyan-100"
+                      : "bg-white/5 border border-white/10 self-start text-slate-200"
+                  }`}
+                >
+                  <div className="flex items-center gap-1 mb-0.5 text-[10px] text-slate-400 font-bold">
+                    <span>{msg.senderName}</span>
+                    {msg.isHost && <span className="text-[9px] text-cyan-400">★ Host</span>}
+                    {msg.senderUid !== currentUid && token ? (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!confirmBlock(msg.senderName)) return;
+                          try {
+                            await blockAuthor("party_chat", msg.id, partyId);
+                            setBlockedSenders((prev) => new Set(prev).add(msg.senderUid));
+                          } catch (err) {
+                            window.alert(err instanceof Error ? err.message : "Could not block.");
+                          }
+                        }}
+                        className="ml-auto rounded px-1.5 py-0.5 text-[9px] font-semibold text-red-300 hover:bg-red-500/20"
+                        aria-label={`Block ${msg.senderName}`}
+                      >
+                        Block
+                      </button>
+                    ) : null}
+                  </div>
+                  {msg.kind === "voice" && msg.voiceId ? (
+                    <VoiceNotePlayer
+                      partyId={partyId}
+                      voiceId={msg.voiceId}
+                      durationMs={msg.durationMs ?? 0}
+                      token={token}
+                      mine={msg.senderUid === currentUid}
+                    />
+                  ) : (
+                    <p className="break-words leading-relaxed">{msg.message}</p>
+                  )}
                 </div>
-                {msg.kind === "voice" && msg.voiceId ? (
-                  <VoiceNotePlayer
-                    partyId={partyId}
-                    voiceId={msg.voiceId}
-                    durationMs={msg.durationMs ?? 0}
-                    token={token}
-                    mine={msg.senderUid === currentUid}
-                  />
-                ) : (
-                  <p className="break-words leading-relaxed">{msg.message}</p>
-                )}
-              </div>
-            ))}
+              ))}
           </div>
 
           {/* Chat Input */}

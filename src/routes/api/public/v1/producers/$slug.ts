@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, requireUser } from "@/lib/server/api";
 import { resolveProducerBySlugOrId, formatPublicProducer } from "@/lib/server/producer-profile";
-import { listPageTitles } from "@/lib/server/platform-page";
+import { listPageTitles, PLATFORM_PAGE_UID } from "@/lib/server/platform-page";
+import { blockIdFor, getBlockedUids } from "@/lib/server/user-blocks";
 
 export const Route = createFileRoute("/api/public/v1/producers/$slug")({
   server: {
@@ -26,6 +27,10 @@ export const Route = createFileRoute("/api/public/v1/producers/$slug")({
               // Unauthenticated public request
             }
           }
+
+          const blocked = await getBlockedUids(fs, currentViewerUid);
+          const isBlocked = blocked.has(uid);
+          const blockId = isBlocked ? await blockIdFor(uid) : null;
 
           // Fetch approved and published titles for this producer
           // Only titles that are approved and live (the platform page lists the BQ SQWAD TV library).
@@ -90,6 +95,9 @@ export const Route = createFileRoute("/api/public/v1/producers/$slug")({
               producer: profile,
               isFollowing,
               isSelf: currentViewerUid === uid,
+              isBlocked,
+              blockId,
+              canBlock: uid !== PLATFORM_PAGE_UID,
               titles: publishedTitles,
             },
             { headers: { "cache-control": "no-store" } },
