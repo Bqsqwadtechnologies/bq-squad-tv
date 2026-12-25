@@ -17,7 +17,7 @@ class BqSqwadTvApplication : Application() {
                     .Builder()
                     .setProjectId("bq-sqwad-tv")
                     .setApplicationId("1:1053755940737:android:ac3108c076ead9bac25280")
-                    .setApiKey("AIzaSyD6QfAIfn_T0YWxxYKDbw8lZfj_s81N2ow") // gitleaks:allow Firebase client API key; not a server credential
+                    .setApiKey("AIzaSyA0NVs17-Rxn_tEeq6IZtoxzKdPd6hL0f8") // gitleaks:allow Firebase client API key; not a server credential
                     .setGcmSenderId("1053755940737")
                     .build()
             FirebaseApp.initializeApp(this, options)

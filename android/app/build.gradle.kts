@@ -58,7 +58,7 @@ android {
         buildConfigField(
             "String",
             "GOOGLE_WEB_CLIENT_ID",
-            quoted("GOOGLE_WEB_CLIENT_ID", "REPLACE_WITH_FIREBASE_WEB_CLIENT_ID"),
+            quoted("GOOGLE_WEB_CLIENT_ID", "1053755940737-1bg1t7jttli4mqkbtle6e0796vi3m68o.apps.googleusercontent.com"),
         )
         buildConfigField(
             "String",
