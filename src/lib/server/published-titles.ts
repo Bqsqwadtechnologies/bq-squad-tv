@@ -1,5 +1,6 @@
 // Published titles: what viewers can browse, search and watch once a reviewer approves them.
 import type { Firestore } from "./firebase-admin";
+import { normalizeCastMembers, type CastMember } from "@/lib/cast";
 import { isAvailableInRegion } from "./region-availability";
 import { isReleased } from "../title-schedule";
 import { hasHlsOutput, isProgressiveLive, progressiveSourceKey } from "./progressive-playback";
@@ -312,10 +313,18 @@ export type TitleSummary = {
   likesCount: number;
   pricingMode: "free" | "per_minute";
   publishedAt: string | null;
+  /** Tagged cast, only when the caller asks for it (search). */
+  castMembers?: CastMember[];
 };
 
-export function toTitleSummary(asset: Doc, id: string, channelTitle: string): TitleSummary {
+export function toTitleSummary(
+  asset: Doc,
+  id: string,
+  channelTitle: string,
+  includeCast = false,
+): TitleSummary {
   return {
+    ...(includeCast ? { castMembers: normalizeCastMembers(asset) } : {}),
     id,
     title: typeof asset["title"] === "string" ? asset["title"] : "Untitled",
     category: typeof asset["category"] === "string" ? asset["category"] : "Entertainment",
@@ -341,7 +350,12 @@ export function toTitleSummary(asset: Doc, id: string, channelTitle: string): Ti
 /** Every live title a viewer may see, featured first, then newest. */
 export async function listLiveTitles(
   fs: Firestore,
-  options: { adultEligible: boolean; limit?: number; viewerCountry?: string | null },
+  options: {
+    adultEligible: boolean;
+    limit?: number;
+    viewerCountry?: string | null;
+    includeCast?: boolean;
+  },
 ): Promise<TitleSummary[]> {
   const rows = (await fs.query("contentAssets", {
     filters: [{ field: "contentStatus", op: "EQUAL", value: "published" }],
@@ -391,7 +405,12 @@ export async function listLiveTitles(
       channel?.["isSystemLibrary"] === true
         ? "BQ SQWAD TV"
         : String(channel?.["title"] ?? channel?.["name"] ?? "BQ SQWAD TV");
-    return toTitleSummary(row, String(row.__id ?? row["assetId"] ?? ""), title);
+    return toTitleSummary(
+      row,
+      String(row.__id ?? row["assetId"] ?? ""),
+      title,
+      options.includeCast === true,
+    );
   });
 }
 

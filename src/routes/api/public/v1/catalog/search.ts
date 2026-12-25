@@ -6,6 +6,7 @@ import { errorBody, getUserProfile, requireUser } from "@/lib/server/api";
 import { toChannelSummary, visibleChannels } from "./-shared";
 import { isAvailableInRegion } from "@/lib/server/region-availability";
 import { listLiveTitles } from "@/lib/server/published-titles";
+import { matchCast } from "@/lib/cast";
 import { cachedValue, cachingFirestore } from "@/lib/server/catalog-cache";
 
 export const Route = createFileRoute("/api/public/v1/catalog/search")({
@@ -59,17 +60,21 @@ export const Route = createFileRoute("/api/public/v1/catalog/search")({
             kind: "channel" as const,
           }));
 
-          // Approved, live movies, series and videos are searchable by title, category and genre.
+          // Approved, live movies, series and videos are searchable by title, category, genre
+          // and by the real names and character names of the cast the producer tagged.
           const liveTitles = await listLiveTitles(catalogFs, {
             adultEligible,
             viewerCountry,
             limit: 500,
+            includeCast: true,
           }).catch(() => []);
           const titleMatches = liveTitles
-            .filter((title) => {
+            .map((title) => ({ title, castMatches: matchCast(title.castMembers ?? [], queryText) }))
+            .filter(({ title, castMatches }) => {
               if (category && title.category.toLowerCase() !== category.toLowerCase()) return false;
               if (!queryText) return true;
               return (
+                castMatches.length > 0 ||
                 title.title.toLowerCase().includes(queryText) ||
                 title.category.toLowerCase().includes(queryText) ||
                 (title.genre ?? "").toLowerCase().includes(queryText) ||
@@ -77,7 +82,8 @@ export const Route = createFileRoute("/api/public/v1/catalog/search")({
               );
             })
             .slice(0, 60)
-            .map((title) => ({
+            .map(({ title, castMatches }) => ({
+              castMatches,
               id: title.id,
               kind: "title" as const,
               title: title.title,
@@ -136,7 +142,32 @@ export const Route = createFileRoute("/api/public/v1/catalog/search")({
               }));
           }
 
+          // People: each tagged actor or actress matching the search, with the titles they
+          // appear in, so viewers searching a name see that person first.
+          const peopleByName = new Map<
+            string,
+            { actorName: string; photoUrl: string | null; characters: string[]; titleIds: string[] }
+          >();
+          for (const match of titleMatches) {
+            for (const member of match.castMatches) {
+              const key = member.actorName.toLowerCase();
+              const person = peopleByName.get(key) ?? {
+                actorName: member.actorName,
+                photoUrl: null,
+                characters: [],
+                titleIds: [],
+              };
+              if (!person.photoUrl && member.photoUrl) person.photoUrl = member.photoUrl;
+              if (member.characterName && !person.characters.includes(member.characterName))
+                person.characters.push(member.characterName);
+              if (!person.titleIds.includes(match.id)) person.titleIds.push(match.id);
+              peopleByName.set(key, person);
+            }
+          }
+          const people = [...peopleByName.values()].slice(0, 12);
+
           return Response.json({
+            people,
             results: [...titleMatches, ...summaries],
             titles: titleMatches,
             channels: summaries,

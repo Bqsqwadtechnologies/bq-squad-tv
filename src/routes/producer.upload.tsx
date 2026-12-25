@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { PosterAndSchedulePicker } from "@/components/PosterAndSchedulePicker";
+import { CastTagger, cleanCastTags, type CastTag } from "@/components/CastTagger";
 import { CountryVisibilityPicker, type VisibilityMode } from "@/components/CountryVisibilityPicker";
 import { localDateTimeToIso, scheduleProblem } from "@/lib/title-schedule";
 import {
@@ -99,6 +100,8 @@ interface UploadFormData {
   releaseDate: string;
   productionYear: number;
   cast: string[];
+  castMembers: CastTag[];
+  castConfirmation: boolean;
   crew: string[];
   posterUrl: string;
   backdropUrl: string;
@@ -134,6 +137,8 @@ const initialForm: UploadFormData = {
   releaseDate: new Date().toISOString().slice(0, 10),
   productionYear: new Date().getFullYear(),
   cast: [],
+  castMembers: [],
+  castConfirmation: false,
   crew: [],
   posterUrl: "",
   backdropUrl: "",
@@ -184,7 +189,6 @@ function ProducerUploadInner({
   const [form, setForm] = useState<UploadFormData>(initialForm);
   const [submittedList, setSubmittedList] = useState<SubmittedTitle[]>([]);
   const [loadingList, setLoadingList] = useState(false);
-  const [castInput, setCastInput] = useState("");
   const [crewInput, setCrewInput] = useState("");
   const [savingDraft, setSavingDraft] = useState(false);
   const [lastSaved, setLastSaved] = useState<string | null>(null);
@@ -544,18 +548,6 @@ function ProducerUploadInner({
     }
   }
 
-  function addCast() {
-    if (!castInput.trim()) return;
-    const next = [...form.cast, castInput.trim()];
-    updateForm("cast", next);
-    setCastInput("");
-  }
-
-  function removeCast(idx: number) {
-    const next = form.cast.filter((_, i) => i !== idx);
-    updateForm("cast", next);
-  }
-
   function addCrew() {
     if (!crewInput.trim()) return;
     const next = [...form.crew, crewInput.trim()];
@@ -637,6 +629,13 @@ function ProducerUploadInner({
       if (form.visibilityMode === "WHITELIST" && form.visibilityCountries.length === 0) {
         throw new Error("Pick at least one country that can watch this video.");
       }
+      const castMembers = cleanCastTags(form.castMembers ?? []);
+      if (castMembers.some((m) => m.actorName.length < 2)) {
+        throw new Error("Enter the real name of every actor or actress you tagged.");
+      }
+      if (castMembers.length > 0 && form.castConfirmation !== true) {
+        throw new Error("Confirm that every person you tagged actually appears in this title.");
+      }
       const res = await fetch("/api/public/v1/producer/uploads/", {
         method: "POST",
         headers: {
@@ -645,6 +644,8 @@ function ProducerUploadInner({
         },
         body: JSON.stringify({
           ...form,
+          castMembers,
+          cast: castMembers.map((m) => m.actorName),
           seriesTitle: form.contentType === "series" ? form.seriesTitle || form.title : undefined,
           seasonNumber: Number(form.seasonNumber) || 1,
           episodeNumber: form.episodeNumber ? Number(form.episodeNumber) : undefined,
@@ -1212,42 +1213,14 @@ function ProducerUploadInner({
 
                 {/* Cast & Crew Tagging */}
                 <div className="grid sm:grid-cols-2 gap-4 pt-2">
-                  <div className="space-y-2">
-                    <label className="text-xs font-medium">Cast Members</label>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={castInput}
-                        onChange={(e) => setCastInput(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addCast())}
-                        placeholder="Add actor name..."
-                        className="flex-1 px-3 py-1.5 rounded-lg border border-border bg-background text-sm"
-                      />
-                      <button
-                        type="button"
-                        onClick={addCast}
-                        className="px-3 py-1.5 rounded-lg border border-border hover:bg-muted text-xs font-medium"
-                      >
-                        Add
-                      </button>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {form.cast.map((actor, idx) => (
-                        <span
-                          key={idx}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-secondary text-xs"
-                        >
-                          {actor}
-                          <button
-                            type="button"
-                            onClick={() => removeCast(idx)}
-                            className="hover:text-rose-500 ml-1"
-                          >
-                            ×
-                          </button>
-                        </span>
-                      ))}
-                    </div>
+                  <div className="sm:col-span-2">
+                    <CastTagger
+                      value={form.castMembers ?? []}
+                      onChange={(next) => updateForm("castMembers", next)}
+                      confirmed={form.castConfirmation === true}
+                      onConfirmedChange={(next) => updateForm("castConfirmation", next)}
+                      getHeaders={async () => ({ Authorization: `Bearer ${token}` })}
+                    />
                   </div>
 
                   <div className="space-y-2">

@@ -49,6 +49,7 @@ type Content = {
   channelId: string;
   title: string;
   description: string;
+  castMembers?: Array<{ actorName: string; characterName: string; photoUrl: string | null }>;
   category: string;
   posterUrl: string | null;
   averageStars: number;
@@ -1493,6 +1494,45 @@ export function ContentDetailsPage() {
                   </div>
                 )}
                 <p className="mt-3 text-sm leading-7 text-blue-100/65">{content.description}</p>
+                {content.castMembers && content.castMembers.length > 0 && (
+                  <div className="mt-4">
+                    <h3 className="text-xs font-bold uppercase tracking-wide text-blue-100/70">
+                      Cast
+                    </h3>
+                    <div className="mt-2 flex gap-3 overflow-x-auto pb-1">
+                      {content.castMembers.map((member) => (
+                        <Link
+                          key={member.actorName + "|" + member.characterName}
+                          to="/search"
+                          search={{ q: member.actorName }}
+                          className="w-20 shrink-0 text-center group"
+                          title={"See more with " + member.actorName}
+                        >
+                          <div className="mx-auto h-16 w-16 overflow-hidden rounded-full border border-white/15 bg-white/5 flex items-center justify-center text-base font-bold text-cyan-200">
+                            {member.photoUrl ? (
+                              <img
+                                src={member.photoUrl}
+                                alt={member.actorName}
+                                className="h-full w-full object-cover"
+                                loading="lazy"
+                              />
+                            ) : (
+                              member.actorName.charAt(0)
+                            )}
+                          </div>
+                          <p className="mt-1 line-clamp-2 text-[11px] font-bold text-white group-hover:text-cyan-200">
+                            {member.actorName}
+                          </p>
+                          {member.characterName && (
+                            <p className="line-clamp-2 text-[10px] text-blue-100/60">
+                              {member.characterName}
+                            </p>
+                          )}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <p className="mt-4 text-sm text-blue-100/60">Channel: {content.channelId}</p>
                 <p className="mt-2 text-sm text-blue-100/60">
                   {content.averageStars.toFixed(1)} / 5 · {content.ratingCount} ratings

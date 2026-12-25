@@ -1,4 +1,5 @@
 import { PLATFORM_PAGE_UID, ensurePlatformPage, isPlatformTitle } from "@/lib/server/platform-page";
+import { normalizeCastMembers } from "@/lib/cast";
 import { viewerCountryFor } from "@/lib/server/residency";
 import { isPlayableStorageDestination } from "@/lib/server/storage/registry";
 import { createFileRoute } from "@tanstack/react-router";
@@ -246,6 +247,7 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId")({
               channelId,
               title: typeof asset["title"] === "string" ? asset["title"] : "Untitled",
               description: typeof asset["description"] === "string" ? asset["description"] : "",
+              castMembers: normalizeCastMembers(asset),
               category: typeof asset["category"] === "string" ? asset["category"] : "Movie",
               posterUrl,
               thumbnailUrls,

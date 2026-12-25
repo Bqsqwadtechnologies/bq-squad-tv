@@ -32,12 +32,23 @@ type SearchItem = {
   likesCount?: number;
   averageStars?: number;
   ratingCount?: number;
+  /** Tagged cast who matched the search. */
+  castMatches?: Array<{ actorName: string; characterName: string; photoUrl: string | null }>;
+};
+
+type Person = {
+  actorName: string;
+  photoUrl: string | null;
+  characters: string[];
+  titleIds: string[];
 };
 
 const categories = ["All", "Live TV", "Movies", "Series", "Kids"];
 const suggestionPills = ["Premier League", "Nollywood", "Hollywood Action", "Cartoons", "News"];
 
 export const Route = createFileRoute("/search")({
+  validateSearch: (search: Record<string, unknown>): { q?: string } =>
+    typeof search["q"] === "string" && search["q"].trim() ? { q: search["q"].slice(0, 100) } : {},
   component: SearchPage,
   head: () => ({
     meta: [
@@ -48,7 +59,9 @@ export const Route = createFileRoute("/search")({
 });
 
 function SearchPage() {
-  const [query, setQuery] = useState("");
+  const { q: initialQuery } = Route.useSearch();
+  const [query, setQuery] = useState(initialQuery ?? "");
+  const [people, setPeople] = useState<Person[]>([]);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [results, setResults] = useState<SearchItem[]>([]);
   const [busy, setBusy] = useState(false);
@@ -73,8 +86,17 @@ function SearchPage() {
       .catch(() => {});
   }, []);
 
+  // Opening /search?q=Name (for example from an actor on a title page) searches straight away.
+  useEffect(() => {
+    if (initialQuery) {
+      setQuery(initialQuery);
+      void executeSearch(initialQuery);
+    }
+  }, [initialQuery]);
+
   async function executeSearch(searchQuery: string) {
     if (!searchQuery.trim()) {
+      setPeople([]);
       setResults([]);
       setSearched(false);
       return;
@@ -92,6 +114,7 @@ function SearchPage() {
         const data = (await response.json()) as {
           results?: SearchItem[];
           channels?: SearchItem[];
+          people?: Person[];
           producers?: Array<{
             slug: string;
             name: string;
@@ -103,7 +126,9 @@ function SearchPage() {
         const items = data.results || data.channels || [];
         setResults(Array.isArray(items) ? items : []);
         setProducers(Array.isArray(data.producers) ? data.producers : []);
+        setPeople(Array.isArray(data.people) ? data.people : []);
       } else {
+        setPeople([]);
         setResults([]);
         setProducers([]);
       }
@@ -200,6 +225,45 @@ function SearchPage() {
 
         {/* Results Area */}
         <section className="mt-8 space-y-8">
+          {/* Actors and actresses tagged by producers */}
+          {people.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="text-sm font-bold text-slate-300 flex items-center gap-2">
+                <Clapperboard className="h-4 w-4 text-[#00D8F5]" />
+                Cast ({people.length})
+              </h3>
+              <div className="flex gap-4 overflow-x-auto pb-2">
+                {people.map((person) => (
+                  <div key={person.actorName} className="w-24 shrink-0 text-center">
+                    <div className="mx-auto h-20 w-20 overflow-hidden rounded-full border border-white/15 bg-[#0C1738] flex items-center justify-center text-lg font-bold text-[#00D8F5]">
+                      {person.photoUrl ? (
+                        <img
+                          src={person.photoUrl}
+                          alt={person.actorName}
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                        />
+                      ) : (
+                        person.actorName.charAt(0)
+                      )}
+                    </div>
+                    <p className="mt-2 line-clamp-2 text-xs font-bold text-white">
+                      {person.actorName}
+                    </p>
+                    {person.characters.length > 0 && (
+                      <p className="line-clamp-2 text-[11px] text-slate-400">
+                        as {person.characters.join(", ")}
+                      </p>
+                    )}
+                    <p className="text-[10px] text-[#00D8F5]">
+                      {person.titleIds.length} {person.titleIds.length === 1 ? "title" : "titles"}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Rule N10: Matching Producers */}
           {producers.length > 0 && (
             <div className="space-y-3">
@@ -299,6 +363,19 @@ function SearchPage() {
                         {item.category}
                         {item.genre ? ` · ${item.genre}` : ""}
                       </p>
+                      {item.castMatches && item.castMatches.length > 0 ? (
+                        <p className="mt-1 line-clamp-2 text-[11px] font-semibold text-cyan-200">
+                          Starring{" "}
+                          {item.castMatches
+                            .slice(0, 2)
+                            .map((m) =>
+                              m.characterName
+                                ? `${m.actorName} as ${m.characterName}`
+                                : m.actorName,
+                            )
+                            .join(", ")}
+                        </p>
+                      ) : null}
                       {item.kind === "title" ? (
                         <TitleStats
                           tone="dark"

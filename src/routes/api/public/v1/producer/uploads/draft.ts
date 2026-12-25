@@ -16,6 +16,17 @@ const draftSchema = z.object({
   releaseDate: z.string().max(30).default(""),
   productionYear: optionalProductionYearSchema(),
   cast: z.array(z.string()).default([]),
+  castMembers: z
+    .array(
+      z.object({
+        actorName: z.string().max(100).default(""),
+        characterName: z.string().max(100).default(""),
+        photoUrl: z.string().max(2048).nullable().default(null),
+      }),
+    )
+    .max(50)
+    .default([]),
+  castConfirmation: z.boolean().default(false),
   crew: z.array(z.string()).default([]),
   posterUrl: z.string().max(2048).default(""),
   backdropUrl: z.string().max(2048).default(""),

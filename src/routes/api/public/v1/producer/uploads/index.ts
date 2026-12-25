@@ -9,6 +9,7 @@ import { requireApprovedKyc } from "@/lib/server/access";
 import { writeAuditLog } from "@/lib/server/audit";
 import { isSafeStoragePath } from "@/lib/server/storage/security";
 import { isRemovedTitle } from "@/lib/server/storage/remove-title";
+import { castMembersSchema, castNames, normalizeCastMembers } from "@/lib/cast";
 
 const submitSchema = z.object({
   title: z.string().trim().min(2, "Title must be at least 2 characters").max(150),
@@ -21,6 +22,10 @@ const submitSchema = z.object({
   releaseDate: z.string().trim().optional(),
   productionYear: productionYearSchema(),
   cast: z.array(z.string().trim().min(1).max(100)).max(50).default([]),
+  /** Tagged people: real name, character name and photo. */
+  castMembers: castMembersSchema,
+  /** The producer confirms every tagged person actually appears in this title. */
+  castConfirmation: z.boolean().default(false),
   crew: z.array(z.string().trim().min(1).max(100)).max(50).default([]),
   posterUrl: z.string().url().max(2048).optional().nullable(),
   scheduledPublishAt: scheduledPublishAtSchema(),
@@ -138,6 +143,7 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/")({
                 releaseDate: a["releaseDate"] || null,
                 productionYear: a["productionYear"] || null,
                 cast: Array.isArray(a["cast"]) ? a["cast"] : [],
+                castMembers: normalizeCastMembers(a),
                 crew: Array.isArray(a["crew"]) ? a["crew"] : [],
                 posterUrl: a["posterUrl"] || null,
                 scheduledPublishAt: a["scheduledPublishAt"] || null,
@@ -209,6 +215,17 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/")({
           await requireApprovedKyc(fs, user.uid, "producer");
 
           const body = await parseBody(request, submitSchema);
+          const castMembers = normalizeCastMembers({
+            castMembers: body.castMembers,
+            cast: body.cast,
+          });
+          if (body.castMembers.length > 0 && body.castConfirmation !== true) {
+            throw new ApiError(
+              400,
+              "CAST_CONFIRMATION_REQUIRED",
+              "Confirm that every person you tagged actually appears in this title.",
+            );
+          }
 
           const [mediaSession, evidenceSession] = await Promise.all([
             fs.getDoc(`producerUploadSessions/${body.mediaUploadSessionId}`),
@@ -261,7 +278,9 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/")({
             ageRating: body.ageRating,
             releaseDate: body.releaseDate || null,
             productionYear: body.productionYear,
-            cast: body.cast,
+            cast: castNames(castMembers),
+            castMembers,
+            castConfirmedAt: castMembers.length > 0 ? now : null,
             crew: body.crew,
             posterUrl: body.posterUrl || null,
             scheduledPublishAt: body.scheduledPublishAt || null,
