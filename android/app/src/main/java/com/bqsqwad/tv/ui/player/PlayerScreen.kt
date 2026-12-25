@@ -59,6 +59,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
@@ -105,6 +107,8 @@ fun PlayerScreen(
     onPlayNext: (String, String) -> Unit = { _, _ -> },
     /** Opens the watch party room (shared player, video call, chat) by its room id. */
     onOpenParty: ((String) -> Unit)? = null,
+    /** Searches for a tagged actor's other titles. */
+    onSearchPerson: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
@@ -147,9 +151,15 @@ fun PlayerScreen(
     }
     var videoEnded by remember(contentAssetId) { mutableStateOf(false) }
     var nextCountdown by remember(contentAssetId) { mutableIntStateOf(-1) }
+    var castMembers by remember(contentAssetId) {
+        mutableStateOf<List<com.bqsqwad.tv.data.catalog.CastMember>>(emptyList())
+    }
     LaunchedEffect(contentAssetId) {
         val id = contentAssetId ?: return@LaunchedEffect
-        nextEpisode = runCatching { chatRepo.nextEpisode(id) }.getOrNull()
+        // One request gives both the tagged cast and the next episode.
+        val response = runCatching { chatRepo.titleResponse(id) }.getOrNull()
+        nextEpisode = response?.nextEpisode?.takeIf { it.id.isNotBlank() && it.channelId.isNotBlank() }
+        castMembers = response?.content?.castMembers.orEmpty().filter { it.actorName.isNotBlank() }
     }
     LaunchedEffect(videoEnded, nextEpisode) {
         val next = nextEpisode ?: return@LaunchedEffect
@@ -892,6 +902,9 @@ fun PlayerScreen(
                 if (chatNote.isNotBlank()) {
                     Text(chatNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                if (castMembers.isNotEmpty()) {
+                    CastRow(castMembers, onSearchPerson)
+                }
                 DeviceSecurity.inspect().warning?.let {
                     Text(it, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodySmall)
                 }
@@ -1112,3 +1125,67 @@ private fun reportedPlaybackState(player: ExoPlayer): String =
         player.playbackState == Player.STATE_IDLE -> "idle"
         else -> "paused"
     }
+
+
+/** The real people tagged in this title. Tapping one searches their other titles. */
+@Composable
+private fun CastRow(
+    members: List<com.bqsqwad.tv.data.catalog.CastMember>,
+    onSearchPerson: ((String) -> Unit)?,
+) {
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        Text("Cast", style = MaterialTheme.typography.titleMedium)
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            members.forEach { member ->
+                Column(
+                    Modifier
+                        .width(76.dp)
+                        .clickable(enabled = onSearchPerson != null) { onSearchPerson?.invoke(member.actorName) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        Modifier
+                            .size(64.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (!member.photoUrl.isNullOrBlank()) {
+                            coil.compose.AsyncImage(
+                                model = member.photoUrl,
+                                contentDescription = member.actorName,
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else {
+                            Text(
+                                member.actorName.take(1).uppercase(),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                    Text(
+                        member.actorName,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 2,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                    if (member.characterName.isNotBlank()) {
+                        Text(
+                            member.characterName,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

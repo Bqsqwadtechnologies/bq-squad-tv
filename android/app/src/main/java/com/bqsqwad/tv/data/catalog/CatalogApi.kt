@@ -17,6 +17,23 @@ data class ChannelSummary(
     val channelId: String? = null,
     /** Search marks uploaded movies, episodes and videos as "title". */
     val kind: String? = null,
+    /** Tagged cast who matched the search (actor real name or character name). */
+    val castMatches: List<CastMember> = emptyList(),
+)
+
+/** A real person a producer tagged in a title, with the character they play. */
+data class CastMember(
+    val actorName: String = "",
+    val characterName: String = "",
+    val photoUrl: String? = null,
+)
+
+/** An actor or actress matching a search, with the titles they appear in. */
+data class SearchPerson(
+    val actorName: String = "",
+    val photoUrl: String? = null,
+    val characters: List<String> = emptyList(),
+    val titleIds: List<String> = emptyList(),
 )
 
 /** True for rows that point at an uploaded title rather than a channel. */
@@ -90,6 +107,7 @@ data class ChannelDetailResponse(
 
 data class SearchResponse(
     val results: List<ChannelSummary> = emptyList(),
+    val people: List<SearchPerson> = emptyList(),
 )
 
 data class CommentItem(
@@ -185,6 +203,7 @@ data class TitleDetail(
     val id: String = "",
     val title: String = "",
     val posterUrl: String? = null,
+    val castMembers: List<CastMember> = emptyList(),
 )
 
 data class TitleDetailResponse(

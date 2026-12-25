@@ -284,8 +284,18 @@ fun BqSqwadTvApp(
                     )
                   }
                 }
-                composable("search") {
+                composable(
+                    "search?q={q}",
+                    arguments = listOf(
+                        navArgument("q") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                    ),
+                ) { entry ->
                     SearchScreen(
+                        initialQuery = entry.arguments?.getString("q").orEmpty(),
                         onBack = { goBack() },
                         onChannel = { openChannel(it) },
                         onTitle = { channelId, assetId -> openTitle(channelId, assetId) },
@@ -330,6 +340,7 @@ fun BqSqwadTvApp(
                         onSignIn = { nav.navigate("signin") },
                         contentAssetId = entry.arguments?.getString("assetId"),
                         onOpenParty = { partyId -> nav.navigate("watch-party/" + Uri.encode(partyId)) },
+                        onSearchPerson = { name -> nav.navigate("search?q=" + Uri.encode(name)) },
                         onPlayNext = { nextChannel, nextAsset ->
                             nav.navigate("title/${android.net.Uri.encode(nextChannel)}/${android.net.Uri.encode(nextAsset)}") {
                                 popUpTo("title/{channelId}/{assetId}") { inclusive = true }

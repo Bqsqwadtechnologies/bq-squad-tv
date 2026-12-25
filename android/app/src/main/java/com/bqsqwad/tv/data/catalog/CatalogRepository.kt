@@ -144,6 +144,9 @@ class CatalogRepository(
 
     suspend fun title(assetId: String): TitleDetail? = api.title(bearer(), assetId).content
 
+    /** The whole title page response: details (including tagged cast) and the next episode. */
+    suspend fun titleResponse(assetId: String): TitleDetailResponse = api.title(bearer(), assetId)
+
     /** The next approved, live episode after [assetId], so it can play automatically. */
     suspend fun nextEpisode(assetId: String): NextEpisode? =
         api.title(bearer(), assetId).nextEpisode?.takeIf { it.id.isNotBlank() && it.channelId.isNotBlank() }
