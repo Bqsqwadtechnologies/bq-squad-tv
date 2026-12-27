@@ -63,7 +63,7 @@ describe("Batch B1 — Payout Account Form & Bank Directory", () => {
   });
 
   describe("Phase 1 Strict User-Facing Wording Rules", () => {
-    it("enforces 'bank wire transfer' and 'US$150' minimum in PayoutAccountForm copy", () => {
+    it("enforces 'bank wire transfer' and 'US$500' minimum in PayoutAccountForm copy", () => {
       const formSource = fs.readFileSync(
         path.resolve(process.cwd(), "src/components/payouts/PayoutAccountForm.tsx"),
         "utf-8",
@@ -72,8 +72,8 @@ describe("Batch B1 — Payout Account Form & Bank Directory", () => {
       // Must state bank wire transfer
       expect(formSource).toContain("bank wire transfer");
 
-      // Must state US$150 minimum payout
-      expect(formSource).toMatch(/Minimum\s+payout is US\$150/);
+      // Must state US$500 minimum payout
+      expect(formSource).toMatch(/Minimum\s+payout is US\$500/);
 
       // Must state country lock
       expect(formSource).toContain("Locked to Verified Residence");

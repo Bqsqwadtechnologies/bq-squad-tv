@@ -235,7 +235,7 @@ function DataProtectionTrustPage() {
                 </li>
                 <li>
                   <strong className="text-white">Minimum Payout Threshold:</strong> The minimum
-                  payout threshold is US$150, converted to your account's local currency at today's
+                  payout threshold is US$500, converted to your account's local currency at today's
                   rate. Earnings below this amount accumulate safely in your balance until the
                   threshold is met.
                 </li>

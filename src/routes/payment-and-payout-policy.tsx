@@ -85,7 +85,7 @@ function PaymentAndPayoutPolicyPage() {
             </p>
             <ul className="mt-3 list-disc pl-5 space-y-1.5 text-slate-300">
               <li>
-                <strong className="text-white">All accounts:</strong> Minimum balance of US$150,
+                <strong className="text-white">All accounts:</strong> Minimum balance of US$500,
                 converted to your account country&apos;s currency at today&apos;s exchange rate (for
                 example, the naira equivalent for Nigerian accounts).
               </li>

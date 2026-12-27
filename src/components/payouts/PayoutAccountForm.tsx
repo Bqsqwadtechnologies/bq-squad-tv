@@ -232,7 +232,7 @@ export function PayoutAccountForm({
           </h3>
           <p className="text-xs text-slate-400">
             Designated institutional bank account for direct bank wire transfer settlements. Minimum
-            payout is US$150 (shown in your local currency). Locked to Verified Residence (
+            payout is US$500 (shown in your local currency). Locked to Verified Residence (
             {countryCode.toUpperCase()}).
           </p>
         </div>

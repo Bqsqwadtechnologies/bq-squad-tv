@@ -16,10 +16,10 @@ export interface PayoutRules {
 }
 
 export const DEFAULT_PAYOUT_RULES: PayoutRules = {
-  // Producer withdrawal minimum: US$150, converted to each producer's account currency.
+  // Producer withdrawal minimum: US$500, converted to each producer's account currency.
   // Zillionaire → Payouts → Currency & Safety Rules changes it.
-  minimumPayoutUSDMinor: 15000, // $150.00
-  minimumPayoutNGNMinor: 22500000, // ₦225,000.00 at 1500 rate (fallback only)
+  minimumPayoutUSDMinor: 50000, // $500.00
+  minimumPayoutNGNMinor: 75000000, // ₦750,000.00 at 1500 rate (fallback only)
   usdToNgnRate: 1500,
   dualApprovalThresholdUSDMinor: 500000, // $5,000.00
   dualApprovalThresholdNGNMinor: 750000000, // ₦7,500,000.00

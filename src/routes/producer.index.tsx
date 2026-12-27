@@ -45,7 +45,7 @@ type Summary = {
 
 function minimumPayoutText(summary: Summary | null): string {
   const min = summary?.payoutMinimum;
-  if (!min) return "US$150 (in your local currency)";
+  if (!min) return "US$500 (in your local currency)";
   const usd = formatMinorCurrency(min.usdMinor, "USD");
   if (min.currency === "USD" || min.amountMinor === null) return usd;
   return `${formatMinorCurrency(min.amountMinor, min.currency)} (${usd})`;

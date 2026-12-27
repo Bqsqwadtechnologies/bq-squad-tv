@@ -9,15 +9,15 @@ import type { Firestore } from "@/lib/server/firebase-admin";
 const fs = {} as Firestore;
 
 describe("producer withdrawal minimum", () => {
-  it("defaults to US$150", () => {
-    expect(DEFAULT_PAYOUT_RULES.minimumPayoutUSDMinor).toBe(15000);
+  it("defaults to US$500", () => {
+    expect(DEFAULT_PAYOUT_RULES.minimumPayoutUSDMinor).toBe(50000);
   });
 
   it("converts the US$ minimum to the producer's currency and rounds up", async () => {
     const rates = async () => ({ USD: 1, NGN: 1612.37, KES: 129.4 });
-    expect(await resolveMinimumPayout(fs, DEFAULT_PAYOUT_RULES, "USD", rates)).toBe(15000);
-    expect(await resolveMinimumPayout(fs, DEFAULT_PAYOUT_RULES, "NGN", rates)).toBe(24185600);
-    expect(await resolveMinimumPayout(fs, DEFAULT_PAYOUT_RULES, "KES", rates)).toBe(1941000);
+    expect(await resolveMinimumPayout(fs, DEFAULT_PAYOUT_RULES, "USD", rates)).toBe(50000);
+    expect(await resolveMinimumPayout(fs, DEFAULT_PAYOUT_RULES, "NGN", rates)).toBe(80618500);
+    expect(await resolveMinimumPayout(fs, DEFAULT_PAYOUT_RULES, "KES", rates)).toBe(6470000);
   });
 
   it("follows an admin-configured minimum", async () => {
@@ -33,7 +33,7 @@ describe("producer withdrawal minimum", () => {
     expect(await resolveMinimumPayout(fs, DEFAULT_PAYOUT_RULES, "NGN", failing)).toBe(
       getMinimumPayoutForCurrency(DEFAULT_PAYOUT_RULES, "NGN"),
     );
-    expect(getMinimumPayoutForCurrency(DEFAULT_PAYOUT_RULES, "NGN")).toBe(22500000);
+    expect(getMinimumPayoutForCurrency(DEFAULT_PAYOUT_RULES, "NGN")).toBe(75000000);
     await expect(resolveMinimumPayout(fs, DEFAULT_PAYOUT_RULES, "KES", failing)).rejects.toThrow();
   });
 });

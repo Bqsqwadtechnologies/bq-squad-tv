@@ -311,7 +311,7 @@ function ZillionairePayoutsPage({
 
   // Rules and Limits Modal state
   const [showRulesModal, setShowRulesModal] = useState(false);
-  const [rulesMinUSD, setRulesMinUSD] = useState(150);
+  const [rulesMinUSD, setRulesMinUSD] = useState(500);
   const [rulesRate, setRulesRate] = useState(1500);
   const [rulesDualUSD, setRulesDualUSD] = useState(5000);
   const [rulesStepUpUSD, setRulesStepUpUSD] = useState(1000);
@@ -1619,7 +1619,7 @@ function ZillionairePayoutsPage({
                   min={10}
                   max={100000}
                   integer
-                  fallback={150}
+                  fallback={500}
                   value={rulesMinUSD}
                   onValueChange={(n) => setRulesMinUSD(Math.round(n))}
                   className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-white"
