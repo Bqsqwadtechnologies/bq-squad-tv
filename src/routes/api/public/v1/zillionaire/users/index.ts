@@ -4,6 +4,7 @@ import { Firestore } from "@/lib/server/firebase-admin";
 import { requireZillionaireModule } from "@/lib/server/roles";
 import { ensureAccountId } from "@/lib/server/account-id";
 import { ensurePublicId, lookupByPublicId, type PublicIdType } from "@/lib/server/universal-ids";
+import { getAccountConsoles } from "@/lib/server/account-consoles";
 
 export const Route = createFileRoute("/api/public/v1/zillionaire/users/")({
   server: {
@@ -17,21 +18,62 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/")({
           const url = new URL(request.url);
           const search = url.searchParams.get("q")?.trim().toLowerCase().replace(/^@/, "");
 
+          // Every search result says straight away which consoles the account has.
+          const withConsoles = async (users: Array<Record<string, unknown>>) =>
+            Response.json({
+              users: await Promise.all(
+                users.map(async (row) => ({
+                  ...row,
+                  consoles: row["id"] ? await getAccountConsoles(fs, String(row["id"])) : null,
+                })),
+              ),
+            });
+
           if (search && /^[a-z0-9][a-z0-9._-]{2,29}$/.test(search)) {
             const usernameDoc = await fs.getDoc("usernames/" + search);
             const usernameUid =
               typeof usernameDoc?.["uid"] === "string" ? (usernameDoc["uid"] as string) : null;
             const matched = usernameUid ? await fs.getDoc("users/" + usernameUid) : null;
             if (matched && usernameDoc?.["kind"] === "viewer") {
-              return Response.json({
-                users: [
+              return withConsoles([
+                {
+                  id: usernameUid,
+                  username: search,
+                  publicId: matched["publicId"] || null,
+                  accountId: matched["accountId"] || null,
+                  email: matched["email"] || "",
+                  displayName: matched["displayName"] || "Viewer",
+                  phone: matched["phone"] || null,
+                  walletId: matched["walletId"] || null,
+                  accountStatus:
+                    matched["accountStatus"] || (matched["suspended"] ? "SUSPENDED" : "ACTIVE"),
+                  suspended: Boolean(
+                    matched["suspended"] ||
+                    matched["accountStatus"] === "SUSPENDED" ||
+                    matched["accountStatus"] === "BANNED",
+                  ),
+                  createdAt: matched["createdAt"] || null,
+                  roleTags: Array.isArray(matched["roleTags"]) ? matched["roleTags"] : [],
+                  riskScore: Number(matched["riskScore"] || 0),
+                },
+              ]);
+            }
+          }
+
+          // Universal ID (Crockford check-char) lookup in O(1)
+          if (search && (search.startsWith("bq-") || search.startsWith("ch-"))) {
+            const lookup = await lookupByPublicId(fs, search.toUpperCase());
+            if (lookup?.uid) {
+              const matched = await fs.getDoc("users/" + lookup.uid);
+              if (matched) {
+                return withConsoles([
                   {
-                    id: usernameUid,
-                    username: search,
-                    publicId: matched["publicId"] || null,
+                    id: lookup.uid,
+                    publicId: search.toUpperCase(),
                     accountId: matched["accountId"] || null,
                     email: matched["email"] || "",
                     displayName: matched["displayName"] || "Viewer",
+                    username: matched["username"] || null,
                     phone: matched["phone"] || null,
                     walletId: matched["walletId"] || null,
                     accountStatus:
@@ -45,41 +87,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/")({
                     roleTags: Array.isArray(matched["roleTags"]) ? matched["roleTags"] : [],
                     riskScore: Number(matched["riskScore"] || 0),
                   },
-                ],
-              });
-            }
-          }
-
-          // Universal ID (Crockford check-char) lookup in O(1)
-          if (search && (search.startsWith("bq-") || search.startsWith("ch-"))) {
-            const lookup = await lookupByPublicId(fs, search.toUpperCase());
-            if (lookup?.uid) {
-              const matched = await fs.getDoc("users/" + lookup.uid);
-              if (matched) {
-                return Response.json({
-                  users: [
-                    {
-                      id: lookup.uid,
-                      publicId: search.toUpperCase(),
-                      accountId: matched["accountId"] || null,
-                      email: matched["email"] || "",
-                      displayName: matched["displayName"] || "Viewer",
-                      username: matched["username"] || null,
-                      phone: matched["phone"] || null,
-                      walletId: matched["walletId"] || null,
-                      accountStatus:
-                        matched["accountStatus"] || (matched["suspended"] ? "SUSPENDED" : "ACTIVE"),
-                      suspended: Boolean(
-                        matched["suspended"] ||
-                        matched["accountStatus"] === "SUSPENDED" ||
-                        matched["accountStatus"] === "BANNED",
-                      ),
-                      createdAt: matched["createdAt"] || null,
-                      roleTags: Array.isArray(matched["roleTags"]) ? matched["roleTags"] : [],
-                      riskScore: Number(matched["riskScore"] || 0),
-                    },
-                  ],
-                });
+                ]);
               }
             }
             return Response.json({ users: [] });
@@ -92,28 +100,26 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/")({
             const uid = typeof index?.["uid"] === "string" ? index["uid"] : null;
             const matched = uid ? await fs.getDoc("users/" + uid) : null;
             if (matched && uid) {
-              return Response.json({
-                users: [
-                  {
-                    id: uid,
-                    accountId: search,
-                    email: matched["email"] || "",
-                    displayName: matched["displayName"] || "Viewer",
-                    phone: matched["phone"] || null,
-                    walletId: matched["walletId"] || null,
-                    accountStatus:
-                      matched["accountStatus"] || (matched["suspended"] ? "SUSPENDED" : "ACTIVE"),
-                    suspended: Boolean(
-                      matched["suspended"] ||
-                      matched["accountStatus"] === "SUSPENDED" ||
-                      matched["accountStatus"] === "BANNED",
-                    ),
-                    createdAt: matched["createdAt"] || null,
-                    roleTags: Array.isArray(matched["roleTags"]) ? matched["roleTags"] : [],
-                    riskScore: Number(matched["riskScore"] || 0),
-                  },
-                ],
-              });
+              return withConsoles([
+                {
+                  id: uid,
+                  accountId: search,
+                  email: matched["email"] || "",
+                  displayName: matched["displayName"] || "Viewer",
+                  phone: matched["phone"] || null,
+                  walletId: matched["walletId"] || null,
+                  accountStatus:
+                    matched["accountStatus"] || (matched["suspended"] ? "SUSPENDED" : "ACTIVE"),
+                  suspended: Boolean(
+                    matched["suspended"] ||
+                    matched["accountStatus"] === "SUSPENDED" ||
+                    matched["accountStatus"] === "BANNED",
+                  ),
+                  createdAt: matched["createdAt"] || null,
+                  roleTags: Array.isArray(matched["roleTags"]) ? matched["roleTags"] : [],
+                  riskScore: Number(matched["riskScore"] || 0),
+                },
+              ]);
             }
             return Response.json({ users: [] });
           }
@@ -155,7 +161,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/")({
               };
             }),
           );
-          return Response.json({ users });
+          return withConsoles(users);
         } catch (err: unknown) {
           return errorBody(err);
         }
@@ -227,7 +233,9 @@ async function searchAllUsers(
         const value = user[field];
         if (typeof value !== "string" || !value) return false;
         if (value.toLowerCase().includes(search)) return true;
-        return field === "phone" && searchDigits.length >= 5 && digitsOnly(value).includes(searchDigits);
+        return (
+          field === "phone" && searchDigits.length >= 5 && digitsOnly(value).includes(searchDigits)
+        );
       });
     if (matches) add(user);
   }

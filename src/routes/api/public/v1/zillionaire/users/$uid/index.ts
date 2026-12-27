@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { getAccountConsoles } from "@/lib/server/account-consoles";
 import { alignWalletCurrency } from "@/lib/server/residency";
 import { z } from "zod";
 import { ApiError, Firestore, encodeFields } from "@/lib/server/firebase-admin";
@@ -139,7 +140,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/$uid/")({
           // Fetch Notes
           const notes = await fs.query(`users/${uid}/notes`, { limit: 30 });
 
+          const consoles = await getAccountConsoles(fs, uid);
+
           return Response.json({
+            consoles,
             profile: {
               id: uid,
               accountId: userDoc["accountId"] || null,
@@ -539,7 +543,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/$uid/")({
             let customPricing: Record<string, unknown> | null = null;
             if (body.mode === "percent") {
               if (body.percent === undefined) {
-                throw new ApiError(400, "PERCENT_REQUIRED", "Enter the percentage of the normal price.");
+                throw new ApiError(
+                  400,
+                  "PERCENT_REQUIRED",
+                  "Enter the percentage of the normal price.",
+                );
               }
               customPricing = { mode: "percent", percent: body.percent };
             } else if (body.mode === "fixed") {
@@ -620,7 +628,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/$uid/")({
                     result: { newBal, currency },
                     writes: [
                       {
-                        update: { name: fs.docName(walletPath), fields: encodeFields(walletFields) },
+                        update: {
+                          name: fs.docName(walletPath),
+                          fields: encodeFields(walletFields),
+                        },
                         updateMask: { fieldPaths: Object.keys(walletFields) },
                       },
                       {

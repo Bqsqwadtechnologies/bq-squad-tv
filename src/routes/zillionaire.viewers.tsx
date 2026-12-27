@@ -4,6 +4,11 @@ import {
   type ViewerCustomPricing,
 } from "@/components/zillionaire/ViewerCustomPriceButton";
 import { createFileRoute } from "@tanstack/react-router";
+import {
+  AccountConsoleBadges,
+  AccountConsolesPanel,
+  type AccountConsoles,
+} from "@/components/zillionaire/AccountConsoles";
 import { ConsolePageGuard } from "@/components/ConsolePageGuard";
 import {
   ConsoleShell,
@@ -68,9 +73,11 @@ interface ViewerAccount {
   createdAt: string | null;
   roleTags: string[];
   riskScore: number;
+  consoles?: AccountConsoles | null;
 }
 
 interface UserProfileDetails {
+  consoles?: AccountConsoles | null;
   profile: {
     id: string;
     email: string;
@@ -471,6 +478,7 @@ function ZillionaireViewersPage({
                         {tag}
                       </span>
                     ))}
+                    <AccountConsoleBadges consoles={u.consoles} />
                   </div>
                 ),
                 username: (
@@ -717,6 +725,9 @@ function ZillionaireViewersPage({
                     </div>
 
                     {/* TAB 1: Profile */}
+                    {activeTab === "profile" && (
+                      <AccountConsolesPanel consoles={userDetails.consoles} />
+                    )}
                     {activeTab === "profile" && (
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                         <div className="p-4 bg-slate-950 border border-slate-800 rounded-lg space-y-3">
@@ -1622,8 +1633,10 @@ function ZillionaireViewersPage({
                     let digits = 2;
                     try {
                       digits =
-                        new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions()
-                          .maximumFractionDigits ?? 2;
+                        new Intl.NumberFormat("en", {
+                          style: "currency",
+                          currency,
+                        }).resolvedOptions().maximumFractionDigits ?? 2;
                     } catch {
                       digits = 2;
                     }
