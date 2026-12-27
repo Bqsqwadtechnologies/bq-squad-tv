@@ -1,8 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
-import { BadgeCheck, Ban, Globe, RotateCcw, XCircle } from "lucide-react";
+import { BadgeCheck, Ban, Globe, PlusCircle, RotateCcw, Search, XCircle } from "lucide-react";
 import { formatMinorCurrency } from "@/lib/format-money";
 import { getActiveWebIdToken, getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
 import { countryName } from "./campaign-ui";
+import { NumberInput } from "@/components/NumberInput";
+
+const digitsFor = (currency: string) => {
+  try {
+    return (
+      new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions()
+        .maximumFractionDigits ?? 2
+    );
+  } catch {
+    return 2;
+  }
+};
+const newRequestId = () =>
+  `zc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 
 type WebsiteCheck = {
   checkedAt: string;
@@ -82,6 +96,7 @@ export function AdAccountsPanel({
 }) {
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [filter, setFilter] = useState<Account["status"] | "ALL">("PENDING_VERIFICATION");
+  const [query, setQuery] = useState("");
   const load = useCallback(async () => {
     try {
       const body = (await api("/api/public/v1/zillionaire/ads/accounts")) as unknown as {
@@ -96,9 +111,34 @@ export function AdAccountsPanel({
     void load();
   }, [load]);
   if (!accounts) return <p className="text-sm text-muted-foreground">Loading advertisers…</p>;
-  const shown = filter === "ALL" ? accounts : accounts.filter((a) => a.status === filter);
+  const q = query.trim().toLowerCase();
+  const byStatus = filter === "ALL" || q ? accounts : accounts.filter((a) => a.status === filter);
+  const shown = q
+    ? byStatus.filter((a) =>
+        [
+          a.uid,
+          a.email,
+          a.business?.["businessName"],
+          a.business?.["contactEmail"],
+          a.business?.["contactName"],
+          a.business?.["phone"],
+        ]
+          .filter(Boolean)
+          .some((v) => String(v).toLowerCase().includes(q)),
+      )
+    : byStatus;
   return (
     <div className="space-y-4">
+      <label className="flex items-center gap-2 rounded-xl border border-border bg-card px-3">
+        <Search size={16} className="text-muted-foreground" />
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Find an ads account by email, business, phone or account ID"
+          className="min-h-10 w-full bg-transparent text-sm outline-none"
+          aria-label="Find an ads account"
+        />
+      </label>
       <div className="flex flex-wrap gap-2">
         {(["PENDING_VERIFICATION", "VERIFIED", "REJECTED", "SUSPENDED", "ALL"] as const).map(
           (value) => (
@@ -148,6 +188,36 @@ function AccountCard({
 }) {
   const [note, setNote] = useState(account.reviewNote ?? "");
   const [busy, setBusy] = useState(false);
+  const [credit, setCredit] = useState<number | null>(null);
+  const [creditReason, setCreditReason] = useState("");
+  const [creditId, setCreditId] = useState(newRequestId);
+  const addMoney = async () => {
+    if (!credit || credit <= 0) return onError("Enter an amount to add.");
+    if (creditReason.trim().length < 3) return onError("Say why you are adding this money.");
+    const amountMinor = Math.round(credit * 10 ** digitsFor(account.currency));
+    const shown = formatMinorCurrency(amountMinor, account.currency);
+    if (!window.confirm(`Add ${shown} to this ads account?`)) return;
+    setBusy(true);
+    try {
+      await api(`/api/public/v1/zillionaire/ads/accounts/${encodeURIComponent(account.uid)}`, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "credit",
+          amountMinor,
+          requestId: creditId,
+          note: creditReason.trim(),
+        }),
+      });
+      setCredit(null);
+      setCreditReason("");
+      setCreditId(newRequestId());
+      await onChanged(`${shown} added to the ads account.`);
+    } catch (error) {
+      onError((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
   const act = async (action: "check_website" | "verify" | "reject" | "suspend" | "reinstate") => {
     setBusy(true);
     try {
@@ -249,6 +319,40 @@ function AccountCard({
           )}
         </div>
       )}
+      <div className="mt-3 rounded-xl border border-border bg-muted/30 p-3">
+        <p className="text-sm font-semibold">Add money to this ads account</p>
+        <p className="text-xs text-muted-foreground">
+          For bank transfers or credits agreed outside Paystack. Amount is in {account.currency}. It
+          shows in the advertiser&apos;s history and the audit log.
+        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <NumberInput
+            aria-label={`Amount in ${account.currency}`}
+            placeholder={`Amount (${account.currency})`}
+            min={0}
+            step="0.01"
+            value={credit}
+            onValueChange={setCredit}
+            onClear={() => setCredit(null)}
+            className="min-h-10 w-40 rounded-xl border border-border bg-background px-3 text-sm"
+          />
+          <input
+            value={creditReason}
+            onChange={(e) => setCreditReason(e.target.value)}
+            maxLength={300}
+            placeholder="Reason (e.g. bank transfer ref 1234)"
+            className="min-h-10 min-w-56 flex-1 rounded-xl border border-border bg-background px-3 text-sm"
+          />
+          <button
+            type="button"
+            disabled={busy || !credit || creditReason.trim().length < 3}
+            onClick={() => void addMoney()}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-50"
+          >
+            <PlusCircle size={16} /> Add money
+          </button>
+        </div>
+      </div>
       <textarea
         value={note}
         onChange={(e) => setNote(e.target.value)}

@@ -465,3 +465,93 @@ export async function verifyViewToken(
   }
   return claims;
 }
+
+/**
+ * Zillionaire top-up: adds money to one advertiser's ads account without a
+ * Paystack payment (bank transfer received, promotion credit, goodwill). The
+ * amount is in the ads account's own currency. `requestId` makes the credit
+ * idempotent, so a double click or retry never credits twice.
+ */
+export async function adminCreditAdsAccount(
+  fs: Firestore,
+  input: {
+    uid: string;
+    amountMinor: number;
+    reason: string;
+    requestId: string;
+    actorUid: string;
+    actorEmail: string | null;
+  },
+): Promise<{ credited: boolean; balanceMinor: number; currency: string }> {
+  if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor < 1) {
+    throw new ApiError(400, "AD_CREDIT_AMOUNT_INVALID", "Enter an amount greater than zero.");
+  }
+  if (!/^[A-Za-z0-9_-]{8,80}$/.test(input.requestId)) {
+    throw new ApiError(400, "AD_CREDIT_REQUEST_INVALID", "The request identifier is invalid.");
+  }
+  const accountPath = `${AD_ACCOUNTS}/${input.uid}`;
+  const ledgerPath = `${AD_LEDGER}/admin_credit_${input.requestId}`;
+  return fs.transact<{ credited: boolean; balanceMinor: number; currency: string }>(
+    [accountPath, ledgerPath],
+    async ([account, ledger]) => {
+      if (!account) {
+        throw new ApiError(404, "AD_ACCOUNT_NOT_FOUND", "This ads account was not found.");
+      }
+      const currency =
+        typeof account["currency"] === "string" ? (account["currency"] as string) : "NGN";
+      const balance =
+        typeof account["balanceMinor"] === "number" ? (account["balanceMinor"] as number) : 0;
+      if (ledger)
+        return { result: { credited: false, balanceMinor: balance, currency }, writes: [] };
+      const next = balance + input.amountMinor;
+      if (!Number.isSafeInteger(next)) {
+        throw new ApiError(
+          400,
+          "AD_BALANCE_LIMIT",
+          "The balance would exceed the supported amount.",
+        );
+      }
+      const total =
+        (typeof account["totalDepositedMinor"] === "number"
+          ? (account["totalDepositedMinor"] as number)
+          : 0) + input.amountMinor;
+      const now = new Date().toISOString();
+      return {
+        result: { credited: true, balanceMinor: next, currency },
+        writes: [
+          {
+            update: {
+              name: fs.docName(accountPath),
+              fields: encodeFields({
+                balanceMinor: next,
+                totalDepositedMinor: total,
+                lastDepositAt: now,
+                updatedAt: now,
+              }),
+            },
+            updateMask: {
+              fieldPaths: ["balanceMinor", "totalDepositedMinor", "lastDepositAt", "updatedAt"],
+            },
+          },
+          {
+            update: {
+              name: fs.docName(ledgerPath),
+              fields: encodeFields({
+                uid: input.uid,
+                kind: "admin_credit",
+                description: `Added by BQ SQWAD — ${input.reason}`,
+                amountMinor: input.amountMinor,
+                currency,
+                reference: `admin_credit_${input.requestId}`,
+                actorUid: input.actorUid,
+                actorEmail: input.actorEmail,
+                createdAt: now,
+              }),
+            },
+            currentDocument: { exists: false },
+          },
+        ],
+      };
+    },
+  );
+}
