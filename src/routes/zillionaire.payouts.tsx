@@ -317,6 +317,9 @@ function ZillionairePayoutsPage({
   const [rulesStepUpUSD, setRulesStepUpUSD] = useState(1000);
   const [rulesReason, setRulesReason] = useState("");
   const [savingRules, setSavingRules] = useState(false);
+  // What is actually saved right now (null until loaded), shown on the page.
+  const [savedMinUSD, setSavedMinUSD] = useState<number | null>(null);
+  const [savedRulesAt, setSavedRulesAt] = useState<string | null>(null);
 
   const fetchRules = async () => {
     try {
@@ -329,12 +332,19 @@ function ZillionairePayoutsPage({
           setRulesRate(data.rules.usdToNgnRate);
           setRulesDualUSD(Math.round(data.rules.dualApprovalThresholdUSDMinor / 100));
           setRulesStepUpUSD(Math.round(data.rules.stepUpThresholdUSDMinor / 100));
+          setSavedMinUSD(Math.round(data.rules.minimumPayoutUSDMinor / 100));
+          setSavedRulesAt(typeof data.rules.updatedAt === "string" ? data.rules.updatedAt : null);
         }
       }
     } catch {
       // ignore
     }
   };
+
+  useEffect(() => {
+    void fetchRules();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
 
   const handleSaveRules = async () => {
     if (!rulesReason.trim()) {
@@ -359,9 +369,13 @@ function ZillionairePayoutsPage({
       });
       const data = await res.json();
       if (res.ok) {
-        setFeedback("Payout currency rules, limits, and safety settings updated successfully.");
         setShowRulesModal(false);
         setRulesReason("");
+        // Read the rules back so the page shows what was really saved.
+        await fetchRules();
+        setFeedback(
+          `Saved. Producers now need at least US$${rulesMinUSD.toLocaleString()} (shown in their own currency) to withdraw.`,
+        );
       } else {
         setFeedback(
           `Failed to update rules: ${data.error?.message || data.message || "try again"}`,
@@ -622,7 +636,17 @@ function ZillionairePayoutsPage({
         </div>
 
         {/* Top Action Bar: Rules & Safety Settings */}
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <p className="text-xs text-slate-400">
+            Producer withdrawal minimum:{" "}
+            <strong className="text-white">
+              {savedMinUSD === null ? "loading…" : `US$${savedMinUSD.toLocaleString()}`}
+            </strong>{" "}
+            <span className="text-slate-500">
+              (converted to each producer&apos;s currency
+              {savedRulesAt ? `; last changed ${new Date(savedRulesAt).toLocaleDateString()}` : ""})
+            </span>
+          </p>
           <button
             onClick={() => {
               fetchRules();

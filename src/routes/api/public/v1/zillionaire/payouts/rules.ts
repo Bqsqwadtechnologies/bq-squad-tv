@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-import { ApiError, Firestore, encodeFields } from "@/lib/server/firebase-admin";
+import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { requireZillionaireModule } from "@/lib/server/roles";
 import { writeAuditLog } from "@/lib/server/audit";
@@ -55,7 +55,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/payouts/rules")
             updateReason: body.reason,
           };
 
-          await fs.setDoc("platformSettings/payouts", encodeFields(rulesData));
+          // setDoc encodes the fields itself; encoding here too saved unreadable values,
+          // so the minimum set on the dashboard never took effect.
+          await fs.setDoc("platformSettings/payouts", rulesData);
 
           await writeAuditLog(fs, {
             actorUid: actor.uid,

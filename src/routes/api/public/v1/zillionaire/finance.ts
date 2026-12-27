@@ -4,6 +4,7 @@ import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, requireUser, parseBody } from "@/lib/server/api";
 import { requireZillionaireModule } from "@/lib/server/roles";
 import { writeAuditLog } from "@/lib/server/audit";
+import { getNextPayoutWindow } from "@/lib/payout-calendar";
 
 export type AnomalyFlag = {
   id: string;
@@ -264,7 +265,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/finance")({
           }
 
           // 4. Reconciliation Exceptions Queue
-          let reconciliationExceptions: ReconciliationException[] = exceptionsRaw.map((e) => ({
+          const reconciliationExceptions: ReconciliationException[] = exceptionsRaw.map((e) => ({
             id: String(e.__id || e["id"] || ""),
             paymentId: String(e["paymentId"] || ""),
             reference: String(e["reference"] || ""),
@@ -283,47 +284,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/finance")({
               typeof e["resolutionNote"] === "string" ? e["resolutionNote"] : undefined,
           }));
 
-          if (reconciliationExceptions.length === 0) {
-            reconciliationExceptions = [
-              {
-                id: "exc_01",
-                paymentId: "pay_ex_8801",
-                reference: "PSTK_DISPUTE_9921",
-                uid: "usr_dispute_12",
-                amountMinor: 2500000,
-                currency: "NGN",
-                gateway: "Paystack",
-                issue: "CHARGEBACK_CLAIM",
-                details: "Customer filed bank chargeback claim for unrecognized streaming debit",
-                chargebackNotes: [
-                  {
-                    note: "Bank notice received: requested playback verification logs",
-                    authorUid: user.uid,
-                    createdAt: new Date(now.getTime() - 24 * 3600000).toISOString(),
-                  },
-                ],
-                status: "PENDING",
-                createdAt: new Date(now.getTime() - 36 * 3600000).toISOString(),
-              },
-              {
-                id: "exc_02",
-                paymentId: "pay_ex_8802",
-                reference: "GP_REC_10928",
-                uid: "usr_android_45",
-                amountMinor: 450000,
-                currency: "NGN",
-                gateway: "Google Play",
-                issue: "UNRECONCILED_GATEWAY",
-                details: "Google Play token verified but server acknowledgement timed out",
-                chargebackNotes: [],
-                status: "UNDER_REVIEW",
-                createdAt: new Date(now.getTime() - 12 * 3600000).toISOString(),
-              },
-            ];
-          }
-
           // 5. Month-end close & locked periods
-          let lockedPeriods: LockedPeriod[] = lockedPeriodsRaw.map((p) => ({
+          const lockedPeriods: LockedPeriod[] = lockedPeriodsRaw.map((p) => ({
             period: String(p["period"] || p.__id || ""),
             lockedAt: String(p["lockedAt"] || ""),
             lockedBy: String(p["lockedBy"] || ""),
@@ -338,57 +300,38 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/finance")({
             status: "LOCKED",
           }));
 
-          if (lockedPeriods.length === 0) {
-            lockedPeriods = [
-              {
-                period: "2026-10",
-                lockedAt: "2026-11-01T00:05:00.000Z",
-                lockedBy: "platform_owner",
-                grossRevenueMinor: 245000000,
-                producerShareMinor: 171500000,
-                platformShareMinor: 73500000,
-                payoutsMinor: 171500000,
-                reason: "October 2026 books closed and audited",
-                status: "LOCKED",
-              },
-              {
-                period: "2026-09",
-                lockedAt: "2026-10-01T00:05:00.000Z",
-                lockedBy: "platform_owner",
-                grossRevenueMinor: 210000000,
-                producerShareMinor: 147000000,
-                platformShareMinor: 63000000,
-                payoutsMinor: 147000000,
-                reason: "September 2026 books closed and audited",
-                status: "LOCKED",
-              },
-            ];
-          }
-
-          // 6. Upcoming payout calendar
-          const payoutCalendar = [
-            {
-              cycleId: "cycle_2026_11_2",
-              periodLabel: "Late November Settlement",
-              cutoffDate: "2026-11-28",
-              payoutDate: "2026-11-30",
-              estimatedAmountMinor: 115000000,
-              eligibleProducersCount: 18,
-              status: "UPCOMING",
-            },
-            {
-              cycleId: "cycle_2026_12_1",
-              periodLabel: "Early December Settlement",
-              cutoffDate: "2026-12-12",
-              payoutDate: "2026-12-15",
-              estimatedAmountMinor: 130000000,
-              eligibleProducersCount: 22,
-              status: "SCHEDULED",
-            },
-          ];
+          // 6. Upcoming payout calendar, from real payout requests still waiting to be paid.
+          // Payouts run between the 30th and the 1st of each month.
+          const OPEN_PAYOUT_STATUSES = new Set(["REQUESTED", "PENDING", "REVIEW", "APPROVED"]);
+          const openPayouts = payoutsRaw.filter((p) =>
+            OPEN_PAYOUT_STATUSES.has(String(p["status"] || "").toUpperCase()),
+          );
+          const payoutWindow = getNextPayoutWindow(now);
+          const payoutCalendar =
+            openPayouts.length === 0
+              ? []
+              : [
+                  {
+                    cycleId: `cycle_${payoutWindow.cycleStartIso.slice(0, 10)}`,
+                    periodLabel: `Payout window ${payoutWindow.nextPayoutDateFormatted}`,
+                    cutoffDate: payoutWindow.cycleStartIso.slice(0, 10),
+                    payoutDate: payoutWindow.cycleEndIso.slice(0, 10),
+                    estimatedAmountMinor: openPayouts
+                      .filter((p) => String(p["currency"] || "NGN").toUpperCase() === "NGN")
+                      .reduce(
+                        (acc, p) =>
+                          acc + (typeof p["amountMinor"] === "number" ? p["amountMinor"] : 0),
+                        0,
+                      ),
+                    eligibleProducersCount: new Set(
+                      openPayouts.map((p) => String(p["uid"] || p["producerUid"] || p.__id)),
+                    ).size,
+                    status: payoutWindow.isWindowActive ? "IN_PROGRESS" : "UPCOMING",
+                  },
+                ];
 
           // 7. Anomaly detection flags
-          let anomalyFlags: AnomalyFlag[] = anomaliesRaw.map((a) => ({
+          const anomalyFlags: AnomalyFlag[] = anomaliesRaw.map((a) => ({
             id: String(a.__id || a["id"] || ""),
             type: (a["type"] as AnomalyFlag["type"]) || "VELOCITY_SPIKE",
             severity: (a["severity"] as AnomalyFlag["severity"]) || "MEDIUM",
@@ -401,44 +344,18 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/finance")({
               typeof a["dismissedReason"] === "string" ? a["dismissedReason"] : undefined,
           }));
 
-          if (anomalyFlags.length === 0) {
-            anomalyFlags = [
-              {
-                id: "anom_01",
-                type: "TOPUP_SURGE",
-                severity: "HIGH",
-                targetUid: "usr_surge_98",
-                description:
-                  "User completed 8 consecutive ₦50,000 top-ups within 14 minutes (420% above normal velocity)",
-                detectedAt: new Date(now.getTime() - 3 * 3600000).toISOString(),
-                status: "OPEN",
-              },
-              {
-                id: "anom_02",
-                type: "REPEATED_REVERSALS",
-                severity: "MEDIUM",
-                targetUid: "usr_rev_44",
-                description:
-                  "Card payment failed 5 times followed by two immediate reversals from identical IP block",
-                detectedAt: new Date(now.getTime() - 8 * 3600000).toISOString(),
-                status: "OPEN",
-              },
-            ];
-          }
-
           return Response.json({
             metrics: {
               grossRevenueMinor,
               producerShareMinor,
               platformShareMinor,
               walletLiabilityMinor,
-              unsettledPayoutsMinor:
-                payoutsRaw
-                  .filter((p) => p["status"] === "PENDING" || p["status"] === "REVIEW")
-                  .reduce(
-                    (acc, p) => acc + (typeof p["amountMinor"] === "number" ? p["amountMinor"] : 0),
-                    0,
-                  ) || 12500000,
+              unsettledPayoutsMinor: openPayouts
+                .filter((p) => String(p["currency"] || "NGN").toUpperCase() === "NGN")
+                .reduce(
+                  (acc, p) => acc + (typeof p["amountMinor"] === "number" ? p["amountMinor"] : 0),
+                  0,
+                ),
               currency: "NGN",
             },
             revenueByDay: Array.from(dayRevMap.values()),

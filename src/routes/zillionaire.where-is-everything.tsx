@@ -375,9 +375,11 @@ const SECTIONS: ConsoleSection[] = [
     path: "/zillionaire/payouts",
     category: "finance",
     module: "finance",
-    description: "Producer and partner withdrawals, bank wire batch export, and dual approval.",
+    description:
+      "Producer and partner withdrawals, the withdrawal minimum, bank wire batch export, and dual approval.",
     whatLivesThere: [
-      "Pending withdrawal requests meeting minimum thresholds ($500+)",
+      "Change the producer withdrawal minimum: click “Withdrawal minimum & safety rules” at the top of the page (US$500 by default, converted to each producer's own currency)",
+      "Pending withdrawal requests that meet the current minimum",
       "ALAT / bank wire batch CSV export",
       "Four-eyes dual reviewer authorization for transactions >= $5,000",
       "Settlement receipt tracking and audit logging",
@@ -589,10 +591,12 @@ function matchesSearch(section: (typeof ALL_SECTIONS)[number], query: string): b
     .join(" ")
     .toLowerCase();
   // Every word typed must appear somewhere, in any order ("payout bank" finds Payouts).
+  // Plurals and simple endings are ignored, so "minimums" or "withdrawals" still match.
   return query
     .toLowerCase()
     .split(/\s+/)
     .filter(Boolean)
+    .map((word) => (word.length > 4 ? word.replace(/(ies|es|s|ing|ed)$/, "") : word))
     .every((word) => haystack.includes(word));
 }
 

@@ -157,7 +157,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/notifications")
           const fs = await Firestore.create();
           await requireZillionaireModule(fs, user, "notifications");
 
-          // Fetch stored campaigns or return seeded defaults
+          // Stored campaigns only; an empty list means nothing has been sent yet
           const docs = await fs
             .query("broadcast_campaigns", {
               limit: 50,
@@ -183,56 +183,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/notifications")
                   failedCount: typeof doc["failedCount"] === "number" ? doc["failedCount"] : 0,
                   openRatePct: typeof doc["openRatePct"] === "number" ? doc["openRatePct"] : 0,
                 }))
-              : [
-                  {
-                    id: "cmp-001",
-                    title: "Weekend Nollywood Premieres are Live!",
-                    body: "Catch brand new blockbusters this weekend on BQ SQWAD TV with zero buffering.",
-                    targetType: "all",
-                    segment: "All Viewers",
-                    channels: ["push", "in_app"],
-                    status: "sent",
-                    scheduledFor: null,
-                    createdAt: new Date(Date.now() - 3600000 * 24 * 2).toISOString(),
-                    sentCount: 24500,
-                    deliveredCount: 24110,
-                    openedCount: 10850,
-                    failedCount: 390,
-                    openRatePct: 45.0,
-                  },
-                  {
-                    id: "cmp-002",
-                    title: "Top Up Your Wallet for Friday Live Matches",
-                    body: "Keep your balance above ₦500 to enjoy live football streams without cut-off.",
-                    targetType: "segment",
-                    segment: "Wallet < ₦500",
-                    channels: ["push", "in_app"],
-                    status: "sent",
-                    scheduledFor: null,
-                    createdAt: new Date(Date.now() - 3600000 * 24 * 4).toISOString(),
-                    sentCount: 8200,
-                    deliveredCount: 8050,
-                    openedCount: 3420,
-                    failedCount: 150,
-                    openRatePct: 42.5,
-                  },
-                  {
-                    id: "cmp-003",
-                    title: "New Afrobeat Channel Broadcasting Now",
-                    body: "Live 24/7 hits streaming directly from Lagos studios. Tap to tune in.",
-                    targetType: "all",
-                    segment: "All Viewers",
-                    channels: ["push", "in_app", "email"],
-                    status: "scheduled",
-                    scheduledFor: new Date(Date.now() + 3600000 * 24).toISOString(),
-                    createdAt: new Date().toISOString(),
-                    sentCount: 0,
-                    deliveredCount: 0,
-                    openedCount: 0,
-                    failedCount: 0,
-                    openRatePct: 0,
-                  },
-                ];
+              : [];
 
           const totalSent = campaigns.reduce((acc, c) => acc + (c.sentCount || 0), 0);
           const totalDelivered = campaigns.reduce((acc, c) => acc + (c.deliveredCount || 0), 0);

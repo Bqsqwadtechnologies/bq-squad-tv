@@ -53,7 +53,7 @@ function DeliveryInner({
           setMetrics(data);
         }
       } catch {
-        // fallback
+        // leave the cards on "—" when the request fails
       } finally {
         setLoading(false);
       }
@@ -81,7 +81,9 @@ function DeliveryInner({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <ConsoleKpiCard
             title="Active Streams"
-            value={metrics?.activeStreams !== undefined ? String(metrics.activeStreams) : "0"}
+            value={
+              loading ? "…" : metrics?.activeStreams != null ? String(metrics.activeStreams) : "—"
+            }
             icon={Activity}
             variant="blue"
             caption="Live concurrent feeds"
@@ -89,9 +91,9 @@ function DeliveryInner({
           <ConsoleKpiCard
             title="Current Egress"
             value={
-              metrics?.egressBandwidthGbps !== undefined
+              metrics?.egressBandwidthGbps != null
                 ? `${metrics.egressBandwidthGbps} Gbps`
-                : "0 Gbps"
+                : "Not measured"
             }
             icon={Wifi}
             variant="blue"
@@ -100,7 +102,9 @@ function DeliveryInner({
           <ConsoleKpiCard
             title="Avg Bitrate"
             value={
-              metrics?.averageBitrateMbps !== undefined ? `${metrics.averageBitrateMbps} Mbps` : "—"
+              metrics?.averageBitrateMbps != null
+                ? `${metrics.averageBitrateMbps} Mbps`
+                : "Not measured"
             }
             icon={Cpu}
             variant="green"
@@ -109,9 +113,9 @@ function DeliveryInner({
           <ConsoleKpiCard
             title="Rebuffer Ratio"
             value={
-              metrics?.rebufferingRatioPercent !== undefined
+              metrics?.rebufferingRatioPercent != null
                 ? `${metrics.rebufferingRatioPercent}%`
-                : "0%"
+                : "Not measured"
             }
             icon={ShieldAlert}
             variant="gold"
@@ -121,17 +125,16 @@ function DeliveryInner({
 
         <ConsoleCard
           title="Global Edge CDN Replicas"
-          subtitle="Real-time status across points of presence"
+          subtitle="Only shown when the video host reports them"
         >
           <div className="divide-y divide-white/5">
-            {(
-              metrics?.edgeReplicas || [
-                { region: "Lagos, NG", status: "ONLINE", latencyMs: 14, trafficPercent: 62 },
-                { region: "Johannesburg, ZA", status: "ONLINE", latencyMs: 38, trafficPercent: 18 },
-                { region: "London, UK", status: "ONLINE", latencyMs: 82, trafficPercent: 12 },
-                { region: "Frankfurt, DE", status: "ONLINE", latencyMs: 88, trafficPercent: 8 },
-              ]
-            ).map((edge: any) => (
+            {(metrics?.edgeReplicas ?? []).length === 0 && (
+              <p className="py-4 text-xs text-slate-400">
+                Your video host does not report CDN regions to the platform yet, so none are shown.
+                Active streams above are counted from real playback sessions.
+              </p>
+            )}
+            {(metrics?.edgeReplicas ?? []).map((edge: any) => (
               <div key={edge.region} className="flex items-center justify-between py-3">
                 <div className="flex items-center gap-3">
                   <Globe className="h-4 w-4 text-cyan-400" />

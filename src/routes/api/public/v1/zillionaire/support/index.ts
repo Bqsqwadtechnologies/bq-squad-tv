@@ -153,7 +153,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/support/")({
 
           const now = new Date();
 
-          // Standard canned replies templates
+          // Starter reply templates (wording only, no customer data) until the team saves its own
           let cannedReplies = cannedRaw.map((c) => ({
             key: String(c.__id || c["key"] || ""),
             title: String(c["title"] || ""),
@@ -194,15 +194,17 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/support/")({
             ];
           }
 
-          // Baseline tickets if Firestore has none
-          let tickets: SupportTicket[] = ticketsRaw.map((t) => ({
+          const tickets: SupportTicket[] = ticketsRaw.map((t) => ({
             id: String(t.__id || t["id"] || ""),
             ticketNumber: String(
-              t["ticketNumber"] || `TICK-${Math.floor(1000 + Math.random() * 9000)}`,
+              t["ticketNumber"] ||
+                `TICK-${String(t.__id || "")
+                  .slice(-6)
+                  .toUpperCase()}`,
             ),
             subject: String(t["subject"] || "General Inquiry"),
             customerName: String(t["customerName"] || "Viewer"),
-            customerEmail: String(t["customerEmail"] || "viewer@example.com"),
+            customerEmail: String(t["customerEmail"] || ""),
             ...(typeof t["customerPhone"] === "string"
               ? { customerPhone: t["customerPhone"] }
               : {}),
@@ -227,70 +229,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/support/")({
             updatedAt: String(t["updatedAt"] || now.toISOString()),
           }));
 
-          if (tickets.length === 0) {
-            tickets = [
-              {
-                id: "t_101",
-                ticketNumber: "TICK-8021",
-                subject: "Failed wallet top-up deduction on Paystack",
-                customerName: "Chinedu Okafor",
-                customerEmail: "chinedu.okafor@example.ng",
-                customerPhone: "+234 803 112 4490",
-                status: "open",
-                priority: "urgent",
-                category: "billing",
-                linkedUserUid: "usr_zillion_01",
-                linkedPaymentId: "PAY_NGN_89211",
-                linkedReceiptId: "REC-2026-11-892",
-                messages: [
-                  {
-                    id: "m_1",
-                    sender: "customer",
-                    senderName: "Chinedu Okafor",
-                    text: "I was debited ₦5,000 via my bank card on Paystack, but my wallet still says ₦0. Reference is PAY_NGN_89211.",
-                    createdAt: new Date(now.getTime() - 2 * 3600000).toISOString(),
-                  },
-                ],
-                internalNotes: [
-                  {
-                    id: "n_1",
-                    authorUid: user.uid,
-                    authorName: "Support Lead",
-                    text: "Checked gateway logs: webhook retried once. Needs exception reconciliation.",
-                    createdAt: new Date(now.getTime() - 90 * 60000).toISOString(),
-                  },
-                ],
-                createdAt: new Date(now.getTime() - 2 * 3600000).toISOString(),
-                updatedAt: new Date(now.getTime() - 90 * 60000).toISOString(),
-              },
-              {
-                id: "t_102",
-                ticketNumber: "TICK-8022",
-                subject: "Stream video buffering on smart TV app",
-                customerName: "Amina Yusuf",
-                customerEmail: "amina.y@example.com",
-                status: "pending",
-                priority: "medium",
-                category: "playback",
-                linkedUserUid: "usr_zillion_02",
-                messages: [
-                  {
-                    id: "m_2",
-                    sender: "customer",
-                    senderName: "Amina Yusuf",
-                    text: "BQ Sports Live keeps stopping every 20 seconds on Android TV.",
-                    createdAt: new Date(now.getTime() - 6 * 3600000).toISOString(),
-                  },
-                ],
-                internalNotes: [],
-                createdAt: new Date(now.getTime() - 6 * 3600000).toISOString(),
-                updatedAt: new Date(now.getTime() - 4 * 3600000).toISOString(),
-              },
-            ];
-          }
-
-          // Baseline user segments
-          let segments: UserSegment[] = segmentsRaw.map((s) => ({
+          const segments: UserSegment[] = segmentsRaw.map((s) => ({
             id: String(s.__id || s["id"] || ""),
             name: String(s["name"] || "Untitled Segment"),
             description: String(s["description"] || ""),
@@ -300,40 +239,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/support/")({
             updatedAt: String(s["updatedAt"] || now.toISOString()),
           }));
 
-          if (segments.length === 0) {
-            segments = [
-              {
-                id: "seg_01",
-                name: "High-Value Viewers (Top Spenders)",
-                description: "Viewers with cumulative wallet spend > ₦50,000 in past 90 days",
-                criteria: { minSpendMinor: 5000000 },
-                audienceCount: 1420,
-                createdAt: new Date(now.getTime() - 14 * 86400000).toISOString(),
-                updatedAt: new Date(now.getTime() - 2 * 86400000).toISOString(),
-              },
-              {
-                id: "seg_02",
-                name: "Active Android TV Living Room Audience",
-                description: "Subscribers streaming primarily on Android TV devices in Nigeria",
-                criteria: { platform: "android_tv", country: "NG" },
-                audienceCount: 3890,
-                createdAt: new Date(now.getTime() - 28 * 86400000).toISOString(),
-                updatedAt: new Date(now.getTime() - 5 * 86400000).toISOString(),
-              },
-              {
-                id: "seg_03",
-                name: "Pending Billing Dispute Accounts",
-                description: "Users with unresolved chargebacks or failed recurring debits",
-                criteria: { accountStatus: "disputed" },
-                audienceCount: 42,
-                createdAt: new Date(now.getTime() - 7 * 86400000).toISOString(),
-                updatedAt: new Date(now.getTime() - 1 * 86400000).toISOString(),
-              },
-            ];
-          }
-
-          // Baseline account recovery requests
-          let recoveryRequests: RecoveryRequest[] = recoveryRaw.map((r) => ({
+          const recoveryRequests: RecoveryRequest[] = recoveryRaw.map((r) => ({
             id: String(r.__id || r["id"] || ""),
             userUid: String(r["userUid"] || ""),
             email: String(r["email"] || ""),
@@ -356,27 +262,6 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/support/")({
             createdAt: String(r["createdAt"] || now.toISOString()),
             updatedAt: String(r["updatedAt"] || now.toISOString()),
           }));
-
-          if (recoveryRequests.length === 0) {
-            recoveryRequests = [
-              {
-                id: "rec_01",
-                userUid: "usr_locked_44",
-                email: "funke.a@example.com",
-                reason: "Phone lost, lost access to authenticator device",
-                status: "pending_verification",
-                verificationChecks: {
-                  emailConfirmed: true,
-                  recentBillingVerified: true,
-                  deviceFingerprintMatched: false,
-                },
-                notes:
-                  "Customer confirmed last payment of ₦2,500 via Paystack reference PSTK_88201.",
-                createdAt: new Date(now.getTime() - 4 * 3600000).toISOString(),
-                updatedAt: new Date(now.getTime() - 2 * 3600000).toISOString(),
-              },
-            ];
-          }
 
           return Response.json({
             tickets,

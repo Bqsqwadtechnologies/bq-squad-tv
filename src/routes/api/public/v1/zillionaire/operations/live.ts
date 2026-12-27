@@ -13,7 +13,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/operations/live
           const access = await requireZillionaireModule(fs, user, "system");
 
           const sessions = await fs.query("sessions");
-          const active = sessions.filter((s: Record<string, unknown>) => s["active"] === true);
+          const active = sessions.filter(
+            (s: Record<string, unknown>) =>
+              s["active"] === true || String(s["status"] ?? "").toUpperCase() === "ACTIVE",
+          );
 
           const liveViewersByChannel: Record<string, number> = {};
           for (const s of active) {
@@ -24,9 +27,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/operations/live
           return Response.json({
             totalActiveViewers: active.length,
             viewersByChannel: liveViewersByChannel,
-            waitingRoomQueueLength: 0,
-            storageHealth: "healthy",
-            transcodeWorkersActive: 2,
+            // Not reported by any service yet; null instead of a made-up value.
+            waitingRoomQueueLength: null,
+            storageHealth: null,
+            transcodeWorkersActive: null,
             timestamp: new Date().toISOString(),
           });
         } catch (error) {

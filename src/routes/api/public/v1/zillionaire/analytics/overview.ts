@@ -31,12 +31,12 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/analytics/overv
             paymentsList,
             payoutsList,
           ] = await Promise.all([
-            fs.query("users", { limit: 500 }).catch(() => []),
-            fs.query("sessions", { limit: 500 }).catch(() => []),
+            fs.query("users", { limit: 5000 }).catch(() => []),
+            fs.query("sessions", { limit: 5000 }).catch(() => []),
             fs.query("liveChannels", { limit: 100 }).catch(() => []),
-            fs.query("videoAssets", { limit: 200 }).catch(() => []),
-            fs.query("payments", { limit: 500 }).catch(() => []),
-            fs.query("payouts", { limit: 200 }).catch(() => []),
+            fs.query("videoAssets", { limit: 1000 }).catch(() => []),
+            fs.query("payments", { limit: 2000 }).catch(() => []),
+            fs.query("payouts", { limit: 1000 }).catch(() => []),
           ]);
 
           // 1. User metrics
@@ -49,7 +49,17 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/analytics/overv
             if (createdAt >= sevenDaysAgo) users7d++;
             if (createdAt >= thirtyDaysAgo) users30d++;
           }
-          const totalUsers = Math.max(usersList.length, 1);
+          const totalUsers = usersList.length;
+          let signInsToday = 0;
+          for (const u of usersList) {
+            const last =
+              typeof u["lastSignInAt"] === "string"
+                ? u["lastSignInAt"]
+                : typeof u["lastLoginAt"] === "string"
+                  ? u["lastLoginAt"]
+                  : "";
+            if (last >= oneDayAgo) signInsToday++;
+          }
 
           // 2. Sessions, live watchers & watch minutes
           let liveWatchersNow = 0;
@@ -71,14 +81,14 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/analytics/overv
           > = {};
           for (const ch of channelsList) {
             const id = String(ch.__id || ch["id"] || ch["channelId"] || "unknown");
-            const viewers = Number(ch["currentViewers"] || 0);
-            liveWatchersNow += viewers;
+            // Viewers, minutes and revenue are counted from sessions below, so stale
+            // counters saved on the channel are not added on top.
             channelMap[id] = {
               channelId: id,
               name: String(ch["name"] || ch["title"] || id),
-              currentViewers: viewers,
-              totalWatchMinutes: Number(ch["totalWatchMinutes"] || 0),
-              grossRevenueMinor: Number(ch["grossRevenueMinor"] || 0),
+              currentViewers: 0,
+              totalWatchMinutes: 0,
+              grossRevenueMinor: 0,
               status: String(ch["status"] || "active"),
             };
           }
@@ -101,8 +111,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/analytics/overv
               assetId: id,
               title: String(vid["title"] || id),
               channelId: String(vid["channelId"] || "default"),
-              totalWatchMinutes: Math.round(Number(vid["totalWatchSeconds"] || 0) / 60),
-              viewsCount: Number(vid["viewsCount"] || 0),
+              totalWatchMinutes: 0,
+              viewsCount: 0,
               uniqueViewers: new Set(),
             };
           }
@@ -122,6 +132,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/analytics/overv
 
             if (status === "ACTIVE" || status === "active") {
               activeSessionsCount++;
+              liveWatchersNow++;
             }
 
             if (channelId) {
@@ -129,11 +140,14 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/analytics/overv
                 channelMap[channelId] = {
                   channelId,
                   name: `Channel ${channelId}`,
-                  currentViewers: status === "ACTIVE" ? 1 : 0,
+                  currentViewers: 0,
                   totalWatchMinutes: 0,
                   grossRevenueMinor: 0,
                   status: "active",
                 };
+              }
+              if (status === "ACTIVE" || status === "active") {
+                channelMap[channelId].currentViewers += 1;
               }
               channelMap[channelId].totalWatchMinutes += Math.round(acceptedSec / 60);
               channelMap[channelId].grossRevenueMinor += charged;
@@ -154,11 +168,6 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/analytics/overv
               videoMap[assetId].viewsCount += 1;
               if (viewerUid) videoMap[assetId].uniqueViewers.add(viewerUid);
             }
-          }
-
-          // If no live channels registered viewers, use active sessions
-          if (liveWatchersNow === 0 && activeSessionsCount > 0) {
-            liveWatchersNow = activeSessionsCount;
           }
 
           // 3. Financial aggregates
@@ -202,7 +211,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/analytics/overv
               const c =
                 typeof s["country"] === "string" && s["country"]
                   ? s["country"].toUpperCase()
-                  : "NG";
+                  : "UNKNOWN";
               countries[c] = (countries[c] || 0) + 1;
               const row = series[at.slice(0, 10)];
               if (row) {
@@ -230,14 +239,16 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/analytics/overv
               title: v.title,
               channelId: v.channelId,
               totalWatchMinutes: v.totalWatchMinutes,
-              viewsCount: Math.max(v.viewsCount, 1),
-              uniqueViewersCount: v.uniqueViewers.size || 1,
+              viewsCount: v.viewsCount,
+              uniqueViewersCount: v.uniqueViewers.size,
             }))
             .sort((a, b) => b.totalWatchMinutes - a.totalWatchMinutes);
 
           return Response.json(
             {
               timestamp: new Date().toISOString(),
+              // True when a list hit its read limit, so totals are "at least" figures.
+              partial: usersList.length >= 5000 || sessionsList.length >= 5000,
               newUsers: {
                 today: usersToday,
                 last7d: users7d,
@@ -246,12 +257,12 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/analytics/overv
               },
               signIns: {
                 activeSessions: activeSessionsCount,
-                today: usersToday + activeSessionsCount,
-                lifetime: Math.max(totalUsers * 3, sessionsList.length),
+                today: signInsToday,
+                lifetime: sessionsList.length,
               },
               liveWatchers: {
                 current: liveWatchersNow,
-                peakToday: Math.max(liveWatchersNow, 12),
+                peakToday: liveWatchersNow,
               },
               lifetimeStats: {
                 totalWatchMinutes,

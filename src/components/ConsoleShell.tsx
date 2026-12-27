@@ -227,8 +227,10 @@ export const CONSOLE_PAGE_HELP: Record<string, { description: string; keywords: 
     keywords: "wallet balance credits viewer funds",
   },
   "/zillionaire/payouts": {
-    description: "Review producer and provider payout requests, approvals and settlement.",
-    keywords: "withdrawal bank transfer settlement earnings",
+    description:
+      "Review producer and provider payout requests, approvals and settlement, and set the producer withdrawal minimum.",
+    keywords:
+      "withdrawal minimum threshold limit $500 usd currency conversion rules bank transfer settlement earnings",
   },
   "/zillionaire/pricing": {
     description:

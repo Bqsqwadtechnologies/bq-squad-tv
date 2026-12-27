@@ -14,6 +14,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/overview")({
           const access = await requireZillionaireModule(fs, user, "overview");
 
           // Aggregate needs-attention queue, system health, and recent activity
+          const dbStarted = Date.now();
           const [
             payouts,
             reports,
@@ -37,6 +38,14 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/overview")({
             fs
               .query("auditLog", { limit: 10, orderByField: "createdAt", descending: true })
               .catch(() => []),
+          ]);
+          const dbLatencyMs = Date.now() - dbStarted;
+          const [dbProbe, storageDestinations] = await Promise.all([
+            fs
+              .query("platformSettings", { limit: 1 })
+              .then(() => true)
+              .catch(() => false),
+            fs.query("storageDestinations", { limit: 50 }).catch(() => null),
           ]);
 
           let pendingPayoutsCount = 0;
@@ -124,47 +133,79 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/overview")({
             },
           };
 
-          const systemHealth = [
-            {
-              id: "storage",
-              name: "Storage Pool",
-              status: "healthy",
-              latencyMs: 38,
-              detail: "Multi-replica active",
-            },
+          // Real checks only. Latency is shown only where it was actually measured.
+          const storageStates = (storageDestinations ?? []).map((d) =>
+            String(d["healthStatus"] || "unknown").toLowerCase(),
+          );
+          const storageHealthy = storageStates.filter((st) => st === "healthy").length;
+          const storageBad = storageStates.filter(
+            (st) => st !== "healthy" && st !== "unknown",
+          ).length;
+          const paystackConfigured = Boolean(process.env["PAYSTACK_SECRET_KEY"]);
+          const systemHealth: Array<{
+            id: string;
+            name: string;
+            status: "healthy" | "warning" | "error" | "unknown";
+            latencyMs: number | null;
+            detail: string;
+          }> = [
             {
               id: "database",
-              name: "Firestore Cluster",
-              status: "healthy",
-              latencyMs: 24,
-              detail: "Write replication synced",
+              name: "Database",
+              status: dbProbe ? "healthy" : "error",
+              latencyMs: dbProbe ? dbLatencyMs : null,
+              detail: dbProbe ? "Reads working" : "Reads failing",
             },
             {
-              id: "cdn",
-              name: "Streaming Edge CDN",
-              status: "healthy",
-              latencyMs: 16,
-              detail: "Global HLS distribution live",
+              id: "storage",
+              name: "Storage pool",
+              status:
+                storageDestinations === null
+                  ? "unknown"
+                  : storageStates.length === 0
+                    ? "warning"
+                    : storageHealthy === 0
+                      ? "error"
+                      : storageBad > 0
+                        ? "warning"
+                        : "healthy",
+              latencyMs: null,
+              detail:
+                storageDestinations === null
+                  ? "Could not read storage list"
+                  : storageStates.length === 0
+                    ? "No storage destinations added"
+                    : `${storageHealthy} of ${storageStates.length} destinations healthy`,
             },
             {
               id: "payments",
-              name: "Paystack Gateway",
-              status: "healthy",
-              latencyMs: 74,
-              detail: "Webhooks authenticated",
+              name: "Paystack",
+              status: paystackConfigured
+                ? failedPaymentsCount > 0
+                  ? "warning"
+                  : "healthy"
+                : "error",
+              latencyMs: null,
+              detail: !paystackConfigured
+                ? "Secret key not set"
+                : failedPaymentsCount > 0
+                  ? `${failedPaymentsCount} failed payments in recent list`
+                  : "Key set, no recent failures",
             },
             {
               id: "transcode",
-              name: "Transcoding Pipeline",
+              name: "Video processing",
               status: failedUploadsCount > 0 ? "warning" : "healthy",
-              latencyMs: 120,
+              latencyMs: null,
               detail:
-                failedUploadsCount > 0 ? `${failedUploadsCount} retries queued` : "Workers ready",
+                failedUploadsCount > 0
+                  ? `${failedUploadsCount} failed uploads`
+                  : "No failed uploads in recent list",
             },
           ];
 
           const recentActivity = auditLogs.map((log) => ({
-            id: String(log.__id || Math.random().toString(36).substring(2)),
+            id: String(log.__id || `${log["action"] ?? "event"}_${log["createdAt"] ?? ""}`),
             action: String(log["action"] || "audit_event"),
             targetType: String(log["targetType"] || "system"),
             targetId: String(log["targetId"] || ""),

@@ -239,7 +239,12 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  // Links such as /zillionaire/approvals?type=video (from Where is everything) open that tab.
   const [typeFilter, setTypeFilter] = useState<string>("all");
+  useEffect(() => {
+    const fromLink = new URLSearchParams(window.location.search).get("type");
+    if (fromLink) setTypeFilter(fromLink);
+  }, []);
   const [statusFilter, setStatusFilter] = useState<string>("pending");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());

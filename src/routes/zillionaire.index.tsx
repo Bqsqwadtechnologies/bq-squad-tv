@@ -87,8 +87,8 @@ type AttentionQueue = {
 type SystemHealthService = {
   id: string;
   name: string;
-  status: "healthy" | "warning" | "error";
-  latencyMs: number;
+  status: "healthy" | "warning" | "error" | "unknown";
+  latencyMs: number | null;
   detail: string;
 };
 
@@ -247,7 +247,7 @@ function ZillionaireOverviewBody({ token, account }: { token: string; account: C
   // Derived KPI values
   const totalViewers = useMemo(() => {
     if (!analytics) return "—";
-    return compact(Math.max(analytics.newUsers.lifetime, analytics.signIns.lifetime, 1));
+    return compact(analytics.newUsers.lifetime);
   }, [analytics]);
 
   const liveViewersNow = useMemo(() => {
@@ -283,7 +283,7 @@ function ZillionaireOverviewBody({ token, account }: { token: string; account: C
   }, [analytics]);
 
   const maxRevenue = useMemo(() => {
-    return Math.max(...chartPoints.map((p) => p.revenueMinor), 1000000);
+    return Math.max(...chartPoints.map((p) => p.revenueMinor), 1);
   }, [chartPoints]);
 
   const attentionItems = useMemo(() => {
@@ -468,46 +468,13 @@ function ZillionaireOverviewBody({ token, account }: { token: string; account: C
           </button>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          {(
-            overview?.systemHealth ?? [
-              {
-                id: "storage",
-                name: "Storage Pool",
-                status: "healthy",
-                latencyMs: 38,
-                detail: "Multi-replica active",
-              },
-              {
-                id: "database",
-                name: "Firestore Cluster",
-                status: "healthy",
-                latencyMs: 24,
-                detail: "Synced",
-              },
-              {
-                id: "cdn",
-                name: "Streaming Edge",
-                status: "healthy",
-                latencyMs: 16,
-                detail: "Global HLS live",
-              },
-              {
-                id: "payments",
-                name: "Paystack Gateway",
-                status: "healthy",
-                latencyMs: 74,
-                detail: "Webhooks active",
-              },
-              {
-                id: "transcode",
-                name: "Transcoder Pool",
-                status: "healthy",
-                latencyMs: 110,
-                detail: "Workers ready",
-              },
-            ]
-          ).map((srv) => (
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {!overview?.systemHealth && (
+            <p className="col-span-full text-[11px] text-slate-400">
+              {loading ? "Checking services…" : "Service checks are unavailable right now."}
+            </p>
+          )}
+          {(overview?.systemHealth ?? []).map((srv) => (
             <div
               key={srv.id}
               className="flex items-center gap-2.5 p-2.5 rounded-xl border border-white/5 bg-white/[0.02]"
@@ -518,13 +485,16 @@ function ZillionaireOverviewBody({ token, account }: { token: string; account: C
                     ? "bg-emerald-400 shadow-sm shadow-emerald-400/50"
                     : srv.status === "warning"
                       ? "bg-amber-400 shadow-sm shadow-amber-400/50"
-                      : "bg-rose-500 shadow-sm shadow-rose-500/50"
+                      : srv.status === "unknown"
+                        ? "bg-slate-500"
+                        : "bg-rose-500 shadow-sm shadow-rose-500/50"
                 }`}
               />
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-white truncate">{srv.name}</p>
                 <p className="text-[10px] text-slate-400 truncate">
-                  {srv.detail} · {srv.latencyMs}ms
+                  {srv.detail}
+                  {typeof srv.latencyMs === "number" ? ` · ${srv.latencyMs}ms` : ""}
                 </p>
               </div>
             </div>
