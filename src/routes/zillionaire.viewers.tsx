@@ -47,7 +47,7 @@ import {
   Globe,
   Trash2,
 } from "lucide-react";
-import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
+import { getWebAccount, getWebAuthHeaders } from "@/lib/firebase-web-auth";
 import { openReceiptDocument, resendReceiptEmail } from "@/lib/receipt-document";
 import { requestZillionaireStepUp } from "@/lib/zillionaire-step-up";
 
@@ -230,6 +230,15 @@ function ZillionaireViewersPage({
   const [walletAdjustType, setWalletAdjustType] = useState<"CREDIT" | "DEBIT">("CREDIT");
   const [walletAmountMajor, setWalletAmountMajor] = useState<string>("");
 
+  // Ads account top-up modal (works for any person, including the owner's own account)
+  const [showAdsModal, setShowAdsModal] = useState(false);
+  const [adsAmountMajor, setAdsAmountMajor] = useState<string>("");
+  const [adsReason, setAdsReason] = useState("");
+  const [adsRequestId, setAdsRequestId] = useState("");
+  const [adsError, setAdsError] = useState<string | null>(null);
+  const [adsBusy, setAdsBusy] = useState(false);
+  const [findingMe, setFindingMe] = useState(false);
+
   const templates = [
     { id: "custom", name: "Custom Message", subject: "", body: "" },
     {
@@ -291,8 +300,10 @@ function ZillionaireViewersPage({
     }
   };
 
-  const handleExecuteAction = async (payloadOverride?: Record<string, unknown>) => {
-    if (!selectedUid) return;
+  const handleExecuteAction = async (
+    payloadOverride?: Record<string, unknown>,
+  ): Promise<boolean> => {
+    if (!selectedUid) return false;
     const finalPayload = payloadOverride || {
       action: pendingAction,
       reason: actionReason,
@@ -325,6 +336,7 @@ function ZillionaireViewersPage({
       const data = await res.json();
       if (!res.ok) {
         setActionError(data.message || data.error || "Action failed.");
+        return false;
       } else {
         setActionSuccess("Action completed successfully and logged to immutable audit.");
         setPendingAction(null);
@@ -333,11 +345,84 @@ function ZillionaireViewersPage({
         // Reload details and list
         await loadUserDetails(selectedUid);
         await fetchUsers();
+        return true;
       }
     } catch (err: unknown) {
       setActionError(err instanceof Error ? err.message : "Network error");
+      return false;
     } finally {
       setSubmittingAction(false);
+    }
+  };
+
+  const currencyDigits = (currency: string) => {
+    try {
+      return (
+        new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions()
+          .maximumFractionDigits ?? 2
+      );
+    } catch {
+      return 2;
+    }
+  };
+
+  const openMyOwnAccount = async () => {
+    setFindingMe(true);
+    try {
+      const uid = account?.uid || (await getWebAccount())?.uid;
+      if (uid) await loadUserDetails(uid);
+    } finally {
+      setFindingMe(false);
+    }
+  };
+
+  const adsCurrency = userDetails?.consoles?.ads?.currency || userDetails?.wallet.currency || "NGN";
+
+  const submitAdsTopUp = async () => {
+    if (!selectedUid) return;
+    const amountMinor = Math.round(Number(adsAmountMajor) * 10 ** currencyDigits(adsCurrency));
+    if (!Number.isFinite(amountMinor) || amountMinor <= 0) {
+      setAdsError("Enter an amount to add.");
+      return;
+    }
+    if (adsReason.trim().length < 3) {
+      setAdsError("Say why you are adding this money.");
+      return;
+    }
+    setAdsBusy(true);
+    setAdsError(null);
+    try {
+      const headers = await getWebAuthHeaders(token);
+      const res = await fetch(
+        `/api/public/v1/zillionaire/ads/accounts/${encodeURIComponent(selectedUid)}`,
+        {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "credit",
+            amountMinor,
+            requestId: adsRequestId,
+            note: adsReason.trim(),
+          }),
+        },
+      );
+      const data = (await res.json().catch(() => ({}))) as {
+        message?: string;
+        error?: string | { message?: string };
+      };
+      if (!res.ok) {
+        const reason = typeof data.error === "string" ? data.error : data.error?.message;
+        setAdsError(data.message || reason || "The money could not be added.");
+        return;
+      }
+      setShowAdsModal(false);
+      setActionError(null);
+      setActionSuccess("Money added to the ads account and logged to the audit trail.");
+      await loadUserDetails(selectedUid);
+    } catch (err: unknown) {
+      setAdsError(err instanceof Error ? err.message : "Network error");
+    } finally {
+      setAdsBusy(false);
     }
   };
 
@@ -428,6 +513,14 @@ function ZillionaireViewersPage({
                 </button>
               )}
             </div>
+            <button
+              type="button"
+              onClick={() => void openMyOwnAccount()}
+              disabled={findingMe}
+              className="px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap bg-emerald-600 text-white hover:bg-emerald-500 disabled:opacity-50"
+            >
+              {findingMe ? "Opening..." : "My own account"}
+            </button>
             <div className="flex gap-2 overflow-x-auto pb-1">
               {(["ALL", "ACTIVE", "SUSPENDED", "RESTRICTED", "BANNED"] as const).map((st) => (
                 <button
@@ -666,14 +759,32 @@ function ZillionaireViewersPage({
                           className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-xs font-medium flex items-center gap-1"
                         >
                           <Wallet className="w-3.5 h-3.5" />
-                          <span>Adjust Balance</span>
+                          <span>Add / Remove Wallet Money</span>
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            setShowAdsModal(true);
+                            setAdsAmountMajor("");
+                            setAdsReason("");
+                            setAdsError(null);
+                            setAdsRequestId(
+                              `zc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`,
+                            );
+                          }}
+                          className="px-2.5 py-1.5 bg-amber-600 hover:bg-amber-500 text-white rounded text-xs font-medium flex items-center gap-1"
+                        >
+                          <PlusCircle className="w-3.5 h-3.5" />
+                          <span>Add Money to Ads Account</span>
                         </button>
 
                         <ViewerCustomPriceButton
                           pricing={userDetails.profile.customPricing ?? null}
                           currency={userDetails.wallet.currency || "NGN"}
                           busy={submittingAction}
-                          onSubmit={(payload) => handleExecuteAction(payload)}
+                          onSubmit={async (payload) => {
+                            await handleExecuteAction(payload);
+                          }}
                         />
 
                         {userDetails.profile.accountStatus === "ACTIVE" ? (
@@ -1610,6 +1721,14 @@ function ZillionaireViewersPage({
                     className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white"
                   />
                 </div>
+                {actionError && (
+                  <p
+                    role="alert"
+                    className="rounded-lg border border-red-500/40 bg-red-500/10 p-2 text-red-300"
+                  >
+                    {actionError}
+                  </p>
+                )}
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
@@ -1641,17 +1760,101 @@ function ZillionaireViewersPage({
                       digits = 2;
                     }
                     const amountMinor = Math.round(Number(walletAmountMajor) * 10 ** digits);
-                    await handleExecuteAction({
+                    const ok = await handleExecuteAction({
                       action: "wallet_adjust",
                       type: walletAdjustType,
                       amountMinor,
                       reason: actionReason,
                     });
-                    setShowWalletModal(false);
+                    if (ok) setShowWalletModal(false);
                   }}
                   className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded text-xs font-bold"
                 >
                   {submittingAction ? "Processing..." : "Execute Adjustment"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Ads Account Top-up Modal */}
+        {showAdsModal && selectedUid && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+            <div className="bg-slate-900 border border-slate-700 rounded-xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                  <PlusCircle className="w-5 h-5 text-amber-400" />
+                  Add Money to Ads Account
+                </h3>
+                <button
+                  onClick={() => setShowAdsModal(false)}
+                  className="text-slate-400 hover:text-white"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <p className="text-xs text-slate-300">
+                {userDetails?.consoles?.ads
+                  ? "Adds money to this person's ads balance (used to pay for their ads)."
+                  : "This person has no ads account yet. One is opened for them automatically, then the money is added."}{" "}
+                This is separate from their viewing wallet and is recorded in the audit log.
+              </p>
+              <div className="space-y-3 text-xs">
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">
+                    Amount ({adsCurrency})
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    inputMode="decimal"
+                    value={adsAmountMajor}
+                    onChange={(e) => setAdsAmountMajor(e.target.value)}
+                    placeholder="e.g. 5000"
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">Reason</label>
+                  <textarea
+                    rows={3}
+                    value={adsReason}
+                    onChange={(e) => setAdsReason(e.target.value)}
+                    maxLength={300}
+                    placeholder="e.g. Bank transfer received, ref 1234"
+                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white"
+                  />
+                </div>
+                {adsError && (
+                  <p
+                    role="alert"
+                    className="rounded-lg border border-red-500/40 bg-red-500/10 p-2 text-red-300"
+                  >
+                    {adsError}
+                  </p>
+                )}
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAdsModal(false)}
+                  className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={
+                    adsBusy ||
+                    !adsAmountMajor ||
+                    Number(adsAmountMajor) <= 0 ||
+                    adsReason.trim().length < 3
+                  }
+                  onClick={() => void submitAdsTopUp()}
+                  className="px-4 py-2 bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white rounded text-xs font-bold"
+                >
+                  {adsBusy ? "Adding..." : "Add Money"}
                 </button>
               </div>
             </div>

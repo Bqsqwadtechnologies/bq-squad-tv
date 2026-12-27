@@ -127,8 +127,9 @@ export const CONSOLE_PAGE_HELP: Record<string, { description: string; keywords: 
   },
   "/zillionaire/viewers": {
     description:
-      "Find viewers and manage profiles, account status, wallets, receipts and security.",
-    keywords: "users customers accounts viewer search wallet",
+      "Find anyone (or your own account), add or remove wallet money, add money to their ads account, and manage status, receipts and security.",
+    keywords:
+      "users customers accounts viewer search wallet add money credit top up fund balance adjust ads account my own account self",
   },
   "/zillionaire/producers": {
     description: "Review producer applications, verification, plans, channel ownership and status.",
@@ -224,7 +225,7 @@ export const CONSOLE_PAGE_HELP: Record<string, { description: string; keywords: 
   },
   "/zillionaire/wallets": {
     description: "Inspect wallet balances, credits and wallet-level activity.",
-    keywords: "wallet balance credits viewer funds",
+    keywords: "wallet balance credits viewer funds add money top up",
   },
   "/zillionaire/payouts": {
     description:
@@ -253,7 +254,7 @@ export const CONSOLE_PAGE_HELP: Record<string, { description: string; keywords: 
     description:
       "BQ SQWAD Ads: approve advertiser ads, set prices per country, see views and taps, and place website banners from a live preview.",
     keywords:
-      "advertise with us self-serve advertisers approval country price cpm placement preview",
+      "advertise with us self-serve advertisers approval country price cpm placement preview ads account add money credit top up fund balance",
   },
   "/zillionaire/ads": {
     description: "Manage advertising units, creatives, partner networks, placement and reporting.",
@@ -2145,7 +2146,7 @@ export function ConsoleKpiCard({
     },
     gold: {
       border: "border-amber-500/20 hover:border-amber-500/40",
-      bg: "bg-gradient-to-br from-[#241a08]/90 to-[#120d04]/90",
+      bg: "bg-gradient-to-br from-[#1f1707]/90 to-[#120d04]/90",
       iconBg: "bg-amber-600/20 text-amber-400 border border-amber-500/30",
       glow: "from-amber-600/10",
     },

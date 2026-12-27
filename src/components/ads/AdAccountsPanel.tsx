@@ -60,9 +60,13 @@ async function api(url: string, init: RequestInit = {}) {
     },
   });
   const body = (await response.json().catch(() => ({}))) as Record<string, unknown> & {
-    error?: { message?: string };
+    error?: string | { message?: string };
+    message?: string;
   };
-  if (!response.ok) throw new Error(body.error?.message ?? "The request failed.");
+  if (!response.ok) {
+    const reason = typeof body.error === "string" ? body.error : body.error?.message;
+    throw new Error(reason || body.message || "The request failed.");
+  }
   return body;
 }
 

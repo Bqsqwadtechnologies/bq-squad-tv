@@ -260,7 +260,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/$uid/")({
           }
 
           const targetEmail = typeof userDoc["email"] === "string" ? userDoc["email"] : null;
-          if (isProtectedZillionaire(targetEmail)) {
+          // The owner account stays locked, with one exception: the owner may add or remove
+          // money in their own wallet (step-up checked above). Other staff never can.
+          const ownerOwnWallet = owner && uid === actor.uid && body.action === "wallet_adjust";
+          if (isProtectedZillionaire(targetEmail) && !ownerOwnWallet) {
             throw new ApiError(
               403,
               "OWNER_ACCOUNT_PROTECTED",

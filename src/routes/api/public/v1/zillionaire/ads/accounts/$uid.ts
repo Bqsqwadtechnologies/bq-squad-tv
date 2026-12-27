@@ -8,6 +8,7 @@ import {
   accountView,
   adminCreditAdsAccount,
   checkAdvertiserWebsite,
+  upsertAdAccount,
   type BusinessDetails,
 } from "@/lib/server/ads-account";
 import { AD_ACCOUNTS } from "@/lib/server/self-serve-ads";
@@ -38,7 +39,23 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/ads/accounts/$u
           }
           const body = await parseBody(request, schema);
           const path = `${AD_ACCOUNTS}/${params.uid}`;
-          const before = await fs.getDoc(path);
+          let before = await fs.getDoc(path);
+          if (!before && body.action === "credit") {
+            // Adding money to someone who has never placed an ad (or the owner's own
+            // account) opens an ads account for them first, in their country's currency.
+            await requireZillionaireModule(fs, user, "wallets");
+            const person = await fs.getDoc(`users/${params.uid}`);
+            if (!person)
+              throw new ApiError(404, "USER_NOT_FOUND", "No account was found for this person.");
+            await upsertAdAccount(fs, {
+              uid: params.uid,
+              email: typeof person["email"] === "string" ? person["email"] : null,
+              country: typeof person["country"] === "string" ? person["country"] : "",
+              business: null,
+              kind: "advertiser",
+            });
+            before = await fs.getDoc(path);
+          }
           if (!before)
             throw new ApiError(404, "AD_ACCOUNT_NOT_FOUND", "This ads account was not found.");
           const now = new Date().toISOString();
