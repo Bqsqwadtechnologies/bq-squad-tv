@@ -115,7 +115,8 @@ export const STANDARD_GOOGLE_PLAY_TOPUPS = [
   { naira: 100_000, productId: "bq_topup_100000" },
 ].map(({ naira, productId }) => ({
   productId,
-  title: "₦" + String(naira).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + " top-up",
+  // No naira in the title: the app shows only the price Google Play returns.
+  title: "Wallet top-up",
   description: "",
   credits: naira,
   creditMinorByCurrency: { NGN: naira * 100 },

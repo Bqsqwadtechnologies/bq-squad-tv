@@ -2,7 +2,6 @@ package com.bqsqwad.tv.ui.screens
 import com.bqsqwad.tv.ui.ErrorMessages
 
 import android.app.Activity
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -94,25 +93,15 @@ fun WalletScreen(onBack: () -> Unit) {
             }
         }
         itemsIndexed(products, key = { index, offer -> "p" + index + offer.productId }) { _, offer ->
-            Surface(
+            // Only the price the store returns for this viewer is shown: no naira label and
+            // no credit count, so the store stays the single source of the price.
+            Button(
+                onClick = { if (activity != null) manager.purchase(activity, offer.productId) },
+                enabled = offer.price != null,
                 shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp).heightIn(min = 52.dp),
             ) {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(offer.title, fontWeight = FontWeight.Bold)
-                        Text(
-                            offer.credits.toString() + " credits" + (offer.description?.let { " • " + it } ?: ""),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                    Button(onClick = { if (activity != null) manager.purchase(activity, offer.productId) }) {
-                        Text(offer.price ?: "Buy")
-                    }
-                }
+                Text(offer.price ?: "Price unavailable", fontWeight = FontWeight.Bold)
             }
         }
         item {
