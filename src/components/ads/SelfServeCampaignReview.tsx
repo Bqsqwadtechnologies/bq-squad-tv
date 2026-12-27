@@ -9,6 +9,7 @@ import {
 } from "@/components/ads/campaign-ui";
 import { formatMinorCurrency } from "@/lib/format-money";
 import { getActiveWebIdToken, getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
+import { NumberInput } from "@/components/NumberInput";
 
 /**
  * Zillionaire review cards for self-serve ads: check the advertiser, the creative, the
@@ -110,12 +111,13 @@ function AudienceAndDays({
       </label>
       <label className="text-sm font-semibold">
         Runs for (days from approval)
-        <input
-          type="number"
+        <NumberInput
           min={1}
           max={365}
+          integer
+          fallback={1}
           value={days}
-          onChange={(e) => setDays(Math.max(1, Math.round(Number(e.target.value)) || 1))}
+          onValueChange={(n) => setDays(Math.round(n))}
           className="mt-1 block w-full rounded-lg border border-border bg-background px-2 py-2 text-sm font-normal"
         />
       </label>

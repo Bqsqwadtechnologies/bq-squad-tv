@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   BadgeCheck,
@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { AdFileUpload } from "@/components/ads/AdFileUpload";
+import { NumberInput } from "@/components/NumberInput";
 import {
   CampaignStats,
   countryName,
@@ -779,9 +780,13 @@ function AccountPanel({
   useEffect(() => {
     if (account?.business) setBusiness(account.business);
   }, [account?.business]);
+  // Prefill the smallest deposit once. Never refill it after the advertiser
+  // clears the box, otherwise deleting the last digit brings the old number
+  // back and they cannot type their own amount.
+  const amountTouched = useRef(false);
   useEffect(() => {
-    if (minMajor && !amount) setAmount(String(minMajor));
-  }, [minMajor, amount]);
+    if (minMajor && !amountTouched.current) setAmount(String(minMajor));
+  }, [minMajor]);
 
   const deposit = async () => {
     const major = Number(amount);
@@ -870,7 +875,10 @@ function AccountPanel({
               className={`${inputClass} w-48`}
               inputMode="decimal"
               value={amount}
-              onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
+              onChange={(e) => {
+                amountTouched.current = true;
+                setAmount(e.target.value.replace(/[^0-9.]/g, ""));
+              }}
             />
           </Field>
           <button
@@ -1304,26 +1312,29 @@ function CreateCampaign({
             label="Total views"
             hint={`Counted across all your countries together. Minimum ${info.minViews.toLocaleString()}.`}
           >
-            <input
+            <NumberInput
               className={inputClass}
-              type="number"
-              min={info.minViews}
+              min={0}
               step={1000}
+              integer
+              fallback={info.minViews}
               value={form.viewsTarget}
-              onChange={(e) => set("viewsTarget", Math.max(0, Math.round(Number(e.target.value))))}
+              onValueChange={(n) => set("viewsTarget", Math.max(0, Math.round(n)))}
+              onClear={() => set("viewsTarget", 0)}
             />
           </Field>
           <Field
             label="Run for (days)"
             hint={`The ad disappears after this many days, or when the views are used. Up to ${info.maxDurationDays}.`}
           >
-            <input
+            <NumberInput
               className={inputClass}
-              type="number"
               min={1}
               max={info.maxDurationDays}
+              integer
+              fallback={1}
               value={form.durationDays}
-              onChange={(e) => set("durationDays", Math.max(1, Math.round(Number(e.target.value))))}
+              onValueChange={(n) => set("durationDays", Math.round(n))}
             />
           </Field>
           <Field label="Show on">

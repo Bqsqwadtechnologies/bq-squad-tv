@@ -30,6 +30,7 @@ import {
   ConsoleCard,
   ConsoleStatusBadge,
 } from "@/components/ConsoleShell";
+import { NumberInput } from "@/components/NumberInput";
 
 export const Route = createFileRoute("/zillionaire/ads")({
   component: AdvertisingManagerRoute,
@@ -1340,23 +1341,25 @@ function AdvertisingManagerDashboard({ account }: { account: ConsoleAccount }) {
                     <label className="block text-xs text-blue-200/70 mb-1">
                       Frequency Cap (per user/day)
                     </label>
-                    <input
-                      type="number"
+                    <NumberInput
                       min={1}
                       max={100}
+                      integer
+                      fallback={1}
                       value={newUnitFreqCap}
-                      onChange={(e) => setNewUnitFreqCap(Number(e.target.value))}
+                      onValueChange={(n) => setNewUnitFreqCap(Math.round(n))}
                       className="w-full rounded-xl border border-white/10 bg-[#040e36] px-3 py-2 text-xs text-white"
                     />
                   </div>
                   <div>
                     <label className="block text-xs text-blue-200/70 mb-1">Priority (0-1000)</label>
-                    <input
-                      type="number"
+                    <NumberInput
                       min={0}
                       max={1000}
+                      integer
+                      fallback={0}
                       value={newUnitPriority}
-                      onChange={(e) => setNewUnitPriority(Number(e.target.value))}
+                      onValueChange={(n) => setNewUnitPriority(Math.round(n))}
                       className="w-full rounded-xl border border-white/10 bg-[#040e36] px-3 py-2 text-xs text-white"
                     />
                   </div>

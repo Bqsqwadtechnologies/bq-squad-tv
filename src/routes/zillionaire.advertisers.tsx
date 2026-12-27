@@ -23,6 +23,7 @@ import { countryName, type Campaign } from "@/components/ads/campaign-ui";
 import { CampaignCards } from "@/components/ads/SelfServeCampaignReview";
 import { formatMinorCurrency } from "@/lib/format-money";
 import { getActiveWebIdToken, getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
+import { NumberInput } from "@/components/NumberInput";
 
 export const Route = createFileRoute("/zillionaire/advertisers")({
   component: AdvertisersRoute,
@@ -316,28 +317,24 @@ function PricesEditor({
         />
       </td>
       <td className="py-2 pr-3">
-        <input
-          type="number"
+        <NumberInput
           min={0}
           step="0.01"
+          fallback={0}
           className={numberInput}
           value={price.bannerCpmMinor / 100}
-          onChange={(e) =>
-            update(code, { bannerCpmMinor: Math.round(Number(e.target.value) * 100) })
-          }
+          onValueChange={(n) => update(code, { bannerCpmMinor: Math.max(0, Math.round(n * 100)) })}
           aria-label="Banner price per 1,000 views"
         />
       </td>
       <td className="py-2 pr-3">
-        <input
-          type="number"
+        <NumberInput
           min={0}
           step="0.01"
+          fallback={0}
           className={numberInput}
           value={price.videoCpmMinor / 100}
-          onChange={(e) =>
-            update(code, { videoCpmMinor: Math.round(Number(e.target.value) * 100) })
-          }
+          onValueChange={(n) => update(code, { videoCpmMinor: Math.max(0, Math.round(n * 100)) })}
           aria-label="Video price per 1,000 views"
         />
       </td>
@@ -452,68 +449,64 @@ function PricesEditor({
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="text-sm">
           Smallest deposit (US$, shown in each advertiser's currency)
-          <input
-            type="number"
+          <NumberInput
             min={0.01}
             step="0.01"
+            fallback={0.01}
             className="mt-1 block w-full rounded-lg border border-border bg-background px-2 py-1.5"
             value={config.minDepositUsdCents / 100}
-            onChange={(e) =>
-              setConfig({
-                ...config,
-                minDepositUsdCents: Math.max(1, Math.round(Number(e.target.value) * 100)),
-              })
+            onValueChange={(n) =>
+              setConfig({ ...config, minDepositUsdCents: Math.max(1, Math.round(n * 100)) })
             }
           />
         </label>
         <label className="text-sm">
           Longest an ad can run (days)
-          <input
-            type="number"
+          <NumberInput
             min={1}
             max={365}
+            integer
+            fallback={1}
             className="mt-1 block w-full rounded-lg border border-border bg-background px-2 py-1.5"
             value={config.maxDurationDays}
-            onChange={(e) =>
-              setConfig({ ...config, maxDurationDays: Math.max(1, Number(e.target.value) || 1) })
-            }
+            onValueChange={(n) => setConfig({ ...config, maxDurationDays: Math.round(n) })}
           />
         </label>
         <label className="text-sm">
           Smallest campaign (views)
-          <input
-            type="number"
+          <NumberInput
             min={100}
+            integer
+            fallback={100}
             className="mt-1 block w-full rounded-lg border border-border bg-background px-2 py-1.5"
             value={config.minViews}
-            onChange={(e) => setConfig({ ...config, minViews: Number(e.target.value) || 100 })}
+            onValueChange={(n) => setConfig({ ...config, minViews: Math.round(n) })}
           />
         </label>
         <label className="text-sm">
           Count the same viewer again after (minutes)
-          <input
-            type="number"
+          <NumberInput
             min={0}
+            integer
+            fallback={0}
             className="mt-1 block w-full rounded-lg border border-border bg-background px-2 py-1.5"
             value={Math.round(config.repeatViewCooldownSeconds / 60)}
-            onChange={(e) =>
-              setConfig({
-                ...config,
-                repeatViewCooldownSeconds: (Number(e.target.value) || 0) * 60,
-              })
+            onValueChange={(n) =>
+              setConfig({ ...config, repeatViewCooldownSeconds: Math.max(0, Math.round(n)) * 60 })
             }
           />
         </label>
         <label className="text-sm">
           Most paid views per viewer per day
-          <input
-            type="number"
+          <NumberInput
             min={1}
             max={100}
+            integer
+            fallback={1}
             className="mt-1 block w-full rounded-lg border border-border bg-background px-2 py-1.5"
             value={config.maxChargedViewsPerViewerPerDay}
-            onChange={(e) =>
-              setConfig({ ...config, maxChargedViewsPerViewerPerDay: Number(e.target.value) || 1 })
+            onValueChange={(n) =>
+              setConfig({ ...config, maxChargedViewsPerViewerPerDay: Math.round(n) })
             }
           />
         </label>
