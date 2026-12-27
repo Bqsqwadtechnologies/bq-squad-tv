@@ -227,7 +227,7 @@ describe("Batch B8 — Verification and Payout Master Checklist & Regression Ver
       const resGet = await getHandler({ request: reqGet });
       expect(resGet.status).toBe(200);
       const dataGet = await resGet.json();
-      expect(dataGet.rules.minimumPayoutUSDMinor).toBe(50000); // $500.00
+      expect(dataGet.rules.minimumPayoutUSDMinor).toBe(15000); // $150.00
       expect(dataGet.rules.usdToNgnRate).toBe(1500);
 
       // Update rules with mandatory reason

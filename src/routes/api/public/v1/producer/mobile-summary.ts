@@ -3,6 +3,7 @@ import { Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, requireUser } from "@/lib/server/api";
 import { requirePlatformRole } from "@/lib/server/roles";
 import { currencyForCountry } from "@/lib/server/currency";
+import { getPayoutRules, resolveMinimumPayout } from "@/lib/server/payouts/rules";
 
 function amount(value: unknown): number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
@@ -41,7 +42,18 @@ export const Route = createFileRoute("/api/public/v1/producer/mobile-summary")({
               : currency === "NGN"
                 ? amount(producer?.["earningsBalanceMinor"])
                 : 0;
+          const payoutRules = await getPayoutRules(fs);
+          const payoutMinimumMinor = await resolveMinimumPayout(fs, payoutRules, currency).catch(
+            () => null,
+          );
           return Response.json({
+            // Smallest withdrawal, set in US dollars by Zillionaire and shown in the
+            // producer's own account currency (null when today's rate is unavailable).
+            payoutMinimum: {
+              amountMinor: payoutMinimumMinor,
+              currency,
+              usdMinor: payoutRules.minimumPayoutUSDMinor,
+            },
             // Verification state for the console: the Zillionaire owner's own studio is always
             // verified; everyone else shows their KYC review state ("APPROVED", "PENDING", ...).
             producerStatus: access.isZillionaireOwner

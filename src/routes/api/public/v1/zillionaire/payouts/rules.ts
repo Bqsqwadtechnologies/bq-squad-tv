@@ -8,7 +8,8 @@ import { DEFAULT_PAYOUT_RULES, getPayoutRules } from "@/lib/server/payouts/rules
 
 const updateRulesSchema = z.object({
   minimumPayoutUSDMinor: z.number().int().min(1000).max(10000000), // $10 to $100,000
-  minimumPayoutNGNMinor: z.number().int().min(1000000).max(10000000000), // ₦10,000 to ₦100,000,000
+  // Optional: NGN now follows the USD minimum × the USD→NGN rate.
+  minimumPayoutNGNMinor: z.number().int().min(1000000).max(10000000000).optional(),
   usdToNgnRate: z.number().positive().min(100).max(10000), // exchange rate 100 to 10,000
   dualApprovalThresholdUSDMinor: z.number().int().min(10000).max(100000000), // $100 to $1,000,000
   dualApprovalThresholdNGNMinor: z.number().int().min(10000000).max(100000000000),
@@ -42,7 +43,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/payouts/rules")
           const now = new Date().toISOString();
           const rulesData = {
             minimumPayoutUSDMinor: body.minimumPayoutUSDMinor,
-            minimumPayoutNGNMinor: body.minimumPayoutNGNMinor,
+            minimumPayoutNGNMinor:
+              Math.ceil((body.minimumPayoutUSDMinor / 100) * body.usdToNgnRate) * 100,
             usdToNgnRate: body.usdToNgnRate,
             dualApprovalThresholdUSDMinor: body.dualApprovalThresholdUSDMinor,
             dualApprovalThresholdNGNMinor: body.dualApprovalThresholdNGNMinor,
@@ -63,7 +65,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/payouts/rules")
             reason: body.reason,
             metadata: {
               minimumPayoutUSDMinor: body.minimumPayoutUSDMinor,
-              minimumPayoutNGNMinor: body.minimumPayoutNGNMinor,
+              minimumPayoutNGNMinor: rulesData.minimumPayoutNGNMinor,
               usdToNgnRate: body.usdToNgnRate,
               dualApprovalThresholdUSDMinor: body.dualApprovalThresholdUSDMinor,
             },

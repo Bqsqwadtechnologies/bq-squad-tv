@@ -6,7 +6,8 @@ import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { requirePlatformRole } from "@/lib/server/roles";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { requireCurrency } from "@/lib/server/currency";
-import { getPayoutRules, getMinimumPayoutForCurrency } from "@/lib/server/payouts/rules";
+import { getPayoutRules, resolveMinimumPayout } from "@/lib/server/payouts/rules";
+import { formatMinorCurrency } from "@/lib/format-money";
 
 const schema = z.object({
   amountMinor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
@@ -117,18 +118,16 @@ export const Route = createFileRoute("/api/public/v1/producer/payouts/request")(
 
           // 4. Minimum Payout Check per Currency
           const rules = await getPayoutRules(fs);
-          const minPayout = getMinimumPayoutForCurrency(rules, currency);
+          const minPayout = await resolveMinimumPayout(fs, rules, currency);
           if (body.amountMinor < minPayout) {
-            const minFormatted =
-              currency === "USD"
-                ? `$${(minPayout / 100).toFixed(2)}`
-                : currency === "NGN"
-                  ? `₦${(minPayout / 100).toLocaleString()}`
-                  : `${(minPayout / 100).toFixed(2)} ${currency}`;
+            const minFormatted = formatMinorCurrency(minPayout, currency);
+            const usdFormatted = formatMinorCurrency(rules.minimumPayoutUSDMinor, "USD");
             throw new ApiError(
               400,
               "MINIMUM_PAYOUT_NOT_MET",
-              `Minimum payout is ${minFormatted} for ${currency} settlements.`,
+              currency === "USD"
+                ? `The smallest withdrawal is ${usdFormatted}.`
+                : `The smallest withdrawal is ${minFormatted} (${usdFormatted} at today's rate).`,
             );
           }
 

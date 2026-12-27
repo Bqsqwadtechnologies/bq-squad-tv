@@ -176,7 +176,7 @@ describe("Batch B4 — Currency Rules, Limits, Dual Approval, and Safety Holds",
     const resGet = await getHandler({ request: reqGet });
     expect(resGet.status).toBe(200);
     const dataGet = await resGet.json();
-    expect(dataGet.rules.minimumPayoutUSDMinor).toBe(50000); // $500.00
+    expect(dataGet.rules.minimumPayoutUSDMinor).toBe(15000); // $150.00
     expect(dataGet.rules.usdToNgnRate).toBe(1500);
 
     // 2. POST update rules
@@ -209,7 +209,7 @@ describe("Batch B4 — Currency Rules, Limits, Dual Approval, and Safety Holds",
     expect(auditEntries[0]?.[1].reason).toContain("Adjusted minimums");
   });
 
-  it("producer payout request fails if below minimum payout limit ($500 / 50000 minor)", async () => {
+  it("producer payout request fails if below minimum payout limit ($150 / 15000 minor)", async () => {
     const { Route } = await import("@/routes/api/public/v1/producer/payouts/request");
     const handler = (Route as any).options.server.handlers.POST;
 
@@ -217,7 +217,7 @@ describe("Batch B4 — Currency Rules, Limits, Dual Approval, and Safety Holds",
       method: "POST",
       headers: { authorization: "Bearer producer_token", "content-type": "application/json" },
       body: JSON.stringify({
-        amountMinor: 25000, // $250.00 (below $500 limit)
+        amountMinor: 10000, // $100.00 (below $150 limit)
         currency: "USD",
         idempotencyKey: "11111111-2222-3333-4444-555555555555",
       }),
@@ -227,7 +227,7 @@ describe("Batch B4 — Currency Rules, Limits, Dual Approval, and Safety Holds",
     expect(res.status).toBe(400);
     const data = await res.json();
     expect(data.code).toBe("MINIMUM_PAYOUT_NOT_MET");
-    expect(data.message).toContain("$500.00");
+    expect(data.message).toContain("150.00");
   });
 
   it("producer payout request fails if KYC document is expired", async () => {

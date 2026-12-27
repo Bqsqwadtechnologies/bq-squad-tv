@@ -29,6 +29,7 @@ import {
   Calendar,
 } from "lucide-react";
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
+import { formatMinorCurrency } from "@/lib/format-money";
 
 type Summary = {
   producerStatus: string;
@@ -39,7 +40,16 @@ type Summary = {
   channelCount: number;
   publishedChannelCount: number;
   channels: Array<{ id: string; title: string; status: string }>;
+  payoutMinimum?: { amountMinor: number | null; currency: string; usdMinor: number };
 };
+
+function minimumPayoutText(summary: Summary | null): string {
+  const min = summary?.payoutMinimum;
+  if (!min) return "US$150 (in your local currency)";
+  const usd = formatMinorCurrency(min.usdMinor, "USD");
+  if (min.currency === "USD" || min.amountMinor === null) return usd;
+  return `${formatMinorCurrency(min.amountMinor, min.currency)} (${usd})`;
+}
 
 type LegalPage = { slug: string; title: string; version: number; accepted: boolean; body: string };
 
@@ -883,7 +893,8 @@ function ProducerDashboardInner({
                 {summary ? money(summary.earningsBalanceMinor, summary.currency) : "—"}
               </p>
               <p className="mt-1 text-[11px] text-slate-400">
-                Minimum payout is $500. Payments are made by bank wire transfer.
+                Minimum payout is {minimumPayoutText(summary)}. Payments are made by bank wire
+                transfer.
               </p>
             </div>
             <div className="rounded-2xl border border-white/10 bg-[#07143d] p-5">
@@ -969,8 +980,8 @@ function ProducerDashboardInner({
                   {!earnings?.payouts || earnings.payouts.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="py-6 text-center text-slate-400">
-                        No payout requests recorded. Minimum payout is $500. Payments are made by
-                        bank wire transfer.
+                        No payout requests recorded. Minimum payout is {minimumPayoutText(summary)}.
+                        Payments are made by bank wire transfer.
                       </td>
                     </tr>
                   ) : (
@@ -1052,4 +1063,3 @@ function ProducerDashboardInner({
     </ConsoleShell>
   );
 }
-

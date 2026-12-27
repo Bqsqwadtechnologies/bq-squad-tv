@@ -1,8 +1,20 @@
 import { FormDiscardButton } from "@/components/FormDiscardButton";
 import React, { useState, useEffect } from "react";
-import { AlertCircle, CheckCircle2, Lock, ShieldAlert, UploadCloud, FileText, Check } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Lock,
+  ShieldAlert,
+  UploadCloud,
+  FileText,
+  Check,
+} from "lucide-react";
 import { AccountType, PayoutProfileRecord } from "@/lib/server/payouts/types";
-import { getBanksForCountry, validateNuban, validateIban } from "@/lib/server/payouts/bank-directory";
+import {
+  getBanksForCountry,
+  validateNuban,
+  validateIban,
+} from "@/lib/server/payouts/bank-directory";
 
 interface PayoutAccountFormProps {
   countryCode: string;
@@ -22,28 +34,38 @@ export function PayoutAccountForm({
   const availableBanks = getBanksForCountry(countryCode);
   const isNigeria = countryCode.toUpperCase() === "NG";
 
-  const [bankName, setBankName] = useState(existingAccount?.bankName || (availableBanks[0]?.name ?? ""));
+  const [bankName, setBankName] = useState(
+    existingAccount?.bankName || (availableBanks[0]?.name ?? ""),
+  );
   const [bankAddress, setBankAddress] = useState(
-    existingAccount?.bankAddress || (availableBanks[0]?.address ?? "")
+    existingAccount?.bankAddress || (availableBanks[0]?.address ?? ""),
   );
   const [isManualBank, setIsManualBank] = useState(existingAccount?.isManualBank || false);
   const [accountNumber, setAccountNumber] = useState("");
   const [confirmAccountNumber, setConfirmAccountNumber] = useState("");
   const [iban, setIban] = useState(existingAccount?.iban || "");
   const [beneficiaryName, setBeneficiaryName] = useState(existingAccount?.beneficiaryName || "");
-  const [beneficiaryAddress, setBeneficiaryAddress] = useState(existingAccount?.beneficiaryAddress || "");
-  const [accountType, setAccountType] = useState<AccountType>(existingAccount?.accountType || "checking");
+  const [beneficiaryAddress, setBeneficiaryAddress] = useState(
+    existingAccount?.beneficiaryAddress || "",
+  );
+  const [accountType, setAccountType] = useState<AccountType>(
+    existingAccount?.accountType || "checking",
+  );
   const [currency, setCurrency] = useState(existingAccount?.currency || defaultCurrency);
-  const [swiftBic, setSwiftBic] = useState(existingAccount?.swiftBic || (availableBanks[0]?.swiftBic ?? ""));
+  const [swiftBic, setSwiftBic] = useState(
+    existingAccount?.swiftBic || (availableBanks[0]?.swiftBic ?? ""),
+  );
   const [routingCode, setRoutingCode] = useState(existingAccount?.routingCode || "");
   const [purposeOfPayment, setPurposeOfPayment] = useState(
-    existingAccount?.purposeOfPayment || "Platform content licensing earnings settlement"
+    existingAccount?.purposeOfPayment || "Platform content licensing earnings settlement",
   );
   const [confirmCertified, setConfirmCertified] = useState(false);
 
   // Proof of account document
   const [proofFile, setProofFile] = useState<File | null>(null);
-  const [proofFileName, setProofFileName] = useState<string>(existingAccount?.proofDocumentFileName || "");
+  const [proofFileName, setProofFileName] = useState<string>(
+    existingAccount?.proofDocumentFileName || "",
+  );
   const [proofPath, setProofPath] = useState<string>(existingAccount?.proofDocumentPath || "");
 
   // Change request unlock for locked accounts
@@ -76,7 +98,9 @@ export function PayoutAccountForm({
     }
 
     if (!confirmCertified) {
-      setError("You must certify that you are the legal and authorized owner of this bank account.");
+      setError(
+        "You must certify that you are the legal and authorized owner of this bank account.",
+      );
       return;
     }
 
@@ -92,7 +116,9 @@ export function PayoutAccountForm({
 
     // Require proof of account
     if (!proofFile && !proofPath) {
-      setError("A recent bank statement or proof-of-account document is required for verification.");
+      setError(
+        "A recent bank statement or proof-of-account document is required for verification.",
+      );
       return;
     }
 
@@ -121,7 +147,9 @@ export function PayoutAccountForm({
           method: "POST",
           headers: {
             ...(headers["authorization"] ? { authorization: headers["authorization"] } : {}),
-            ...(headers["x-firebase-auth"] ? { "x-firebase-auth": headers["x-firebase-auth"] } : {}),
+            ...(headers["x-firebase-auth"]
+              ? { "x-firebase-auth": headers["x-firebase-auth"] }
+              : {}),
           },
           body: formData,
         });
@@ -168,7 +196,9 @@ export function PayoutAccountForm({
       }
 
       const data = await res.json();
-      setSuccess("Payout account submitted for verification. Payouts are safely paused while under review.");
+      setSuccess(
+        "Payout account submitted for verification. Payouts are safely paused while under review.",
+      );
       setRequestingChange(false);
       setProofPath(finalProofPath);
       setProofFileName(finalProofFileName);
@@ -201,7 +231,9 @@ export function PayoutAccountForm({
             )}
           </h3>
           <p className="text-xs text-slate-400">
-            Designated institutional bank account for direct bank wire transfer settlements. Minimum payout is $500. Locked to Verified Residence ({countryCode.toUpperCase()}).
+            Designated institutional bank account for direct bank wire transfer settlements. Minimum
+            payout is US$150 (shown in your local currency). Locked to Verified Residence (
+            {countryCode.toUpperCase()}).
           </p>
         </div>
 
@@ -220,7 +252,10 @@ export function PayoutAccountForm({
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 rounded-xl border border-white/10 bg-white/5 p-3.5 text-xs text-slate-300">
         <div className="flex items-center gap-2">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-cyan-400" />
-          <span>Your information is encrypted and protected. We use it only to verify your identity and to pay you.</span>
+          <span>
+            Your information is encrypted and protected. We use it only to verify your identity and
+            to pay you.
+          </span>
         </div>
         <a
           href="/help/data-protection"
@@ -239,14 +274,26 @@ export function PayoutAccountForm({
               <CheckCircle2 className="h-4 w-4" /> Verified Payout Profile
             </h4>
             <div className="grid grid-cols-2 gap-2 mt-2 text-slate-300">
-              <div><span className="text-slate-500">Beneficiary:</span> {existingAccount?.beneficiaryName}</div>
-              <div><span className="text-slate-500">Bank:</span> {existingAccount?.bankName} ({existingAccount?.bankCountry})</div>
-              <div><span className="text-slate-500">Account:</span> {existingAccount?.accountNumberMasked}</div>
-              <div><span className="text-slate-500">Currency:</span> {existingAccount?.currency}</div>
+              <div>
+                <span className="text-slate-500">Beneficiary:</span>{" "}
+                {existingAccount?.beneficiaryName}
+              </div>
+              <div>
+                <span className="text-slate-500">Bank:</span> {existingAccount?.bankName} (
+                {existingAccount?.bankCountry})
+              </div>
+              <div>
+                <span className="text-slate-500">Account:</span>{" "}
+                {existingAccount?.accountNumberMasked}
+              </div>
+              <div>
+                <span className="text-slate-500">Currency:</span> {existingAccount?.currency}
+              </div>
             </div>
           </div>
           <p className="text-slate-400">
-            To prevent unauthorized account takeovers, your bank details are locked. Modifying your banking details requires compliance re-review and will pause payouts until verified.
+            To prevent unauthorized account takeovers, your bank details are locked. Modifying your
+            banking details requires compliance re-review and will pause payouts until verified.
           </p>
         </div>
       ) : (
@@ -255,7 +302,8 @@ export function PayoutAccountForm({
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300 flex items-center gap-2">
               <AlertCircle className="h-4 w-4 flex-shrink-0" />
               <span>
-                You are updating your verified payout account. Payouts will be held pending verification of your new banking proof.
+                You are updating your verified payout account. Payouts will be held pending
+                verification of your new banking proof.
               </span>
             </div>
           )}
@@ -357,7 +405,9 @@ export function PayoutAccountForm({
             </div>
 
             <div className="space-y-1">
-              <label className="block text-xs font-semibold text-slate-300">Bank SWIFT / BIC *</label>
+              <label className="block text-xs font-semibold text-slate-300">
+                Bank SWIFT / BIC *
+              </label>
               <input
                 type="text"
                 required
@@ -419,7 +469,9 @@ export function PayoutAccountForm({
             </div>
 
             <div className="space-y-1">
-              <label className="block text-xs font-semibold text-slate-300">Settlement Currency *</label>
+              <label className="block text-xs font-semibold text-slate-300">
+                Settlement Currency *
+              </label>
               <select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
@@ -443,7 +495,9 @@ export function PayoutAccountForm({
               Proof of Bank Account Document *
             </label>
             <p className="text-[11px] text-slate-400">
-              Upload a recent bank statement (issued within 3 months) or official bank verification letter showing the account holder name, account number/IBAN, bank name, and branch address. PDF, JPEG, PNG, WEBP (Max 10MB).
+              Upload a recent bank statement (issued within 3 months) or official bank verification
+              letter showing the account holder name, account number/IBAN, bank name, and branch
+              address. PDF, JPEG, PNG, WEBP (Max 10MB).
             </p>
 
             <div className="flex items-center gap-3">
@@ -483,8 +537,13 @@ export function PayoutAccountForm({
               onChange={(e) => setConfirmCertified(e.target.checked)}
               className="mt-0.5 rounded border-white/20 bg-black/40 text-cyan-500 focus:ring-0"
             />
-            <label htmlFor="confirmCertified" className="text-xs text-slate-300 cursor-pointer leading-relaxed">
-              I certify under penalty of perjury that I am the verified account holder or authorized corporate signatory for this account, that all information provided is accurate, and that payouts to this account are for legitimate licensing distributions.
+            <label
+              htmlFor="confirmCertified"
+              className="text-xs text-slate-300 cursor-pointer leading-relaxed"
+            >
+              I certify under penalty of perjury that I am the verified account holder or authorized
+              corporate signatory for this account, that all information provided is accurate, and
+              that payouts to this account are for legitimate licensing distributions.
             </label>
           </div>
 

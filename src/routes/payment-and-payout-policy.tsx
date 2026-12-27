@@ -85,11 +85,9 @@ function PaymentAndPayoutPolicyPage() {
             </p>
             <ul className="mt-3 list-disc pl-5 space-y-1.5 text-slate-300">
               <li>
-                <strong className="text-white">NGN Accounts:</strong> Minimum balance of ₦5,000.
-              </li>
-              <li>
-                <strong className="text-white">USD / Global Accounts:</strong> Minimum balance of
-                $25.00 USD (or local currency equivalent).
+                <strong className="text-white">All accounts:</strong> Minimum balance of US$150,
+                converted to your account country&apos;s currency at today&apos;s exchange rate (for
+                example, the naira equivalent for Nigerian accounts).
               </li>
             </ul>
             <p className="mt-3 text-xs text-slate-400">

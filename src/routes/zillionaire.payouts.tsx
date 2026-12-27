@@ -40,6 +40,7 @@ import {
   Sliders,
 } from "lucide-react";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
+import { NumberInput } from "@/components/NumberInput";
 import { formatMinorCurrency as formatMoney } from "@/lib/format-money";
 import { getNextPayoutWindow } from "@/lib/payout-calendar";
 import { generateReceiptHtml, triggerPrintOrDownload } from "@/lib/pdf-statement";
@@ -310,8 +311,7 @@ function ZillionairePayoutsPage({
 
   // Rules and Limits Modal state
   const [showRulesModal, setShowRulesModal] = useState(false);
-  const [rulesMinUSD, setRulesMinUSD] = useState(500);
-  const [rulesMinNGN, setRulesMinNGN] = useState(750000);
+  const [rulesMinUSD, setRulesMinUSD] = useState(150);
   const [rulesRate, setRulesRate] = useState(1500);
   const [rulesDualUSD, setRulesDualUSD] = useState(5000);
   const [rulesStepUpUSD, setRulesStepUpUSD] = useState(1000);
@@ -326,7 +326,6 @@ function ZillionairePayoutsPage({
         const data = await res.json();
         if (data.rules) {
           setRulesMinUSD(Math.round(data.rules.minimumPayoutUSDMinor / 100));
-          setRulesMinNGN(Math.round(data.rules.minimumPayoutNGNMinor / 100));
           setRulesRate(data.rules.usdToNgnRate);
           setRulesDualUSD(Math.round(data.rules.dualApprovalThresholdUSDMinor / 100));
           setRulesStepUpUSD(Math.round(data.rules.stepUpThresholdUSDMinor / 100));
@@ -350,7 +349,6 @@ function ZillionairePayoutsPage({
         headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify({
           minimumPayoutUSDMinor: rulesMinUSD * 100,
-          minimumPayoutNGNMinor: rulesMinNGN * 100,
           usdToNgnRate: rulesRate,
           dualApprovalThresholdUSDMinor: rulesDualUSD * 100,
           dualApprovalThresholdNGNMinor: Math.round(rulesDualUSD * rulesRate * 100),
@@ -365,7 +363,9 @@ function ZillionairePayoutsPage({
         setShowRulesModal(false);
         setRulesReason("");
       } else {
-        setFeedback(`Failed to update rules: ${data.message || data.error}`);
+        setFeedback(
+          `Failed to update rules: ${data.error?.message || data.message || "try again"}`,
+        );
       }
     } catch (e: unknown) {
       setFeedback(e instanceof Error ? e.message : "Error saving rules.");
@@ -631,7 +631,7 @@ function ZillionairePayoutsPage({
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 hover:bg-slate-800 text-xs text-cyan-300 font-semibold shadow"
           >
             <Sliders className="w-4 h-4 text-cyan-400" />
-            <span>Currency & Safety Rules</span>
+            <span>Withdrawal minimum & safety rules</span>
           </button>
         </div>
 
@@ -1604,6 +1604,96 @@ function ZillionairePayoutsPage({
                   className="px-4 py-2 bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white rounded font-bold"
                 >
                   {submitting ? "Updating..." : `Confirm ${holdAction}`}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+        {showRulesModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+            <div className="w-full max-w-lg space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-6 text-sm text-slate-200">
+              <h3 className="text-lg font-bold text-white">Withdrawal minimum & safety rules</h3>
+              <label className="block space-y-1">
+                <span className="font-semibold">Smallest producer withdrawal (US$)</span>
+                <NumberInput
+                  min={10}
+                  max={100000}
+                  integer
+                  fallback={150}
+                  value={rulesMinUSD}
+                  onValueChange={(n) => setRulesMinUSD(Math.round(n))}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-white"
+                />
+                <span className="block text-xs text-slate-400">
+                  Each producer sees this in their own account currency, converted at today&apos;s
+                  rate (for example ₦{Math.ceil(rulesMinUSD * rulesRate).toLocaleString()} in
+                  Nigeria at ₦{rulesRate.toLocaleString()} per US$).
+                </span>
+              </label>
+              <label className="block space-y-1">
+                <span className="font-semibold">
+                  Fallback US$ → ₦ rate (used only if today&apos;s rate is unavailable)
+                </span>
+                <NumberInput
+                  min={100}
+                  max={10000}
+                  fallback={1500}
+                  value={rulesRate}
+                  onValueChange={setRulesRate}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-white"
+                />
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block space-y-1">
+                  <span className="font-semibold">Second approver from (US$)</span>
+                  <NumberInput
+                    min={100}
+                    max={1000000}
+                    integer
+                    fallback={5000}
+                    value={rulesDualUSD}
+                    onValueChange={(n) => setRulesDualUSD(Math.round(n))}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-white"
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="font-semibold">Extra sign-in check from (US$)</span>
+                  <NumberInput
+                    min={100}
+                    max={1000000}
+                    integer
+                    fallback={1000}
+                    value={rulesStepUpUSD}
+                    onValueChange={(n) => setRulesStepUpUSD(Math.round(n))}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-white"
+                  />
+                </label>
+              </div>
+              <label className="block space-y-1">
+                <span className="font-semibold">Reason for the change</span>
+                <input
+                  value={rulesReason}
+                  onChange={(e) => setRulesReason(e.target.value)}
+                  maxLength={500}
+                  placeholder="e.g. Raise minimum to reduce bank charges"
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                />
+              </label>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowRulesModal(false)}
+                  className="rounded bg-slate-800 px-4 py-2 font-semibold text-slate-300 hover:bg-slate-700"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={savingRules || rulesReason.trim().length < 3}
+                  onClick={() => void handleSaveRules()}
+                  className="rounded bg-cyan-600 px-4 py-2 font-bold text-white hover:bg-cyan-500 disabled:opacity-50"
+                >
+                  {savingRules ? "Saving..." : "Save rules"}
                 </button>
               </div>
             </div>
