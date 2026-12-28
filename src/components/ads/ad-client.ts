@@ -3,6 +3,8 @@ import { getActiveWebIdToken, getWebAuthHeaders } from "@/lib/firebase-web-auth"
 export type ServedAd = {
   id: string;
   format: "banner" | "video" | "promo";
+  /** Producer promotions: a poster banner, or a video playing the title's free trailer. */
+  promoStyle?: "banner" | "video" | null;
   title: string;
   advertiserName: string;
   creativeUrl: string;

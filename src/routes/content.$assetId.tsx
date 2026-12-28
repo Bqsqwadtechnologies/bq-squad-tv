@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { TrailerPlayer } from "@/components/TrailerPlayer";
 import { formatMinorCurrency as money, formatRatePerMinute } from "@/lib/format-money";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -52,6 +53,8 @@ type Content = {
   castMembers?: Array<{ actorName: string; characterName: string; photoUrl: string | null }>;
   category: string;
   posterUrl: string | null;
+  hasTrailer?: boolean;
+  trailerUrl?: string | null;
   averageStars: number;
   ratingCount: number;
   contentRating: string;
@@ -1439,6 +1442,22 @@ export function ContentDetailsPage() {
                 <strong>Private preview mode.</strong> This content is visible only through your
                 authorised preview link. Playback is unbilled and does not publish the content.
               </div>
+            )}
+            {/* The free trailer plays first; Watch now starts the paid title. */}
+            {content.trailerUrl && !playbackUrl && !sessionId && (
+              <TrailerPlayer
+                src={content.trailerUrl}
+                poster={content.posterUrl}
+                title={content.title}
+                watchLabel={busy ? "Starting…" : isPrivatePreview ? "Preview now" : "Watch now"}
+                watchDisabled={busy || content.deliveryMode !== "bq_hosted"}
+                priceNote={
+                  titleIsPaid
+                    ? "Watching the full title is paid from your wallet."
+                    : "The full title is free to watch."
+                }
+                onWatchNow={() => void startPlayback(hasPromptedResume ? 0 : savedResumeTime)}
+              />
             )}
             <section className="mt-7 grid gap-7 rounded-3xl border border-white/10 bg-gradient-to-br from-[#0b286f] to-[#07143d] p-5 text-white sm:grid-cols-[240px_1fr] sm:p-8">
               <div className="relative overflow-hidden rounded-2xl bg-[#020824]">

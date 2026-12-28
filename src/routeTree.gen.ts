@@ -299,6 +299,7 @@ import { Route as ApiPublicV1SessionsSessionIdRefreshRouteImport } from './route
 import { Route as ApiPublicV1StreamingHlsSplatRouteImport } from './routes/api/public/v1/streaming/hls/$'
 import { Route as ApiPublicV1StreamingKeyAssetIdRouteImport } from './routes/api/public/v1/streaming/key/$assetId'
 import { Route as ApiPublicV1TitlesTitleIdRateRouteImport } from './routes/api/public/v1/titles/$titleId/rate'
+import { Route as ApiPublicV1TitlesTitleIdTrailerRouteImport } from './routes/api/public/v1/titles/$titleId/trailer'
 import { Route as ApiPublicV1UserLibraryLikedRouteImport } from './routes/api/public/v1/user/library/liked'
 import { Route as ApiPublicV1WalletAmazonVerifyRouteImport } from './routes/api/public/v1/wallet/amazon/verify'
 import { Route as ApiPublicV1WalletGooglePlayProductsRouteImport } from './routes/api/public/v1/wallet/google-play/products'
@@ -2081,6 +2082,12 @@ const ApiPublicV1TitlesTitleIdRateRoute =
     path: '/api/public/v1/titles/$titleId/rate',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1TitlesTitleIdTrailerRoute =
+  ApiPublicV1TitlesTitleIdTrailerRouteImport.update({
+    id: '/api/public/v1/titles/$titleId/trailer',
+    path: '/api/public/v1/titles/$titleId/trailer',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1UserLibraryLikedRoute =
   ApiPublicV1UserLibraryLikedRouteImport.update({
     id: '/api/public/v1/user/library/liked',
@@ -3425,6 +3432,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/streaming/hls/$': typeof ApiPublicV1StreamingHlsSplatRoute
   '/api/public/v1/streaming/key/$assetId': typeof ApiPublicV1StreamingKeyAssetIdRoute
   '/api/public/v1/titles/$titleId/rate': typeof ApiPublicV1TitlesTitleIdRateRoute
+  '/api/public/v1/titles/$titleId/trailer': typeof ApiPublicV1TitlesTitleIdTrailerRoute
   '/api/public/v1/user/library/liked': typeof ApiPublicV1UserLibraryLikedRoute
   '/api/public/v1/wallet/amazon/verify': typeof ApiPublicV1WalletAmazonVerifyRoute
   '/api/public/v1/wallet/google-play/products': typeof ApiPublicV1WalletGooglePlayProductsRoute
@@ -3892,6 +3900,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/streaming/hls/$': typeof ApiPublicV1StreamingHlsSplatRoute
   '/api/public/v1/streaming/key/$assetId': typeof ApiPublicV1StreamingKeyAssetIdRoute
   '/api/public/v1/titles/$titleId/rate': typeof ApiPublicV1TitlesTitleIdRateRoute
+  '/api/public/v1/titles/$titleId/trailer': typeof ApiPublicV1TitlesTitleIdTrailerRoute
   '/api/public/v1/user/library/liked': typeof ApiPublicV1UserLibraryLikedRoute
   '/api/public/v1/wallet/amazon/verify': typeof ApiPublicV1WalletAmazonVerifyRoute
   '/api/public/v1/wallet/google-play/products': typeof ApiPublicV1WalletGooglePlayProductsRoute
@@ -4361,6 +4370,7 @@ export interface FileRoutesById {
   '/api/public/v1/streaming/hls/$': typeof ApiPublicV1StreamingHlsSplatRoute
   '/api/public/v1/streaming/key/$assetId': typeof ApiPublicV1StreamingKeyAssetIdRoute
   '/api/public/v1/titles/$titleId/rate': typeof ApiPublicV1TitlesTitleIdRateRoute
+  '/api/public/v1/titles/$titleId/trailer': typeof ApiPublicV1TitlesTitleIdTrailerRoute
   '/api/public/v1/user/library/liked': typeof ApiPublicV1UserLibraryLikedRoute
   '/api/public/v1/wallet/amazon/verify': typeof ApiPublicV1WalletAmazonVerifyRoute
   '/api/public/v1/wallet/google-play/products': typeof ApiPublicV1WalletGooglePlayProductsRoute
@@ -4831,6 +4841,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/streaming/hls/$'
     | '/api/public/v1/streaming/key/$assetId'
     | '/api/public/v1/titles/$titleId/rate'
+    | '/api/public/v1/titles/$titleId/trailer'
     | '/api/public/v1/user/library/liked'
     | '/api/public/v1/wallet/amazon/verify'
     | '/api/public/v1/wallet/google-play/products'
@@ -5298,6 +5309,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/streaming/hls/$'
     | '/api/public/v1/streaming/key/$assetId'
     | '/api/public/v1/titles/$titleId/rate'
+    | '/api/public/v1/titles/$titleId/trailer'
     | '/api/public/v1/user/library/liked'
     | '/api/public/v1/wallet/amazon/verify'
     | '/api/public/v1/wallet/google-play/products'
@@ -5766,6 +5778,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/streaming/hls/$'
     | '/api/public/v1/streaming/key/$assetId'
     | '/api/public/v1/titles/$titleId/rate'
+    | '/api/public/v1/titles/$titleId/trailer'
     | '/api/public/v1/user/library/liked'
     | '/api/public/v1/wallet/amazon/verify'
     | '/api/public/v1/wallet/google-play/products'
@@ -6213,6 +6226,7 @@ export interface RootRouteChildren {
   ApiPublicV1StreamingHlsSplatRoute: typeof ApiPublicV1StreamingHlsSplatRoute
   ApiPublicV1StreamingKeyAssetIdRoute: typeof ApiPublicV1StreamingKeyAssetIdRoute
   ApiPublicV1TitlesTitleIdRateRoute: typeof ApiPublicV1TitlesTitleIdRateRoute
+  ApiPublicV1TitlesTitleIdTrailerRoute: typeof ApiPublicV1TitlesTitleIdTrailerRoute
   ApiPublicV1UserLibraryLikedRoute: typeof ApiPublicV1UserLibraryLikedRoute
   ApiPublicV1WorkerDiagnosticsUploadsRoute: typeof ApiPublicV1WorkerDiagnosticsUploadsRoute
   ApiPublicV1WorkerJobsClaimRoute: typeof ApiPublicV1WorkerJobsClaimRoute
@@ -8398,6 +8412,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1TitlesTitleIdRateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/titles/$titleId/trailer': {
+      id: '/api/public/v1/titles/$titleId/trailer'
+      path: '/api/public/v1/titles/$titleId/trailer'
+      fullPath: '/api/public/v1/titles/$titleId/trailer'
+      preLoaderRoute: typeof ApiPublicV1TitlesTitleIdTrailerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/user/library/liked': {
       id: '/api/public/v1/user/library/liked'
       path: '/api/public/v1/user/library/liked'
@@ -10374,6 +10395,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1StreamingHlsSplatRoute: ApiPublicV1StreamingHlsSplatRoute,
   ApiPublicV1StreamingKeyAssetIdRoute: ApiPublicV1StreamingKeyAssetIdRoute,
   ApiPublicV1TitlesTitleIdRateRoute: ApiPublicV1TitlesTitleIdRateRoute,
+  ApiPublicV1TitlesTitleIdTrailerRoute: ApiPublicV1TitlesTitleIdTrailerRoute,
   ApiPublicV1UserLibraryLikedRoute: ApiPublicV1UserLibraryLikedRoute,
   ApiPublicV1WorkerDiagnosticsUploadsRoute:
     ApiPublicV1WorkerDiagnosticsUploadsRoute,

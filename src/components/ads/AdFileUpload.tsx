@@ -26,12 +26,48 @@ async function errorMessage(response: Response) {
   }
 }
 
+/**
+ * Resizes a picture before upload so it fits the banner and poster slots: very large photos
+ * are scaled down (keeping their shape) and saved lighter, so they load fast and are shown
+ * whole. Animated GIFs and pictures that are already small are uploaded as they are.
+ */
+export async function fitImageForSlots(file: File, maxSide = 1920): Promise<File> {
+  if (typeof document === "undefined" || !file.type.startsWith("image/")) return file;
+  if (file.type === "image/gif") return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    if (scale === 1 && file.size <= 1_500_000) {
+      bitmap.close();
+      return file;
+    }
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) return file;
+    context.imageSmoothingQuality = "high";
+    context.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+    const type = file.type === "image/png" ? "image/webp" : "image/jpeg";
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.86));
+    if (!blob || blob.size >= file.size) return file;
+    const name = file.name.replace(/\.[^.]+$/, "") + (type === "image/webp" ? ".webp" : ".jpg");
+    return new File([blob], name, { type });
+  } catch {
+    return file;
+  }
+}
+
 /** Uploads one file straight to the Lovable Cloud ads pool and returns its streaming link. */
 export async function uploadAdFile(
-  file: File,
+  original: File,
   kind: AdUploadKind,
   onProgress: (fraction: number) => void,
 ): Promise<string> {
+  const file = kind === "image" ? await fitImageForSlots(original) : original;
   const headers = await authHeaders();
   const start = await fetch("/api/public/v1/advertise/uploads", {
     method: "POST",

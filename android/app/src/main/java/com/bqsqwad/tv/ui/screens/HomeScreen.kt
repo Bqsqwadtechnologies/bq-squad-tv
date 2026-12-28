@@ -133,8 +133,6 @@ fun HomeScreen(
 
     val brandBlue = Color(0xFF1D4ED8)
 
-    // BQ SQWAD Ads pop-up, shown to signed-in viewers and visitors alike.
-    com.bqsqwad.tv.ui.ads.AppAdInterstitial()
 
     Column(
         Modifier

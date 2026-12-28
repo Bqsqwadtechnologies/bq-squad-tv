@@ -13,12 +13,15 @@ import {
   type PlacementSlot,
 } from "@/lib/server/self-serve-ads";
 import { campaignInputSchema } from "./-campaign-input";
+import { hasTrailer, trailerAbsoluteUrl } from "@/lib/server/trailers";
 import { advertiserContext } from "./-context";
 
+// Ads and promotions show inside the page, sliding between each other. Nothing pops up
+// over the screen when the website or the app opens.
 const PLACEMENTS: Record<"banner" | "video" | "promo", PlacementSlot[]> = {
   banner: ["home_banner", "web_banner", "app_banner"],
-  video: ["interstitial", "home_banner"],
-  promo: ["home_banner", "web_banner", "app_banner", "interstitial"],
+  video: ["home_banner", "web_banner", "app_banner"],
+  promo: ["home_banner", "web_banner", "app_banner"],
 };
 
 function isApprovedTitle(asset: Record<string, unknown>): boolean {
@@ -159,6 +162,7 @@ export const Route = createFileRoute("/api/public/v1/advertise/campaigns")({
           let creativeUrl = body.creativeUrl ?? null;
           let clickUrl = body.clickUrl ?? null;
           let assetTitle: string | null = null;
+          let promoVideoUrl: string | null = null;
           if (body.format === "promo") {
             const asset = await fs.getDoc(`contentAssets/${body.assetId}`);
             if (!asset || asset["ownerUid"] !== user.uid) {
@@ -192,6 +196,17 @@ export const Route = createFileRoute("/api/public/v1/advertise/campaigns")({
               request.url,
             ).toString();
             assetTitle = typeof asset["title"] === "string" ? asset["title"] : null;
+            // A video promotion plays the trailer the producer uploaded with the title.
+            if (body.promoStyle === "video") {
+              if (!hasTrailer(asset)) {
+                throw new ApiError(
+                  400,
+                  "TRAILER_REQUIRED",
+                  "Upload a trailer for this title first to promote it as a video, or choose a banner.",
+                );
+              }
+              promoVideoUrl = trailerAbsoluteUrl(String(body.assetId), request);
+            }
           }
 
           // 4. Price lock in the ads-account currency.
@@ -225,7 +240,13 @@ export const Route = createFileRoute("/api/public/v1/advertise/campaigns")({
             ageRating: "G",
             adultOnly: false,
             creativeUrl,
-            videoUrl: body.format === "video" ? (body.videoUrl ?? null) : null,
+            videoUrl:
+              body.format === "video"
+                ? (body.videoUrl ?? null)
+                : body.format === "promo"
+                  ? promoVideoUrl
+                  : null,
+            promoStyle: body.format === "promo" ? body.promoStyle : null,
             durationSeconds: body.durationSeconds,
             skipAfterSeconds: 5,
             clickUrl,

@@ -3,6 +3,7 @@ import { normalizeCastMembers } from "@/lib/cast";
 import { viewerCountryFor } from "@/lib/server/residency";
 import { isPlayableStorageDestination } from "@/lib/server/storage/registry";
 import { createFileRoute } from "@tanstack/react-router";
+import { hasTrailer, trailerPath } from "@/lib/server/trailers";
 import { optionalViewer } from "@/lib/server/catalog-cache";
 import { isPlaybackChannel } from "@/lib/server/published-titles";
 import { isReleased } from "@/lib/title-schedule";
@@ -251,6 +252,9 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId")({
               category: typeof asset["category"] === "string" ? asset["category"] : "Movie",
               posterUrl,
               thumbnailUrls,
+              // Free trailer viewers see first; watching the full title is what costs money.
+              hasTrailer: hasTrailer(asset),
+              trailerUrl: hasTrailer(asset) ? trailerPath(assetId) : null,
               averageStars: typeof asset["averageStars"] === "number" ? asset["averageStars"] : 0,
               ratingCount: typeof asset["ratingCount"] === "number" ? asset["ratingCount"] : 0,
               contentRating:

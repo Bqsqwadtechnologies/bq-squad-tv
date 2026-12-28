@@ -22,6 +22,8 @@ export const PUBLIC_ROUTE_ALLOWLIST = [
   "/api/public/v1/errors/report",
   "/api/public/v1/search/v2",
   "/api/public/v1/monitoring/client-errors",
+  // Free trailers: anyone may watch one before paying for the title (POST needs the producer).
+  "/api/public/v1/titles/$titleId/trailer",
 ] as const;
 
 export function isPublicRoute(routePath: string): boolean {

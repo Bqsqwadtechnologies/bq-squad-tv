@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { hasTrailer } from "@/lib/server/trailers";
 import { z } from "zod";
 import { productionYearSchema } from "@/lib/production-year";
 import { scheduledPublishAtSchema } from "@/lib/title-schedule";
@@ -31,6 +32,12 @@ const submitSchema = z.object({
   scheduledPublishAt: scheduledPublishAtSchema(),
   backdropUrl: z.string().url().max(2048).optional().nullable(),
   trailerUrl: z.string().url().max(2048).optional().nullable(),
+  /** Optional free trailer uploaded with the title. */
+  trailerUploadSessionId: z
+    .string()
+    .regex(/^[a-f0-9]{32}$/)
+    .optional()
+    .nullable(),
   subtitlesUrl: z.string().url().max(2048).optional().nullable(),
   mediaUploadSessionId: z.string().regex(/^[A-Fa-f0-9]{32}$/),
   evidenceUploadSessionId: z.string().regex(/^[A-Fa-f0-9]{32}$/),
@@ -149,6 +156,7 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/")({
                 scheduledPublishAt: a["scheduledPublishAt"] || null,
                 backdropUrl: a["backdropUrl"] || null,
                 trailerUrl: a["trailerUrl"] || null,
+                hasTrailer: hasTrailer(a),
                 subtitlesUrl: a["subtitlesUrl"] || null,
                 status: displayStatus,
                 rawStatus,
@@ -249,6 +257,29 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/")({
               "Upload both the title video and rights evidence before submitting.",
             );
           }
+          // The trailer is optional; when one was uploaded it must be the producer's own file.
+          let trailerStoragePath: string | null = null;
+          let trailerBucket: string | null = null;
+          if (body.trailerUploadSessionId) {
+            const trailerSession = await fs.getDoc(
+              `producerUploadSessions/${body.trailerUploadSessionId}`,
+            );
+            if (!validSession(trailerSession, "trailer")) {
+              throw new ApiError(
+                400,
+                "TRAILER_NOT_VERIFIED",
+                "The trailer didn't finish uploading. Upload it again, or remove it to continue without a trailer.",
+              );
+            }
+            trailerStoragePath = trailerSession!["storagePath"] as string;
+            trailerBucket =
+              typeof trailerSession!["bucket"] === "string"
+                ? (trailerSession!["bucket"] as string)
+                : "bq-sqwad-source-media";
+            if (!isSafeStoragePath(trailerStoragePath)) {
+              throw new ApiError(400, "INVALID_STORAGE_PATH", "The trailer file path is invalid.");
+            }
+          }
           const mediaStoragePath = mediaSession!["storagePath"] as string;
           const rightsEvidencePath = evidenceSession!["storagePath"] as string;
           if (!isSafeStoragePath(mediaStoragePath) || !isSafeStoragePath(rightsEvidencePath)) {
@@ -285,7 +316,10 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/")({
             posterUrl: body.posterUrl || null,
             scheduledPublishAt: body.scheduledPublishAt || null,
             backdropUrl: body.backdropUrl || null,
-            trailerUrl: body.trailerUrl || null,
+            trailerUrl: trailerStoragePath ? null : body.trailerUrl || null,
+            trailerStoragePath,
+            trailerBucket,
+            trailerUpdatedAt: trailerStoragePath ? now : null,
             subtitlesUrl: body.subtitlesUrl || null,
             mediaStoragePath,
             // Where the source video lives (shared storage pool or primary bucket).

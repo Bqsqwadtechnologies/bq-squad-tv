@@ -417,6 +417,12 @@ export function publicCampaignView(campaign: Record<string, unknown> & { __id: s
     category: pick("category", ""),
     creativeUrl: pick("creativeUrl", ""),
     videoUrl: pick<string | null>("videoUrl", null),
+    promoStyle:
+      campaign["format"] === "promo"
+        ? campaign["promoStyle"] === "video"
+          ? "video"
+          : "banner"
+        : null,
     clickUrl: pick("clickUrl", ""),
     privacyPolicyUrl: pick("privacyPolicyUrl", ""),
     termsUrl: pick("termsUrl", ""),

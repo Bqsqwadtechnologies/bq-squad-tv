@@ -59,6 +59,12 @@ import {
 import { ConsolePageGuard } from "@/components/ConsolePageGuard";
 import { ConsoleShell } from "@/components/ConsoleShell";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
+import {
+  TRAILER_ACCEPT,
+  contentTypeFor,
+  putWithProgress,
+  trailerFileProblem,
+} from "@/lib/trailer-upload";
 import { isValidProductionYear } from "@/lib/production-year";
 
 /** Internal signal: the storage pool refused the file, so retry on the primary bucket. */
@@ -106,6 +112,10 @@ interface UploadFormData {
   posterUrl: string;
   backdropUrl: string;
   trailerUrl: string;
+  /** Optional free trailer (about five minutes) uploaded with the title. */
+  trailerStoragePath: string;
+  trailerUploadSessionId: string;
+  trailerFileName: string;
   subtitlesUrl: string;
   mediaStoragePath: string;
   mediaUploadSessionId: string;
@@ -143,6 +153,9 @@ const initialForm: UploadFormData = {
   posterUrl: "",
   backdropUrl: "",
   trailerUrl: "",
+  trailerStoragePath: "",
+  trailerUploadSessionId: "",
+  trailerFileName: "",
   subtitlesUrl: "",
   mediaStoragePath: "",
   mediaUploadSessionId: "",
@@ -201,6 +214,8 @@ function ProducerUploadInner({
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [selectedMediaFile, setSelectedMediaFile] = useState<File | null>(null);
   const [mediaPreviewUrl, setMediaPreviewUrl] = useState("");
+  const [trailerProgress, setTrailerProgress] = useState<number | null>(null);
+  const [trailerError, setTrailerError] = useState<string | null>(null);
 
   const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -548,6 +563,94 @@ function ProducerUploadInner({
     }
   }
 
+  // The trailer is optional: a short free preview (about five minutes) viewers see first.
+  async function handleTrailerSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setTrailerError(null);
+    if (isOffline()) {
+      setTrailerError(OFFLINE_MESSAGE);
+      return;
+    }
+    const problem = await trailerFileProblem(file);
+    if (problem) {
+      setTrailerError(problem);
+      return;
+    }
+    setTrailerProgress(0);
+    try {
+      const contentType = contentTypeFor(file);
+      const sessionRes = await fetch("/api/public/v1/producer/uploads/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          filename: file.name,
+          sizeBytes: file.size,
+          mediaKind: "trailer",
+          contentType,
+          preferPrimaryStorage: true,
+        }),
+      });
+      const session = (await sessionRes.json().catch(() => ({}))) as {
+        uploadSessionId?: string;
+        signedUrl?: string;
+        contentType?: string;
+        code?: string;
+        message?: string;
+        error?: string;
+      };
+      if (!sessionRes.ok || !session.signedUrl || !session.uploadSessionId) {
+        throw new Error(friendlyApiError(sessionRes.status, session));
+      }
+      await putWithProgress(session.signedUrl, file, session.contentType || contentType, (f) =>
+        setTrailerProgress(Math.round(f * 95)),
+      );
+      const completeRes = await fetch("/api/public/v1/producer/uploads/complete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ uploadSessionId: session.uploadSessionId }),
+      });
+      const complete = await completeRes.json().catch(() => ({}));
+      if (!completeRes.ok || !complete.success) {
+        throw new Error(
+          completeRes.ok
+            ? "We couldn't confirm your trailer yet. Please upload it again."
+            : friendlyApiError(completeRes.status, complete),
+        );
+      }
+      setTrailerProgress(100);
+      setForm((prev) => {
+        const next = {
+          ...prev,
+          trailerStoragePath: String(complete.storagePath ?? ""),
+          trailerUploadSessionId: String(session.uploadSessionId ?? ""),
+          trailerFileName: file.name,
+          trailerUrl: "",
+        };
+        scheduleAutoSave(next, step);
+        return next;
+      });
+    } catch (err) {
+      setTrailerError(friendlyThrownError(err));
+    } finally {
+      setTrailerProgress(null);
+    }
+  }
+
+  function removeTrailer() {
+    setForm((prev) => {
+      const next = {
+        ...prev,
+        trailerStoragePath: "",
+        trailerUploadSessionId: "",
+        trailerFileName: "",
+      };
+      scheduleAutoSave(next, step);
+      return next;
+    });
+  }
+
   function addCrew() {
     if (!crewInput.trim()) return;
     const next = [...form.crew, crewInput.trim()];
@@ -651,6 +754,8 @@ function ProducerUploadInner({
           episodeNumber: form.episodeNumber ? Number(form.episodeNumber) : undefined,
           productionYear: year,
           posterUrl: form.posterUrl || undefined,
+          trailerUrl: form.trailerUrl || undefined,
+          trailerUploadSessionId: form.trailerUploadSessionId || undefined,
           regionAvailability: {
             mode: form.visibilityMode,
             countries: form.visibilityMode === "GLOBAL" ? [] : form.visibilityCountries,
@@ -1301,17 +1406,75 @@ function ProducerUploadInner({
                         className="w-full mt-1 px-3 py-2 rounded-lg border border-border bg-background text-sm"
                       />
                     </div>
-                    <div>
-                      <label className="text-xs font-medium">
-                        Trailer Video URL (optional preview)
-                      </label>
-                      <input
-                        type="url"
-                        value={form.trailerUrl}
-                        onChange={(e) => updateForm("trailerUrl", e.target.value)}
-                        placeholder="https://..."
-                        className="w-full mt-1 px-3 py-2 rounded-lg border border-border bg-background text-sm"
-                      />
+                    <div className="sm:col-span-2 rounded-xl border border-dashed border-primary/40 bg-primary/5 p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold flex items-center gap-1.5">
+                            <Film className="w-4 h-4 text-primary" /> Trailer (optional)
+                          </p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            A short preview of about 5 minutes. Viewers watch it free when they open
+                            your title, then tap Watch now to pay and watch the full title. It is
+                            also used when you promote this title as a video.
+                          </p>
+                        </div>
+                        <label
+                          className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground ${trailerProgress !== null ? "pointer-events-none opacity-60" : ""}`}
+                        >
+                          <UploadCloud className="w-4 h-4" />
+                          {trailerProgress !== null
+                            ? `Uploading ${trailerProgress}%`
+                            : form.trailerStoragePath
+                              ? "Replace trailer"
+                              : "Upload trailer"}
+                          <input
+                            type="file"
+                            accept={TRAILER_ACCEPT}
+                            className="hidden"
+                            onChange={(e) => void handleTrailerSelect(e)}
+                          />
+                        </label>
+                      </div>
+                      {trailerProgress !== null && (
+                        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                          <div
+                            className="h-full bg-primary transition-all"
+                            style={{ width: `${trailerProgress}%` }}
+                          />
+                        </div>
+                      )}
+                      {form.trailerStoragePath && trailerProgress === null && (
+                        <div className="mt-3 flex items-center justify-between gap-2 rounded-lg bg-background px-3 py-2 text-xs">
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-500" />
+                            <span className="truncate">
+                              {form.trailerFileName || "Trailer uploaded"}
+                            </span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={removeTrailer}
+                            className="inline-flex items-center gap-1 text-red-600 hover:underline"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" /> Remove
+                          </button>
+                        </div>
+                      )}
+                      {trailerError && <p className="mt-2 text-xs text-red-600">{trailerError}</p>}
+                      {!form.trailerStoragePath && (
+                        <div className="mt-3">
+                          <label className="text-xs font-medium">
+                            Or paste a trailer link (https)
+                          </label>
+                          <input
+                            type="url"
+                            value={form.trailerUrl}
+                            onChange={(e) => updateForm("trailerUrl", e.target.value)}
+                            placeholder="https://..."
+                            className="w-full mt-1 px-3 py-2 rounded-lg border border-border bg-background text-sm"
+                          />
+                        </div>
+                      )}
                     </div>
                     <div>
                       <label className="text-xs font-medium">Subtitles VTT URL (optional)</label>

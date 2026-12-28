@@ -78,6 +78,8 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/session")(
           const allowedTypes: Record<string, string[]> = {
             video: ["video/mp4", "video/quicktime", "video/x-matroska", "video/webm"],
             evidence: ["application/pdf", "image/jpeg", "image/png", "image/webp"],
+            // Optional free trailer (about five minutes), kept in the private primary bucket.
+            trailer: ["video/mp4", "video/quicktime", "video/webm"],
           };
           const inferredType: Record<string, string> = {
             mp4: "video/mp4",
@@ -95,7 +97,12 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/session")(
           if (!allowedTypes[body.mediaKind]?.includes(contentType)) {
             throw new ApiError(415, "UPLOAD_TYPE_NOT_ALLOWED", "This file type is not supported.");
           }
-          const maxSize = body.mediaKind === "video" ? 50 * 1024 * 1024 * 1024 : 25_000_000;
+          const maxSize =
+            body.mediaKind === "video"
+              ? 50 * 1024 * 1024 * 1024
+              : body.mediaKind === "trailer"
+                ? 1_000_000_000
+                : 25_000_000;
           if (body.sizeBytes > maxSize) {
             throw new ApiError(
               413,

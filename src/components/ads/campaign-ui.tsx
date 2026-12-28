@@ -6,6 +6,7 @@ export type Campaign = {
   title: string;
   advertiserName: string;
   format: "banner" | "video" | "promo";
+  promoStyle?: "banner" | "video" | null;
   category: string;
   creativeUrl: string;
   videoUrl: string | null;

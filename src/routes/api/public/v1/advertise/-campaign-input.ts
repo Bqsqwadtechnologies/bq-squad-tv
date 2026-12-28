@@ -47,6 +47,8 @@ export const campaignInputSchema = z
     title: text(2, 80),
     advertiserName: text(2, 80),
     format: z.enum(["banner", "video", "promo"]),
+    /** Producer promotion: shown as a poster banner, or as a video that plays the title's trailer. */
+    promoStyle: z.enum(["banner", "video"]).default("banner"),
     category: z.enum(ADVERTISER_CATEGORIES),
     /** Banner image (or the poster shown before a video plays). Optional for title promotions. */
     creativeUrl: httpsUrl.optional().nullable(),

@@ -7,12 +7,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -20,8 +19,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
@@ -58,10 +55,19 @@ private fun openAd(
     }
 }
 
+private fun ServedAd.playsVideo(): Boolean =
+    videoUrl?.startsWith("https://") == true && (format == "video" || (format == "promo" && promoStyle == "video"))
+
 /**
- * Rotating BQ SQWAD Ads banner for the app. Renders only where the Zillionaire placed it
+ * In-page BQ SQWAD Ads slider for the app. Renders only where the Zillionaire placed it
  * (top, middle or bottom), for signed-in viewers and visitors alike, and counts each view live.
+ *
+ * Banners, video ads and promoted titles slide between each other by themselves and can be
+ * swiped. Videos (including a promoted title's free trailer) start muted with a sound button and
+ * move on when they end; a lone video keeps playing. Pictures are fitted whole over a soft copy
+ * of themselves so nothing important is cut off. Nothing pops up when the app opens.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun AppAdBanner(
     anchor: String,
@@ -71,30 +77,41 @@ fun AppAdBanner(
     val repository = remember { AdRepository() }
     val scope = rememberCoroutineScope()
     var payload by remember { mutableStateOf<AdPayload?>(null) }
-    var index by remember { mutableIntStateOf(0) }
+    var muted by remember { mutableStateOf(true) }
     val reported = remember { mutableSetOf<String>() }
     LaunchedEffect(Unit) { payload = loadSlot(repository, "app_banner") }
     val current = payload
     if (current == null || !current.setting.enabled || current.setting.anchor != anchor || current.ads.isEmpty()) return
     val ads = current.ads.take(current.setting.maxAdsInRotation.coerceAtLeast(1))
-    val ad = ads[index % ads.size]
+    val pagerState = androidx.compose.foundation.pager.rememberPagerState(pageCount = { ads.size })
+    val page = pagerState.currentPage.coerceIn(0, ads.size - 1)
+    val ad = ads[page]
+    val anyVideo = ads.any { it.playsVideo() }
     LaunchedEffect(ad.id) {
-        // Counted once the banner has been on screen for a moment.
+        // Counted once the slide has been on screen for a moment.
         delay(1_000)
         if (reported.add(ad.id)) repository.report(ad, "impression")
     }
-    LaunchedEffect(ads.size, current.setting.rotateSeconds) {
-        if (ads.size < 2) return@LaunchedEffect
-        while (true) {
-            delay(current.setting.rotateSeconds.coerceIn(3, 60) * 1_000L)
-            index = (index + 1) % ads.size
-        }
+    // Pictures change after the set seconds; videos change when they end (with a safety limit).
+    LaunchedEffect(page, ads.size, pagerState.isScrollInProgress) {
+        if (ads.size < 2 || pagerState.isScrollInProgress) return@LaunchedEffect
+        val seconds = if (ad.playsVideo()) 330 else current.setting.rotateSeconds.coerceIn(3, 60)
+        delay(seconds * 1_000L)
+        pagerState.animateScrollToPage((page + 1) % ads.size)
     }
     val height =
-        when (current.setting.size) {
-            "compact" -> 64.dp
-            "large" -> 150.dp
-            else -> 100.dp
+        if (anyVideo) {
+            when (current.setting.size) {
+                "compact" -> 170.dp
+                "large" -> 240.dp
+                else -> 200.dp
+            }
+        } else {
+            when (current.setting.size) {
+                "compact" -> 90.dp
+                "large" -> 180.dp
+                else -> 130.dp
+            }
         }
     Box(
         modifier
@@ -102,16 +119,78 @@ fun AppAdBanner(
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .height(height)
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFF0F172A))
-            .clickable {
-                scope.launch { repository.report(ad, "click") }
-                openAd(context, ad)
-            },
+            .background(Color.Black),
     ) {
-        AsyncImage(ad.creativeUrl, ad.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        androidx.compose.foundation.pager.HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            key = { ads[it].id },
+        ) { i ->
+            val slide = ads[i]
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clickable {
+                        scope.launch { repository.report(slide, "click") }
+                        openAd(context, slide)
+                    },
+            ) {
+                AsyncImage(
+                    slide.creativeUrl,
+                    null,
+                    Modifier.fillMaxSize().blur(24.dp),
+                    contentScale = ContentScale.Crop,
+                    alpha = 0.55f,
+                )
+                if (slide.playsVideo() && i == page) {
+                    AdVideo(
+                        url = slide.videoUrl!!,
+                        muted = muted,
+                        loop = ads.size < 2,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        scope.launch {
+                            repository.report(slide, "complete")
+                            if (ads.size > 1) pagerState.animateScrollToPage((page + 1) % ads.size)
+                        }
+                    }
+                } else {
+                    AsyncImage(slide.creativeUrl, slide.title, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                }
+                if (slide.format == "promo") {
+                    Row(
+                        Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .background(Color.Black.copy(alpha = 0.55f))
+                            .padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            slide.title,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            if (slide.playsVideo()) "Watch now" else "Watch trailer",
+                            color = Color(0xFF031039),
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier =
+                                Modifier
+                                    .background(Color(0xFF67E8F9), RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+            }
+        }
         if (current.setting.showSponsoredLabel) {
             Text(
-                "Sponsored · " + ad.advertiserName,
+                (if (ad.format == "promo") "Promoted" else "Sponsored") + " · " + ad.advertiserName,
                 color = Color.White,
                 style = MaterialTheme.typography.labelSmall,
                 modifier =
@@ -122,14 +201,29 @@ fun AppAdBanner(
                         .padding(horizontal = 6.dp, vertical = 2.dp),
             )
         }
+        if (ad.playsVideo()) {
+            Text(
+                if (muted) "🔇 Sound off" else "🔊 Sound on",
+                color = Color.White,
+                style = MaterialTheme.typography.labelSmall,
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color.Black.copy(alpha = 0.6f))
+                        .clickable { muted = !muted }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+        }
         if (ads.size > 1) {
-            Row(Modifier.align(Alignment.BottomCenter).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.align(Alignment.BottomCenter).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 ads.indices.forEach { i ->
                     Box(
                         Modifier
                             .size(6.dp)
                             .clip(RoundedCornerShape(3.dp))
-                            .background(if (i == index % ads.size) Color.White else Color.White.copy(alpha = 0.4f)),
+                            .background(if (i == page) Color.White else Color.White.copy(alpha = 0.4f)),
                     )
                 }
             }
@@ -138,106 +232,21 @@ fun AppAdBanner(
 }
 
 /**
- * BQ SQWAD Ads pop-up in the middle of the screen (banner image or video). Shown at most once
- * per the Zillionaire's frequency setting, closable after the configured delay.
+ * Kept so older screens still compile. Ads no longer pop up over the screen when the app opens:
+ * video ads and promotions play inside [AppAdBanner] instead.
  */
+@Deprecated("Ads show inside the page now; nothing pops up.", ReplaceWith("AppAdBanner(anchor)"))
 @Composable
 fun AppAdInterstitial() {
-    val context = LocalContext.current
-    val repository = remember { AdRepository() }
-    val scope = rememberCoroutineScope()
-    var ad by remember { mutableStateOf<ServedAd?>(null) }
-    var closeAfter by remember { mutableIntStateOf(5) }
-    var label by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) {
-        delay(2_500)
-        val payload = loadSlot(repository, "interstitial") ?: return@LaunchedEffect
-        if (!payload.setting.enabled || payload.ads.isEmpty()) return@LaunchedEffect
-        val prefs = context.getSharedPreferences("bq_ads", Context.MODE_PRIVATE)
-        val last = prefs.getLong("interstitial_last", 0L)
-        if (System.currentTimeMillis() - last < payload.setting.frequencyMinutes.coerceAtLeast(1) * 60_000L) return@LaunchedEffect
-        prefs.edit().putLong("interstitial_last", System.currentTimeMillis()).apply()
-        closeAfter = payload.setting.closeAfterSeconds.coerceIn(0, 30)
-        label = payload.setting.showSponsoredLabel
-        ad = payload.ads.random()
-    }
-    val shown = ad ?: return
-    var remaining by remember(shown.id) { mutableIntStateOf(closeAfter) }
-    LaunchedEffect(shown.id) {
-        repository.report(shown, "impression")
-        while (remaining > 0) {
-            delay(1_000)
-            remaining--
-        }
-    }
-    Dialog(
-        onDismissRequest = { if (remaining <= 0) ad = null },
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
-    ) {
-        Card(
-            Modifier.fillMaxWidth(0.9f),
-            shape = RoundedCornerShape(20.dp),
-        ) {
-            Box {
-                Column {
-                    val video = shown.videoUrl
-                    if (shown.format == "video" && video != null && video.startsWith("https://")) {
-                        AdVideo(video) { scope.launch { repository.report(shown, "complete") } }
-                    } else {
-                        AsyncImage(
-                            shown.creativeUrl,
-                            shown.title,
-                            Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(16f / 9f)
-                                .clickable {
-                                    scope.launch { repository.report(shown, "click") }
-                                    openAd(context, shown)
-                                },
-                            contentScale = ContentScale.Crop,
-                        )
-                    }
-                    Column(Modifier.padding(14.dp)) {
-                        if (label) Text("SPONSORED", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
-                        Text(shown.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text(shown.advertiserName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (shown.clickUrl != null) {
-                            Spacer(Modifier.height(10.dp))
-                            Button(onClick = {
-                                scope.launch { repository.report(shown, "click") }
-                                openAd(context, shown)
-                            }, modifier = Modifier.fillMaxWidth()) { Text(if (shown.format == "promo") "Watch now" else "Learn more") }
-                        }
-                    }
-                }
-                Box(
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(8.dp)
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(Color.Black.copy(alpha = 0.6f))
-                        .clickable(enabled = remaining <= 0) {
-                            if (remaining > 0) return@clickable
-                            scope.launch { repository.report(shown, "skip") }
-                            ad = null
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (remaining > 0) {
-                        Text(remaining.toString(), color = Color.White, fontWeight = FontWeight.Bold)
-                    } else {
-                        Icon(Icons.Default.Close, contentDescription = "Close ad", tint = Color.White)
-                    }
-                }
-            }
-        }
-    }
+    // Intentionally empty.
 }
 
 @Composable
 private fun AdVideo(
     url: String,
+    muted: Boolean,
+    loop: Boolean,
+    modifier: Modifier = Modifier,
     onComplete: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -250,6 +259,11 @@ private fun AdVideo(
                 prepare()
             }
         }
+    LaunchedEffect(player, muted) { player.volume = if (muted) 0f else 1f }
+    LaunchedEffect(player, loop) {
+        player.repeatMode =
+            if (loop) androidx.media3.common.Player.REPEAT_MODE_ONE else androidx.media3.common.Player.REPEAT_MODE_OFF
+    }
     DisposableEffect(player) {
         val listener =
             object : androidx.media3.common.Player.Listener {
@@ -264,7 +278,14 @@ private fun AdVideo(
         }
     }
     AndroidView(
-        factory = { PlayerView(it).apply { this.player = player; useController = false } },
-        modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
+        factory = {
+            PlayerView(it).apply {
+                this.player = player
+                useController = false
+                resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+                setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
+            }
+        },
+        modifier = modifier,
     )
 }

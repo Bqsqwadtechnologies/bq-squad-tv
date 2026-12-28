@@ -8,6 +8,7 @@ import { requireAppCheck } from "@/lib/server/firebase-app-check";
 import { detectCountryFromRequest } from "@/lib/server/country-detection";
 import { viewerCountryFor } from "@/lib/server/residency";
 import { isAdSuitableForViewer } from "@/lib/server/ads-policy";
+import { trailerAbsoluteUrl } from "@/lib/server/trailers";
 import { canKidsProfileReceiveAds } from "@/lib/server/kids-mode";
 import { signViewToken, viewerKeyFor } from "@/lib/server/ads-account";
 import {
@@ -76,6 +77,8 @@ export function isProducerPromotion(row: Record<string, unknown>): boolean {
 export type ServedAd = {
   id: string;
   format: "banner" | "video" | "promo";
+  /** Producer promotions: a poster banner, or a video that plays the title's free trailer. */
+  promoStyle: "banner" | "video" | null;
   title: string;
   advertiserName: string;
   creativeUrl: string;
@@ -113,6 +116,9 @@ export async function serveAds(
     country: viewer.country || null,
     signedIn: !!viewer.uid,
   };
+  // Nothing pops up over the screen any more: video ads and promotions play inside the page,
+  // sliding between each other with the banners.
+  if (slot === "interstitial") return empty;
   if (!setting.enabled) return empty;
   if (slot === "app_banner" && platform !== "android") return empty;
   const prices = readPriceConfig(rawPrices);
@@ -155,7 +161,8 @@ export async function serveAds(
       Array.isArray(row["platforms"]) &&
       row["platforms"].includes(platform) &&
       Array.isArray(row["placements"]) &&
-      row["placements"].includes(slot) &&
+      // Older video ads and promotions were booked for the pop-up; they now show in the page.
+      (row["placements"].includes(slot) || row["placements"].includes("interstitial")) &&
       !!https(row["creativeUrl"]) &&
       (row["format"] !== "video" || !!https(row["videoUrl"])) &&
       !(viewer.country && paused.includes(viewer.country)) &&
@@ -187,16 +194,27 @@ export async function serveAds(
         if (!(error instanceof ApiError)) throw error;
       }
     }
+    const promotion = isProducerPromotion(row);
+    const promoStyle: ServedAd["promoStyle"] = promotion
+      ? row["promoStyle"] === "video"
+        ? "video"
+        : "banner"
+      : null;
+    const assetId = typeof row["assetId"] === "string" ? row["assetId"] : null;
+    const videoUrl =
+      https(row["videoUrl"]) ??
+      (promoStyle === "video" && assetId ? trailerAbsoluteUrl(assetId, request) : null);
     ads.push({
       id: row.__id,
       format: (row["format"] as ServedAd["format"]) ?? "banner",
+      promoStyle,
       title: typeof row["title"] === "string" ? row["title"] : "Sponsored",
       advertiserName: typeof row["advertiserName"] === "string" ? row["advertiserName"] : "",
       creativeUrl: row["creativeUrl"] as string,
-      videoUrl: https(row["videoUrl"]),
+      videoUrl: promotion && promoStyle !== "video" ? null : videoUrl,
       durationSeconds: typeof row["durationSeconds"] === "number" ? row["durationSeconds"] : 15,
       clickUrl: https(row["clickUrl"]),
-      assetId: typeof row["assetId"] === "string" ? row["assetId"] : null,
+      assetId,
       viewToken,
     });
   }

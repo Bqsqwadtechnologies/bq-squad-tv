@@ -24,6 +24,8 @@ data class AdEventRequest(
 data class ServedAd(
     val id: String,
     val format: String,
+    /** Producer promotions: "banner" (poster) or "video" (the title's free trailer). */
+    val promoStyle: String? = null,
     val title: String,
     val advertiserName: String,
     val creativeUrl: String,

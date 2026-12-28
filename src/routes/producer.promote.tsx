@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, Copy, Megaphone, Share2, StopCircle, Wallet } from "lucide-react";
+import {
+  Check,
+  Copy,
+  Film,
+  Image as ImageIcon,
+  Megaphone,
+  Share2,
+  StopCircle,
+  Wallet,
+} from "lucide-react";
+import { TRAILER_ACCEPT, uploadTitleTrailer } from "@/lib/trailer-upload";
 import { ConsolePageGuard } from "@/components/ConsolePageGuard";
 import { ConsoleShell } from "@/components/ConsoleShell";
 import { AdFileUpload } from "@/components/ads/AdFileUpload";
@@ -31,6 +41,8 @@ type Title = {
   posterUrl: string | null;
   status: string;
   type?: string;
+  /** True when the producer uploaded a free trailer with this title. */
+  hasTrailer?: boolean;
 };
 type Account = { status: string; currency: string; balanceMinor: number };
 type CountryRow = { enabled: boolean; bannerPer1000Minor: number | null };
@@ -341,6 +353,7 @@ function PromoteBody({ token }: { token: string }) {
           title={selected}
           prices={prices}
           api={api}
+          token={token}
           onClose={() => setSelected(null)}
           onDone={async (text, ok) => {
             setNotice({ kind: ok ? "ok" : "error", text });
@@ -403,12 +416,14 @@ function PromoteForm({
   title,
   prices,
   api,
+  token,
   onClose,
   onDone,
 }: {
   title: Title;
   prices: Prices;
   api: (url: string, init?: RequestInit) => Promise<Record<string, unknown>>;
+  token: string;
   onClose: () => void;
   onDone: (text: string, ok: boolean) => Promise<void>;
 }) {
@@ -416,6 +431,29 @@ function PromoteForm({
   const [days, setDays] = useState(Math.min(30, prices.maxDurationDays));
   const [countries, setCountries] = useState<string[]>([]);
   const [posterUrl, setPosterUrl] = useState(title.posterUrl ?? "");
+  // How the title is promoted: a poster banner, or a video playing the title's free trailer.
+  const [style, setStyle] = useState<"banner" | "video">(title.hasTrailer ? "video" : "banner");
+  const [trailerReady, setTrailerReady] = useState(!!title.hasTrailer);
+  const [trailerProgress, setTrailerProgress] = useState<number | null>(null);
+  const [trailerError, setTrailerError] = useState<string | null>(null);
+  const addTrailer = async (file: File) => {
+    setTrailerError(null);
+    setTrailerProgress(0);
+    try {
+      await uploadTitleTrailer(
+        title.assetId || title.id,
+        file,
+        await getWebAuthHeaders(token),
+        (fraction) => setTrailerProgress(Math.round(fraction * 100)),
+      );
+      setTrailerReady(true);
+      setStyle("video");
+    } catch (error) {
+      setTrailerError((error as Error).message);
+    } finally {
+      setTrailerProgress(null);
+    }
+  };
   const [platforms, setPlatforms] = useState<Array<"web" | "android">>(["web", "android"]);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [busy, setBusy] = useState(false);
@@ -450,6 +488,7 @@ function PromoteForm({
           title: title.title.slice(0, 80),
           advertiserName: "BQ SQWAD TV",
           format: "promo",
+          promoStyle: style,
           category: "entertainment",
           creativeUrl: posterUrl.trim() || null,
           assetId: title.assetId || title.id,
@@ -482,6 +521,62 @@ function PromoteForm({
         <button type="button" onClick={onClose} className="text-sm text-muted-foreground underline">
           Cancel
         </button>
+      </div>
+      <div>
+        <p className="text-sm font-semibold">How should your title be promoted?</p>
+        <div className="mt-2 grid gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => setStyle("banner")}
+            className={`rounded-xl border-2 p-3 text-left ${style === "banner" ? "border-primary bg-primary/10" : "border-border"}`}
+          >
+            <span className="flex items-center gap-2 font-bold">
+              <ImageIcon className="h-4 w-4" /> Banner
+            </span>
+            <span className="mt-1 block text-xs text-muted-foreground">
+              Your poster slides with the other banners. Viewers tap it to open your title and watch
+              the trailer.
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => trailerReady && setStyle("video")}
+            disabled={!trailerReady}
+            className={`rounded-xl border-2 p-3 text-left disabled:opacity-70 ${style === "video" ? "border-primary bg-primary/10" : "border-border"}`}
+          >
+            <span className="flex items-center gap-2 font-bold">
+              <Film className="h-4 w-4" /> Video (your trailer)
+            </span>
+            <span className="mt-1 block text-xs text-muted-foreground">
+              {trailerReady
+                ? "Your trailer plays by itself (muted until the viewer turns the sound on) and slides with the other videos."
+                : "Upload a trailer for this title first to promote it as a video."}
+            </span>
+          </button>
+        </div>
+        {!trailerReady && (
+          <div className="mt-3 rounded-xl border border-dashed border-border p-3 text-sm">
+            <label
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground ${trailerProgress !== null ? "pointer-events-none opacity-60" : ""}`}
+            >
+              <Film className="h-4 w-4" />
+              {trailerProgress !== null
+                ? `Uploading ${trailerProgress}%`
+                : "Upload a trailer (about 5 minutes)"}
+              <input
+                type="file"
+                accept={TRAILER_ACCEPT}
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void addTrailer(file);
+                }}
+              />
+            </label>
+            {trailerError && <p className="mt-2 text-xs text-red-600">{trailerError}</p>}
+          </div>
+        )}
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <label className="text-sm font-semibold">
@@ -518,7 +613,9 @@ function PromoteForm({
           />
         </label>
         <label className="text-sm font-semibold">
-          Poster image link (https)
+          {style === "video"
+            ? "Cover picture before the trailer plays (https)"
+            : "Poster image link (https)"}
           <input
             className={`${input} mt-1`}
             value={posterUrl}
