@@ -292,8 +292,7 @@ function LiveTvPage() {
 
       {/* Main Container */}
       <main className="relative z-10 mx-auto max-w-7xl px-4 sm:px-8 space-y-6">
-        <AdRotator slot="web_banner" anchor="top" />
-        <AdRotator slot="web_banner" anchor="middle" />
+        <AdRotator slot="web_banner" place={0} places={2} />
         {/* Low-Balance Notice Banner (if balance is empty or low) */}
         {isLowBalance && (
           <div
@@ -623,7 +622,7 @@ function LiveTvPage() {
             </div>
           </div>
         )}
-        <AdRotator slot="web_banner" anchor="bottom" />
+        <AdRotator slot="web_banner" place={1} places={2} />
       </main>
 
       {/* Shared Viewer Bottom Navigation */}

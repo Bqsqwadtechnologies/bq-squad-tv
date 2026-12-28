@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { adCtaLabel } from "@/lib/ad-cta";
 import { ApiError, encodeFields, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
@@ -250,6 +251,7 @@ export const Route = createFileRoute("/api/public/v1/advertise/campaigns")({
             durationSeconds: body.durationSeconds,
             skipAfterSeconds: 5,
             clickUrl,
+            ctaLabel: adCtaLabel(body.ctaLabel, body.format),
             privacyPolicyUrl: body.privacyPolicyUrl ?? null,
             termsUrl: body.termsUrl ?? null,
             arconCertificateUrl: body.arconCertificateUrl ?? null,

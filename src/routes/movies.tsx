@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { AdRotator } from "@/components/ads/AdRotator";
+import { VideoAdCard } from "@/components/ads/VideoAdCard";
 import { WatchNowBadge } from "@/components/WatchNowBadge";
 import { TitleStats } from "@/components/TitleStats";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -20,6 +21,11 @@ type FeaturedContent = {
   viewsCount?: number;
   likesCount?: number;
 };
+
+/** A video ad card after every this many titles. */
+const VIDEO_EVERY = 6;
+/** A wide banner after every this many titles. */
+const BANNER_EVERY = 8;
 
 export const Route = createFileRoute("/movies")({
   component: MoviesPage,
@@ -87,6 +93,11 @@ function MoviesPage() {
     [items, selected],
   );
 
+  // Ads are shared out across the list: banners between groups of titles, video ad cards
+  // among the titles, each place showing different ads.
+  const bannerPlaces = 2 + Math.floor(visibleItems.length / BANNER_EVERY);
+  const videoPlaces = Math.max(1, Math.ceil(visibleItems.length / VIDEO_EVERY));
+
   return (
     <main className="legacy-light-surface min-h-screen bg-[#f7f9fe] px-4 py-8 text-slate-900 sm:px-6">
       <div className="mx-auto max-w-6xl">
@@ -101,8 +112,7 @@ function MoviesPage() {
             Profile
           </Link>
         </header>
-        <AdRotator slot="web_banner" anchor="top" className="mt-6" />
-        <AdRotator slot="web_banner" anchor="middle" className="mt-6" />
+        <AdRotator slot="web_banner" place={0} places={bannerPlaces} className="mt-6" />
         <section className="mt-8 rounded-3xl border border-blue-100 bg-white p-5 shadow-sm sm:p-8">
           <div className="flex items-center gap-3 text-blue-700">
             <span className="grid size-11 place-items-center rounded-xl bg-blue-50">
@@ -162,7 +172,27 @@ function MoviesPage() {
             </p>
           ) : null}
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
-            {visibleItems.map((item) => (
+            {visibleItems.map((item, i) => [
+              // A video ad card at the start of the list and after every few titles.
+              i % VIDEO_EVERY === 0 ? (
+                <VideoAdCard
+                  key={`video-ad-${i}`}
+                  slot="web_banner"
+                  place={i / VIDEO_EVERY}
+                  places={videoPlaces}
+                  fill
+                />
+              ) : null,
+              // A wide banner across the whole row between groups of titles.
+              i > 0 && i % BANNER_EVERY === 0 ? (
+                <AdRotator
+                  key={`banner-ad-${i}`}
+                  slot="web_banner"
+                  place={1 + i / BANNER_EVERY}
+                  places={bannerPlaces}
+                  className="col-span-full"
+                />
+              ) : null,
               <Link
                 key={item.id}
                 to="/content/$assetId"
@@ -199,12 +229,19 @@ function MoviesPage() {
                   />
                   <WatchNowBadge className="mt-2" />
                 </div>
-              </Link>
-            ))}
+              </Link>,
+            ])}
           </div>
         </section>
       </div>
-      <AdRotator slot="web_banner" anchor="bottom" className="mt-8" />
+      <div className="mx-auto max-w-6xl">
+        <AdRotator
+          slot="web_banner"
+          place={bannerPlaces - 1}
+          places={bannerPlaces}
+          className="mt-8"
+        />
+      </div>
     </main>
   );
 }

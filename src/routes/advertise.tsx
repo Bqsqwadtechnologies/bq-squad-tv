@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { AdFileUpload } from "@/components/ads/AdFileUpload";
+import { AD_CTA_OPTIONS } from "@/lib/ad-cta";
 import { NumberInput } from "@/components/NumberInput";
 import {
   CampaignStats,
@@ -969,6 +970,7 @@ const emptyForm = {
   creativeUrl: "",
   videoUrl: "",
   clickUrl: "",
+  ctaLabel: "Visit" as string,
   privacyPolicyUrl: "",
   termsUrl: "",
   arconCertificateUrl: "",
@@ -1066,6 +1068,7 @@ function CreateCampaign({
           creativeUrl: form.creativeUrl,
           videoUrl: form.format === "video" ? form.videoUrl : null,
           clickUrl: form.clickUrl,
+          ctaLabel: form.ctaLabel,
           privacyPolicyUrl: form.privacyPolicyUrl,
           termsUrl: form.termsUrl,
           arconCertificateUrl: form.arconCertificateUrl || null,
@@ -1165,6 +1168,22 @@ function CreateCampaign({
               value={form.clickUrl}
               onChange={(e) => set("clickUrl", e.target.value)}
             />
+          </Field>
+          <Field
+            label="Button on your ad"
+            hint="What viewers see on the button, for example Buy now, Visit or Watch now"
+          >
+            <select
+              className={inputClass}
+              value={form.ctaLabel}
+              onChange={(e) => set("ctaLabel", e.target.value)}
+            >
+              {AD_CTA_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
           </Field>
           <Field label="Privacy policy link">
             <input

@@ -1,48 +1,69 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Play, Volume2, VolumeX } from "lucide-react";
-import { loadAds, reportAd, type AdSetting, type ServedAd } from "./ad-client";
+import { ChevronLeft, ChevronRight, ExternalLink, Play, ShoppingBag } from "lucide-react";
+import {
+  adsForPlace,
+  isVideoAd,
+  loadAds,
+  reportAd,
+  type AdSetting,
+  type ServedAd,
+} from "./ad-client";
 
 export type RotatorAd = ServedAd;
 export type RotatorSetting = AdSetting;
 
 type Slot = "home_banner" | "web_banner";
 
+/** Wide banner frame: the full width of the page, tall enough to be seen. */
 const HEIGHTS: Record<RotatorSetting["size"], string> = {
-  compact: "h-24 sm:h-28",
-  standard: "h-36 sm:h-44",
-  large: "h-48 sm:h-64",
+  compact: "h-32 sm:h-44 lg:h-52",
+  standard: "h-40 sm:h-56 lg:h-64",
+  large: "h-48 sm:h-64 lg:h-80",
 };
-/** Video ads and trailers need more room so the picture can actually be seen. */
-const VIDEO_HEIGHTS: Record<RotatorSetting["size"], string> = {
-  compact: "h-44 sm:h-56",
-  standard: "h-52 sm:h-72",
-  large: "h-60 sm:h-96",
-};
-/** Longest a single video stays before the next slide, even if it never reports its end. */
-const MAX_VIDEO_SECONDS = 330;
 
-const playsVideo = (ad: RotatorAd | undefined) =>
-  !!ad?.videoUrl && (ad.format === "video" || (ad.format === "promo" && ad.promoStyle === "video"));
+/** The button on an ad, as picked by whoever uploaded it. */
+export function AdCtaButton({ ad, className = "" }: { ad: RotatorAd; className?: string }) {
+  const label = ad.ctaLabel || (ad.format === "promo" ? "Watch now" : "Visit");
+  const Icon = /buy|shop|order/i.test(label)
+    ? ShoppingBag
+    : /watch|play|view|listen/i.test(label)
+      ? Play
+      : ExternalLink;
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-cyan-300 px-3 py-1.5 text-xs font-extrabold text-[#031039] shadow sm:px-4 sm:py-2 sm:text-sm ${className}`}
+    >
+      <Icon size={14} fill={Icon === Play ? "currentColor" : "none"} /> {label}
+    </span>
+  );
+}
 
 /**
- * In-page slider for BQ SQWAD Ads and producer promotions, shown to everyone.
+ * Wide in-page banner slider. Shows banner ads and banner promotions only — video ads play in
+ * movie cards (see VideoAdCard).
  *
- * - Banners, video ads and promoted titles slide between each other by themselves, and viewers
- *   can swipe or use the arrows. Nothing pops up over the page.
- * - Video ads and video promotions (the title's free trailer) start muted; viewers can turn the
- *   sound on. A video moves to the next slide when it ends; a lone video keeps playing.
- * - Every picture is fitted to the slot: the whole poster or banner stays visible over a soft,
- *   blurred copy of itself, so nothing important is cut off whatever size was uploaded.
+ * - The picture fills the whole wide frame, edge to edge.
+ * - Pages place many of these between their rows. Pass `place`/`places` and each one shows its
+ *   own share of the approved banners, so different banners appear above and below each row.
+ * - Banners slide by themselves; viewers can swipe or use the arrows.
  * - A view counts once per ad per page after half of it has been on screen for one second.
+ *   When an ad reaches the views it paid for, the server stops sending it.
  */
 export function AdRotator({
   slot,
   anchor,
+  place,
+  places = 1,
   preview,
   className = "",
 }: {
   slot: Slot;
-  anchor: RotatorSetting["anchor"];
+  /** Older single-place layouts (admin preview): show only where the admin put the slider. */
+  anchor?: RotatorSetting["anchor"];
+  /** Which of the page's banner places this is (0-based). */
+  place?: number;
+  /** How many banner places the page has. */
+  places?: number;
   /** Admin preview: render with these values, never count. */
   preview?: { setting: RotatorSetting; ads: RotatorAd[] };
   className?: string;
@@ -53,12 +74,9 @@ export function AdRotator({
   const [index, setIndex] = useState(0);
   const [visible, setVisible] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [muted, setMuted] = useState(true);
-  const [brokenVideos, setBrokenVideos] = useState<Set<string>>(() => new Set());
   const [drag, setDrag] = useState(0);
   const seen = useRef(new Set<string>());
   const box = useRef<HTMLDivElement | null>(null);
-  const videos = useRef(new Map<string, HTMLVideoElement>());
   const touch = useRef<{ x: number; y: number; id: number } | null>(null);
 
   useEffect(() => {
@@ -73,13 +91,16 @@ export function AdRotator({
     };
   }, [slot, preview]);
 
-  const ads = useMemo(() => data?.ads ?? [], [data]);
   const setting = data?.setting;
-  const show = !!setting && setting.enabled && setting.anchor === anchor && ads.length > 0;
+  const ads = useMemo(() => {
+    const banners = (data?.ads ?? []).filter((ad) => !isVideoAd(ad) && !!ad.creativeUrl);
+    const share = place === undefined ? banners : adsForPlace(banners, place, places);
+    return share.slice(0, Math.max(1, setting?.maxAdsInRotation ?? share.length));
+  }, [data, place, places, setting?.maxAdsInRotation]);
+  const placed = place !== undefined || !anchor || setting?.anchor === anchor;
+  const show = !!setting && setting.enabled && placed && ads.length > 0;
   const position = ads.length ? index % ads.length : 0;
   const current = ads[position];
-  const currentIsVideo = playsVideo(current) && !brokenVideos.has(current!.id);
-  const anyVideo = ads.some((ad) => playsVideo(ad) && !brokenVideos.has(ad.id));
 
   const go = useCallback(
     (step: number) => {
@@ -89,31 +110,12 @@ export function AdRotator({
     [ads.length],
   );
 
-  // Pictures change after the set number of seconds; videos change when they end.
   useEffect(() => {
     if (!show || ads.length < 2 || paused) return;
-    const seconds = currentIsVideo ? MAX_VIDEO_SECONDS : Math.max(3, setting?.rotateSeconds ?? 7);
+    const seconds = Math.max(3, setting?.rotateSeconds ?? 6);
     const timer = setTimeout(() => go(1), seconds * 1000);
     return () => clearTimeout(timer);
-  }, [show, ads.length, paused, setting?.rotateSeconds, index, currentIsVideo, go]);
-
-  // Only the slide on screen plays; the others wait at the start.
-  useEffect(() => {
-    videos.current.forEach((element, id) => {
-      if (id === current?.id && visible) {
-        element.muted = muted;
-        void element.play().catch(() => {
-          // Browsers may block sound until the viewer taps; fall back to muted playback.
-          element.muted = true;
-          setMuted(true);
-          void element.play().catch(() => undefined);
-        });
-      } else {
-        element.pause();
-        if (id !== current?.id) element.currentTime = 0;
-      }
-    });
-  }, [current?.id, visible, muted]);
+  }, [show, ads.length, paused, setting?.rotateSeconds, index, go]);
 
   useEffect(() => {
     const element = box.current;
@@ -138,8 +140,6 @@ export function AdRotator({
 
   if (!show || !current || !setting) return null;
 
-  const height = anyVideo ? VIDEO_HEIGHTS[setting.size] : HEIGHTS[setting.size];
-
   const onPointerDown = (event: React.PointerEvent) => {
     if (ads.length < 2 || event.pointerType === "mouse") return;
     touch.current = { x: event.clientX, y: event.clientY, id: event.pointerId };
@@ -161,11 +161,7 @@ export function AdRotator({
   };
 
   const open = (ad: RotatorAd, event: React.MouseEvent) => {
-    if (preview) {
-      event.preventDefault();
-      return;
-    }
-    if (Math.abs(drag) > 8) {
+    if (preview || Math.abs(drag) > 8) {
       event.preventDefault();
       return;
     }
@@ -175,7 +171,7 @@ export function AdRotator({
   return (
     <div
       ref={box}
-      className={`relative mx-auto w-full max-w-6xl select-none overflow-hidden rounded-2xl border border-border bg-black ${height} ${className}`}
+      className={`relative w-full select-none overflow-hidden rounded-2xl border border-border bg-black shadow-md ${HEIGHTS[setting.size]} ${className}`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onPointerDown={onPointerDown}
@@ -184,7 +180,7 @@ export function AdRotator({
       onPointerCancel={onPointerEnd}
       style={{ touchAction: "pan-y" }}
       aria-roledescription="carousel"
-      aria-label={current.format === "promo" ? "Promoted" : "Sponsored"}
+      aria-label="Advertisement"
     >
       <div
         className={`flex h-full ${drag ? "" : "transition-transform duration-500 ease-out"}`}
@@ -192,7 +188,6 @@ export function AdRotator({
       >
         {ads.map((ad, i) => {
           const isCurrent = i === position;
-          const video = playsVideo(ad) && !brokenVideos.has(ad.id);
           const isPromo = ad.format === "promo";
           return (
             <a
@@ -206,64 +201,21 @@ export function AdRotator({
               tabIndex={isCurrent ? 0 : -1}
               className="relative block h-full w-full shrink-0 overflow-hidden"
             >
-              {/* Soft backdrop so any size of poster or banner fills the slot. */}
-              {ad.creativeUrl && (
-                <img
-                  src={ad.creativeUrl}
-                  alt=""
-                  aria-hidden
-                  className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl"
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                  draggable={false}
-                />
-              )}
-              {video ? (
-                <video
-                  ref={(element) => {
-                    if (element) videos.current.set(ad.id, element);
-                    else videos.current.delete(ad.id);
-                  }}
-                  src={
-                    isCurrent || Math.abs(i - position) <= 1
-                      ? (ad.videoUrl ?? undefined)
-                      : undefined
-                  }
-                  poster={ad.creativeUrl || undefined}
-                  className="relative h-full w-full object-contain"
-                  muted
-                  playsInline
-                  loop={ads.length < 2}
-                  preload={isCurrent ? "auto" : "metadata"}
-                  onEnded={() => isCurrent && go(1)}
-                  onError={() =>
-                    setBrokenVideos((value) => {
-                      const next = new Set(value);
-                      next.add(ad.id);
-                      return next;
-                    })
-                  }
-                />
-              ) : (
-                <img
-                  src={ad.creativeUrl}
-                  alt={ad.title}
-                  className="relative h-full w-full object-contain"
-                  loading={isCurrent ? "eager" : "lazy"}
-                  referrerPolicy="no-referrer"
-                  draggable={false}
-                />
-              )}
-              {isPromo && (
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-3 pb-6 pt-10 sm:px-5">
-                  <p className="min-w-0 truncate text-sm font-bold text-white sm:text-lg">
-                    {ad.title}
-                  </p>
-                  <span className="pointer-events-auto inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-cyan-300 px-3 py-1.5 text-xs font-extrabold text-[#031039] sm:text-sm">
-                    <Play size={14} fill="currentColor" /> {video ? "Watch now" : "Watch trailer"}
-                  </span>
-                </div>
-              )}
+              {/* The banner fills the whole wide frame. */}
+              <img
+                src={ad.creativeUrl}
+                alt={ad.title}
+                className="absolute inset-0 h-full w-full object-cover"
+                loading={isCurrent ? "eager" : "lazy"}
+                referrerPolicy="no-referrer"
+                draggable={false}
+              />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black/80 via-black/30 to-transparent px-3 pb-6 pt-12 sm:px-5 sm:pb-7">
+                <p className="min-w-0 truncate text-sm font-bold text-white drop-shadow sm:text-lg">
+                  {ad.title}
+                </p>
+                <AdCtaButton ad={ad} className="pointer-events-auto" />
+              </div>
             </a>
           );
         })}
@@ -271,32 +223,9 @@ export function AdRotator({
 
       {setting.showSponsoredLabel && (
         <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-          {current.format === "promo" ? "Promoted" : "Sponsored"}
-          {current.advertiserName ? ` · ${current.advertiserName}` : ""}
+          Ad
         </span>
       )}
-      <div className="absolute right-2 top-2 flex items-center gap-1.5">
-        {currentIsVideo && (
-          <button
-            type="button"
-            onClick={(event) => {
-              event.preventDefault();
-              setMuted((value) => !value);
-            }}
-            className="inline-flex items-center gap-1 rounded-md bg-black/60 px-2 py-1 text-[10px] font-semibold text-white hover:bg-black/80"
-            aria-label={muted ? "Turn sound on" : "Mute"}
-          >
-            {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-            <span className="hidden sm:inline">{muted ? "Sound off" : "Sound on"}</span>
-          </button>
-        )}
-        <a
-          href="/advertise"
-          className="rounded-md bg-black/60 px-2 py-1 text-[10px] font-semibold text-white hover:bg-black/80"
-        >
-          Advertise with us
-        </a>
-      </div>
       {ads.length > 1 && (
         <>
           <button

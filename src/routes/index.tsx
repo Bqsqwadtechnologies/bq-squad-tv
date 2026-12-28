@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AdRotator } from "@/components/ads/AdRotator";
+import { VideoAdCard } from "@/components/ads/VideoAdCard";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ViewerBottomNav } from "@/components/ViewerBottomNav";
@@ -303,6 +304,13 @@ function HomePage() {
     };
   }, []);
 
+  // Ads are shared out across the page: a wide banner between the sections and rows, and
+  // auto-playing video ad cards at the start, middle and end of each row of titles.
+  const railCount = (newItems.length > 0 ? 1 : 0) + categoryRails.length;
+  const bannerPlaces = 6 + categoryRails.length;
+  const videoPlaces = railCount * VIDEO_CARDS_PER_RAIL + 2;
+  const firstRail = newItems.length > 0 ? 1 : 0;
+
   return (
     <div className="legacy-light-surface min-h-screen bg-[#F8FAFC] text-slate-900 pb-24 md:pb-16">
       {/* Top Header Bar */}
@@ -357,7 +365,7 @@ function HomePage() {
 
       {/* Main Content Area */}
       <main className="relative z-10 mx-auto max-w-7xl px-4 pt-6 sm:px-8">
-        <AdRotator slot="home_banner" anchor="top" className="mb-6" />
+        <AdRotator slot="home_banner" place={0} places={bannerPlaces} className="mb-6" />
         {/* Welcome Banner Card */}
         <section className="keep-dark relative overflow-hidden rounded-3xl border border-blue-200/50 bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-900 p-6 sm:p-9 text-white shadow-lg">
           <div className="relative z-10 max-w-xl">
@@ -548,18 +556,32 @@ function HomePage() {
           </Link>
         </section>
 
-        <AdRotator slot="home_banner" anchor="middle" className="mt-10" />
+        <AdRotator slot="home_banner" place={1} places={bannerPlaces} className="mt-10" />
 
         {/* New on BQ SQWAD TV: newest approved titles first */}
-        {newItems.length > 0 ? <TitleRail title="New on BQ SQWAD TV" items={newItems} /> : null}
+        {newItems.length > 0 ? (
+          <>
+            <TitleRail
+              title="New on BQ SQWAD TV"
+              items={newItems}
+              adPlace={0}
+              adPlaces={videoPlaces}
+            />
+            <AdRotator slot="home_banner" place={2} places={bannerPlaces} className="mt-10" />
+          </>
+        ) : null}
 
-        {categoryRails.map((rail) => (
-          <TitleRail
-            key={rail.category}
-            title={rail.category}
-            items={rail.items}
-            genre={rail.category}
-          />
+        {categoryRails.map((rail, i) => (
+          <div key={rail.category}>
+            <TitleRail
+              title={rail.category}
+              items={rail.items}
+              genre={rail.category}
+              adPlace={(firstRail + i) * VIDEO_CARDS_PER_RAIL}
+              adPlaces={videoPlaces}
+            />
+            <AdRotator slot="home_banner" place={3 + i} places={bannerPlaces} className="mt-10" />
+          </div>
         ))}
 
         {/* Trending Now Poster Row */}
@@ -576,6 +598,7 @@ function HomePage() {
 
           {trendingItems.length > 0 ? (
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-4">
+              <VideoAdCard slot="home_banner" place={videoPlaces - 2} places={videoPlaces} fill />
               {trendingItems.map((item, idx) => (
                 <Link
                   key={item.id}
@@ -628,6 +651,13 @@ function HomePage() {
           )}
         </section>
 
+        <AdRotator
+          slot="home_banner"
+          place={3 + categoryRails.length}
+          places={bannerPlaces}
+          className="mt-10"
+        />
+
         {/* For You / Recommended Rail */}
         <section className="mt-10 sm:mt-12">
           <div className="flex items-center justify-between">
@@ -642,6 +672,7 @@ function HomePage() {
 
           {forYouItems.length > 0 ? (
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <VideoAdCard slot="home_banner" place={videoPlaces - 1} places={videoPlaces} fill />
               {forYouItems.map((item) => (
                 <Link
                   key={item.id}
@@ -676,6 +707,13 @@ function HomePage() {
             </div>
           )}
         </section>
+
+        <AdRotator
+          slot="home_banner"
+          place={4 + categoryRails.length}
+          places={bannerPlaces}
+          className="mt-10"
+        />
 
         {/* Activity and Refer Friends Dual Cards */}
         <section className="mt-10 grid grid-cols-1 gap-5">
@@ -722,7 +760,12 @@ function HomePage() {
             </div>
           </div>
         </section>
-        <AdRotator slot="home_banner" anchor="bottom" className="mt-10" />
+        <AdRotator
+          slot="home_banner"
+          place={5 + categoryRails.length}
+          places={bannerPlaces}
+          className="mt-10"
+        />
       </main>
 
       {/* Refer Friends Modal */}
@@ -733,15 +776,33 @@ function HomePage() {
   );
 }
 
+/** Video ad cards in each row of titles: at the start, in the middle and at the end. */
+const VIDEO_CARDS_PER_RAIL = 3;
+
 function TitleRail({
   title,
   items,
   genre,
+  adPlace,
+  adPlaces,
 }: {
   title: string;
   items: ContentItem[];
   genre?: string;
+  /** First video ad place for this row; the row uses VIDEO_CARDS_PER_RAIL places from here. */
+  adPlace?: number;
+  adPlaces?: number;
 }) {
+  const middle = Math.floor(items.length / 2);
+  const adCard = (offset: number) =>
+    adPlace === undefined || !adPlaces ? null : (
+      <VideoAdCard
+        key={`ad-${offset}`}
+        slot="home_banner"
+        place={adPlace + offset}
+        places={adPlaces}
+      />
+    );
   return (
     <section className="mt-10 sm:mt-12">
       <div className="flex items-center justify-between">
@@ -754,8 +815,10 @@ function TitleRail({
           See All &gt;
         </Link>
       </div>
-      <div className="mt-4 flex snap-x gap-3 overflow-x-auto pb-2">
-        {items.map((item) => (
+      <div className="mt-4 flex snap-x items-start gap-3 overflow-x-auto pb-2">
+        {adCard(0)}
+        {items.map((item, i) => [
+          i === middle && i > 0 ? adCard(1) : null,
           <Link
             key={item.id}
             to="/content/$assetId"
@@ -791,8 +854,9 @@ function TitleRail({
               />
               <WatchNowBadge className="mt-2" />
             </div>
-          </Link>
-        ))}
+          </Link>,
+        ])}
+        {items.length > 3 ? adCard(2) : null}
       </div>
     </section>
   );

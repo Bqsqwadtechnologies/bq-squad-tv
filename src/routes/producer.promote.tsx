@@ -14,6 +14,7 @@ import { TRAILER_ACCEPT, uploadTitleTrailer } from "@/lib/trailer-upload";
 import { ConsolePageGuard } from "@/components/ConsolePageGuard";
 import { ConsoleShell } from "@/components/ConsoleShell";
 import { AdFileUpload } from "@/components/ads/AdFileUpload";
+import { AD_CTA_OPTIONS, type AdCta } from "@/lib/ad-cta";
 import {
   CampaignStats,
   countryName,
@@ -433,6 +434,7 @@ function PromoteForm({
   const [posterUrl, setPosterUrl] = useState(title.posterUrl ?? "");
   // How the title is promoted: a poster banner, or a video playing the title's free trailer.
   const [style, setStyle] = useState<"banner" | "video">(title.hasTrailer ? "video" : "banner");
+  const [cta, setCta] = useState<AdCta>("Watch now");
   const [trailerReady, setTrailerReady] = useState(!!title.hasTrailer);
   const [trailerProgress, setTrailerProgress] = useState<number | null>(null);
   const [trailerError, setTrailerError] = useState<string | null>(null);
@@ -489,6 +491,7 @@ function PromoteForm({
           advertiserName: "BQ SQWAD TV",
           format: "promo",
           promoStyle: style,
+          ctaLabel: cta,
           category: "entertainment",
           creativeUrl: posterUrl.trim() || null,
           assetId: title.assetId || title.id,
@@ -549,7 +552,7 @@ function PromoteForm({
             </span>
             <span className="mt-1 block text-xs text-muted-foreground">
               {trailerReady
-                ? "Your trailer plays by itself (muted until the viewer turns the sound on) and slides with the other videos."
+                ? "Your trailer plays by itself in a movie card among the titles, and moves on to the next video when it ends."
                 : "Upload a trailer for this title first to promote it as a video."}
             </span>
           </button>
@@ -623,6 +626,23 @@ function PromoteForm({
           />
         </label>
         <AdFileUpload kind="image" label="Upload a poster" onUploaded={setPosterUrl} />
+        <label className="text-sm font-semibold">
+          Button on your promotion
+          <select
+            className={`${input} mt-1`}
+            value={cta}
+            onChange={(e) => setCta(e.target.value as AdCta)}
+          >
+            {AD_CTA_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+          <span className="mt-1 block text-xs font-normal text-muted-foreground">
+            What viewers see on the button, for example “Watch now” or “View now”.
+          </span>
+        </label>
       </div>
       <div>
         <p className="text-sm font-semibold">

@@ -11,6 +11,8 @@ export type ServedAd = {
   videoUrl: string | null;
   durationSeconds: number;
   clickUrl: string | null;
+  /** The button the uploader picked ("Watch now", "Buy now", "Visit"…). */
+  ctaLabel?: string;
   assetId: string | null;
   viewToken: string | null;
 };
@@ -65,4 +67,26 @@ export async function reportAd(ad: ServedAd, event: "impression" | "click" | "co
   } catch {
     // Counting never interrupts viewing.
   }
+}
+
+/** Video ads and video promotions play as movie cards; everything else is a wide banner. */
+export function isVideoAd(ad: ServedAd | undefined): boolean {
+  return (
+    !!ad?.videoUrl &&
+    (ad.format === "video" || (ad.format === "promo" && ad.promoStyle === "video"))
+  );
+}
+
+/**
+ * Shares one page's ads between its many places. With enough ads every place gets its own
+ * set (place 1 shows ads 1, 11, 21…; place 2 shows 2, 12, 22…); with fewer ads every place
+ * still shows them all, each starting from a different one so neighbours never match.
+ */
+export function adsForPlace<T>(list: T[], place: number, places: number): T[] {
+  if (!list.length) return [];
+  const count = Math.max(1, places);
+  const at = ((place % count) + count) % count;
+  if (list.length >= count) return list.filter((_, i) => i % count === at);
+  const start = at % list.length;
+  return [...list.slice(start), ...list.slice(0, start)];
 }

@@ -8,6 +8,7 @@ import { requireAppCheck } from "@/lib/server/firebase-app-check";
 import { detectCountryFromRequest } from "@/lib/server/country-detection";
 import { viewerCountryFor } from "@/lib/server/residency";
 import { isAdSuitableForViewer } from "@/lib/server/ads-policy";
+import { adCtaLabel } from "@/lib/ad-cta";
 import { trailerAbsoluteUrl } from "@/lib/server/trailers";
 import { canKidsProfileReceiveAds } from "@/lib/server/kids-mode";
 import { signViewToken, viewerKeyFor } from "@/lib/server/ads-account";
@@ -85,9 +86,14 @@ export type ServedAd = {
   videoUrl: string | null;
   durationSeconds: number;
   clickUrl: string | null;
+  /** The button the uploader picked for this ad. */
+  ctaLabel: string;
   assetId: string | null;
   viewToken: string | null;
 };
+
+/** Most ads sent to one page at a time, shared out between its banner and video-card places. */
+const SERVED_POOL_SIZE = 60;
 
 const https = (value: unknown) =>
   typeof value === "string" && /^https:\/\//i.test(value) ? value : null;
@@ -173,7 +179,11 @@ export async function serveAds(
   // Ads whose end date passed disappear and their unused budget goes back.
   await Promise.all(expired.slice(0, 5).map((id) => expireCampaign(fs, id)));
 
-  const picked = eligible.sort(() => Math.random() - 0.5).slice(0, setting.maxAdsInRotation);
+  // Every approved ad gets a turn: the page spreads them across many banner and video-card
+  // places (each place still rotates at most the set number of ads), so serve the whole pool.
+  const picked = eligible
+    .sort(() => Math.random() - 0.5)
+    .slice(0, Math.max(SERVED_POOL_SIZE, setting.maxAdsInRotation));
   const ads: ServedAd[] = [];
   for (const row of picked) {
     let viewToken: string | null = null;
@@ -214,6 +224,7 @@ export async function serveAds(
       videoUrl: promotion && promoStyle !== "video" ? null : videoUrl,
       durationSeconds: typeof row["durationSeconds"] === "number" ? row["durationSeconds"] : 15,
       clickUrl: https(row["clickUrl"]),
+      ctaLabel: adCtaLabel(row["ctaLabel"], row["format"] as string),
       assetId,
       viewToken,
     });

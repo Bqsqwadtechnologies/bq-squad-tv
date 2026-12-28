@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ADVERTISER_CATEGORIES, isUrlSafe } from "@/lib/server/self-serve-ads";
+import { AD_CTA_OPTIONS } from "@/lib/ad-cta";
 
 const httpsUrl = z.string().trim().url().max(2048).refine(isUrlSafe, "Use a public https:// link.");
 const text = (min: number, max: number) => z.string().trim().min(min).max(max);
@@ -55,6 +56,8 @@ export const campaignInputSchema = z
     videoUrl: httpsUrl.optional().nullable(),
     durationSeconds: z.number().int().min(5).max(60).default(15),
     clickUrl: httpsUrl.optional().nullable(),
+    /** The button on the ad, picked by whoever uploads it ("Watch now", "Buy now", "Visit"…). */
+    ctaLabel: z.enum(AD_CTA_OPTIONS).optional().nullable(),
     privacyPolicyUrl: httpsUrl.optional().nullable(),
     termsUrl: httpsUrl.optional().nullable(),
     arconCertificateUrl: httpsUrl.optional().nullable(),
