@@ -125,6 +125,78 @@ function AudienceAndDays({
   );
 }
 
+/**
+ * Pick the countries an ad shows in. Ads paid for every country can be limited to any
+ * countries (none picked = everywhere); ads paid for some countries can use any of those.
+ * Used when approving and again while the ad is live.
+ */
+function CountryChooser({
+  paidFor,
+  countries,
+  setCountries,
+}: {
+  paidFor: string[];
+  countries: string[];
+  setCountries: (next: string[]) => void;
+}) {
+  const [addCode, setAddCode] = useState("");
+  const worldwide = paidFor.length === 0;
+  const options = worldwide ? countries : paidFor;
+  return (
+    <div>
+      <p className="text-sm font-semibold">
+        Countries to show in{" "}
+        {worldwide
+          ? countries.length === 0
+            ? "(paid for every country — showing everywhere; add codes to limit it)"
+            : "(paid for every country — remove all to show everywhere)"
+          : "(only countries the advertiser paid for)"}
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {options.map((code) => (
+          <button
+            key={code}
+            type="button"
+            onClick={() =>
+              setCountries(
+                countries.includes(code)
+                  ? countries.filter((c) => c !== code)
+                  : [...countries, code],
+              )
+            }
+            className={`rounded-full border px-3 py-1 text-xs font-bold ${countries.includes(code) ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}
+          >
+            {countryName(code)}
+          </button>
+        ))}
+        {worldwide && (
+          <span className="flex gap-1">
+            <input
+              value={addCode}
+              onChange={(e) => setAddCode(e.target.value.toUpperCase())}
+              maxLength={2}
+              placeholder="Code"
+              className="w-16 rounded-lg border border-border bg-background px-2 text-xs uppercase"
+              aria-label="Add a country code"
+            />
+            <button
+              type="button"
+              className="rounded-lg border border-border px-2 text-xs"
+              onClick={() => {
+                if (/^[A-Z]{2}$/.test(addCode) && !countries.includes(addCode))
+                  setCountries([...countries, addCode]);
+                setAddCode("");
+              }}
+            >
+              Add
+            </button>
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function CampaignCard({
   campaign,
   onDone,
@@ -136,7 +208,6 @@ function CampaignCard({
 }) {
   const [note, setNote] = useState(campaign.reviewNote ?? "");
   const [countries, setCountries] = useState<string[]>(campaign.territoryCodes);
-  const [addCode, setAddCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [audience, setAudience] = useState<NonNullable<Campaign["audience"]>>(
     campaign.audience ?? "everyone",
@@ -145,9 +216,10 @@ function CampaignCard({
   const [days, setDays] = useState<number>(
     (campaign as Campaign & { durationDays?: number }).durationDays ?? 30,
   );
-  const worldwide = campaign.territoryCodes.length === 0;
-  const shownCountries = campaign.territoryCodes.length
-    ? campaign.territoryCodes
+  const paidFor = campaign.paidTerritoryCodes ?? campaign.territoryCodes;
+  const worldwide = paidFor.length === 0;
+  const shownCountries = countries.length
+    ? countries
     : Object.keys(campaign.viewsByCountry).filter((c) => c !== "ZZ");
 
   const act = async (action: "approve" | "reject" | "pause" | "resume" | "stop" | "update") => {
@@ -165,7 +237,7 @@ function CampaignCard({
           body: JSON.stringify({
             action,
             note: note.trim() || null,
-            ...(action === "approve" ? { territoryCodes: countries } : {}),
+            ...(action === "approve" || action === "update" ? { territoryCodes: countries } : {}),
             ...(action === "approve" || action === "update"
               ? { audience, durationDays: days }
               : {}),
@@ -270,51 +342,7 @@ function CampaignCard({
 
       {campaign.status === "PENDING_REVIEW" && (
         <div className="mt-4 space-y-3 rounded-xl bg-muted/50 p-4">
-          <p className="text-sm font-semibold">
-            Countries to show in{" "}
-            {worldwide
-              ? "(paid for every country — leave empty to show everywhere)"
-              : "(only countries the advertiser paid for)"}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {(worldwide ? countries : campaign.territoryCodes).map((code) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() =>
-                  setCountries((current) =>
-                    current.includes(code) ? current.filter((c) => c !== code) : [...current, code],
-                  )
-                }
-                className={`rounded-full border px-3 py-1 text-xs font-bold ${countries.includes(code) ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}
-              >
-                {countryName(code)}
-              </button>
-            ))}
-            {worldwide && (
-              <span className="flex gap-1">
-                <input
-                  value={addCode}
-                  onChange={(e) => setAddCode(e.target.value.toUpperCase())}
-                  maxLength={2}
-                  placeholder="Code"
-                  className="w-16 rounded-lg border border-border bg-background px-2 text-xs uppercase"
-                  aria-label="Add a country code"
-                />
-                <button
-                  type="button"
-                  className="rounded-lg border border-border px-2 text-xs"
-                  onClick={() => {
-                    if (/^[A-Z]{2}$/.test(addCode) && !countries.includes(addCode))
-                      setCountries([...countries, addCode]);
-                    setAddCode("");
-                  }}
-                >
-                  Add
-                </button>
-              </span>
-            )}
-          </div>
+          <CountryChooser paidFor={paidFor} countries={countries} setCountries={setCountries} />
           <AudienceAndDays
             audience={audience}
             setAudience={setAudience}
@@ -361,10 +389,11 @@ function CampaignCard({
                 days={days}
                 setDays={setDays}
               />
+              <CountryChooser paidFor={paidFor} countries={countries} setCountries={setCountries} />
               {shownCountries.length > 0 && (
                 <div>
                   <p className="text-sm font-semibold">
-                    Show in these countries (tap to switch a country off or on)
+                    Pause or resume a country for now (tap to switch it off or on)
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {shownCountries.map((code) => {

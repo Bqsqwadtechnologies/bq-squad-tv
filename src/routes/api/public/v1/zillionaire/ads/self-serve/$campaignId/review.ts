@@ -130,11 +130,25 @@ export const Route = createFileRoute(
             }
             if (body.audience) patch["audience"] = body.audience;
             if (body.pausedCountries) patch["pausedCountries"] = [...new Set(body.pausedCountries)];
-            if (body.territoryCodes) {
-              const locked = before["lockedPrices"] as LockedPrices | undefined;
-              const paidFor = Array.isArray(before["territoryCodes"])
+            // Countries the advertiser paid for, kept from the first approval so the admin can
+            // widen or narrow the countries again while the ad is live.
+            const paidFor = Array.isArray(before["paidTerritoryCodes"])
+              ? (before["paidTerritoryCodes"] as string[])
+              : Array.isArray(before["territoryCodes"])
                 ? (before["territoryCodes"] as string[])
                 : [];
+            if (!Array.isArray(before["paidTerritoryCodes"])) patch["paidTerritoryCodes"] = paidFor;
+            // Producer promotions are not normal ads and need no ARCON certificate: drop the
+            // Nigeria block older promotions were saved with.
+            if (
+              before["format"] === "promo" &&
+              Array.isArray(before["excludedTerritoryCodes"]) &&
+              (before["excludedTerritoryCodes"] as unknown[]).length > 0
+            ) {
+              patch["excludedTerritoryCodes"] = [];
+            }
+            if (body.territoryCodes) {
+              const locked = before["lockedPrices"] as LockedPrices | undefined;
               const chosen = [...new Set(body.territoryCodes)];
               if (paidFor.length > 0 && chosen.some((code) => !paidFor.includes(code))) {
                 throw new ApiError(
@@ -150,6 +164,7 @@ export const Route = createFileRoute(
                 ? (before["excludedTerritoryCodes"] as string[])
                 : [];
               if (
+                before["format"] !== "promo" &&
                 chosen.includes(NIGERIA) &&
                 (excluded.includes(NIGERIA) ||
                   !before["arconCertificateUrl"] ||
@@ -161,7 +176,7 @@ export const Route = createFileRoute(
                   "This ad has no ARCON certificate, so it cannot show in Nigeria.",
                 );
               }
-              if (paidFor.length === 0 && chosen.length > 0 && locked) {
+              if (paidFor.length === 0 && chosen.length > 0 && locked && locked.defaultMicro > 0) {
                 // Worldwide campaign narrowed by the admin: unlisted countries use the locked default price.
                 const perCountryMicro = { ...locked.perCountryMicro };
                 for (const code of chosen) perCountryMicro[code] ??= locked.defaultMicro;

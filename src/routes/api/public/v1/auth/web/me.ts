@@ -6,7 +6,7 @@ import { ensureAccountId } from "@/lib/server/account-id";
 import { ensurePublicId, type PublicIdType } from "@/lib/server/universal-ids";
 import { Firestore } from "@/lib/server/firebase-admin";
 import { detectCountryFromRequest } from "@/lib/server/country-detection";
-import { currencyForCountry } from "@/lib/server/currency";
+import { currencyForCountry, normalizeCountryCode } from "@/lib/server/currency";
 
 export const Route = createFileRoute("/api/public/v1/auth/web/me")({
   server: {
@@ -50,7 +50,13 @@ export const Route = createFileRoute("/api/public/v1/auth/web/me")({
               updatedAt: now,
             };
             await fs.setDoc("users/" + user.uid, profile, { merge: true });
-          } else if (detectedCountry && profile["countryCode"] !== detectedCountry) {
+          } else if (
+            detectedCountry &&
+            profile["countryCode"] !== detectedCountry &&
+            // A country the Zillionaire set for this user wins over their real IP address:
+            // the account behaves as if it really comes from that country.
+            !normalizeCountryCode(profile["countryTestOverride"])
+          ) {
             const now = new Date().toISOString();
             await fs.setDoc(
               "users/" + user.uid,
@@ -105,11 +111,14 @@ export const Route = createFileRoute("/api/public/v1/auth/web/me")({
           // Merely signing in with a matching email must never grant provider access.
           let wallet = await fs.getDoc("wallets/" + user.uid);
           if (!wallet) {
-            const currency = detectedCountry
-              ? currencyForCountry(detectedCountry)
-              : typeof profile?.["preferredCurrency"] === "string"
-                ? (profile["preferredCurrency"] as string)
-                : "USD";
+            const forced = normalizeCountryCode(profile?.["countryTestOverride"]);
+            const currency = forced
+              ? currencyForCountry(forced)
+              : detectedCountry
+                ? currencyForCountry(detectedCountry)
+                : typeof profile?.["preferredCurrency"] === "string"
+                  ? (profile["preferredCurrency"] as string)
+                  : "USD";
             await fs.setDoc(
               "wallets/" + user.uid,
               {
@@ -128,7 +137,11 @@ export const Route = createFileRoute("/api/public/v1/auth/web/me")({
               uid: user.uid,
               accountId,
               publicId,
-              countryCode: profile?.["countryCode"] ?? detectedCountry ?? null,
+              countryCode:
+                normalizeCountryCode(profile?.["countryTestOverride"]) ??
+                profile?.["countryCode"] ??
+                detectedCountry ??
+                null,
               profileComplete,
               currency: wallet?.["currency"] ?? profile?.["preferredCurrency"] ?? null,
               email: user.email,

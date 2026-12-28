@@ -142,7 +142,10 @@ export const Route = createFileRoute("/api/public/v1/advertise/campaigns")({
             );
           }
           const hasArcon = !!body.arconCertificateUrl && !!body.arconCertificateNumber;
-          if (targets.includes(NIGERIA) && !hasArcon) {
+          // ARCON applies to normal ads only. A producer promoting their own title on BQ SQWAD
+          // TV is not a normal ad, so it shows in Nigeria without a certificate.
+          const isPromotion = body.format === "promo";
+          if (targets.includes(NIGERIA) && !hasArcon && !isPromotion) {
             throw new ApiError(
               400,
               "ARCON_CERTIFICATE_REQUIRED",
@@ -150,7 +153,7 @@ export const Route = createFileRoute("/api/public/v1/advertise/campaigns")({
             );
           }
           // Worldwide ads without an ARCON certificate never show in Nigeria.
-          const excluded = targets.length === 0 && !hasArcon ? [NIGERIA] : [];
+          const excluded = targets.length === 0 && !hasArcon && !isPromotion ? [NIGERIA] : [];
 
           // 3. Producer promotions use the producer's own approved title and its share link.
           let creativeUrl = body.creativeUrl ?? null;

@@ -426,7 +426,9 @@ export function publicCampaignView(campaign: Record<string, unknown> & { __id: s
     placements: pick<string[]>("placements", []),
     platforms: pick<string[]>("platforms", []),
     territoryCodes: pick<string[]>("territoryCodes", []),
-    excludedTerritoryCodes: pick<string[]>("excludedTerritoryCodes", []),
+    excludedTerritoryCodes:
+      campaign["format"] === "promo" ? [] : pick<string[]>("excludedTerritoryCodes", []),
+    paidTerritoryCodes: pick<string[]>("paidTerritoryCodes", pick<string[]>("territoryCodes", [])),
     pausedCountries: pick<string[]>("pausedCountries", []),
     audience: pick<AdAudience>("audience", "everyone"),
     status: pick("status", "PENDING_REVIEW"),

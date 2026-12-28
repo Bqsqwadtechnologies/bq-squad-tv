@@ -112,12 +112,24 @@ export const Route = createFileRoute("/api/public/v1/ads/next")({
           const now = Date.now();
           const eligible = campaigns.filter((campaign) => {
             if (!providerEnabled && campaign["selfServe"] !== true) return false;
+            // Only ads with a usable picture can be shown; skip the rest instead of showing nothing.
+            const picture = campaign["creativeUrl"];
+            if (typeof picture !== "string" || !/^https:\/\//i.test(picture)) return false;
+            const paused = Array.isArray(campaign["pausedCountries"])
+              ? (campaign["pausedCountries"] as string[])
+              : [];
+            if (viewerCountry && paused.includes(viewerCountry)) return false;
+            // Producer promotions are not normal ads: no ARCON needed, so Nigeria sees them too.
+            const rules =
+              campaign["format"] === "promo"
+                ? { ...campaign, excludedTerritoryCodes: [] }
+                : campaign;
             const suitability = isAdPlacementAllowed({
               slot,
               isKidsMode: isKid,
               channelAdultOnly: isAdultChannel,
               device,
-              campaign,
+              campaign: rules,
               adultEligible: profile.adultEligible,
               viewerCountry,
             });

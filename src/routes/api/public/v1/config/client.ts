@@ -6,6 +6,9 @@ import { getPlatformFlags, publicFlags } from "@/lib/server/flags";
 import { currencyForCountry } from "@/lib/server/currency";
 import { headerCountryFromRequest } from "@/lib/server/country-detection";
 import { getPlatformSettings } from "@/lib/server/platform-settings";
+import { optionalViewer } from "@/lib/server/catalog-cache";
+import { viewerCountryFor } from "@/lib/server/residency";
+import { requireUser } from "@/lib/server/api";
 
 function countryFromRequest(request: Request): string | null {
   // Network location only. Browser language (en-US etc.) says nothing about where someone is
@@ -40,7 +43,11 @@ export const Route = createFileRoute("/api/public/v1/config/client")({
             getPlatformSettings(fs),
           ]);
 
-          const detectedCountry = countryFromRequest(request);
+          // Signed-in users get their account country (including a country the Zillionaire set
+          // for them), so prices and currency match as if they really are in that country.
+          const user = await optionalViewer(request, requireUser);
+          const accountCountry = user ? await viewerCountryFor(fs, user.uid, request) : "";
+          const detectedCountry = accountCountry || countryFromRequest(request);
           const currency = currencyForCountry(detectedCountry);
 
           const rawVersions = legal?.["versions"];
@@ -107,7 +114,12 @@ export const Route = createFileRoute("/api/public/v1/config/client")({
                 minimumSessionBalanceMinor: settings.minimumSessionBalanceMinor,
               },
             },
-            { headers: { "cache-control": "private, max-age=60", vary: "cf-ipcountry" } },
+            {
+              headers: {
+                "cache-control": "private, max-age=60",
+                vary: "cf-ipcountry, authorization",
+              },
+            },
           );
         } catch (error) {
           // Settings could not be read (usually the database is unreachable): say why, safely.
@@ -156,7 +168,12 @@ export const Route = createFileRoute("/api/public/v1/config/client")({
                 minimumSessionBalanceMinor: 2500,
               },
             },
-            { headers: { "cache-control": "private, max-age=60", vary: "cf-ipcountry" } },
+            {
+              headers: {
+                "cache-control": "private, max-age=60",
+                vary: "cf-ipcountry, authorization",
+              },
+            },
           );
         }
       },

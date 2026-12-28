@@ -24,6 +24,8 @@ export type Campaign = {
   placements: string[];
   platforms: string[];
   territoryCodes: string[];
+  /** Countries the advertiser paid for (empty = every country). */
+  paidTerritoryCodes?: string[];
   excludedTerritoryCodes: string[];
   status: string;
   reviewNote: string | null;

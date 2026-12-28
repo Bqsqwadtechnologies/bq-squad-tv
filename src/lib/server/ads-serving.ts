@@ -68,6 +68,11 @@ export async function resolveViewer(fs: Firestore, request: Request): Promise<Vi
   };
 }
 
+/** A producer promoting their own approved title (not a paid business ad). */
+export function isProducerPromotion(row: Record<string, unknown>): boolean {
+  return row["format"] === "promo";
+}
+
 export type ServedAd = {
   id: string;
   format: "banner" | "video" | "promo";
@@ -111,7 +116,9 @@ export async function serveAds(
   if (!setting.enabled) return empty;
   if (slot === "app_banner" && platform !== "android") return empty;
   const prices = readPriceConfig(rawPrices);
-  if (!isCountryOpenForAds(prices, viewer.country)) return empty;
+  // A country the Zillionaire switched off gets no ads. When the viewer's country cannot be
+  // worked out, ads that run everywhere still show instead of nothing at all.
+  if (viewer.country && !isCountryOpenForAds(prices, viewer.country)) return empty;
   if (viewer.userDoc) {
     const doc = viewer.userDoc;
     const isKid =
@@ -141,6 +148,9 @@ export async function serveAds(
     const paused = Array.isArray(row["pausedCountries"])
       ? (row["pausedCountries"] as string[])
       : [];
+    // A producer promoting their own title is not a normal ad: it needs no ARCON
+    // certificate, so it also shows to viewers in Nigeria.
+    const rules = isProducerPromotion(row) ? { ...row, excludedTerritoryCodes: [] } : row;
     return (
       Array.isArray(row["platforms"]) &&
       row["platforms"].includes(platform) &&
@@ -148,10 +158,9 @@ export async function serveAds(
       row["placements"].includes(slot) &&
       !!https(row["creativeUrl"]) &&
       (row["format"] !== "video" || !!https(row["videoUrl"])) &&
-      row["advertiserUid"] !== viewer.uid &&
-      !paused.includes(viewer.country) &&
+      !(viewer.country && paused.includes(viewer.country)) &&
       audienceAllows(row, !!viewer.uid) &&
-      isAdSuitableForViewer(row, viewer.adultEligible, viewer.country)
+      isAdSuitableForViewer(rules, viewer.adultEligible, viewer.country)
     );
   });
   // Ads whose end date passed disappear and their unused budget goes back.
@@ -161,17 +170,22 @@ export async function serveAds(
   const ads: ServedAd[] = [];
   for (const row of picked) {
     let viewToken: string | null = null;
-    try {
-      viewToken = await signViewToken({
-        c: row.__id,
-        v: viewer.key,
-        k: viewer.country,
-        s: slot,
-        p: platform,
-        t: Date.now(),
-      });
-    } catch (error) {
-      if (!(error instanceof ApiError)) throw error;
+    // Advertisers (and the admin who approved it) see their own live ad, but their own views
+    // are never counted or charged.
+    const ownAd = !!viewer.uid && row["advertiserUid"] === viewer.uid;
+    if (!ownAd) {
+      try {
+        viewToken = await signViewToken({
+          c: row.__id,
+          v: viewer.key,
+          k: viewer.country,
+          s: slot,
+          p: platform,
+          t: Date.now(),
+        });
+      } catch (error) {
+        if (!(error instanceof ApiError)) throw error;
+      }
     }
     ads.push({
       id: row.__id,

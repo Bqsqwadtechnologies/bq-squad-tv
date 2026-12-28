@@ -13,6 +13,9 @@ export async function requestZillionaireStepUp(
 
   const session = await restoreWebSession();
   if (!session) throw new Error("Sign in to continue.");
+  // Only owners who turned on an authenticator app are asked for its code. Everyone else
+  // confirms sensitive actions (adding money, ads, deletions…) with the password alone.
+  const mfaEnabled = await isAuthenticatorOn(session);
 
   return new Promise<Headers>((resolve, reject) => {
     // Container overlay
@@ -28,7 +31,7 @@ export async function requestZillionaireStepUp(
       <div class="flex items-center justify-between border-b border-white/10 pb-3">
         <div>
           <h3 class="font-bold text-white text-base">Owner Step-Up Verification</h3>
-          <p class="text-xs text-blue-200/60 mt-0.5">High-privilege operation requires credential confirmation</p>
+          <p class="text-xs text-blue-200/60 mt-0.5">${mfaEnabled ? "Enter your access password and authenticator code" : "Enter your access password to continue"}</p>
         </div>
         <button id="step-up-close" class="text-blue-200/60 hover:text-white p-1 rounded-lg">✕</button>
       </div>
@@ -47,18 +50,23 @@ export async function requestZillionaireStepUp(
             class="w-full rounded-xl border border-white/10 bg-white/5 p-2.5 text-sm text-white placeholder-blue-200/40 focus:border-cyan-400 focus:outline-none"
           />
         </div>
-        <div>
+        ${
+          mfaEnabled
+            ? `<div>
           <label class="block text-xs font-medium text-blue-200/70 mb-1">Six-Digit Authenticator Code (TOTP)</label>
           <input
             id="step-up-code"
             type="text"
             required
+            inputmode="numeric"
             pattern="[0-9]{6}"
             maxlength="6"
             placeholder="000000"
             class="w-full rounded-xl border border-white/10 bg-white/5 p-2.5 text-sm text-white text-center font-mono tracking-widest placeholder-blue-200/40 focus:border-cyan-400 focus:outline-none"
           />
-        </div>
+        </div>`
+            : ""
+        }
         <div class="flex justify-end gap-2 pt-2">
           <button
             type="button"
@@ -91,7 +99,7 @@ export async function requestZillionaireStepUp(
     const cancelBtn = modal.querySelector("#step-up-cancel") as HTMLButtonElement;
     const form = modal.querySelector("#step-up-form") as HTMLFormElement;
     const passInput = modal.querySelector("#step-up-password") as HTMLInputElement;
-    const codeInput = modal.querySelector("#step-up-code") as HTMLInputElement;
+    const codeInput = modal.querySelector("#step-up-code") as HTMLInputElement | null;
     const errorBox = modal.querySelector("#step-up-error") as HTMLDivElement;
     const submitBtn = modal.querySelector("#step-up-submit") as HTMLButtonElement;
 
@@ -114,9 +122,9 @@ export async function requestZillionaireStepUp(
     form.onsubmit = async (e) => {
       e.preventDefault();
       const password = passInput.value;
-      const code = codeInput.value.trim();
+      const code = codeInput?.value.trim() ?? "";
 
-      if (!password || !code) return;
+      if (!password || (mfaEnabled && !code)) return;
 
       submitBtn.disabled = true;
       submitBtn.textContent = "Verifying...";
@@ -129,7 +137,7 @@ export async function requestZillionaireStepUp(
         const response = await fetch("/api/public/v1/zillionaire/access/step-up", {
           method: "POST",
           headers,
-          body: JSON.stringify({ password, code, scope, reason }),
+          body: JSON.stringify({ password, ...(code ? { code } : {}), scope, reason }),
         });
 
         const data = (await response.json()) as {
@@ -154,6 +162,20 @@ export async function requestZillionaireStepUp(
       }
     };
   });
+}
+
+async function isAuthenticatorOn(session: string): Promise<boolean> {
+  try {
+    const response = await fetch("/api/public/v1/zillionaire/access/status", {
+      headers: await getWebAuthHeaders(session),
+      cache: "no-store",
+    });
+    if (!response.ok) return false;
+    const data = (await response.json()) as { mfaEnabled?: boolean };
+    return data.mfaEnabled === true;
+  } catch {
+    return false;
+  }
 }
 
 function escapeHtml(str: string): string {

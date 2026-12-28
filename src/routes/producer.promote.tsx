@@ -416,8 +416,6 @@ function PromoteForm({
   const [days, setDays] = useState(Math.min(30, prices.maxDurationDays));
   const [countries, setCountries] = useState<string[]>([]);
   const [posterUrl, setPosterUrl] = useState(title.posterUrl ?? "");
-  const [arconUrl, setArconUrl] = useState("");
-  const [arconNo, setArconNo] = useState("");
   const [platforms, setPlatforms] = useState<Array<"web" | "android">>(["web", "android"]);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [busy, setBusy] = useState(false);
@@ -430,7 +428,6 @@ function PromoteForm({
         .sort((a, b) => countryName(a).localeCompare(countryName(b))),
     [prices],
   );
-  const needsArcon = countries.includes("NG");
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -460,8 +457,8 @@ function PromoteForm({
           viewsTarget: views,
           durationDays: days,
           platforms,
-          arconCertificateUrl: needsArcon ? arconUrl.trim() || null : null,
-          arconCertificateNumber: needsArcon ? arconNo.trim() || null : null,
+          arconCertificateUrl: null,
+          arconCertificateNumber: null,
           acceptTerms: true,
         }),
       });
@@ -532,8 +529,8 @@ function PromoteForm({
       </div>
       <div>
         <p className="text-sm font-semibold">
-          Countries (none selected = every country that allows ads
-          {needsArcon ? "" : ", except Nigeria unless you add an ARCON certificate"})
+          Countries (none selected = every country that allows ads, Nigeria included — promoting
+          your own title needs no ARCON certificate)
         </p>
         <div className="mt-2 flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
           {enabled.map((code) => (
@@ -554,29 +551,6 @@ function PromoteForm({
           ))}
         </div>
       </div>
-      {needsArcon && (
-        <div className="grid gap-3 rounded-xl bg-amber-50 p-4 text-amber-900 sm:grid-cols-2">
-          <p className="sm:col-span-2 text-sm">
-            Ads shown in Nigeria need an ARCON Certificate of Approval to Advertise.
-          </p>
-          <label className="text-sm font-semibold">
-            ARCON certificate link (https)
-            <input
-              className={`${input} mt-1`}
-              value={arconUrl}
-              onChange={(e) => setArconUrl(e.target.value)}
-            />
-          </label>
-          <label className="text-sm font-semibold">
-            ARCON certificate number
-            <input
-              className={`${input} mt-1`}
-              value={arconNo}
-              onChange={(e) => setArconNo(e.target.value)}
-            />
-          </label>
-        </div>
-      )}
       <div className="flex gap-4 text-sm">
         {(["web", "android"] as const).map((p) => (
           <label key={p} className="flex items-center gap-2">
@@ -614,12 +588,7 @@ function PromoteForm({
       </label>
       <button
         type="button"
-        disabled={
-          busy ||
-          !accept ||
-          platforms.length === 0 ||
-          (needsArcon && (!arconUrl || arconNo.length < 3))
-        }
+        disabled={busy || !accept || platforms.length === 0}
         onClick={() => void submit()}
         className="min-h-11 rounded-xl bg-primary px-6 text-sm font-bold text-primary-foreground disabled:opacity-50"
       >

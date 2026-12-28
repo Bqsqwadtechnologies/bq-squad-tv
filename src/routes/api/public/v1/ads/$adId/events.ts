@@ -50,11 +50,11 @@ export const Route = createFileRoute("/api/public/v1/ads/$adId/events")({
             );
           }
           const profile = await getUserProfile(fs, user.uid);
-          const viewerCountry =
-            campaign["selfServe"] === true
-              ? (await viewerCountryFor(fs, user.uid, request)) || ""
-              : (request.headers.get("cf-ipcountry")?.trim().toUpperCase() ?? "");
-          if (!isAdSuitableForViewer(campaign, profile.adultEligible, viewerCountry)) {
+          // Always the account country, so a country the Zillionaire set for this user counts.
+          const viewerCountry = (await viewerCountryFor(fs, user.uid, request)) || "";
+          const rules =
+            campaign["format"] === "promo" ? { ...campaign, excludedTerritoryCodes: [] } : campaign;
+          if (!isAdSuitableForViewer(rules, profile.adultEligible, viewerCountry)) {
             throw new ApiError(
               403,
               "AD_NOT_ELIGIBLE",

@@ -67,7 +67,9 @@ export const Route = createFileRoute("/api/public/v1/profile/complete")({
           // during the former manual-selection flow. Keep the saved value only
           // when the request cannot be geolocated.
           const detectedCountry = await detectCountryFromRequest(request);
-          const nextCountry = detectedCountry ?? currentCountry;
+          // A country the Zillionaire set for this user always wins over the IP address.
+          const forcedCountry = normalizeCountryCode(existingProfile?.["countryTestOverride"]);
+          const nextCountry = forcedCountry ?? detectedCountry ?? currentCountry;
           const existingCurrency =
             typeof existingWallet?.["currency"] === "string"
               ? (existingWallet["currency"] as string)

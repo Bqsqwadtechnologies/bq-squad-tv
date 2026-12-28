@@ -175,7 +175,11 @@ function HomePage() {
         })();
         // Avoid an unhandled rejection if an earlier step fails before this is awaited.
         catalogRequest.catch(() => undefined);
-        const configRes = await fetch("/api/public/v1/config/client", { cache: "no-store" });
+        const configToken = await restoreWebSession();
+        const configRes = await fetch("/api/public/v1/config/client", {
+          headers: configToken ? await getWebAuthHeaders(configToken) : {},
+          cache: "no-store",
+        });
         if (configRes.ok) {
           const cfg = (await configRes.json()) as { currencySymbol?: string };
           if (active && cfg.currencySymbol) {

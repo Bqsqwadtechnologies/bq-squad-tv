@@ -78,7 +78,13 @@ function SearchPage() {
   >([]);
 
   useEffect(() => {
-    fetch("/api/public/v1/config/client", { cache: "no-store" })
+    restoreWebSession()
+      .then(async (session) =>
+        fetch("/api/public/v1/config/client", {
+          headers: session ? await getWebAuthHeaders(session) : {},
+          cache: "no-store",
+        }),
+      )
       .then((res) => (res.ok ? res.json() : {}))
       .then((cfg: { currencySymbol?: string }) => {
         if (cfg.currencySymbol) setCurrencySymbol(cfg.currencySymbol);
