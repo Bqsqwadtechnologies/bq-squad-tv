@@ -1,6 +1,6 @@
 # BQ SQWAD TV — Build Plan (for owner review)
 
-**Status:** DRAFT — waiting for owner approval. No item below is built yet unless it says "Already exists".
+**Status:** APPROVED by owner on 29 Dec 2026 (decisions recorded in section 11). No item below is built yet unless it says "Already exists".
 **Covers:** TV app (Android / Android TV) and website, plus the Zillionaire dashboard.
 **Rule for every item:** it must work end to end and show **real data only**. If something is not measured, the screen says "Not measured" or stays empty. No sample, demo or made-up numbers.
 
@@ -43,8 +43,7 @@ The chosen agreement is **attached to the movie** and shows as "Agreement" on th
 
 ## 2. Producer pricing
 
-**Recommendation:** producers do **not** set viewer prices. BQ SQWAD keeps one per-minute price per country (already in Zillionaire → Pricing). This keeps prices fair and simple for viewers, avoids confusing price wars, and keeps payments consistent.
-The producer's control is their **revenue share percentage** (section 4), not the viewer price. Producer pricing can be added later if wanted. → See Decision D1.
+**Decided (D1):** producers do **not** set viewer prices, and they do **not** set their own percentage either. BQ SQWAD keeps one per-minute price per country (already in Zillionaire → Pricing) and Zillionaire alone sets each movie's producer percentage (section 4). Producers can only **see** their percentage and earnings.
 
 ---
 
@@ -60,7 +59,8 @@ The producer's control is their **revenue share percentage** (section 4), not th
 
 - Already exists: Zillionaire can set the producer share % when **approving** a movie (`producerSharePercent`).
 - **To add:** change the % on a movie that is **already live**, from Zillionaire → Movies / Approvals. The change applies only to minutes watched **after** the change (past earnings stay as they were). Every change is logged (who, when, old %, new %), and the producer gets a notification plus sees the current % on their dashboard.
-- **To add:** a default producer share % setting (used when none is set on a movie), editable in Zillionaire.
+- **To add:** a default producer share setting of **50%** (used when none is set on a movie), editable in Zillionaire.
+- Producers **cannot** change their percentage. The producer dashboard, the upload page and the agreement all state: "Your share starts at 50%. BQ SQWAD TV may raise or lower it for a movie, for example for promoted or exclusive titles. You will be told before any change, and it only affects future earnings." The agreement uses the same wording.
 
 ---
 
@@ -68,7 +68,7 @@ The producer's control is their **revenue share percentage** (section 4), not th
 
 - Today the trailer is optional. **Change:** a movie cannot be submitted for approval without a trailer (an uploaded trailer file or trailer link).
 - Clear message on the upload page: "A trailer is required. It plays on the home screen and in promotions."
-- Existing live movies without a trailer: listed in Zillionaire so the team can ask producers to add one (they stay live meanwhile). → Decision D3.
+- **Decided (D3):** existing live movies without a trailer **stay live**. They are listed in Zillionaire so the team can ask producers to add one. Until then they appear in the promoted card with their poster image instead of a trailer.
 
 ---
 
@@ -86,7 +86,7 @@ The producer's control is their **revenue share percentage** (section 4), not th
 ### 6b. Numbered "Top Rated" row (horizontal)
 - A horizontal, scrollable row of **numbered** movie cards (1, 2, 3 …) ranked by star rating.
 - Each card shows: feature photo (uploaded poster), movie name, producer name, star rating, and a working **Play** button.
-- Ranking uses real ratings only, with a minimum number of ratings so a single 5-star vote cannot jump to #1. → Decision D2.
+- **Decided (D2):** rank by real star ratings, favouring **newer** movies: the newest movies with the highest ratings come first, so a well-rated new release can reach the top instead of old titles holding the spots forever. A movie needs at least 10 ratings to be ranked, so one 5-star vote cannot put it at #1. The promoted card's "highest rated" part uses the same ranking.
 - The same horizontal style is also used for rows placed between other sections of the home page.
 
 ### 6c. Data source
@@ -145,11 +145,11 @@ Each must be made real or clearly show "not measured / no data yet". Nothing fak
 
 ---
 
-## 11. Decisions needed from the owner
+## 11. Owner decisions (29 Dec 2026)
 
-- **D1 — Pricing:** Keep BQ SQWAD setting viewer prices (recommended), or let producers set their own?
-- **D2 — Top-rated ranking:** Minimum number of ratings before a movie can rank (suggested: 10)?
-- **D3 — Old movies with no trailer:** Keep them live and ask producers to add one (recommended), or hide them until a trailer is added?
-- **D4 — Licence type:** Non-exclusive licence (recommended; producer can also share elsewhere) or exclusive?
-- **D5 — Default producer share %:** What percentage should new movies get if none is set?
-- **D6 — Lawyer review:** Who reviews the agreement text before it goes live?
+- **D1 — Pricing and percentage:** BQ SQWAD sets viewer prices. Producers do not set prices or their percentage. Zillionaire sets the percentage.
+- **D2 — Top-rated ranking:** newest movies with the highest ratings rank first. A movie needs at least 10 ratings to be ranked (the number can be changed in Zillionaire).
+- **D3 — Old movies without a trailer:** stay live.
+- **D4 — Licence type:** non-exclusive (planned default; owner can change).
+- **D5 — Default producer share:** 50%. Zillionaire can raise or lower it per movie, and producers are told it can change.
+- **D6 — Lawyer review:** still open. The agreement text must be reviewed before it goes live.
