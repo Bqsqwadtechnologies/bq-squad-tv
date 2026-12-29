@@ -49,6 +49,7 @@ import { Route as HelpDataProtectionRouteImport } from './routes/help.data-prote
 import { Route as LegalSlugRouteImport } from './routes/legal.$slug'
 import { Route as PSlugRouteImport } from './routes/p.$slug'
 import { Route as ProducerIndexRouteImport } from './routes/producer.index'
+import { Route as ProducerAgreementsRouteImport } from './routes/producer.agreements'
 import { Route as ProducerChannelsRouteImport } from './routes/producer.channels'
 import { Route as ProducerCollaborationsRouteImport } from './routes/producer.collaborations'
 import { Route as ProducerDocsRouteImport } from './routes/producer.docs'
@@ -278,6 +279,7 @@ import { Route as ApiPublicV1NotificationsNotificationIdReadRouteImport } from '
 import { Route as ApiPublicV1PaymentsPaystackInitializeRouteImport } from './routes/api/public/v1/payments/paystack/initialize'
 import { Route as ApiPublicV1PaymentsPaystackVerifyRouteImport } from './routes/api/public/v1/payments/paystack/verify'
 import { Route as ApiPublicV1PaymentsPaystackWebhookRouteImport } from './routes/api/public/v1/payments/paystack/webhook'
+import { Route as ApiPublicV1ProducerAgreementsIndexRouteImport } from './routes/api/public/v1/producer/agreements/index'
 import { Route as ApiPublicV1ProducerCollaborationsIndexRouteImport } from './routes/api/public/v1/producer/collaborations/index'
 import { Route as ApiPublicV1ProducerLifecycleNameChangeRouteImport } from './routes/api/public/v1/producer/lifecycle/name-change'
 import { Route as ApiPublicV1ProducerPayoutsRequestRouteImport } from './routes/api/public/v1/producer/payouts/request'
@@ -419,6 +421,7 @@ import { Route as ApiPublicV1AdvertiseUploadsUploadIdCompleteRouteImport } from 
 import { Route as ApiPublicV1AuthWebHandoffRedeemRouteImport } from './routes/api/public/v1/auth/web/handoff/redeem'
 import { Route as ApiPublicV1AuthWebSessionLogoutRouteImport } from './routes/api/public/v1/auth/web/session/logout'
 import { Route as ApiPublicV1AuthWebSessionRefreshRouteImport } from './routes/api/public/v1/auth/web/session/refresh'
+import { Route as ApiPublicV1ProducerAgreementsAgreementIdPdfRouteImport } from './routes/api/public/v1/producer/agreements/$agreementId/pdf'
 import { Route as ApiPublicV1ProducerChannelsChannelIdAssetsRouteImport } from './routes/api/public/v1/producer/channels/$channelId/assets'
 import { Route as ApiPublicV1ProducerChannelsChannelIdScheduleRouteImport } from './routes/api/public/v1/producer/channels/$channelId/schedule'
 import { Route as ApiPublicV1ProducerChannelsChannelIdTeamRouteImport } from './routes/api/public/v1/producer/channels/$channelId/team'
@@ -675,6 +678,11 @@ const PSlugRoute = PSlugRouteImport.update({
 const ProducerIndexRoute = ProducerIndexRouteImport.update({
   id: '/producer/',
   path: '/producer/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProducerAgreementsRoute = ProducerAgreementsRouteImport.update({
+  id: '/producer/agreements',
+  path: '/producer/agreements',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProducerChannelsRoute = ProducerChannelsRouteImport.update({
@@ -1956,6 +1964,12 @@ const ApiPublicV1PaymentsPaystackWebhookRoute =
     path: '/api/public/v1/payments/paystack/webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1ProducerAgreementsIndexRoute =
+  ApiPublicV1ProducerAgreementsIndexRouteImport.update({
+    id: '/api/public/v1/producer/agreements/',
+    path: '/api/public/v1/producer/agreements/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1ProducerCollaborationsIndexRoute =
   ApiPublicV1ProducerCollaborationsIndexRouteImport.update({
     id: '/api/public/v1/producer/collaborations/',
@@ -2802,6 +2816,12 @@ const ApiPublicV1AuthWebSessionRefreshRoute =
     path: '/refresh',
     getParentRoute: () => ApiPublicV1AuthWebSessionRoute,
   } as any)
+const ApiPublicV1ProducerAgreementsAgreementIdPdfRoute =
+  ApiPublicV1ProducerAgreementsAgreementIdPdfRouteImport.update({
+    id: '/api/public/v1/producer/agreements/$agreementId/pdf',
+    path: '/api/public/v1/producer/agreements/$agreementId/pdf',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1ProducerChannelsChannelIdAssetsRoute =
   ApiPublicV1ProducerChannelsChannelIdAssetsRouteImport.update({
     id: '/$channelId/assets',
@@ -3185,6 +3205,7 @@ export interface FileRoutesByFullPath {
   '/help/data-protection': typeof HelpDataProtectionRoute
   '/legal/$slug': typeof LegalSlugRoute
   '/p/$slug': typeof PSlugRoute
+  '/producer/agreements': typeof ProducerAgreementsRoute
   '/producer/channels': typeof ProducerChannelsRouteWithChildren
   '/producer/collaborations': typeof ProducerCollaborationsRoute
   '/producer/docs': typeof ProducerDocsRoute
@@ -3523,6 +3544,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/zillionaire/trending/promotions': typeof ApiPublicV1ZillionaireTrendingPromotionsRoute
   '/api/public/v1/zillionaire/workers/$workerId': typeof ApiPublicV1ZillionaireWorkersWorkerIdRoute
   '/api/public/v1/auth/devices/': typeof ApiPublicV1AuthDevicesIndexRoute
+  '/api/public/v1/producer/agreements/': typeof ApiPublicV1ProducerAgreementsIndexRoute
   '/api/public/v1/producer/collaborations/': typeof ApiPublicV1ProducerCollaborationsIndexRoute
   '/api/public/v1/producer/uploads/': typeof ApiPublicV1ProducerUploadsIndexRoute
   '/api/public/v1/reminders/titles/': typeof ApiPublicV1RemindersTitlesIndexRoute
@@ -3556,6 +3578,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/auth/web/handoff/redeem': typeof ApiPublicV1AuthWebHandoffRedeemRoute
   '/api/public/v1/auth/web/session/logout': typeof ApiPublicV1AuthWebSessionLogoutRoute
   '/api/public/v1/auth/web/session/refresh': typeof ApiPublicV1AuthWebSessionRefreshRoute
+  '/api/public/v1/producer/agreements/$agreementId/pdf': typeof ApiPublicV1ProducerAgreementsAgreementIdPdfRoute
   '/api/public/v1/producer/channels/$channelId/assets': typeof ApiPublicV1ProducerChannelsChannelIdAssetsRoute
   '/api/public/v1/producer/channels/$channelId/schedule': typeof ApiPublicV1ProducerChannelsChannelIdScheduleRouteWithChildren
   '/api/public/v1/producer/channels/$channelId/team': typeof ApiPublicV1ProducerChannelsChannelIdTeamRoute
@@ -3654,6 +3677,7 @@ export interface FileRoutesByTo {
   '/help/data-protection': typeof HelpDataProtectionRoute
   '/legal/$slug': typeof LegalSlugRoute
   '/p/$slug': typeof PSlugRoute
+  '/producer/agreements': typeof ProducerAgreementsRoute
   '/producer/channels': typeof ProducerChannelsRouteWithChildren
   '/producer/collaborations': typeof ProducerCollaborationsRoute
   '/producer/docs': typeof ProducerDocsRoute
@@ -3991,6 +4015,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/zillionaire/trending/promotions': typeof ApiPublicV1ZillionaireTrendingPromotionsRoute
   '/api/public/v1/zillionaire/workers/$workerId': typeof ApiPublicV1ZillionaireWorkersWorkerIdRoute
   '/api/public/v1/auth/devices': typeof ApiPublicV1AuthDevicesIndexRoute
+  '/api/public/v1/producer/agreements': typeof ApiPublicV1ProducerAgreementsIndexRoute
   '/api/public/v1/producer/collaborations': typeof ApiPublicV1ProducerCollaborationsIndexRoute
   '/api/public/v1/producer/uploads': typeof ApiPublicV1ProducerUploadsIndexRoute
   '/api/public/v1/reminders/titles': typeof ApiPublicV1RemindersTitlesIndexRoute
@@ -4024,6 +4049,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/auth/web/handoff/redeem': typeof ApiPublicV1AuthWebHandoffRedeemRoute
   '/api/public/v1/auth/web/session/logout': typeof ApiPublicV1AuthWebSessionLogoutRoute
   '/api/public/v1/auth/web/session/refresh': typeof ApiPublicV1AuthWebSessionRefreshRoute
+  '/api/public/v1/producer/agreements/$agreementId/pdf': typeof ApiPublicV1ProducerAgreementsAgreementIdPdfRoute
   '/api/public/v1/producer/channels/$channelId/assets': typeof ApiPublicV1ProducerChannelsChannelIdAssetsRoute
   '/api/public/v1/producer/channels/$channelId/schedule': typeof ApiPublicV1ProducerChannelsChannelIdScheduleRouteWithChildren
   '/api/public/v1/producer/channels/$channelId/team': typeof ApiPublicV1ProducerChannelsChannelIdTeamRoute
@@ -4123,6 +4149,7 @@ export interface FileRoutesById {
   '/help/data-protection': typeof HelpDataProtectionRoute
   '/legal/$slug': typeof LegalSlugRoute
   '/p/$slug': typeof PSlugRoute
+  '/producer/agreements': typeof ProducerAgreementsRoute
   '/producer/channels': typeof ProducerChannelsRouteWithChildren
   '/producer/collaborations': typeof ProducerCollaborationsRoute
   '/producer/docs': typeof ProducerDocsRoute
@@ -4461,6 +4488,7 @@ export interface FileRoutesById {
   '/api/public/v1/zillionaire/trending/promotions': typeof ApiPublicV1ZillionaireTrendingPromotionsRoute
   '/api/public/v1/zillionaire/workers/$workerId': typeof ApiPublicV1ZillionaireWorkersWorkerIdRoute
   '/api/public/v1/auth/devices/': typeof ApiPublicV1AuthDevicesIndexRoute
+  '/api/public/v1/producer/agreements/': typeof ApiPublicV1ProducerAgreementsIndexRoute
   '/api/public/v1/producer/collaborations/': typeof ApiPublicV1ProducerCollaborationsIndexRoute
   '/api/public/v1/producer/uploads/': typeof ApiPublicV1ProducerUploadsIndexRoute
   '/api/public/v1/reminders/titles/': typeof ApiPublicV1RemindersTitlesIndexRoute
@@ -4494,6 +4522,7 @@ export interface FileRoutesById {
   '/api/public/v1/auth/web/handoff/redeem': typeof ApiPublicV1AuthWebHandoffRedeemRoute
   '/api/public/v1/auth/web/session/logout': typeof ApiPublicV1AuthWebSessionLogoutRoute
   '/api/public/v1/auth/web/session/refresh': typeof ApiPublicV1AuthWebSessionRefreshRoute
+  '/api/public/v1/producer/agreements/$agreementId/pdf': typeof ApiPublicV1ProducerAgreementsAgreementIdPdfRoute
   '/api/public/v1/producer/channels/$channelId/assets': typeof ApiPublicV1ProducerChannelsChannelIdAssetsRoute
   '/api/public/v1/producer/channels/$channelId/schedule': typeof ApiPublicV1ProducerChannelsChannelIdScheduleRouteWithChildren
   '/api/public/v1/producer/channels/$channelId/team': typeof ApiPublicV1ProducerChannelsChannelIdTeamRoute
@@ -4594,6 +4623,7 @@ export interface FileRouteTypes {
     | '/help/data-protection'
     | '/legal/$slug'
     | '/p/$slug'
+    | '/producer/agreements'
     | '/producer/channels'
     | '/producer/collaborations'
     | '/producer/docs'
@@ -4932,6 +4962,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/trending/promotions'
     | '/api/public/v1/zillionaire/workers/$workerId'
     | '/api/public/v1/auth/devices/'
+    | '/api/public/v1/producer/agreements/'
     | '/api/public/v1/producer/collaborations/'
     | '/api/public/v1/producer/uploads/'
     | '/api/public/v1/reminders/titles/'
@@ -4965,6 +4996,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/auth/web/handoff/redeem'
     | '/api/public/v1/auth/web/session/logout'
     | '/api/public/v1/auth/web/session/refresh'
+    | '/api/public/v1/producer/agreements/$agreementId/pdf'
     | '/api/public/v1/producer/channels/$channelId/assets'
     | '/api/public/v1/producer/channels/$channelId/schedule'
     | '/api/public/v1/producer/channels/$channelId/team'
@@ -5063,6 +5095,7 @@ export interface FileRouteTypes {
     | '/help/data-protection'
     | '/legal/$slug'
     | '/p/$slug'
+    | '/producer/agreements'
     | '/producer/channels'
     | '/producer/collaborations'
     | '/producer/docs'
@@ -5400,6 +5433,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/trending/promotions'
     | '/api/public/v1/zillionaire/workers/$workerId'
     | '/api/public/v1/auth/devices'
+    | '/api/public/v1/producer/agreements'
     | '/api/public/v1/producer/collaborations'
     | '/api/public/v1/producer/uploads'
     | '/api/public/v1/reminders/titles'
@@ -5433,6 +5467,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/auth/web/handoff/redeem'
     | '/api/public/v1/auth/web/session/logout'
     | '/api/public/v1/auth/web/session/refresh'
+    | '/api/public/v1/producer/agreements/$agreementId/pdf'
     | '/api/public/v1/producer/channels/$channelId/assets'
     | '/api/public/v1/producer/channels/$channelId/schedule'
     | '/api/public/v1/producer/channels/$channelId/team'
@@ -5531,6 +5566,7 @@ export interface FileRouteTypes {
     | '/help/data-protection'
     | '/legal/$slug'
     | '/p/$slug'
+    | '/producer/agreements'
     | '/producer/channels'
     | '/producer/collaborations'
     | '/producer/docs'
@@ -5869,6 +5905,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/trending/promotions'
     | '/api/public/v1/zillionaire/workers/$workerId'
     | '/api/public/v1/auth/devices/'
+    | '/api/public/v1/producer/agreements/'
     | '/api/public/v1/producer/collaborations/'
     | '/api/public/v1/producer/uploads/'
     | '/api/public/v1/reminders/titles/'
@@ -5902,6 +5939,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/auth/web/handoff/redeem'
     | '/api/public/v1/auth/web/session/logout'
     | '/api/public/v1/auth/web/session/refresh'
+    | '/api/public/v1/producer/agreements/$agreementId/pdf'
     | '/api/public/v1/producer/channels/$channelId/assets'
     | '/api/public/v1/producer/channels/$channelId/schedule'
     | '/api/public/v1/producer/channels/$channelId/team'
@@ -6000,6 +6038,7 @@ export interface RootRouteChildren {
   ContentAssetIdRoute: typeof ContentAssetIdRoute
   LegalSlugRoute: typeof LegalSlugRoute
   PSlugRoute: typeof PSlugRoute
+  ProducerAgreementsRoute: typeof ProducerAgreementsRoute
   ProducerChannelsRoute: typeof ProducerChannelsRouteWithChildren
   ProducerCollaborationsRoute: typeof ProducerCollaborationsRoute
   ProducerDocsRoute: typeof ProducerDocsRoute
@@ -6311,6 +6350,7 @@ export interface RootRouteChildren {
   ApiPublicV1ZillionaireTrendingConfigRoute: typeof ApiPublicV1ZillionaireTrendingConfigRoute
   ApiPublicV1ZillionaireTrendingPromotionsRoute: typeof ApiPublicV1ZillionaireTrendingPromotionsRoute
   ApiPublicV1AuthDevicesIndexRoute: typeof ApiPublicV1AuthDevicesIndexRoute
+  ApiPublicV1ProducerAgreementsIndexRoute: typeof ApiPublicV1ProducerAgreementsIndexRoute
   ApiPublicV1ProducerCollaborationsIndexRoute: typeof ApiPublicV1ProducerCollaborationsIndexRoute
   ApiPublicV1ProducerUploadsIndexRoute: typeof ApiPublicV1ProducerUploadsIndexRoute
   ApiPublicV1RemindersTitlesIndexRoute: typeof ApiPublicV1RemindersTitlesIndexRoute
@@ -6337,6 +6377,7 @@ export interface RootRouteChildren {
   ApiPublicV1ZillionaireSupportIndexRoute: typeof ApiPublicV1ZillionaireSupportIndexRoute
   ApiPublicV1ZillionaireUploadIndexRoute: typeof ApiPublicV1ZillionaireUploadIndexRoute
   ApiPublicV1ZillionaireUsersIndexRoute: typeof ApiPublicV1ZillionaireUsersIndexRoute
+  ApiPublicV1ProducerAgreementsAgreementIdPdfRoute: typeof ApiPublicV1ProducerAgreementsAgreementIdPdfRoute
   ApiPublicV1ProducerContentAssetsAssetIdAppealRoute: typeof ApiPublicV1ProducerContentAssetsAssetIdAppealRoute
   ApiPublicV1SessionsSessionIdReplicaNextRoute: typeof ApiPublicV1SessionsSessionIdReplicaNextRoute
   ApiPublicV1WorkerJobsAssetIdCompleteRoute: typeof ApiPublicV1WorkerJobsAssetIdCompleteRoute
@@ -6660,6 +6701,13 @@ declare module '@tanstack/react-router' {
       path: '/producer'
       fullPath: '/producer/'
       preLoaderRoute: typeof ProducerIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/producer/agreements': {
+      id: '/producer/agreements'
+      path: '/producer/agreements'
+      fullPath: '/producer/agreements'
+      preLoaderRoute: typeof ProducerAgreementsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/producer/channels': {
@@ -8265,6 +8313,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1PaymentsPaystackWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/producer/agreements/': {
+      id: '/api/public/v1/producer/agreements/'
+      path: '/api/public/v1/producer/agreements'
+      fullPath: '/api/public/v1/producer/agreements/'
+      preLoaderRoute: typeof ApiPublicV1ProducerAgreementsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/producer/collaborations/': {
       id: '/api/public/v1/producer/collaborations/'
       path: '/api/public/v1/producer/collaborations'
@@ -9252,6 +9307,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1AuthWebSessionRefreshRouteImport
       parentRoute: typeof ApiPublicV1AuthWebSessionRoute
     }
+    '/api/public/v1/producer/agreements/$agreementId/pdf': {
+      id: '/api/public/v1/producer/agreements/$agreementId/pdf'
+      path: '/api/public/v1/producer/agreements/$agreementId/pdf'
+      fullPath: '/api/public/v1/producer/agreements/$agreementId/pdf'
+      preLoaderRoute: typeof ApiPublicV1ProducerAgreementsAgreementIdPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/producer/channels/$channelId/assets': {
       id: '/api/public/v1/producer/channels/$channelId/assets'
       path: '/$channelId/assets'
@@ -10133,6 +10195,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContentAssetIdRoute: ContentAssetIdRoute,
   LegalSlugRoute: LegalSlugRoute,
   PSlugRoute: PSlugRoute,
+  ProducerAgreementsRoute: ProducerAgreementsRoute,
   ProducerChannelsRoute: ProducerChannelsRouteWithChildren,
   ProducerCollaborationsRoute: ProducerCollaborationsRoute,
   ProducerDocsRoute: ProducerDocsRoute,
@@ -10550,6 +10613,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1ZillionaireTrendingPromotionsRoute:
     ApiPublicV1ZillionaireTrendingPromotionsRoute,
   ApiPublicV1AuthDevicesIndexRoute: ApiPublicV1AuthDevicesIndexRoute,
+  ApiPublicV1ProducerAgreementsIndexRoute:
+    ApiPublicV1ProducerAgreementsIndexRoute,
   ApiPublicV1ProducerCollaborationsIndexRoute:
     ApiPublicV1ProducerCollaborationsIndexRoute,
   ApiPublicV1ProducerUploadsIndexRoute: ApiPublicV1ProducerUploadsIndexRoute,
@@ -10598,6 +10663,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1ZillionaireUploadIndexRoute:
     ApiPublicV1ZillionaireUploadIndexRoute,
   ApiPublicV1ZillionaireUsersIndexRoute: ApiPublicV1ZillionaireUsersIndexRoute,
+  ApiPublicV1ProducerAgreementsAgreementIdPdfRoute:
+    ApiPublicV1ProducerAgreementsAgreementIdPdfRoute,
   ApiPublicV1ProducerContentAssetsAssetIdAppealRoute:
     ApiPublicV1ProducerContentAssetsAssetIdAppealRoute,
   ApiPublicV1SessionsSessionIdReplicaNextRoute:

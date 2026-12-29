@@ -175,6 +175,11 @@ export const CONSOLE_PAGE_HELP: Record<string, { description: string; keywords: 
     description: "Share links for your titles and paid promotion from your ads account.",
     keywords: "promote promotion ads advertise share link views boost",
   },
+  "/producer/agreements": {
+    description:
+      "Your licence agreement, filled in from your verified details. Sign it, download the PDF, add a movie agreement or attach one to a title.",
+    keywords: "agreement contract licence license sign signature pdf addendum terms",
+  },
   "/producer/file-box": {
     description: "All your uploaded videos. Reuse one instead of uploading it again.",
     keywords: "file box files videos library duplicate reuse",
@@ -1134,6 +1139,12 @@ export function ConsoleShell({
             label: "Team & Scopes",
             href: "/producer/team",
             icon: Users,
+          },
+          {
+            id: "producer-agreements",
+            label: "Agreements",
+            href: "/producer/agreements",
+            icon: FileText,
           },
           {
             id: "producer-terms",

@@ -1089,6 +1089,62 @@ function ApprovalsInboxBody({ token, account }: { token: string; account: Consol
               </div>
             )}
 
+            {/* Signed producer agreement attached to the title */}
+            {activeItem.id !== "bulk" &&
+              activeItem.details["agreement"] !== undefined &&
+              (() => {
+                const ag = (activeItem.details["agreement"] as Record<string, unknown>) || {};
+                const attached = ag["attached"] === true;
+                const required = ag["required"] !== false;
+                return (
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-3.5 space-y-2 text-xs">
+                    <p className="font-bold text-cyan-300">Agreement</p>
+                    {attached ? (
+                      <>
+                        <p className="text-emerald-400 font-bold">
+                          {ag["type"] === "title_addendum"
+                            ? "Movie Licence Addendum signed"
+                            : "Master Licence Agreement signed"}
+                        </p>
+                        <p className="text-[11px] text-slate-400">
+                          Signed by {String(ag["signedName"] ?? "—")} on{" "}
+                          {ag["signedAt"] ? new Date(String(ag["signedAt"])).toLocaleString() : "—"}{" "}
+                          · version {String(ag["version"] ?? "—")}
+                        </p>
+                        <button
+                          type="button"
+                          className="rounded-lg border border-cyan-400/40 px-3 py-1.5 text-[11px] font-bold text-cyan-300 hover:bg-cyan-400/10"
+                          onClick={async () => {
+                            const res = await fetch(
+                              `/api/public/v1/producer/agreements/${encodeURIComponent(String(ag["agreementId"]))}/pdf`,
+                              { headers: { authorization: `Bearer ${token}` } },
+                            );
+                            if (!res.ok) {
+                              window.alert("Could not open the agreement.");
+                              return;
+                            }
+                            const url = URL.createObjectURL(await res.blob());
+                            window.open(url, "_blank", "noopener");
+                            setTimeout(() => URL.revokeObjectURL(url), 60_000);
+                          }}
+                        >
+                          Open agreement (PDF)
+                        </button>
+                      </>
+                    ) : required ? (
+                      <p className="text-amber-400 font-bold">
+                        No signed agreement attached. This title can't be approved until the
+                        producer attaches one under Producer → Agreements.
+                      </p>
+                    ) : (
+                      <p className="text-slate-400">
+                        Not needed: uploaded by BQ SQWAD in Zillionaire → Upload Studio.
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
+
             {/* Who submitted it and where it came from */}
             {activeItem.id !== "bulk" && (
               <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-3.5 space-y-3 text-xs">

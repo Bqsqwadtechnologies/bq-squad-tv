@@ -368,6 +368,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/upload/")({
               duplicateDetected,
               duplicateOfAssetId: duplicateAssetId,
               directPublish: false,
+              // BQ SQWAD's own upload: no producer agreement is needed.
+              uploadedVia: "zillionaire",
               subtitles: data.subtitles,
               audioTracks: data.audioTracks,
               status: "uploading",

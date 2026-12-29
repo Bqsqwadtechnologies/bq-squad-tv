@@ -168,3 +168,12 @@ Each must be made real or clearly show "not measured / no data yet". Nothing fak
 - Finance totals no longer assume 70/30. Producer and platform shares, daily totals, channel breakdown and month-end close now come from the recorded earnings in the ledger. New earnings carry the channel; older ones show as "Older records (channel not recorded)". Cash received from top-ups is reported separately.
 - Two made-up collaboration rows removed from Finance.
 - Fixed the TypeScript error and the 3 older failing tests; full test suite passes.
+
+### Phase 2 — Agreement and required trailer: DONE (29 Dec 2026)
+
+- **Producer → Agreements** (new page): the Master Licence Agreement is filled in from the producer's approved KYC (person or company). The producer ticks "I agree" and types their verified name to sign; the signed PDF downloads straight away. Each signature records version, time, IP, device and a SHA-256 fingerprint of the exact text. All signed agreements can be downloaded again.
+- **Upload page:** an "Agreement (required)" box. The producer uses their master agreement, or signs a new Movie Licence Addendum for that title, or reads the agreement first. Submitting is blocked until one is signed. The agreement is stored on the title.
+- **Trailer required:** a title can't be submitted without an uploaded trailer or a trailer link (checked on the page and on the server).
+- **Approvals:** reviewers see the attached agreement and can open the PDF. A producer title with no agreement can't be approved. BQ SQWAD's own uploads (Zillionaire → Upload Studio) don't need one.
+- **Older titles:** live titles stay live. Producers can attach their master agreement to older titles from the Agreements page. Zillionaire → Movies has new **No trailer** and **No agreement** filters.
+- **Still open:** the agreement wording is a draft (version `2026-12-29-draft-1`) and must be checked by a lawyer before launch. A new version can be issued by changing the version number; producers are then asked to sign again.

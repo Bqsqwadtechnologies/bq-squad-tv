@@ -11,6 +11,7 @@ import { writeAuditLog } from "@/lib/server/audit";
 import { isSafeStoragePath } from "@/lib/server/storage/security";
 import { isRemovedTitle } from "@/lib/server/storage/remove-title";
 import { castMembersSchema, castNames, normalizeCastMembers } from "@/lib/cast";
+import { linkAgreementToAsset, resolveTitleAgreement } from "@/lib/server/agreements";
 
 const submitSchema = z.object({
   title: z.string().trim().min(2, "Title must be at least 2 characters").max(150),
@@ -32,13 +33,19 @@ const submitSchema = z.object({
   scheduledPublishAt: scheduledPublishAtSchema(),
   backdropUrl: z.string().url().max(2048).optional().nullable(),
   trailerUrl: z.string().url().max(2048).optional().nullable(),
-  /** Optional free trailer uploaded with the title. */
+  /** Free trailer uploaded with the title (required for new submissions). */
   trailerUploadSessionId: z
     .string()
     .regex(/^[a-f0-9]{32}$/)
     .optional()
     .nullable(),
   subtitlesUrl: z.string().url().max(2048).optional().nullable(),
+  /** Signed agreement for this title: a movie addendum id, or empty for the master agreement. */
+  agreementId: z
+    .string()
+    .regex(/^agr_[a-f0-9]{32}$/)
+    .optional()
+    .nullable(),
   mediaUploadSessionId: z.string().regex(/^[A-Fa-f0-9]{32}$/),
   evidenceUploadSessionId: z.string().regex(/^[A-Fa-f0-9]{32}$/),
 
@@ -257,7 +264,16 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/")({
               "Upload both the title video and rights evidence before submitting.",
             );
           }
-          // The trailer is optional; when one was uploaded it must be the producer's own file.
+          // Every new title needs a trailer, uploaded by the producer.
+          if (!body.trailerUploadSessionId && !body.trailerUrl) {
+            throw new ApiError(
+              400,
+              "TRAILER_REQUIRED",
+              "A trailer is required. It plays on the home screen and in promotions.",
+            );
+          }
+          // Every new title needs a signed agreement attached.
+          const titleAgreement = await resolveTitleAgreement(fs, user.uid, body.agreementId);
           let trailerStoragePath: string | null = null;
           let trailerBucket: string | null = null;
           if (body.trailerUploadSessionId) {
@@ -268,7 +284,7 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/")({
               throw new ApiError(
                 400,
                 "TRAILER_NOT_VERIFIED",
-                "The trailer didn't finish uploading. Upload it again, or remove it to continue without a trailer.",
+                "The trailer didn't finish uploading. Upload it again before submitting.",
               );
             }
             trailerStoragePath = trailerSession!["storagePath"] as string;
@@ -404,11 +420,15 @@ export const Route = createFileRoute("/api/public/v1/producer/uploads/")({
             mediaUploadSessionId: body.mediaUploadSessionId,
             evidenceUploadSessionId: body.evidenceUploadSessionId,
 
+            // The signed agreement this title is released under.
+            agreement: titleAgreement.ref,
+
             createdAt: now,
             updatedAt: now,
           };
 
           await fs.setDoc(`contentAssets/${assetId}`, titleDoc);
+          await linkAgreementToAsset(fs, titleAgreement.record, assetId);
 
           // Clear any active draft for this producer
           await fs.deleteDoc(`producerUploadDrafts/${user.uid}`).catch(() => {});

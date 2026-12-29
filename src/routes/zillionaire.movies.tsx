@@ -185,7 +185,14 @@ function ZillionaireMoviesPage({
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<
-    "ALL" | "PUBLISHED" | "UNPUBLISHED" | "BLOCKED" | "DELETED" | "FEATURED"
+    | "ALL"
+    | "PUBLISHED"
+    | "UNPUBLISHED"
+    | "BLOCKED"
+    | "DELETED"
+    | "FEATURED"
+    | "NO_TRAILER"
+    | "NO_AGREEMENT"
   >("ALL");
 
   // Selection for bulk actions
@@ -801,7 +808,16 @@ function ZillionaireMoviesPage({
 
                   <div className="flex gap-2 w-full md:w-auto overflow-x-auto pb-1">
                     {(
-                      ["ALL", "PUBLISHED", "UNPUBLISHED", "BLOCKED", "DELETED", "FEATURED"] as const
+                      [
+                        "ALL",
+                        "PUBLISHED",
+                        "UNPUBLISHED",
+                        "BLOCKED",
+                        "DELETED",
+                        "FEATURED",
+                        "NO_TRAILER",
+                        "NO_AGREEMENT",
+                      ] as const
                     ).map((st) => (
                       <button
                         key={st}
@@ -812,7 +828,11 @@ function ZillionaireMoviesPage({
                             : "bg-slate-800 text-slate-300 hover:bg-slate-700"
                         }`}
                       >
-                        {st}
+                        {st === "NO_TRAILER"
+                          ? "NO TRAILER"
+                          : st === "NO_AGREEMENT"
+                            ? "NO AGREEMENT"
+                            : st}
                       </button>
                     ))}
                   </div>

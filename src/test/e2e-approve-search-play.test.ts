@@ -129,6 +129,15 @@ function seed(store: Map<string, Record<string, unknown>>) {
     durationSeconds: 5400,
     license: { status: "pending", territoryCodes: ["NG"], platforms: ["web"] },
     submittedFrom: { producerName: "Lagos Films" },
+    agreement: {
+      agreementId: "agr_" + "e".repeat(32),
+      type: "master",
+      version: "2026-12-29-draft-1",
+      signedAt: now,
+      signedName: "Lagos Films",
+      masterAgreementId: "agr_" + "e".repeat(32),
+      attachedAt: now,
+    },
     createdAt: now,
   });
 }

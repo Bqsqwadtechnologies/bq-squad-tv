@@ -59,6 +59,7 @@ import {
 import { ConsolePageGuard } from "@/components/ConsolePageGuard";
 import { ConsoleShell } from "@/components/ConsoleShell";
 import { getWebAuthHeaders } from "@/lib/firebase-web-auth";
+import { AgreementPicker, type AgreementChoice } from "@/components/producer/AgreementPicker";
 import {
   TRAILER_ACCEPT,
   contentTypeFor,
@@ -112,7 +113,7 @@ interface UploadFormData {
   posterUrl: string;
   backdropUrl: string;
   trailerUrl: string;
-  /** Optional free trailer (about five minutes) uploaded with the title. */
+  /** Required free trailer (about five minutes) uploaded with the title, or a trailer link. */
   trailerStoragePath: string;
   trailerUploadSessionId: string;
   trailerFileName: string;
@@ -216,6 +217,11 @@ function ProducerUploadInner({
   const [mediaPreviewUrl, setMediaPreviewUrl] = useState("");
   const [trailerProgress, setTrailerProgress] = useState<number | null>(null);
   const [trailerError, setTrailerError] = useState<string | null>(null);
+  const [agreementPickerKey, setAgreementPickerKey] = useState(0);
+  const [agreementChoice, setAgreementChoice] = useState<AgreementChoice>({
+    ready: false,
+    agreementId: null,
+  });
 
   const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -563,7 +569,7 @@ function ProducerUploadInner({
     }
   }
 
-  // The trailer is optional: a short free preview (about five minutes) viewers see first.
+  // The trailer is required: a short free preview (about five minutes) viewers see first.
   async function handleTrailerSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -728,6 +734,12 @@ function ProducerUploadInner({
       if (!form.rightsEvidencePath || !form.evidenceUploadSessionId) {
         throw new Error("Proof of rights document or evidence path is required.");
       }
+      if (!form.trailerUploadSessionId && !form.trailerUrl.trim()) {
+        throw new Error("A trailer is required. It plays on the home screen and in promotions.");
+      }
+      if (!agreementChoice.ready) {
+        throw new Error("Sign your agreement in the Agreement box before submitting.");
+      }
 
       if (form.visibilityMode === "WHITELIST" && form.visibilityCountries.length === 0) {
         throw new Error("Pick at least one country that can watch this video.");
@@ -756,6 +768,7 @@ function ProducerUploadInner({
           posterUrl: form.posterUrl || undefined,
           trailerUrl: form.trailerUrl || undefined,
           trailerUploadSessionId: form.trailerUploadSessionId || undefined,
+          agreementId: agreementChoice.agreementId ?? undefined,
           regionAvailability: {
             mode: form.visibilityMode,
             countries: form.visibilityMode === "GLOBAL" ? [] : form.visibilityCountries,
@@ -776,6 +789,7 @@ function ProducerUploadInner({
 
       setSubmitSuccess(true);
       setForm(initialForm);
+      setAgreementPickerKey((k) => k + 1);
       setScheduledLocal("");
       setSelectedMediaFile(null);
       loadSubmissions();
@@ -1410,12 +1424,13 @@ function ProducerUploadInner({
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="text-sm font-semibold flex items-center gap-1.5">
-                            <Film className="w-4 h-4 text-primary" /> Trailer (optional)
+                            <Film className="w-4 h-4 text-primary" /> Trailer (required)
                           </p>
                           <p className="mt-1 text-xs text-muted-foreground">
-                            A short preview of about 5 minutes. Viewers watch it free when they open
-                            your title, then tap Watch now to pay and watch the full title. It is
-                            also used when you promote this title as a video.
+                            A trailer is required. It plays on the home screen and in promotions.
+                            Keep it to about 5 minutes. Viewers watch it free when they open your
+                            title, then tap Watch now to pay and watch the full title. It is also
+                            used when you promote this title as a video.
                           </p>
                         </div>
                         <label
@@ -1476,6 +1491,12 @@ function ProducerUploadInner({
                         </div>
                       )}
                     </div>
+                    <AgreementPicker
+                      key={agreementPickerKey}
+                      token={token}
+                      titleName={form.title}
+                      onChange={setAgreementChoice}
+                    />
                     <div>
                       <label className="text-xs font-medium">Subtitles VTT URL (optional)</label>
                       <input

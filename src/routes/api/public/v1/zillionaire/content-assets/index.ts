@@ -1,3 +1,4 @@
+import { hasTrailer } from "@/lib/server/trailers";
 import { createFileRoute } from "@tanstack/react-router";
 import { currencyForCountry, minorUnitDigits } from "@/lib/server/currency";
 import { z } from "zod";
@@ -20,6 +21,11 @@ const bulkActionSchema = z.object({
   ageRating: z.enum(["G", "PG", "12", "15", "18"]).optional(),
   featured: z.boolean().optional(),
 });
+
+function hasAgreement(a: Record<string, unknown>): boolean {
+  const ag = a["agreement"];
+  return Boolean(ag && typeof ag === "object" && (ag as Record<string, unknown>)["agreementId"]);
+}
 
 export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/")({
   server: {
@@ -67,6 +73,16 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
               );
             } else if (statusFilter === "FEATURED") {
               filtered = filtered.filter((a) => Boolean(a["featured"]));
+            } else if (statusFilter === "NO_TRAILER") {
+              filtered = filtered.filter((a) => !hasTrailer(a) && !a["deletedAt"]);
+            } else if (statusFilter === "NO_AGREEMENT") {
+              filtered = filtered.filter(
+                (a) =>
+                  typeof a["producerUid"] === "string" &&
+                  a["producerUid"] !== "" &&
+                  !hasAgreement(a) &&
+                  !a["deletedAt"],
+              );
             }
           }
 
@@ -112,6 +128,12 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
                 ratingCount: Number(a["ratingCount"] || 0),
                 commentsCount: Number(a["commentsCount"] || 0),
                 featured: Boolean(a["featured"]),
+                hasTrailer: hasTrailer(a),
+                agreementStatus: hasAgreement(a)
+                  ? "signed"
+                  : typeof a["producerUid"] === "string" && a["producerUid"] !== ""
+                    ? "missing"
+                    : "not_needed",
                 pricingMode:
                   a["pricingMode"] === "free" || a["isFree"] === true ? "free" : "per_minute",
                 producerShareBps:

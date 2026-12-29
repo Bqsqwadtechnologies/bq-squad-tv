@@ -259,6 +259,24 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
               verificationStatus: license["verificationStatus"] || rightsStatus || "pending",
             };
 
+            const agreementRaw =
+              asset["agreement"] && typeof asset["agreement"] === "object"
+                ? (asset["agreement"] as Record<string, unknown>)
+                : null;
+            const agreement = agreementRaw
+              ? {
+                  attached: true,
+                  agreementId: agreementRaw["agreementId"] ?? null,
+                  type: agreementRaw["type"] ?? null,
+                  version: agreementRaw["version"] ?? null,
+                  signedAt: agreementRaw["signedAt"] ?? null,
+                  signedName: agreementRaw["signedName"] ?? null,
+                }
+              : {
+                  attached: false,
+                  required: typeof asset["producerUid"] === "string" && asset["producerUid"] !== "",
+                };
+
             const ageLimit = {
               ageRating: asset["ageRating"] || "PG",
               contentWarnings: Array.isArray(asset["contentWarnings"])
@@ -339,6 +357,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
               details: {
                 declaration,
                 proofOfRights,
+                agreement,
                 ageLimit,
                 duplicateResult,
                 previewPlayer,
@@ -1236,6 +1255,23 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/approvals")({
                     const current = await fs.getDoc(`contentAssets/${rawId}`);
                     if (!current) throw new Error("This title no longer exists.");
                     const isVideo = type === "video" || type === "episode";
+                    // A producer's title can only be approved with a signed agreement attached.
+                    // BQ SQWAD's own uploads (Zillionaire → Upload Studio) have no producer.
+                    if (
+                      isVideo &&
+                      typeof current["producerUid"] === "string" &&
+                      current["producerUid"] !== "" &&
+                      !(
+                        current["agreement"] &&
+                        typeof current["agreement"] === "object" &&
+                        typeof (current["agreement"] as Record<string, unknown>)["agreementId"] ===
+                          "string"
+                      )
+                    ) {
+                      throw new Error(
+                        "This title has no signed producer agreement. Ask the producer to attach one under Producer → Agreements, then approve.",
+                      );
+                    }
                     // Approval is the go-live decision: the title gets a carrier channel, verified
                     // worldwide rights, and either goes live now or as soon as processing ends.
                     let channelId =
