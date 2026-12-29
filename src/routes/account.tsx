@@ -2,6 +2,7 @@ import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BrandLogo } from "@/components/BrandLogo";
+import { PosterWall } from "@/components/auth/PosterWall";
 import {
   createAccountWithEmailPassword,
   getWebAccount,
@@ -677,13 +678,41 @@ function AccountPage() {
     );
   }
 
+  // Signed-out visitors (sign in, create account, email code) get the cinematic poster wall.
+  const showPosterWall = !signedIn && !legalAcceptanceRequired;
+
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-12 text-foreground transition-colors duration-200">
+    <main
+      className={
+        showPosterWall
+          ? "dark relative isolate flex min-h-screen flex-col items-center justify-end bg-[#020617] px-4 pb-8 pt-[26vh] text-foreground sm:justify-center sm:py-12"
+          : "flex min-h-screen items-center justify-center bg-background px-4 py-12 text-foreground transition-colors duration-200"
+      }
+    >
+      {showPosterWall && <PosterWall className="-z-10" />}
       <div className="w-full max-w-md">
-        <a href="/" className="mb-8 flex justify-center" aria-label="BQ SQWAD TV home">
-          <BrandLogo variant="horizontal" className="h-10 w-auto" />
+        <a
+          href="/"
+          className={
+            showPosterWall
+              ? "mb-6 flex flex-col items-center gap-3 drop-shadow-[0_6px_24px_rgba(0,0,0,0.9)]"
+              : "mb-8 flex justify-center"
+          }
+          aria-label="BQ SQWAD TV home"
+        >
+          <BrandLogo
+            variant="horizontal"
+            className={showPosterWall ? "h-12 w-auto sm:h-14" : "h-10 w-auto"}
+          />
+          {showPosterWall && (
+            <span className="text-center text-sm font-semibold text-white/80">
+              Movies, series and live TV in one place
+            </span>
+          )}
         </a>
-        <label className="mb-4 block text-sm font-semibold text-foreground">
+        <label
+          className={showPosterWall ? "hidden" : "mb-4 block text-sm font-semibold text-foreground"}
+        >
           Appearance
           <select
             value={themeMode}
@@ -698,7 +727,13 @@ function AccountPage() {
             <option value="dark">Dark navy theme</option>
           </select>
         </label>
-        <section className="rounded-3xl border border-border bg-card text-card-foreground p-6 shadow-lg sm:p-8 transition-colors duration-200">
+        <section
+          className={
+            showPosterWall
+              ? "bq-auth-panel-in rounded-3xl border border-white/10 bg-[#030b2a]/75 p-6 text-card-foreground shadow-2xl shadow-black/70 backdrop-blur-xl sm:p-8"
+              : "rounded-3xl border border-border bg-card text-card-foreground p-6 shadow-lg sm:p-8 transition-colors duration-200"
+          }
+        >
           {legalAcceptanceRequired ? (
             <>
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-700 dark:text-cyan-300">

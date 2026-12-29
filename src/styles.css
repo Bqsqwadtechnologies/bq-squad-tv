@@ -13454,3 +13454,94 @@
   ) {
   color: #be123c !important;
 }
+
+/* Sign-in / sign-up poster wall (src/components/auth/PosterWall.tsx). */
+.bq-poster-wall-tilt {
+  --bq-px: 0px;
+  --bq-py: 0px;
+  transform: translate(calc(-50% + var(--bq-px)), calc(-50% + var(--bq-py))) rotate(-8deg);
+  transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.bq-poster-column {
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+.bq-drift-up {
+  animation-name: bq-drift-up;
+}
+.bq-drift-down {
+  animation-name: bq-drift-down;
+}
+@keyframes bq-drift-up {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+@keyframes bq-drift-down {
+  from {
+    transform: translate3d(0, -50%, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+.bq-poster-wall-paused .bq-poster-column {
+  animation-play-state: paused;
+}
+.bq-poster-fade-in {
+  animation: bq-poster-fade-in 1300ms ease-out both;
+}
+@keyframes bq-poster-fade-in {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+.bq-poster-caption {
+  animation: bq-poster-caption-in 600ms ease-out both;
+}
+@keyframes bq-poster-caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.bq-auth-panel-in {
+  animation: bq-auth-panel-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes bq-auth-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bq-poster-column,
+  .bq-poster-fade-in,
+  .bq-poster-caption,
+  .bq-auth-panel-in {
+    animation: none !important;
+  }
+  .bq-poster-wall-tilt {
+    transition: none;
+  }
+}

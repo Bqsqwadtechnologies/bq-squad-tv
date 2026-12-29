@@ -115,6 +115,7 @@ import { Route as ZillionaireSearchTuningRouteImport } from './routes/zillionair
 import { Route as ZillionaireSecurityRouteImport } from './routes/zillionaire.security'
 import { Route as ZillionaireSeriesRouteImport } from './routes/zillionaire.series'
 import { Route as ZillionaireSettingsRouteImport } from './routes/zillionaire.settings'
+import { Route as ZillionaireSignInBackdropRouteImport } from './routes/zillionaire.sign-in-backdrop'
 import { Route as ZillionaireSplitsAuditRouteImport } from './routes/zillionaire.splits-audit'
 import { Route as ZillionaireSportsRouteImport } from './routes/zillionaire.sports'
 import { Route as ZillionaireStatusPageRouteImport } from './routes/zillionaire.status-page'
@@ -152,6 +153,7 @@ import { Route as ApiPublicV1AdvertisePricesRouteImport } from './routes/api/pub
 import { Route as ApiPublicV1AdvertiseQuoteRouteImport } from './routes/api/public/v1/advertise/quote'
 import { Route as ApiPublicV1AdvertiseUploadsRouteImport } from './routes/api/public/v1/advertise/uploads'
 import { Route as ApiPublicV1AnalyticsViewerRouteImport } from './routes/api/public/v1/analytics/viewer'
+import { Route as ApiPublicV1CatalogAuthBackdropRouteImport } from './routes/api/public/v1/catalog/auth-backdrop'
 import { Route as ApiPublicV1CatalogHomeRouteImport } from './routes/api/public/v1/catalog/home'
 import { Route as ApiPublicV1CatalogSearchRouteImport } from './routes/api/public/v1/catalog/search'
 import { Route as ApiPublicV1CatalogTrendingRouteImport } from './routes/api/public/v1/catalog/trending'
@@ -243,6 +245,7 @@ import { Route as ApiPublicV1WatchlistTitleIdRouteImport } from './routes/api/pu
 import { Route as ApiPublicV1ZillionaireAnnouncementsRouteImport } from './routes/api/public/v1/zillionaire/announcements'
 import { Route as ApiPublicV1ZillionaireApprovalsRouteImport } from './routes/api/public/v1/zillionaire/approvals'
 import { Route as ApiPublicV1ZillionaireAuditRouteImport } from './routes/api/public/v1/zillionaire/audit'
+import { Route as ApiPublicV1ZillionaireAuthBackdropRouteImport } from './routes/api/public/v1/zillionaire/auth-backdrop'
 import { Route as ApiPublicV1ZillionaireBackupsRouteImport } from './routes/api/public/v1/zillionaire/backups'
 import { Route as ApiPublicV1ZillionaireChannelsRouteImport } from './routes/api/public/v1/zillionaire/channels'
 import { Route as ApiPublicV1ZillionaireCleanupSampleRouteImport } from './routes/api/public/v1/zillionaire/cleanup-sample'
@@ -1027,6 +1030,12 @@ const ZillionaireSettingsRoute = ZillionaireSettingsRouteImport.update({
   path: '/zillionaire/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ZillionaireSignInBackdropRoute =
+  ZillionaireSignInBackdropRouteImport.update({
+    id: '/zillionaire/sign-in-backdrop',
+    path: '/zillionaire/sign-in-backdrop',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ZillionaireSplitsAuditRoute = ZillionaireSplitsAuditRouteImport.update({
   id: '/zillionaire/splits-audit',
   path: '/zillionaire/splits-audit',
@@ -1228,6 +1237,12 @@ const ApiPublicV1AnalyticsViewerRoute =
   ApiPublicV1AnalyticsViewerRouteImport.update({
     id: '/api/public/v1/analytics/viewer',
     path: '/api/public/v1/analytics/viewer',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicV1CatalogAuthBackdropRoute =
+  ApiPublicV1CatalogAuthBackdropRouteImport.update({
+    id: '/api/public/v1/catalog/auth-backdrop',
+    path: '/api/public/v1/catalog/auth-backdrop',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicV1CatalogHomeRoute = ApiPublicV1CatalogHomeRouteImport.update({
@@ -1753,6 +1768,12 @@ const ApiPublicV1ZillionaireAuditRoute =
   ApiPublicV1ZillionaireAuditRouteImport.update({
     id: '/api/public/v1/zillionaire/audit',
     path: '/api/public/v1/zillionaire/audit',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicV1ZillionaireAuthBackdropRoute =
+  ApiPublicV1ZillionaireAuthBackdropRouteImport.update({
+    id: '/api/public/v1/zillionaire/auth-backdrop',
+    path: '/api/public/v1/zillionaire/auth-backdrop',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicV1ZillionaireBackupsRoute =
@@ -3310,6 +3331,7 @@ export interface FileRoutesByFullPath {
   '/zillionaire/security': typeof ZillionaireSecurityRoute
   '/zillionaire/series': typeof ZillionaireSeriesRoute
   '/zillionaire/settings': typeof ZillionaireSettingsRoute
+  '/zillionaire/sign-in-backdrop': typeof ZillionaireSignInBackdropRoute
   '/zillionaire/splits-audit': typeof ZillionaireSplitsAuditRoute
   '/zillionaire/sports': typeof ZillionaireSportsRoute
   '/zillionaire/status-page': typeof ZillionaireStatusPageRoute
@@ -3351,6 +3373,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/advertise/quote': typeof ApiPublicV1AdvertiseQuoteRoute
   '/api/public/v1/advertise/uploads': typeof ApiPublicV1AdvertiseUploadsRouteWithChildren
   '/api/public/v1/analytics/viewer': typeof ApiPublicV1AnalyticsViewerRoute
+  '/api/public/v1/catalog/auth-backdrop': typeof ApiPublicV1CatalogAuthBackdropRoute
   '/api/public/v1/catalog/home': typeof ApiPublicV1CatalogHomeRoute
   '/api/public/v1/catalog/search': typeof ApiPublicV1CatalogSearchRoute
   '/api/public/v1/catalog/trending': typeof ApiPublicV1CatalogTrendingRoute
@@ -3431,6 +3454,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/zillionaire/announcements': typeof ApiPublicV1ZillionaireAnnouncementsRoute
   '/api/public/v1/zillionaire/approvals': typeof ApiPublicV1ZillionaireApprovalsRoute
   '/api/public/v1/zillionaire/audit': typeof ApiPublicV1ZillionaireAuditRoute
+  '/api/public/v1/zillionaire/auth-backdrop': typeof ApiPublicV1ZillionaireAuthBackdropRoute
   '/api/public/v1/zillionaire/backups': typeof ApiPublicV1ZillionaireBackupsRoute
   '/api/public/v1/zillionaire/channels': typeof ApiPublicV1ZillionaireChannelsRouteWithChildren
   '/api/public/v1/zillionaire/cleanup-sample': typeof ApiPublicV1ZillionaireCleanupSampleRoute
@@ -3788,6 +3812,7 @@ export interface FileRoutesByTo {
   '/zillionaire/security': typeof ZillionaireSecurityRoute
   '/zillionaire/series': typeof ZillionaireSeriesRoute
   '/zillionaire/settings': typeof ZillionaireSettingsRoute
+  '/zillionaire/sign-in-backdrop': typeof ZillionaireSignInBackdropRoute
   '/zillionaire/splits-audit': typeof ZillionaireSplitsAuditRoute
   '/zillionaire/sports': typeof ZillionaireSportsRoute
   '/zillionaire/status-page': typeof ZillionaireStatusPageRoute
@@ -3829,6 +3854,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/advertise/quote': typeof ApiPublicV1AdvertiseQuoteRoute
   '/api/public/v1/advertise/uploads': typeof ApiPublicV1AdvertiseUploadsRouteWithChildren
   '/api/public/v1/analytics/viewer': typeof ApiPublicV1AnalyticsViewerRoute
+  '/api/public/v1/catalog/auth-backdrop': typeof ApiPublicV1CatalogAuthBackdropRoute
   '/api/public/v1/catalog/home': typeof ApiPublicV1CatalogHomeRoute
   '/api/public/v1/catalog/search': typeof ApiPublicV1CatalogSearchRoute
   '/api/public/v1/catalog/trending': typeof ApiPublicV1CatalogTrendingRoute
@@ -3909,6 +3935,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/zillionaire/announcements': typeof ApiPublicV1ZillionaireAnnouncementsRoute
   '/api/public/v1/zillionaire/approvals': typeof ApiPublicV1ZillionaireApprovalsRoute
   '/api/public/v1/zillionaire/audit': typeof ApiPublicV1ZillionaireAuditRoute
+  '/api/public/v1/zillionaire/auth-backdrop': typeof ApiPublicV1ZillionaireAuthBackdropRoute
   '/api/public/v1/zillionaire/backups': typeof ApiPublicV1ZillionaireBackupsRoute
   '/api/public/v1/zillionaire/cleanup-sample': typeof ApiPublicV1ZillionaireCleanupSampleRoute
   '/api/public/v1/zillionaire/finance': typeof ApiPublicV1ZillionaireFinanceRoute
@@ -4266,6 +4293,7 @@ export interface FileRoutesById {
   '/zillionaire/security': typeof ZillionaireSecurityRoute
   '/zillionaire/series': typeof ZillionaireSeriesRoute
   '/zillionaire/settings': typeof ZillionaireSettingsRoute
+  '/zillionaire/sign-in-backdrop': typeof ZillionaireSignInBackdropRoute
   '/zillionaire/splits-audit': typeof ZillionaireSplitsAuditRoute
   '/zillionaire/sports': typeof ZillionaireSportsRoute
   '/zillionaire/status-page': typeof ZillionaireStatusPageRoute
@@ -4307,6 +4335,7 @@ export interface FileRoutesById {
   '/api/public/v1/advertise/quote': typeof ApiPublicV1AdvertiseQuoteRoute
   '/api/public/v1/advertise/uploads': typeof ApiPublicV1AdvertiseUploadsRouteWithChildren
   '/api/public/v1/analytics/viewer': typeof ApiPublicV1AnalyticsViewerRoute
+  '/api/public/v1/catalog/auth-backdrop': typeof ApiPublicV1CatalogAuthBackdropRoute
   '/api/public/v1/catalog/home': typeof ApiPublicV1CatalogHomeRoute
   '/api/public/v1/catalog/search': typeof ApiPublicV1CatalogSearchRoute
   '/api/public/v1/catalog/trending': typeof ApiPublicV1CatalogTrendingRoute
@@ -4387,6 +4416,7 @@ export interface FileRoutesById {
   '/api/public/v1/zillionaire/announcements': typeof ApiPublicV1ZillionaireAnnouncementsRoute
   '/api/public/v1/zillionaire/approvals': typeof ApiPublicV1ZillionaireApprovalsRoute
   '/api/public/v1/zillionaire/audit': typeof ApiPublicV1ZillionaireAuditRoute
+  '/api/public/v1/zillionaire/auth-backdrop': typeof ApiPublicV1ZillionaireAuthBackdropRoute
   '/api/public/v1/zillionaire/backups': typeof ApiPublicV1ZillionaireBackupsRoute
   '/api/public/v1/zillionaire/channels': typeof ApiPublicV1ZillionaireChannelsRouteWithChildren
   '/api/public/v1/zillionaire/cleanup-sample': typeof ApiPublicV1ZillionaireCleanupSampleRoute
@@ -4746,6 +4776,7 @@ export interface FileRouteTypes {
     | '/zillionaire/security'
     | '/zillionaire/series'
     | '/zillionaire/settings'
+    | '/zillionaire/sign-in-backdrop'
     | '/zillionaire/splits-audit'
     | '/zillionaire/sports'
     | '/zillionaire/status-page'
@@ -4787,6 +4818,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/advertise/quote'
     | '/api/public/v1/advertise/uploads'
     | '/api/public/v1/analytics/viewer'
+    | '/api/public/v1/catalog/auth-backdrop'
     | '/api/public/v1/catalog/home'
     | '/api/public/v1/catalog/search'
     | '/api/public/v1/catalog/trending'
@@ -4867,6 +4899,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/announcements'
     | '/api/public/v1/zillionaire/approvals'
     | '/api/public/v1/zillionaire/audit'
+    | '/api/public/v1/zillionaire/auth-backdrop'
     | '/api/public/v1/zillionaire/backups'
     | '/api/public/v1/zillionaire/channels'
     | '/api/public/v1/zillionaire/cleanup-sample'
@@ -5224,6 +5257,7 @@ export interface FileRouteTypes {
     | '/zillionaire/security'
     | '/zillionaire/series'
     | '/zillionaire/settings'
+    | '/zillionaire/sign-in-backdrop'
     | '/zillionaire/splits-audit'
     | '/zillionaire/sports'
     | '/zillionaire/status-page'
@@ -5265,6 +5299,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/advertise/quote'
     | '/api/public/v1/advertise/uploads'
     | '/api/public/v1/analytics/viewer'
+    | '/api/public/v1/catalog/auth-backdrop'
     | '/api/public/v1/catalog/home'
     | '/api/public/v1/catalog/search'
     | '/api/public/v1/catalog/trending'
@@ -5345,6 +5380,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/announcements'
     | '/api/public/v1/zillionaire/approvals'
     | '/api/public/v1/zillionaire/audit'
+    | '/api/public/v1/zillionaire/auth-backdrop'
     | '/api/public/v1/zillionaire/backups'
     | '/api/public/v1/zillionaire/cleanup-sample'
     | '/api/public/v1/zillionaire/finance'
@@ -5701,6 +5737,7 @@ export interface FileRouteTypes {
     | '/zillionaire/security'
     | '/zillionaire/series'
     | '/zillionaire/settings'
+    | '/zillionaire/sign-in-backdrop'
     | '/zillionaire/splits-audit'
     | '/zillionaire/sports'
     | '/zillionaire/status-page'
@@ -5742,6 +5779,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/advertise/quote'
     | '/api/public/v1/advertise/uploads'
     | '/api/public/v1/analytics/viewer'
+    | '/api/public/v1/catalog/auth-backdrop'
     | '/api/public/v1/catalog/home'
     | '/api/public/v1/catalog/search'
     | '/api/public/v1/catalog/trending'
@@ -5822,6 +5860,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/announcements'
     | '/api/public/v1/zillionaire/approvals'
     | '/api/public/v1/zillionaire/audit'
+    | '/api/public/v1/zillionaire/auth-backdrop'
     | '/api/public/v1/zillionaire/backups'
     | '/api/public/v1/zillionaire/channels'
     | '/api/public/v1/zillionaire/cleanup-sample'
@@ -6179,6 +6218,7 @@ export interface RootRouteChildren {
   ZillionaireSecurityRoute: typeof ZillionaireSecurityRoute
   ZillionaireSeriesRoute: typeof ZillionaireSeriesRoute
   ZillionaireSettingsRoute: typeof ZillionaireSettingsRoute
+  ZillionaireSignInBackdropRoute: typeof ZillionaireSignInBackdropRoute
   ZillionaireSplitsAuditRoute: typeof ZillionaireSplitsAuditRoute
   ZillionaireSportsRoute: typeof ZillionaireSportsRoute
   ZillionaireStatusPageRoute: typeof ZillionaireStatusPageRoute
@@ -6219,6 +6259,7 @@ export interface RootRouteChildren {
   ApiPublicV1AdvertiseQuoteRoute: typeof ApiPublicV1AdvertiseQuoteRoute
   ApiPublicV1AdvertiseUploadsRoute: typeof ApiPublicV1AdvertiseUploadsRouteWithChildren
   ApiPublicV1AnalyticsViewerRoute: typeof ApiPublicV1AnalyticsViewerRoute
+  ApiPublicV1CatalogAuthBackdropRoute: typeof ApiPublicV1CatalogAuthBackdropRoute
   ApiPublicV1CatalogHomeRoute: typeof ApiPublicV1CatalogHomeRoute
   ApiPublicV1CatalogSearchRoute: typeof ApiPublicV1CatalogSearchRoute
   ApiPublicV1CatalogTrendingRoute: typeof ApiPublicV1CatalogTrendingRoute
@@ -6290,6 +6331,7 @@ export interface RootRouteChildren {
   ApiPublicV1ZillionaireAnnouncementsRoute: typeof ApiPublicV1ZillionaireAnnouncementsRoute
   ApiPublicV1ZillionaireApprovalsRoute: typeof ApiPublicV1ZillionaireApprovalsRoute
   ApiPublicV1ZillionaireAuditRoute: typeof ApiPublicV1ZillionaireAuditRoute
+  ApiPublicV1ZillionaireAuthBackdropRoute: typeof ApiPublicV1ZillionaireAuthBackdropRoute
   ApiPublicV1ZillionaireBackupsRoute: typeof ApiPublicV1ZillionaireBackupsRoute
   ApiPublicV1ZillionaireChannelsRoute: typeof ApiPublicV1ZillionaireChannelsRouteWithChildren
   ApiPublicV1ZillionaireCleanupSampleRoute: typeof ApiPublicV1ZillionaireCleanupSampleRoute
@@ -7249,6 +7291,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ZillionaireSettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/zillionaire/sign-in-backdrop': {
+      id: '/zillionaire/sign-in-backdrop'
+      path: '/zillionaire/sign-in-backdrop'
+      fullPath: '/zillionaire/sign-in-backdrop'
+      preLoaderRoute: typeof ZillionaireSignInBackdropRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/zillionaire/splits-audit': {
       id: '/zillionaire/splits-audit'
       path: '/zillionaire/splits-audit'
@@ -7506,6 +7555,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/v1/analytics/viewer'
       fullPath: '/api/public/v1/analytics/viewer'
       preLoaderRoute: typeof ApiPublicV1AnalyticsViewerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/catalog/auth-backdrop': {
+      id: '/api/public/v1/catalog/auth-backdrop'
+      path: '/api/public/v1/catalog/auth-backdrop'
+      fullPath: '/api/public/v1/catalog/auth-backdrop'
+      preLoaderRoute: typeof ApiPublicV1CatalogAuthBackdropRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/catalog/home': {
@@ -8143,6 +8199,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/v1/zillionaire/audit'
       fullPath: '/api/public/v1/zillionaire/audit'
       preLoaderRoute: typeof ApiPublicV1ZillionaireAuditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/zillionaire/auth-backdrop': {
+      id: '/api/public/v1/zillionaire/auth-backdrop'
+      path: '/api/public/v1/zillionaire/auth-backdrop'
+      fullPath: '/api/public/v1/zillionaire/auth-backdrop'
+      preLoaderRoute: typeof ApiPublicV1ZillionaireAuthBackdropRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/zillionaire/backups': {
@@ -10384,6 +10447,7 @@ const rootRouteChildren: RootRouteChildren = {
   ZillionaireSecurityRoute: ZillionaireSecurityRoute,
   ZillionaireSeriesRoute: ZillionaireSeriesRoute,
   ZillionaireSettingsRoute: ZillionaireSettingsRoute,
+  ZillionaireSignInBackdropRoute: ZillionaireSignInBackdropRoute,
   ZillionaireSplitsAuditRoute: ZillionaireSplitsAuditRoute,
   ZillionaireSportsRoute: ZillionaireSportsRoute,
   ZillionaireStatusPageRoute: ZillionaireStatusPageRoute,
@@ -10427,6 +10491,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1AdvertiseUploadsRoute:
     ApiPublicV1AdvertiseUploadsRouteWithChildren,
   ApiPublicV1AnalyticsViewerRoute: ApiPublicV1AnalyticsViewerRoute,
+  ApiPublicV1CatalogAuthBackdropRoute: ApiPublicV1CatalogAuthBackdropRoute,
   ApiPublicV1CatalogHomeRoute: ApiPublicV1CatalogHomeRoute,
   ApiPublicV1CatalogSearchRoute: ApiPublicV1CatalogSearchRoute,
   ApiPublicV1CatalogTrendingRoute: ApiPublicV1CatalogTrendingRoute,
@@ -10514,6 +10579,8 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPublicV1ZillionaireAnnouncementsRoute,
   ApiPublicV1ZillionaireApprovalsRoute: ApiPublicV1ZillionaireApprovalsRoute,
   ApiPublicV1ZillionaireAuditRoute: ApiPublicV1ZillionaireAuditRoute,
+  ApiPublicV1ZillionaireAuthBackdropRoute:
+    ApiPublicV1ZillionaireAuthBackdropRoute,
   ApiPublicV1ZillionaireBackupsRoute: ApiPublicV1ZillionaireBackupsRoute,
   ApiPublicV1ZillionaireChannelsRoute:
     ApiPublicV1ZillionaireChannelsRouteWithChildren,

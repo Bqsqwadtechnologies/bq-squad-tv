@@ -211,6 +211,11 @@ export const CONSOLE_PAGE_HELP: Record<string, { description: string; keywords: 
     description: "Control homepage content rails, trending sections and catalogue placement.",
     keywords: "homepage rows collections trending recommendations",
   },
+  "/zillionaire/sign-in-backdrop": {
+    description:
+      "Choose the movie posters that float behind the sign-in and sign-up screens, with top-rated and trending titles filling the rest.",
+    keywords: "sign in sign up login background posters wall backdrop auth",
+  },
   "/zillionaire/search-tuning": {
     description:
       "Search rules (other words, pin a title to number 1, push titles up, hide titles), this week's real search counts, and how many ratings a title needs for the home Top Rated row (default 10).",
@@ -770,6 +775,13 @@ export function ConsoleShell({
             href: "/zillionaire/trending-rails",
             icon: LayoutGrid,
             module: "content",
+          },
+          {
+            id: "sign-in-backdrop",
+            label: "Sign-in background",
+            href: "/zillionaire/sign-in-backdrop",
+            icon: LayoutGrid,
+            module: "catalog",
           },
           {
             id: "search-tuning",

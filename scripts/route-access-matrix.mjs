@@ -36,6 +36,8 @@ export const PUBLIC_ROUTE_ALLOWLIST = new Set([
   "/api/public/v1/posters/$posterId",
   // Live website banners only (title, message, link); no account data.
   "/api/public/v1/announcements",
+  // Poster wall behind sign-in: family-safe posters, titles and star ratings only.
+  "/api/public/v1/catalog/auth-backdrop",
   // Players post playback quality when a viewing ends; validated and rate limited per address.
   "/api/public/v1/streaming/playback-stats",
 ]);

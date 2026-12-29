@@ -35,3 +35,8 @@ export function assertContentAgeEligibility(
     );
   }
 }
+
+/** True when the label marks a title for verified adults only (18+, R, TV-MA and similar). */
+export function isAdultOnlyRating(contentRating: unknown): boolean {
+  return adultOnlyRatings.has(normalizeRating(contentRating));
+}
