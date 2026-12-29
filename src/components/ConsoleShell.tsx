@@ -212,8 +212,10 @@ export const CONSOLE_PAGE_HELP: Record<string, { description: string; keywords: 
     keywords: "homepage rows collections trending recommendations",
   },
   "/zillionaire/search-tuning": {
-    description: "Tune catalogue search relevance, ranking, synonyms and discovery behaviour.",
-    keywords: "search relevance ranking synonyms discover",
+    description:
+      "Search rules (other words, pin a title to number 1, push titles up, hide titles), this week's real search counts, and how many ratings a title needs for the home Top Rated row (default 10).",
+    keywords:
+      "search relevance ranking synonyms discover top rated minimum ratings popular searches pin boost hide",
   },
   "/zillionaire/sports": {
     description: "Manage sports competitions, teams, fixtures and sports content feeds.",

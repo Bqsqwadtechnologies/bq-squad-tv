@@ -1,5 +1,7 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { NumberedRail } from "@/components/discovery/NumberedRail";
+import { highlightMatch } from "@/components/discovery/highlight";
 import { WatchNowBadge } from "@/components/WatchNowBadge";
 import { TitleStats } from "@/components/TitleStats";
 import {
@@ -36,6 +38,14 @@ type SearchItem = {
   castMatches?: Array<{ actorName: string; characterName: string; photoUrl: string | null }>;
 };
 
+type Suggestion = {
+  id: string;
+  title: string;
+  producerName: string;
+  posterUrl: string | null;
+  category: string;
+};
+
 type Person = {
   actorName: string;
   photoUrl: string | null;
@@ -44,7 +54,6 @@ type Person = {
 };
 
 const categories = ["All", "Live TV", "Movies", "Series", "Kids"];
-const suggestionPills = ["Premier League", "Nollywood", "Hollywood Action", "Cartoons", "News"];
 
 export const Route = createFileRoute("/search")({
   validateSearch: (search: Record<string, unknown>): { q?: string } =>
@@ -60,7 +69,16 @@ export const Route = createFileRoute("/search")({
 
 function SearchPage() {
   const { q: initialQuery } = Route.useSearch();
+  const navigate = useNavigate();
   const [query, setQuery] = useState(initialQuery ?? "");
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [activeSuggestion, setActiveSuggestion] = useState(-1);
+  const [popular, setPopular] = useState<string[]>([]);
+  const suggestTimer = useRef<number | undefined>(undefined);
+  const searchTimer = useRef<number | undefined>(undefined);
+  const suggestSeq = useRef(0);
+  const searchSeq = useRef(0);
   const [people, setPeople] = useState<Person[]>([]);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [results, setResults] = useState<SearchItem[]>([]);
@@ -92,6 +110,99 @@ function SearchPage() {
       .catch(() => {});
   }, []);
 
+  // Popular searches are real: the most searched terms this week, else trending titles.
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch("/api/public/v1/catalog/search?popular=1");
+        const data = res.ok ? ((await res.json()) as { popularSearches?: string[] }) : {};
+        let terms = Array.isArray(data.popularSearches) ? data.popularSearches : [];
+        if (terms.length === 0) {
+          const trending = await fetch("/api/public/v1/catalog/trending");
+          const body = trending.ok
+            ? ((await trending.json()) as { trending?: Array<{ title?: string }> })
+            : {};
+          terms = (body.trending ?? [])
+            .map((item) => item.title ?? "")
+            .filter((title) => title.length > 0)
+            .slice(0, 8);
+        }
+        if (active) setPopular([...new Set(terms)]);
+      } catch {
+        // no popular searches to show
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(suggestTimer.current);
+      window.clearTimeout(searchTimer.current);
+    },
+    [],
+  );
+
+  async function loadSuggestions(text: string) {
+    const seq = ++suggestSeq.current;
+    try {
+      const token = await restoreWebSession();
+      const headers = token ? await getWebAuthHeaders(token) : {};
+      const res = await fetch(
+        "/api/public/v1/catalog/search?suggest=1&q=" +
+          encodeURIComponent(text.trim().slice(0, 100)),
+        { headers, cache: "no-store" },
+      );
+      const data = res.ok ? ((await res.json()) as { suggestions?: Suggestion[] }) : {};
+      if (seq !== suggestSeq.current) return;
+      setSuggestions(Array.isArray(data.suggestions) ? data.suggestions : []);
+      setActiveSuggestion(-1);
+    } catch {
+      if (seq === suggestSeq.current) setSuggestions([]);
+    }
+  }
+
+  // Suggestions follow each letter (short wait so typing doesn't flood the server); the
+  // full results follow a moment later.
+  function onType(value: string) {
+    setQuery(value);
+    window.clearTimeout(suggestTimer.current);
+    window.clearTimeout(searchTimer.current);
+    if (!value.trim()) {
+      suggestSeq.current++;
+      setSuggestions([]);
+      setSuggestOpen(false);
+      void executeSearch("");
+      return;
+    }
+    setSuggestOpen(true);
+    suggestTimer.current = window.setTimeout(() => void loadSuggestions(value), 180);
+    if (value.trim().length >= 2) {
+      searchTimer.current = window.setTimeout(() => void executeSearch(value), 450);
+    }
+  }
+
+  function pickSuggestion(item: Suggestion) {
+    setSuggestOpen(false);
+    // Count the search the viewer finished with.
+    void fetch(
+      "/api/public/v1/catalog/search?suggest=1&log=1&q=" +
+        encodeURIComponent(query.trim().slice(0, 100)),
+    ).catch(() => undefined);
+    void navigate({ to: "/content/$assetId", params: { assetId: item.id }, hash: "play" });
+  }
+
+  function runSearch(text: string) {
+    window.clearTimeout(suggestTimer.current);
+    window.clearTimeout(searchTimer.current);
+    setSuggestOpen(false);
+    setQuery(text);
+    void executeSearch(text, true);
+  }
+
   // Opening /search?q=Name (for example from an actor on a title page) searches straight away.
   useEffect(() => {
     if (initialQuery) {
@@ -100,7 +211,8 @@ function SearchPage() {
     }
   }, [initialQuery]);
 
-  async function executeSearch(searchQuery: string) {
+  async function executeSearch(searchQuery: string, log = false) {
+    const seq = ++searchSeq.current;
     if (!searchQuery.trim()) {
       setPeople([]);
       setResults([]);
@@ -113,9 +225,14 @@ function SearchPage() {
       const token = await restoreWebSession();
       const headers = token ? await getWebAuthHeaders(token) : {};
       const response = await fetch(
-        "/api/public/v1/catalog/search?q=" + encodeURIComponent(searchQuery.trim().slice(0, 100)),
+        "/api/public/v1/catalog/search?" +
+          (log ? "log=1&" : "") +
+          "q=" +
+          encodeURIComponent(searchQuery.trim().slice(0, 100)),
         { headers, cache: "no-store" },
       );
+      // A newer search started while this one was loading; keep the newer results.
+      if (seq !== searchSeq.current) return;
       if (response.ok) {
         const data = (await response.json()) as {
           results?: SearchItem[];
@@ -141,7 +258,7 @@ function SearchPage() {
     } catch {
       setResults([]);
     } finally {
-      setBusy(false);
+      if (seq === searchSeq.current) setBusy(false);
     }
   }
 
@@ -153,10 +270,7 @@ function SearchPage() {
       recognition.lang = "en-US";
       recognition.onresult = (event: { results: Array<Array<{ transcript: string }>> }) => {
         const transcript = event.results?.[0]?.[0]?.transcript;
-        if (transcript) {
-          setQuery(transcript);
-          executeSearch(transcript);
-        }
+        if (transcript) runSearch(transcript);
       };
       recognition.start();
     }
@@ -166,6 +280,9 @@ function SearchPage() {
     if (selectedCategory === "All") return true;
     return item.category.toLowerCase().includes(selectedCategory.toLowerCase());
   });
+  const titleResults = filteredResults.filter((item) => item.kind === "title");
+  const channelResults = filteredResults.filter((item) => item.kind !== "title");
+  const showSuggestions = suggestOpen && query.trim().length > 0 && suggestions.length > 0;
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-[#030B2A] via-[#07143D] to-[#0A1A4A] px-4 py-8 text-white sm:px-8">
@@ -185,18 +302,37 @@ function SearchPage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              executeSearch(query);
+              const picked = showSuggestions ? suggestions[activeSuggestion] : undefined;
+              if (picked) pickSuggestion(picked);
+              else runSearch(query);
             }}
             className="relative flex items-center"
+            role="search"
           >
             <Search className="absolute left-4 h-5 w-5 text-slate-400" />
             <input
               type="search"
               value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                if (e.target.value.length > 2) executeSearch(e.target.value);
+              onChange={(e) => onType(e.target.value)}
+              onFocus={() => setSuggestOpen(true)}
+              onBlur={() => window.setTimeout(() => setSuggestOpen(false), 150)}
+              onKeyDown={(e) => {
+                if (!showSuggestions) return;
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  setActiveSuggestion((i) => Math.min(suggestions.length - 1, i + 1));
+                } else if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setActiveSuggestion((i) => Math.max(-1, i - 1));
+                } else if (e.key === "Escape") {
+                  setSuggestOpen(false);
+                }
               }}
+              role="combobox"
+              aria-expanded={showSuggestions}
+              aria-controls="search-suggestions"
+              aria-autocomplete="list"
+              autoComplete="off"
               placeholder="Search channels, movies, series..."
               className="w-full rounded-2xl border border-white/15 bg-[#0C1738]/90 py-3.5 pl-12 pr-12 text-sm text-white placeholder-slate-400 backdrop-blur-md focus:border-[#00D8F5] focus:outline-none"
             />
@@ -208,7 +344,64 @@ function SearchPage() {
             >
               <Mic size={18} />
             </button>
+            {showSuggestions ? (
+              <ul
+                id="search-suggestions"
+                role="listbox"
+                className="absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-2xl border border-white/15 bg-[#0C1738] shadow-2xl"
+              >
+                {suggestions.map((item, i) => (
+                  <li key={item.id} role="option" aria-selected={i === activeSuggestion}>
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => pickSuggestion(item)}
+                      onMouseEnter={() => setActiveSuggestion(i)}
+                      className={`flex w-full items-center gap-3 px-3 py-2 text-left ${
+                        i === activeSuggestion ? "bg-white/10" : "hover:bg-white/5"
+                      }`}
+                    >
+                      <span className="h-12 w-9 shrink-0 overflow-hidden rounded-md bg-[#142456]">
+                        {item.posterUrl ? (
+                          <img src={item.posterUrl} alt="" className="h-full w-full object-cover" />
+                        ) : (
+                          <Film className="m-auto mt-3 h-5 w-5 text-sky-400" />
+                        )}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold text-white">
+                          {highlightMatch(item.title, query)}
+                        </span>
+                        <span className="block truncate text-[11px] text-slate-400">
+                          {item.producerName || item.category}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </form>
+
+          {!searched && popular.length > 0 ? (
+            <div className="mt-4">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Popular searches
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {popular.map((term) => (
+                  <button
+                    key={term}
+                    type="button"
+                    onClick={() => runSearch(term)}
+                    className="rounded-xl border border-cyan-400/30 bg-[#00D8F5]/10 px-3 py-1 text-xs font-semibold text-[#00D8F5] hover:bg-[#00D8F5]/20"
+                  >
+                    {term}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
 
           {/* Category Filter Pills */}
           <div className="mt-4 flex flex-wrap gap-2">
@@ -322,17 +515,16 @@ function SearchPage() {
             <div className="rounded-3xl border border-white/10 bg-[#0C1738]/60 p-8 text-center backdrop-blur-md">
               <p className="text-base font-bold text-white">No matches found</p>
               <p className="mt-2 text-xs text-slate-400">
-                Try searching for something else, or tap one of these popular suggestions:
+                {popular.length > 0
+                  ? "Try searching for something else, or tap one of these popular searches:"
+                  : "Try searching for something else."}
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
-                {suggestionPills.map((pill) => (
+                {popular.map((pill) => (
                   <button
                     key={pill}
                     type="button"
-                    onClick={() => {
-                      setQuery(pill);
-                      executeSearch(pill);
-                    }}
+                    onClick={() => runSearch(pill)}
                     className="rounded-xl border border-cyan-400/30 bg-[#00D8F5]/10 px-3 py-1 text-xs font-semibold text-[#00D8F5] hover:bg-[#00D8F5]/20"
                   >
                     {pill}
@@ -341,85 +533,111 @@ function SearchPage() {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {filteredResults.map((item) => {
-                const body = (
-                  <div
-                    className="aspect-[2/3] w-full bg-gradient-to-t from-[#030B2A] to-[#142456] bg-cover bg-center flex items-end p-3"
-                    style={
-                      item.posterUrl
-                        ? {
-                            backgroundImage: `linear-gradient(to top, rgba(3,11,42,.95), rgba(3,11,42,.1)), url(${JSON.stringify(item.posterUrl)})`,
-                          }
-                        : undefined
-                    }
-                  >
-                    <div className="w-full">
-                      <span className="rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-[#00D8F5]">
-                        {item.kind === "title"
-                          ? item.isFree
-                            ? "Free"
-                            : "Pay per minute"
-                          : `${currencySymbol}${item.pricePerMinute ?? "0.25"}/min`}
-                      </span>
-                      <h3 className="mt-1 line-clamp-1 text-xs font-bold text-white group-hover:text-[#00D8F5]">
-                        {item.title}
-                      </h3>
-                      <p className="text-[11px] text-slate-400">
-                        {item.category}
-                        {item.genre ? ` · ${item.genre}` : ""}
-                      </p>
-                      {item.castMatches && item.castMatches.length > 0 ? (
-                        <p className="mt-1 line-clamp-2 text-[11px] font-semibold text-cyan-200">
-                          Starring{" "}
-                          {item.castMatches
-                            .slice(0, 2)
-                            .map((m) =>
-                              m.characterName
-                                ? `${m.actorName} as ${m.characterName}`
-                                : m.actorName,
-                            )
-                            .join(", ")}
+            <>
+              <NumberedRail
+                tone="dark"
+                className=""
+                title={`Movies & series (${titleResults.length})`}
+                items={titleResults.map((item) => ({
+                  id: item.id,
+                  title: item.title,
+                  channelTitle:
+                    (item as SearchItem & { channelTitle?: string }).channelTitle ?? null,
+                  posterUrl: item.posterUrl,
+                  averageStars: item.averageStars ?? 0,
+                  ratingCount: item.ratingCount ?? 0,
+                }))}
+              />
+              {channelResults.length > 0 ? (
+                <h3 className="text-sm font-bold text-slate-300 flex items-center gap-2">
+                  <Tv2 className="h-4 w-4 text-[#00D8F5]" />
+                  Channels ({channelResults.length})
+                </h3>
+              ) : null}
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                {channelResults.map((item) => {
+                  const body = (
+                    <div
+                      className="aspect-[2/3] w-full bg-gradient-to-t from-[#030B2A] to-[#142456] bg-cover bg-center flex items-end p-3"
+                      style={
+                        item.posterUrl
+                          ? {
+                              backgroundImage: `linear-gradient(to top, rgba(3,11,42,.95), rgba(3,11,42,.1)), url(${JSON.stringify(item.posterUrl)})`,
+                            }
+                          : undefined
+                      }
+                    >
+                      <div className="w-full">
+                        <span className="rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-[#00D8F5]">
+                          {item.kind === "title"
+                            ? item.isFree
+                              ? "Free"
+                              : "Pay per minute"
+                            : item.pricePerMinute
+                              ? `${currencySymbol}${item.pricePerMinute}/min`
+                              : item.isLive
+                                ? "Live now"
+                                : "Channel"}
+                        </span>
+                        <h3 className="mt-1 line-clamp-1 text-xs font-bold text-white group-hover:text-[#00D8F5]">
+                          {item.title}
+                        </h3>
+                        <p className="text-[11px] text-slate-400">
+                          {item.category}
+                          {item.genre ? ` · ${item.genre}` : ""}
                         </p>
-                      ) : null}
-                      {item.kind === "title" ? (
-                        <TitleStats
-                          tone="dark"
-                          className="mt-1.5"
-                          viewsCount={item.viewsCount}
-                          likesCount={item.likesCount}
-                          averageStars={item.averageStars}
-                          ratingCount={item.ratingCount}
-                        />
-                      ) : null}
-                      <WatchNowBadge className="mt-2" />
+                        {item.castMatches && item.castMatches.length > 0 ? (
+                          <p className="mt-1 line-clamp-2 text-[11px] font-semibold text-cyan-200">
+                            Starring{" "}
+                            {item.castMatches
+                              .slice(0, 2)
+                              .map((m) =>
+                                m.characterName
+                                  ? `${m.actorName} as ${m.characterName}`
+                                  : m.actorName,
+                              )
+                              .join(", ")}
+                          </p>
+                        ) : null}
+                        {item.kind === "title" ? (
+                          <TitleStats
+                            tone="dark"
+                            className="mt-1.5"
+                            viewsCount={item.viewsCount}
+                            likesCount={item.likesCount}
+                            averageStars={item.averageStars}
+                            ratingCount={item.ratingCount}
+                          />
+                        ) : null}
+                        <WatchNowBadge className="mt-2" />
+                      </div>
                     </div>
-                  </div>
-                );
-                const cardClass =
-                  "group overflow-hidden rounded-2xl border border-white/10 bg-[#0C1738] transition hover:border-[#00D8F5]/50 hover:shadow-lg";
-                return item.kind === "title" ? (
-                  <Link
-                    key={"title:" + item.id}
-                    to="/content/$assetId"
-                    params={{ assetId: item.id }}
-                    hash="play"
-                    className={cardClass}
-                  >
-                    {body}
-                  </Link>
-                ) : (
-                  <Link
-                    key={"channel:" + item.id}
-                    to="/channels/$channelId"
-                    params={{ channelId: item.id }}
-                    className={cardClass}
-                  >
-                    {body}
-                  </Link>
-                );
-              })}
-            </div>
+                  );
+                  const cardClass =
+                    "group overflow-hidden rounded-2xl border border-white/10 bg-[#0C1738] transition hover:border-[#00D8F5]/50 hover:shadow-lg";
+                  return item.kind === "title" ? (
+                    <Link
+                      key={"title:" + item.id}
+                      to="/content/$assetId"
+                      params={{ assetId: item.id }}
+                      hash="play"
+                      className={cardClass}
+                    >
+                      {body}
+                    </Link>
+                  ) : (
+                    <Link
+                      key={"channel:" + item.id}
+                      to="/channels/$channelId"
+                      params={{ channelId: item.id }}
+                      className={cardClass}
+                    >
+                      {body}
+                    </Link>
+                  );
+                })}
+              </div>
+            </>
           )}
         </section>
       </div>

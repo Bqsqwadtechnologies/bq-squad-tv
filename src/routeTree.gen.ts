@@ -248,6 +248,7 @@ import { Route as ApiPublicV1ZillionaireHeroSlotsRouteImport } from './routes/ap
 import { Route as ApiPublicV1ZillionaireNotificationsRouteImport } from './routes/api/public/v1/zillionaire/notifications'
 import { Route as ApiPublicV1ZillionaireOverviewRouteImport } from './routes/api/public/v1/zillionaire/overview'
 import { Route as ApiPublicV1ZillionaireRailsRouteImport } from './routes/api/public/v1/zillionaire/rails'
+import { Route as ApiPublicV1ZillionaireSearchTuningRouteImport } from './routes/api/public/v1/zillionaire/search-tuning'
 import { Route as ApiPublicV1ZillionaireSecretHealthRouteImport } from './routes/api/public/v1/zillionaire/secret-health'
 import { Route as ApiPublicV1ZillionaireTeamRouteImport } from './routes/api/public/v1/zillionaire/team'
 import { Route as ApiPublicV1ZillionaireTestLabRouteImport } from './routes/api/public/v1/zillionaire/test-lab'
@@ -1777,6 +1778,12 @@ const ApiPublicV1ZillionaireRailsRoute =
   ApiPublicV1ZillionaireRailsRouteImport.update({
     id: '/api/public/v1/zillionaire/rails',
     path: '/api/public/v1/zillionaire/rails',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicV1ZillionaireSearchTuningRoute =
+  ApiPublicV1ZillionaireSearchTuningRouteImport.update({
+    id: '/api/public/v1/zillionaire/search-tuning',
+    path: '/api/public/v1/zillionaire/search-tuning',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicV1ZillionaireSecretHealthRoute =
@@ -3394,6 +3401,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/zillionaire/notifications': typeof ApiPublicV1ZillionaireNotificationsRoute
   '/api/public/v1/zillionaire/overview': typeof ApiPublicV1ZillionaireOverviewRoute
   '/api/public/v1/zillionaire/rails': typeof ApiPublicV1ZillionaireRailsRoute
+  '/api/public/v1/zillionaire/search-tuning': typeof ApiPublicV1ZillionaireSearchTuningRoute
   '/api/public/v1/zillionaire/secret-health': typeof ApiPublicV1ZillionaireSecretHealthRoute
   '/api/public/v1/zillionaire/team': typeof ApiPublicV1ZillionaireTeamRouteWithChildren
   '/api/public/v1/zillionaire/test-lab': typeof ApiPublicV1ZillionaireTestLabRoute
@@ -3865,6 +3873,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/zillionaire/notifications': typeof ApiPublicV1ZillionaireNotificationsRoute
   '/api/public/v1/zillionaire/overview': typeof ApiPublicV1ZillionaireOverviewRoute
   '/api/public/v1/zillionaire/rails': typeof ApiPublicV1ZillionaireRailsRoute
+  '/api/public/v1/zillionaire/search-tuning': typeof ApiPublicV1ZillionaireSearchTuningRoute
   '/api/public/v1/zillionaire/secret-health': typeof ApiPublicV1ZillionaireSecretHealthRoute
   '/api/public/v1/zillionaire/team': typeof ApiPublicV1ZillionaireTeamRouteWithChildren
   '/api/public/v1/zillionaire/test-lab': typeof ApiPublicV1ZillionaireTestLabRoute
@@ -4338,6 +4347,7 @@ export interface FileRoutesById {
   '/api/public/v1/zillionaire/notifications': typeof ApiPublicV1ZillionaireNotificationsRoute
   '/api/public/v1/zillionaire/overview': typeof ApiPublicV1ZillionaireOverviewRoute
   '/api/public/v1/zillionaire/rails': typeof ApiPublicV1ZillionaireRailsRoute
+  '/api/public/v1/zillionaire/search-tuning': typeof ApiPublicV1ZillionaireSearchTuningRoute
   '/api/public/v1/zillionaire/secret-health': typeof ApiPublicV1ZillionaireSecretHealthRoute
   '/api/public/v1/zillionaire/team': typeof ApiPublicV1ZillionaireTeamRouteWithChildren
   '/api/public/v1/zillionaire/test-lab': typeof ApiPublicV1ZillionaireTestLabRoute
@@ -4812,6 +4822,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/notifications'
     | '/api/public/v1/zillionaire/overview'
     | '/api/public/v1/zillionaire/rails'
+    | '/api/public/v1/zillionaire/search-tuning'
     | '/api/public/v1/zillionaire/secret-health'
     | '/api/public/v1/zillionaire/team'
     | '/api/public/v1/zillionaire/test-lab'
@@ -5283,6 +5294,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/notifications'
     | '/api/public/v1/zillionaire/overview'
     | '/api/public/v1/zillionaire/rails'
+    | '/api/public/v1/zillionaire/search-tuning'
     | '/api/public/v1/zillionaire/secret-health'
     | '/api/public/v1/zillionaire/team'
     | '/api/public/v1/zillionaire/test-lab'
@@ -5755,6 +5767,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/notifications'
     | '/api/public/v1/zillionaire/overview'
     | '/api/public/v1/zillionaire/rails'
+    | '/api/public/v1/zillionaire/search-tuning'
     | '/api/public/v1/zillionaire/secret-health'
     | '/api/public/v1/zillionaire/team'
     | '/api/public/v1/zillionaire/test-lab'
@@ -6217,6 +6230,7 @@ export interface RootRouteChildren {
   ApiPublicV1ZillionaireNotificationsRoute: typeof ApiPublicV1ZillionaireNotificationsRoute
   ApiPublicV1ZillionaireOverviewRoute: typeof ApiPublicV1ZillionaireOverviewRoute
   ApiPublicV1ZillionaireRailsRoute: typeof ApiPublicV1ZillionaireRailsRoute
+  ApiPublicV1ZillionaireSearchTuningRoute: typeof ApiPublicV1ZillionaireSearchTuningRoute
   ApiPublicV1ZillionaireSecretHealthRoute: typeof ApiPublicV1ZillionaireSecretHealthRoute
   ApiPublicV1ZillionaireTeamRoute: typeof ApiPublicV1ZillionaireTeamRouteWithChildren
   ApiPublicV1ZillionaireTestLabRoute: typeof ApiPublicV1ZillionaireTestLabRoute
@@ -8094,6 +8108,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/v1/zillionaire/rails'
       fullPath: '/api/public/v1/zillionaire/rails'
       preLoaderRoute: typeof ApiPublicV1ZillionaireRailsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/zillionaire/search-tuning': {
+      id: '/api/public/v1/zillionaire/search-tuning'
+      path: '/api/public/v1/zillionaire/search-tuning'
+      fullPath: '/api/public/v1/zillionaire/search-tuning'
+      preLoaderRoute: typeof ApiPublicV1ZillionaireSearchTuningRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/zillionaire/secret-health': {
@@ -10394,6 +10415,8 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPublicV1ZillionaireNotificationsRoute,
   ApiPublicV1ZillionaireOverviewRoute: ApiPublicV1ZillionaireOverviewRoute,
   ApiPublicV1ZillionaireRailsRoute: ApiPublicV1ZillionaireRailsRoute,
+  ApiPublicV1ZillionaireSearchTuningRoute:
+    ApiPublicV1ZillionaireSearchTuningRoute,
   ApiPublicV1ZillionaireSecretHealthRoute:
     ApiPublicV1ZillionaireSecretHealthRoute,
   ApiPublicV1ZillionaireTeamRoute: ApiPublicV1ZillionaireTeamRouteWithChildren,

@@ -23,6 +23,11 @@ import {
   type PromotionRecord,
   type TrendingItem,
 } from "@/lib/server/trending";
+import { hasTrailer, trailerPath } from "@/lib/server/trailers";
+import { isCampaignLive } from "@/lib/server/self-serve-ads";
+import { isProducerPromotion } from "@/lib/server/ads-serving";
+import { getDiscoverySettings } from "@/lib/server/discovery";
+import { rankTopRated } from "@/lib/discovery/ranking";
 
 export const Route = createFileRoute("/api/public/v1/catalog/home")({
   server: {
@@ -60,6 +65,8 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
             homeRails,
             heroSlots,
             movieOverrides,
+            promoCampaigns,
+            discovery,
           ] = await Promise.all([
             catalogFs
               .query("channels", {
@@ -87,6 +94,14 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
               audience: profile.adultEligible ? "all" : "kids",
             }),
             catalogFs.query("movie_curation_overrides", { limit: 500 }).catch(() => []),
+            // Producers' paid title promotions (Producer → Promote) put a title in the spotlight.
+            catalogFs
+              .query("adCampaigns", {
+                filters: [{ field: "status", op: "EQUAL", value: "ACTIVE" }],
+                limit: 300,
+              })
+              .catch(() => []),
+            getDiscoverySettings(catalogFs),
           ]);
 
           const channels = visibleChannels(rawChannels, profile.adultEligible).filter((channel) =>
@@ -185,7 +200,11 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
               viewerCount: currentViewers,
               isLive: ch["isLive"] === true,
               ...(ch["ratePerMinuteMinor"]
-                ? { pricePerMinute: String(Number((Number(ch["ratePerMinuteMinor"]) / 100).toFixed(8))) }
+                ? {
+                    pricePerMinute: String(
+                      Number((Number(ch["ratePerMinuteMinor"]) / 100).toFixed(8)),
+                    ),
+                  }
                 : {}),
             });
           }
@@ -233,6 +252,13 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
               typeof asset["channelId"] === "string" &&
               titleChannelTitle(asset["channelId"] as string) !== null,
           );
+          // The producer's name as viewers know it: the saved producer name, else their channel.
+          const producerNameOf = (asset: Record<string, unknown>, channelId: string): string => {
+            const saved = asset["producerName"];
+            if (typeof saved === "string" && saved.trim()) return saved.trim();
+            const channel = titleChannelTitle(channelId) ?? "BQ SQWAD TV";
+            return channel.replace(/\s+Titles$/i, "") || "BQ SQWAD TV";
+          };
           const toHomeItem = (asset: Record<string, unknown> & { __id: string }) => {
             const channelId = asset["channelId"] as string;
             return {
@@ -256,6 +282,13 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
                     ? asset["thumbnailUrl"]
                     : null,
               ...titleStatsFromAsset(asset),
+              producerName: producerNameOf(asset, channelId),
+              backdropUrl:
+                typeof asset["backdropUrl"] === "string" &&
+                /^https:\/\//i.test(asset["backdropUrl"])
+                  ? asset["backdropUrl"]
+                  : null,
+              trailerUrl: hasTrailer(asset) ? trailerPath(asset.__id) : null,
               featureRank: typeof asset["featureRank"] === "number" ? asset["featureRank"] : 10_000,
               publishedAt: typeof asset["publishedAt"] === "string" ? asset["publishedAt"] : null,
               pricingMode: asset["pricingMode"] === "per_minute" ? "per_minute" : "free",
@@ -323,6 +356,43 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
             }))
             .filter((rail) => rail.items.length > 0);
 
+          // Top Rated (PLAN.md §6b): real star ratings, newer titles favoured, at least
+          // `topRatedMinRatings` ratings (Zillionaire → Search Tuning) before a title is ranked.
+          const homeItems = playableAssets.map(toHomeItem);
+          const topRated = rankTopRated(homeItems, {
+            minRatings: discovery.topRatedMinRatings,
+            limit: 20,
+          });
+
+          // Spotlight card (PLAN.md §6a): promoted titles first — Zillionaire hero slots, then
+          // producers' live paid promotions, then titles the Zillionaire marked featured — then
+          // the highest-rated titles. Only titles this viewer may watch are included.
+          const byId = new Map(homeItems.map((item) => [item.id, item]));
+          const spotlightIds: Array<{ id: string; promoted: boolean }> = [];
+          const addSpotlight = (id: unknown, promoted: boolean) => {
+            if (typeof id !== "string" || !byId.has(id)) return;
+            if (spotlightIds.some((entry) => entry.id === id)) return;
+            spotlightIds.push({ id, promoted });
+          };
+          for (const slot of heroSlots)
+            if (slot.targetType === "title") addSpotlight(slot.targetId, true);
+          const nowMs = Date.now();
+          for (const campaign of promoCampaigns) {
+            if (!isProducerPromotion(campaign) || !isCampaignLive(campaign, nowMs)) continue;
+            const paused = Array.isArray(campaign["pausedCountries"])
+              ? (campaign["pausedCountries"] as unknown[])
+              : [];
+            if (viewerCountry && paused.includes(viewerCountry)) continue;
+            addSpotlight(campaign["assetId"], true);
+          }
+          for (const asset of playableAssets)
+            if (asset["featured"] === true) addSpotlight(asset.__id, true);
+          for (const item of topRated) addSpotlight(item.id, false);
+          const spotlight = spotlightIds.slice(0, 10).map(({ id, promoted }) => ({
+            ...byId.get(id)!,
+            promoted,
+          }));
+
           // Processing progress is a Zillionaire concern (see /zillionaire/processing); viewers
           // only ever see finished titles. The empty list keeps older app builds compatible.
           const preparing: never[] = [];
@@ -351,6 +421,9 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
               continueWatching: [],
               trending: computedTrending,
               featuredContent,
+              spotlight,
+              topRated,
+              topRatedMinRatings: discovery.topRatedMinRatings,
               newArrivals,
               categoryRails,
               preparing,

@@ -77,18 +77,19 @@ export interface HomeRailConfig {
 
 export const DEFAULT_HOME_RAILS: HomeRailConfig[] = [
   { id: "hero_banner", label: "Featured Spotlight", enabled: true, order: 1 },
-  { id: "live_now", label: "Live Now", enabled: true, order: 2 },
-  { id: "starting_soon", label: "Starting Soon", enabled: true, order: 3 },
-  { id: "trending", label: "Trending Now", enabled: true, order: 4 },
-  { id: "new_releases", label: "New Releases", enabled: true, order: 5 },
-  { id: "movies", label: "Popular Movies", enabled: true, order: 6 },
-  { id: "series", label: "Binge-Worthy Series", enabled: true, order: 7 },
-  { id: "kids", label: "Kids & Family", enabled: true, order: 8 },
-  { id: "sports", label: "Sports & Fitness", enabled: true, order: 9 },
-  { id: "news", label: "Live News & Current Affairs", enabled: true, order: 10 },
-  { id: "channels", label: "Featured Channels", enabled: true, order: 11 },
-  { id: "because_you_watched", label: "Because You Watched", enabled: true, order: 12 },
-  { id: "continue_watching", label: "Continue Watching", enabled: true, order: 13 },
+  { id: "top_rated", label: "Top Rated (numbered)", enabled: true, order: 2 },
+  { id: "live_now", label: "Live Now", enabled: true, order: 3 },
+  { id: "starting_soon", label: "Starting Soon", enabled: true, order: 4 },
+  { id: "trending", label: "Trending Now", enabled: true, order: 5 },
+  { id: "new_releases", label: "New Releases", enabled: true, order: 6 },
+  { id: "movies", label: "Popular Movies", enabled: true, order: 7 },
+  { id: "series", label: "Binge-Worthy Series", enabled: true, order: 8 },
+  { id: "kids", label: "Kids & Family", enabled: true, order: 9 },
+  { id: "sports", label: "Sports & Fitness", enabled: true, order: 10 },
+  { id: "news", label: "Live News & Current Affairs", enabled: true, order: 11 },
+  { id: "channels", label: "Featured Channels", enabled: true, order: 12 },
+  { id: "because_you_watched", label: "Because You Watched", enabled: true, order: 13 },
+  { id: "continue_watching", label: "Continue Watching", enabled: true, order: 14 },
 ];
 
 export interface HeroSlot {
@@ -304,7 +305,10 @@ export async function getHomeRailsConfig(fs: Firestore): Promise<HomeRailConfig[
   try {
     const doc = await fs.getDoc("platformSettings/homeRails");
     if (doc && Array.isArray(doc["rails"])) {
-      return (doc["rails"] as HomeRailConfig[]).sort((a, b) => a.order - b.order);
+      const saved = doc["rails"] as HomeRailConfig[];
+      // Rows added after the Zillionaire last saved show up switched on, in their default place.
+      const missing = DEFAULT_HOME_RAILS.filter((rail) => !saved.some((s) => s.id === rail.id));
+      return [...saved, ...missing].sort((a, b) => a.order - b.order);
     }
     return DEFAULT_HOME_RAILS;
   } catch {

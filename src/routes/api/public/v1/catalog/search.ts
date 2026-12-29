@@ -8,6 +8,8 @@ import { isAvailableInRegion } from "@/lib/server/region-availability";
 import { listLiveTitles } from "@/lib/server/published-titles";
 import { matchCast } from "@/lib/cast";
 import { cachedValue, cachingFirestore } from "@/lib/server/catalog-cache";
+import { listSearchRules, popularSearchTerms, recordSearch } from "@/lib/server/discovery";
+import { rankSearchResults, expandQuery, normalizeSearch } from "@/lib/discovery/search";
 
 export const Route = createFileRoute("/api/public/v1/catalog/search")({
   server: {
@@ -19,7 +21,25 @@ export const Route = createFileRoute("/api/public/v1/catalog/search")({
           const category = url.searchParams.get("category")?.slice(0, 60);
           const language = url.searchParams.get("language")?.slice(0, 60);
 
+          // suggest=1: a short list of matching titles for the box under the search field.
+          const suggestOnly = url.searchParams.get("suggest") === "1";
+          // log=1: the viewer finished typing; count the search for popular searches.
+          const shouldLog = url.searchParams.get("log") === "1";
+
           const fs = await Firestore.create();
+
+          // popular=1: the most searched terms this week (real searches, no fixed list).
+          if (url.searchParams.get("popular") === "1") {
+            const popular = await cachedValue(
+              "catalog-search:popular",
+              () => popularSearchTerms(fs, 8),
+              5 * 60_000,
+            ).catch(() => []);
+            return Response.json(
+              { popularSearches: popular.map((row) => row.term) },
+              { headers: { "cache-control": "public, max-age=300" } },
+            );
+          }
 
           // Check if request has authenticated user; if signed out, default to safe mode (adultEligible = false)
           let adultEligible = false;
@@ -48,12 +68,20 @@ export const Route = createFileRoute("/api/public/v1/catalog/search")({
             await catalogFs.query("channels", { filters, limit: 200 }),
             adultEligible,
           ).filter((channel) => isAvailableInRegion(channel["regionAvailability"], viewerCountry));
+          // Zillionaire → Search Tuning rules (synonyms, pins, boosts, hidden titles).
+          const searchRules = await cachedValue(
+            "catalog-search:rules",
+            () => listSearchRules(fs),
+            60_000,
+          ).catch(() => []);
+          const searchTerms = expandQuery(queryText, searchRules);
           if (queryText) {
-            results = results.filter((channel) =>
-              (typeof channel["title"] === "string" ? (channel["title"] as string) : "")
-                .toLowerCase()
-                .includes(queryText),
-            );
+            results = results.filter((channel) => {
+              const name = normalizeSearch(
+                typeof channel["title"] === "string" ? (channel["title"] as string) : "",
+              );
+              return searchTerms.some((term) => name.includes(term));
+            });
           }
           const summaries = results.map((channel) => ({
             ...toChannelSummary(channel),
@@ -68,21 +96,30 @@ export const Route = createFileRoute("/api/public/v1/catalog/search")({
             limit: 500,
             includeCast: true,
           }).catch(() => []);
-          const titleMatches = liveTitles
+          // Best matches first: titles starting with the letters typed, then words inside
+          // the title, then cast, genre, category and producer (see src/lib/discovery/search.ts).
+          const inCategory = liveTitles.filter(
+            (title) => !category || title.category.toLowerCase() === category.toLowerCase(),
+          );
+          const ranked = queryText
+            ? rankSearchResults(
+                inCategory.map((title) => ({
+                  ...title,
+                  castNames: (title.castMembers ?? []).flatMap((member) =>
+                    [member.actorName, member.characterName].filter(
+                      (name): name is string => typeof name === "string" && name !== "",
+                    ),
+                  ),
+                })),
+                queryText,
+                searchRules,
+              )
+            : inCategory;
+          const titleMatches = ranked
+            .slice(0, suggestOnly ? 8 : 60)
             .map((title) => ({ title, castMatches: matchCast(title.castMembers ?? [], queryText) }))
-            .filter(({ title, castMatches }) => {
-              if (category && title.category.toLowerCase() !== category.toLowerCase()) return false;
-              if (!queryText) return true;
-              return (
-                castMatches.length > 0 ||
-                title.title.toLowerCase().includes(queryText) ||
-                title.category.toLowerCase().includes(queryText) ||
-                (title.genre ?? "").toLowerCase().includes(queryText) ||
-                title.channelTitle.toLowerCase().includes(queryText)
-              );
-            })
-            .slice(0, 60)
-            .map(({ title, castMatches }) => ({
+            .map(({ title, castMatches }, index) => ({
+              rank: index + 1,
               castMatches,
               id: title.id,
               kind: "title" as const,
@@ -101,6 +138,25 @@ export const Route = createFileRoute("/api/public/v1/catalog/search")({
               averageStars: title.averageStars,
               ratingCount: title.ratingCount,
             }));
+
+          if (shouldLog && queryText.length >= 2 && titleMatches.length + summaries.length > 0) {
+            await recordSearch(fs, queryText);
+          }
+
+          if (suggestOnly) {
+            return Response.json(
+              {
+                suggestions: titleMatches.map((title) => ({
+                  id: title.id,
+                  title: title.title,
+                  producerName: title.channelTitle.replace(/\s+Titles$/i, ""),
+                  posterUrl: title.posterUrl,
+                  category: title.category,
+                })),
+              },
+              { headers: { "cache-control": "private, no-store" } },
+            );
+          }
 
           // Rule N10: Search by producer name returns the producer page
           let matchingProducers: Array<{

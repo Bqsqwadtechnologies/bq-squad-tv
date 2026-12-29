@@ -20,6 +20,8 @@ import {
 import { restoreWebSession, getWebAuthHeaders } from "@/lib/firebase-web-auth";
 import { WatchNowBadge } from "@/components/WatchNowBadge";
 import { TitleStats } from "@/components/TitleStats";
+import { SpotlightCard, type SpotlightItem } from "@/components/discovery/SpotlightCard";
+import { NumberedRail, type NumberedItem } from "@/components/discovery/NumberedRail";
 
 export const Route = createFileRoute("/")({
   component: HomePage,
@@ -67,13 +69,18 @@ type HomeSnapshot = {
   forYouItems: ContentItem[];
   newItems: ContentItem[];
   categoryRails: Array<{ category: string; items: ContentItem[] }>;
+  spotlightItems: SpotlightItem[];
+  topRatedItems: NumberedItem[];
+  topRatedMinRatings: number;
+  /** Home rows the Zillionaire switched on (Zillionaire → Trending & Rails); null = all. */
+  enabledRails: string[] | null;
   recentActivities: Array<{ id: string; title: string; timestamp: string; points: string }>;
 };
 
 // Kept for the whole visit so going back to Home shows the rails instantly instead of
 // blanking and loading everything again. Fresh data still loads quietly in the background.
 let homeSnapshot: HomeSnapshot | null = null;
-const HOME_SNAPSHOT_KEY = "bq_home_snapshot_v1";
+const HOME_SNAPSHOT_KEY = "bq_home_snapshot_v2";
 function readHomeSnapshot(): HomeSnapshot | null {
   if (homeSnapshot) return homeSnapshot;
   if (typeof window === "undefined") return null;
@@ -94,6 +101,10 @@ function saveHomeSnapshot(patch: Partial<HomeSnapshot>) {
     forYouItems: [],
     newItems: [],
     categoryRails: [],
+    spotlightItems: [],
+    topRatedItems: [],
+    topRatedMinRatings: 10,
+    enabledRails: null,
     recentActivities: [],
     ...homeSnapshot,
     ...patch,
@@ -130,6 +141,35 @@ function HomePage() {
   const [categoryRails, setCategoryRails] = useState<
     Array<{ category: string; items: ContentItem[] }>
   >(cached?.categoryRails ?? []);
+  const [spotlightItems, setSpotlightItems] = useState<SpotlightItem[]>(
+    cached?.spotlightItems ?? [],
+  );
+  const [topRatedItems, setTopRatedItems] = useState<NumberedItem[]>(cached?.topRatedItems ?? []);
+  const [topRatedMinRatings, setTopRatedMinRatings] = useState(cached?.topRatedMinRatings ?? 10);
+  const [enabledRails, setEnabledRails] = useState<string[] | null>(cached?.enabledRails ?? null);
+  const railOn = (id: string) => enabledRails === null || enabledRails.includes(id);
+  const applyDiscovery = (data: Record<string, unknown>) => {
+    const patch: Partial<HomeSnapshot> = {};
+    if (Array.isArray(data["spotlight"])) {
+      patch.spotlightItems = data["spotlight"] as SpotlightItem[];
+      setSpotlightItems(patch.spotlightItems);
+    }
+    if (Array.isArray(data["topRated"])) {
+      patch.topRatedItems = data["topRated"] as NumberedItem[];
+      setTopRatedItems(patch.topRatedItems);
+    }
+    if (typeof data["topRatedMinRatings"] === "number") {
+      patch.topRatedMinRatings = data["topRatedMinRatings"];
+      setTopRatedMinRatings(patch.topRatedMinRatings);
+    }
+    if (Array.isArray(data["rails"])) {
+      patch.enabledRails = (data["rails"] as Array<{ id?: unknown }>)
+        .map((rail) => (typeof rail.id === "string" ? rail.id : ""))
+        .filter(Boolean);
+      setEnabledRails(patch.enabledRails);
+    }
+    saveHomeSnapshot(patch);
+  };
   const [recentActivities, setRecentActivities] = useState<
     Array<{ id: string; title: string; timestamp: string; points: string }>
   >(cached?.recentActivities ?? []);
@@ -251,6 +291,7 @@ function HomePage() {
             }
             setNewItems(fresh);
             setCategoryRails(rails);
+            applyDiscovery(data);
             saveHomeSnapshot({
               trendingItems: trending,
               newItems: fresh,
@@ -292,6 +333,7 @@ function HomePage() {
         if (Array.isArray(data.newArrivals)) setNewItems(data.newArrivals);
         if (Array.isArray(data.categoryRails)) setCategoryRails(data.categoryRails);
         if (Array.isArray(data.featuredContent)) setForYouItems(data.featuredContent);
+        applyDiscovery(data);
       } catch {
         // keep the current rails
       }
@@ -313,7 +355,7 @@ function HomePage() {
     1,
     2,
     3,
-    ...(newItems.length > 0 ? [4] : []),
+    ...(railOn("new_releases") && newItems.length > 0 ? [4] : []),
     ...Array.from({ length: shownCategories }, (_, i) => 5 + i),
     ...(categoryRails.length > 3 ? [8] : []),
     9,
@@ -321,9 +363,9 @@ function HomePage() {
     11,
   ];
   const rows = [
-    ...(newItems.length > 0 ? [0] : []),
+    ...(railOn("new_releases") && newItems.length > 0 ? [0] : []),
     ...Array.from({ length: shownCategories }, (_, i) => 1 + i),
-    ...(trendingItems.length > 0 ? [4] : []),
+    ...(railOn("trending") && trendingItems.length > 0 ? [4] : []),
     ...(forYouItems.length > 0 ? [5] : []),
   ];
   const gap = (n: number, className = "mt-10") => (
@@ -378,7 +420,6 @@ function HomePage() {
               className="relative grid h-10 w-10 place-items-center rounded-full bg-slate-100 text-slate-700 transition hover:bg-slate-200 hover:text-blue-600"
             >
               <Bell size={18} />
-              <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white" />
             </Link>
             <ProfileAccountHub />
           </div>
@@ -388,39 +429,54 @@ function HomePage() {
       {/* Main Content Area */}
       <main className="relative z-10 mx-auto max-w-7xl px-4 pt-6 sm:px-8">
         {gap(0, "mb-6")}
-        {/* Welcome Banner Card */}
-        <section className="keep-dark relative overflow-hidden rounded-3xl border border-blue-200/50 bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-900 p-6 sm:p-9 text-white shadow-lg">
-          <div className="relative z-10 max-w-xl">
-            <div className="flex items-center gap-2">
-              <span className="grid h-7 w-7 place-items-center rounded-lg bg-white/20 text-white">
-                <Sparkles size={16} />
-              </span>
-              <span className="text-xs font-bold uppercase tracking-wider text-white">
-                Welcome to BQ SQWAD TV
-              </span>
+        {/* Spotlight: promoted titles first, then the highest rated (PLAN.md §6a). The welcome
+            banner shows only while there is nothing to put in the spotlight. */}
+        {railOn("hero_banner") && spotlightItems.length > 0 ? (
+          <SpotlightCard items={spotlightItems} />
+        ) : (
+          <section className="keep-dark relative overflow-hidden rounded-3xl border border-blue-200/50 bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-900 p-6 sm:p-9 text-white shadow-lg">
+            <div className="relative z-10 max-w-xl">
+              <div className="flex items-center gap-2">
+                <span className="grid h-7 w-7 place-items-center rounded-lg bg-white/20 text-white">
+                  <Sparkles size={16} />
+                </span>
+                <span className="text-xs font-bold uppercase tracking-wider text-white">
+                  Welcome to BQ SQWAD TV
+                </span>
+              </div>
+              <h1 className="mt-3 text-2xl font-black uppercase tracking-tight sm:text-4xl text-white">
+                PREMIUM ENTERTAINMENT ON BQ SQWAD TV
+              </h1>
+              <p className="mt-2 text-sm text-white/90 sm:text-base leading-relaxed">
+                Watch as you go. Blockbuster movies, binge-worthy series and exclusive premieres —
+                pay only for what you watch and earn rewards every time you press play.
+              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <Link
+                  to="/movies"
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-bold text-blue-700 shadow-md transition hover:bg-blue-50 active:scale-95"
+                >
+                  <Play size={16} fill="currentColor" /> Start Watching
+                </Link>
+              </div>
             </div>
-            <h1 className="mt-3 text-2xl font-black uppercase tracking-tight sm:text-4xl text-white">
-              PREMIUM ENTERTAINMENT ON BQ SQWAD TV
-            </h1>
-            <p className="mt-2 text-sm text-white/90 sm:text-base leading-relaxed">
-              Watch as you go. Blockbuster movies, binge-worthy series and exclusive premieres — pay
-              only for what you watch and earn rewards every time you press play.
-            </p>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Link
-                to="/movies"
-                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-bold text-blue-700 shadow-md transition hover:bg-blue-50 active:scale-95"
-              >
-                <Play size={16} fill="currentColor" /> Start Watching
-              </Link>
-            </div>
-          </div>
 
-          {/* Decorative artwork background */}
-          <div className="pointer-events-none absolute -bottom-10 right-0 h-64 w-64 opacity-25">
-            <div className="h-full w-full rounded-full bg-gradient-to-br from-cyan-400 to-indigo-400 blur-3xl" />
-          </div>
-        </section>
+            {/* Decorative artwork background */}
+            <div className="pointer-events-none absolute -bottom-10 right-0 h-64 w-64 opacity-25">
+              <div className="h-full w-full rounded-full bg-gradient-to-br from-cyan-400 to-indigo-400 blur-3xl" />
+            </div>
+          </section>
+        )}
+
+        {/* Top Rated: numbered, real star ratings, newer titles favoured (PLAN.md §6b). */}
+        {railOn("top_rated") ? (
+          <NumberedRail
+            title="Top Rated"
+            subtitle={`Ranked by viewer star ratings, newer titles first. Titles need ${topRatedMinRatings} or more ratings.`}
+            items={topRatedItems}
+            className="mt-8"
+          />
+        ) : null}
 
         {gap(1, "mt-6")}
 
@@ -508,7 +564,7 @@ function HomePage() {
         {gap(2)}
 
         {/* Continue Watching Section */}
-        {continueWatchingItems.length > 0 ? (
+        {railOn("continue_watching") && continueWatchingItems.length > 0 ? (
           <section className="mt-10 sm:mt-12">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold sm:text-xl text-slate-900">Continue Watching</h2>
@@ -558,34 +614,36 @@ function HomePage() {
         ) : null}
 
         {/* Live Now: real live channels are listed on the Live TV page */}
-        <section className="mt-10 sm:mt-12">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900 sm:text-xl">
-              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-rose-500" />
-              Live Now
-            </h2>
+        {railOn("live_now") ? (
+          <section className="mt-10 sm:mt-12">
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900 sm:text-xl">
+                <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-rose-500" />
+                Live Now
+              </h2>
+              <Link
+                to="/live-tv"
+                className="text-xs font-bold text-blue-600 transition hover:underline"
+              >
+                See All &gt;
+              </Link>
+            </div>
             <Link
               to="/live-tv"
-              className="text-xs font-bold text-blue-600 transition hover:underline"
+              className="mt-4 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:border-blue-400"
             >
-              See All &gt;
+              <div className="grid h-10 w-10 place-items-center rounded-xl bg-slate-900">
+                <Play size={16} className="text-white" fill="white" />
+              </div>
+              <p className="text-sm font-bold text-slate-900">Browse channels broadcasting now</p>
             </Link>
-          </div>
-          <Link
-            to="/live-tv"
-            className="mt-4 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:border-blue-400"
-          >
-            <div className="grid h-10 w-10 place-items-center rounded-xl bg-slate-900">
-              <Play size={16} className="text-white" fill="white" />
-            </div>
-            <p className="text-sm font-bold text-slate-900">Browse channels broadcasting now</p>
-          </Link>
-        </section>
+          </section>
+        ) : null}
 
         {gap(3)}
 
         {/* New on BQ SQWAD TV: newest approved titles first */}
-        {newItems.length > 0 ? (
+        {railOn("new_releases") && newItems.length > 0 ? (
           <>
             <TitleRail
               title="New on BQ SQWAD TV"
@@ -614,83 +672,85 @@ function HomePage() {
         ))}
 
         {/* Trending Now Poster Row */}
-        <section className="mt-10 sm:mt-12">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold sm:text-xl text-slate-900">Trending Now</h2>
-            <Link
-              to="/movies"
-              className="text-xs font-bold text-blue-600 transition hover:underline"
-            >
-              See All &gt;
-            </Link>
-          </div>
+        {railOn("trending") ? (
+          <section className="mt-10 sm:mt-12">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold sm:text-xl text-slate-900">Trending Now</h2>
+              <Link
+                to="/movies"
+                className="text-xs font-bold text-blue-600 transition hover:underline"
+              >
+                See All &gt;
+              </Link>
+            </div>
 
-          {trendingItems.length > 0 ? (
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-4">
-              {rowAds(4, "start")}
-              {trendingItems.map((item, idx) => [
-                idx === Math.floor(trendingItems.length / 2) && idx > 0 ? (
-                  <RowVideoAds
-                    key={`ad-mid-${idx}`}
-                    slot="home_banner"
-                    spots={adSpots}
-                    row={4}
-                    present={rows}
-                    at="middle"
-                    fill
-                  />
-                ) : null,
-                <Link
-                  key={item.id}
-                  {...(item.targetType === "channel"
-                    ? {
-                        to: "/channels/$channelId" as const,
-                        params: { channelId: item.channelId ?? item.id },
-                      }
-                    : {
-                        to: "/content/$assetId" as const,
-                        params: { assetId: item.id },
-                        hash: "play",
-                      })}
-                  className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-blue-400 hover:shadow-md active:scale-95"
-                >
-                  <div className="relative aspect-[2/3] w-full bg-gradient-to-t from-slate-100 to-slate-200 flex items-end p-3">
-                    <span className="absolute left-2 top-2 grid h-7 w-7 place-items-center rounded-lg bg-white font-black text-xs text-blue-700 shadow-sm border border-slate-200">
-                      #{item.rank ?? idx + 1}
-                    </span>
-                    <div className="w-full">
-                      {item.pricePerMinute ? (
-                        <span className="rounded-md bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-blue-700 shadow-sm border border-slate-200">
-                          {currencySymbol}
-                          {item.pricePerMinute}/min
-                        </span>
-                      ) : null}
-                      <h3 className="mt-1.5 line-clamp-1 text-xs font-bold text-slate-900 group-hover:text-blue-600 sm:text-sm">
-                        {item.title}
-                      </h3>
-                      <p className="text-[11px] text-slate-500">{item.category}</p>
-                      {item.targetType !== "channel" ? (
-                        <TitleStats
-                          className="mt-1.5"
-                          viewsCount={item.viewsCount}
-                          likesCount={item.likesCount}
-                          averageStars={item.averageStars}
-                          ratingCount={item.ratingCount}
-                        />
-                      ) : null}
-                      <WatchNowBadge className="mt-2" />
+            {trendingItems.length > 0 ? (
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-4">
+                {rowAds(4, "start")}
+                {trendingItems.map((item, idx) => [
+                  idx === Math.floor(trendingItems.length / 2) && idx > 0 ? (
+                    <RowVideoAds
+                      key={`ad-mid-${idx}`}
+                      slot="home_banner"
+                      spots={adSpots}
+                      row={4}
+                      present={rows}
+                      at="middle"
+                      fill
+                    />
+                  ) : null,
+                  <Link
+                    key={item.id}
+                    {...(item.targetType === "channel"
+                      ? {
+                          to: "/channels/$channelId" as const,
+                          params: { channelId: item.channelId ?? item.id },
+                        }
+                      : {
+                          to: "/content/$assetId" as const,
+                          params: { assetId: item.id },
+                          hash: "play",
+                        })}
+                    className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-blue-400 hover:shadow-md active:scale-95"
+                  >
+                    <div className="relative aspect-[2/3] w-full bg-gradient-to-t from-slate-100 to-slate-200 flex items-end p-3">
+                      <span className="absolute left-2 top-2 grid h-7 w-7 place-items-center rounded-lg bg-white font-black text-xs text-blue-700 shadow-sm border border-slate-200">
+                        #{item.rank ?? idx + 1}
+                      </span>
+                      <div className="w-full">
+                        {item.pricePerMinute ? (
+                          <span className="rounded-md bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-blue-700 shadow-sm border border-slate-200">
+                            {currencySymbol}
+                            {item.pricePerMinute}/min
+                          </span>
+                        ) : null}
+                        <h3 className="mt-1.5 line-clamp-1 text-xs font-bold text-slate-900 group-hover:text-blue-600 sm:text-sm">
+                          {item.title}
+                        </h3>
+                        <p className="text-[11px] text-slate-500">{item.category}</p>
+                        {item.targetType !== "channel" ? (
+                          <TitleStats
+                            className="mt-1.5"
+                            viewsCount={item.viewsCount}
+                            likesCount={item.likesCount}
+                            averageStars={item.averageStars}
+                            ratingCount={item.ratingCount}
+                          />
+                        ) : null}
+                        <WatchNowBadge className="mt-2" />
+                      </div>
                     </div>
-                  </div>
-                </Link>,
-              ])}
-              {rowAds(4, "end")}
-            </div>
-          ) : (
-            <div className="mt-4 rounded-2xl border border-dashed border-slate-200 bg-white p-6 text-center text-xs text-slate-500">
-              No trending titles yet. Watch content to see it rank here!
-            </div>
-          )}
-        </section>
+                  </Link>,
+                ])}
+                {rowAds(4, "end")}
+              </div>
+            ) : (
+              <div className="mt-4 rounded-2xl border border-dashed border-slate-200 bg-white p-6 text-center text-xs text-slate-500">
+                No trending titles yet. Watch content to see it rank here!
+              </div>
+            )}
+          </section>
+        ) : null}
 
         {gap(9)}
 
