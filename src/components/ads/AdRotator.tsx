@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, ExternalLink, Play, ShoppingBag } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Pause,
+  Play,
+  ShoppingBag,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import {
   adLink,
   adsForPlace,
@@ -36,8 +45,10 @@ export function AdCtaButton({ ad, className = "" }: { ad: RotatorAd; className?:
  * Wide in-page banner slider. Shows banner ads and banner promotions only — video ads play in
  * movie cards (see VideoAdCard).
  *
- * - Kept small: the frame has a fixed, modest height on phones and computers. The whole picture
- *   still shows, nothing cut off — tall pictures are fitted inside it over a blurred copy.
+ * - Kept small: the frame has a fixed, modest height on phones and computers, and the picture is
+ *   stretched to fill the whole banner from edge to edge.
+ * - When this place has no banner ads but has video ads, a video plays in the banner instead, at
+ *   the same size, with sound, a mute button and a pause button.
  * - Pages place many of these between their rows. Pass `place`/`places` and each one shows its
  *   own share of the approved banners, so different banners appear above and below each row.
  * - Banners change by themselves quickly; viewers can swipe or use the arrows.
@@ -133,6 +144,22 @@ export function AdRotator({
     return () => clearTimeout(timer);
   }, [visible, current, preview]);
 
+  const videos = useMemo(() => {
+    const list = (data?.ads ?? []).filter((ad) => isVideoAd(ad));
+    return place === undefined ? list : adsForPlace(list, place, places);
+  }, [data, place, places]);
+
+  if (!!setting && setting.enabled && placed && ads.length === 0 && videos.length > 0) {
+    return (
+      <BannerVideo
+        videos={videos}
+        preview={!!preview}
+        showSponsoredLabel={setting.showSponsoredLabel}
+        className={className}
+      />
+    );
+  }
+
   if (!show || !current || !setting) return null;
 
   const onPointerDown = (event: React.PointerEvent) => {
@@ -177,8 +204,8 @@ export function AdRotator({
       aria-roledescription="carousel"
       aria-label="Advertisement"
     >
-      {/* All slides share one spot of a fixed, modest height; each picture is fitted inside it
-          whole, over a blurred copy of itself. */}
+      {/* All slides share one spot of a fixed, modest height; each picture is stretched to fill
+          the whole banner. */}
       <div className="grid h-36 sm:h-48 md:h-56">
         {ads.map((ad, i) => {
           const isCurrent = i === position;
@@ -197,16 +224,8 @@ export function AdRotator({
             >
               <img
                 src={ad.creativeUrl}
-                alt=""
-                aria-hidden
-                className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl"
-                referrerPolicy="no-referrer"
-                draggable={false}
-              />
-              <img
-                src={ad.creativeUrl}
                 alt={ad.title}
-                className="relative block h-full w-full object-contain"
+                className="relative block h-full w-full object-cover"
                 loading={isCurrent || i === (position + 1) % ads.length ? "eager" : "lazy"}
                 referrerPolicy="no-referrer"
                 draggable={false}
@@ -258,6 +277,174 @@ export function AdRotator({
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+/** Only one banner video plays with sound at a time. */
+const BANNER_SOUND_EVENT = "bq-banner-video-sound";
+
+/**
+ * A video ad playing inside a banner place that has no banner ads. Same size as a banner, the
+ * video fills it edge to edge. Plays with sound when the browser allows (otherwise muted until the
+ * viewer taps the speaker), has mute and pause buttons, stops when scrolled away and moves on to
+ * the next video when one ends.
+ */
+function BannerVideo({
+  videos,
+  preview,
+  showSponsoredLabel,
+  className,
+}: {
+  videos: RotatorAd[];
+  preview: boolean;
+  showSponsoredLabel: boolean;
+  className: string;
+}) {
+  const [index, setIndex] = useState(0);
+  const [visible, setVisible] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [broken, setBroken] = useState<Set<string>>(() => new Set());
+  const box = useRef<HTMLDivElement | null>(null);
+  const video = useRef<HTMLVideoElement | null>(null);
+  const seen = useRef(new Set<string>());
+  const id = useRef(`b${Math.random().toString(36).slice(2)}`);
+  const list = videos.filter((ad) => !broken.has(ad.id));
+  const current = list.length ? list[index % list.length] : undefined;
+  const next = () => setIndex((value) => value + 1);
+
+  useEffect(() => {
+    const element = box.current;
+    if (!element || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setVisible(!!entry && entry.intersectionRatio >= 0.5),
+      { threshold: [0, 0.5, 1] },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [current?.id]);
+
+  useEffect(() => {
+    const onSound = (event: Event) => {
+      if ((event as CustomEvent<string>).detail !== id.current) setMuted(true);
+    };
+    window.addEventListener(BANNER_SOUND_EVENT, onSound);
+    return () => window.removeEventListener(BANNER_SOUND_EVENT, onSound);
+  }, []);
+
+  useEffect(() => {
+    const element = video.current;
+    if (!element || !current) return;
+    const hidden = typeof document !== "undefined" && document.visibilityState !== "visible";
+    if (!visible || paused || hidden) {
+      element.pause();
+      return;
+    }
+    element.muted = muted;
+    void element
+      .play()
+      .then(() => {
+        if (!muted) {
+          window.dispatchEvent(new CustomEvent(BANNER_SOUND_EVENT, { detail: id.current }));
+        }
+      })
+      .catch(() => {
+        // The browser blocks sound until the viewer taps the page: play muted instead.
+        element.muted = true;
+        setMuted(true);
+        void element.play().catch(() => undefined);
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, muted, paused, current?.id]);
+
+  useEffect(() => {
+    if (preview || !visible || !current || seen.current.has(current.id)) return;
+    const timer = setTimeout(() => {
+      seen.current.add(current.id);
+      void reportAd(current, "impression");
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [visible, current, preview]);
+
+  if (!current) return null;
+  const link = adLink(current);
+  const stop = (event: React.MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
+  return (
+    <div
+      ref={box}
+      className={`relative h-36 w-full overflow-hidden rounded-2xl border border-border bg-black shadow-md sm:h-48 md:h-56 ${className}`}
+      aria-label="Advertisement"
+    >
+      <a
+        href={link.href}
+        target={link.target}
+        rel="noopener noreferrer sponsored"
+        onClick={(event) => (preview ? event.preventDefault() : void reportAd(current, "click"))}
+        className="absolute inset-0 block"
+      >
+        <video
+          key={current.id}
+          ref={video}
+          src={current.videoUrl ?? undefined}
+          poster={current.creativeUrl || undefined}
+          className="h-full w-full object-cover"
+          playsInline
+          muted={muted}
+          loop={list.length < 2}
+          preload="metadata"
+          onEnded={() => {
+            if (!preview) void reportAd(current, "complete");
+            next();
+          }}
+          onError={() =>
+            setBroken((value) => {
+              const copy = new Set(value);
+              copy.add(current.id);
+              return copy;
+            })
+          }
+        />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black/75 via-black/25 to-transparent px-3 pb-3 pt-8 sm:px-5 sm:pb-4">
+          <p className="min-w-0 truncate text-sm font-bold text-white drop-shadow sm:text-lg">
+            {current.title}
+          </p>
+          <AdCtaButton ad={current} className="pointer-events-auto" />
+        </div>
+      </a>
+      {showSponsoredLabel && (
+        <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+          Ad
+        </span>
+      )}
+      <div className="absolute right-2 top-2 flex gap-2">
+        <button
+          type="button"
+          onClick={(event) => {
+            stop(event);
+            setPaused((value) => !value);
+          }}
+          className="grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white hover:bg-black/80"
+          aria-label={paused ? "Play" : "Pause"}
+        >
+          {paused ? <Play size={16} fill="currentColor" /> : <Pause size={16} />}
+        </button>
+        <button
+          type="button"
+          onClick={(event) => {
+            stop(event);
+            setMuted((value) => !value);
+          }}
+          className="grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white hover:bg-black/80"
+          aria-label={muted ? "Turn sound on" : "Mute"}
+        >
+          {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+        </button>
+      </div>
     </div>
   );
 }

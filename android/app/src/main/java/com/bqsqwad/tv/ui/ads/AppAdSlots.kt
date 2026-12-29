@@ -46,6 +46,8 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -248,8 +250,8 @@ fun AppAdGap(
 }
 
 /**
- * A wide banner the full width of the screen. The whole picture shows at its own shape — never
- * cropped or squashed — and the banners of this place change by themselves every few seconds
+ * A wide banner the full width of the screen, kept to a modest height with the picture stretched
+ * to fill it. When the place has no banner ads, a video ad plays here instead. The banners of this place change by themselves every few seconds
  * and can be swiped. Each view counts live; a campaign leaves once its paid views are used.
  */
 @Composable
@@ -267,7 +269,11 @@ fun AppBannerPlace(
                 spot.places,
             ).take(payload.setting.maxAdsInRotation.coerceIn(1, 20))
         }
-    if (banners.isEmpty()) return
+    if (banners.isEmpty()) {
+        // No banner ads for this place: play a video ad here instead, at the same size.
+        AppBannerVideo(payload, spot, modifier, bleed)
+        return
+    }
     val context = LocalContext.current
     val navigator = LocalAdNavigator.current
     val repository = remember { AdRepository() }
@@ -311,20 +317,12 @@ fun AppBannerPlace(
             },
     ) {
         Crossfade(targetState = ad, label = "banner") { shown ->
-            // Kept small: a fixed, modest height. The whole picture still shows (fitted), over a
-            // blurred copy of itself that fills the sides.
+            // Kept small: a fixed, modest height, with the picture stretched to fill the banner.
             Box(Modifier.fillMaxWidth().height(150.dp).background(Color.Black)) {
                 AsyncImage(
                     model = shown.creativeUrl,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().blur(24.dp),
-                    alpha = 0.45f,
-                )
-                AsyncImage(
-                    model = shown.creativeUrl,
                     contentDescription = shown.title,
-                    contentScale = ContentScale.Fit,
+                    contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
                 Row(
@@ -364,6 +362,133 @@ fun AppBannerPlace(
                 }
             }
         }
+    }
+}
+
+/**
+ * A video ad in a banner place that has no banner ads: the same size as a banner, the video
+ * filling it edge to edge. Plays with sound when it is the highest ad on screen, has mute and
+ * pause buttons, stops when scrolled away and moves to the next video when one ends.
+ */
+@Composable
+private fun AppBannerVideo(
+    payload: AdPayload,
+    spot: AdSpot,
+    modifier: Modifier = Modifier,
+    bleed: Dp = 0.dp,
+) {
+    val videos = remember(payload, spot) { adsForPlace(payload.ads.filter { it.playsVideo() }, spot.place, spot.places) }
+    var broken by remember { mutableStateOf(setOf<String>()) }
+    val list = videos.filter { it.id !in broken }
+    if (list.isEmpty()) return
+    val context = LocalContext.current
+    val navigator = LocalAdNavigator.current
+    val repository = remember { AdRepository() }
+    val scope = rememberCoroutineScope()
+    val reported = remember { mutableSetOf<String>() }
+    val resumed = rememberResumed()
+    var index by remember(videos) { mutableStateOf(0) }
+    var visible by remember { mutableStateOf(false) }
+    var userMuted by remember { mutableStateOf(false) }
+    var paused by remember { mutableStateOf(false) }
+    val ad = list[index % list.size]
+    val next = { index = (index + 1) % list.size.coerceAtLeast(1) }
+    val soundKey = "banner-${spot.id}"
+
+    DisposableEffect(soundKey) { onDispose { AdSound.onScreen.remove(soundKey) } }
+    val playing = visible && resumed
+    val sound = playing && !paused && !userMuted && AdSound.owner() == soundKey
+
+    LaunchedEffect(ad.id, playing) {
+        if (!playing) return@LaunchedEffect
+        delay(1_000)
+        if (reported.add(ad.id)) repository.report(ad, "impression")
+    }
+
+    Box(
+        modifier
+            .fillMaxWidth()
+            .bleed(bleed)
+            .padding(vertical = 10.dp)
+            .onScreen { shown, top ->
+                visible = shown
+                if (shown) AdSound.onScreen[soundKey] = (top / 40f).toInt() * 40f else AdSound.onScreen.remove(soundKey)
+            }.clickable {
+                scope.launch { repository.report(ad, "click") }
+                openAd(context, navigator, ad)
+            },
+    ) {
+        Box(Modifier.fillMaxWidth().height(150.dp).background(Color.Black)) {
+            AsyncImage(
+                model = ad.creativeUrl,
+                contentDescription = ad.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (playing) {
+                androidx.compose.runtime.key(ad.id) {
+                    AdVideo(
+                        url = ad.videoUrl!!,
+                        sound = sound,
+                        loop = list.size < 2,
+                        modifier = Modifier.fillMaxSize(),
+                        paused = paused,
+                        fill = true,
+                        onComplete = {
+                            scope.launch { repository.report(ad, "complete") }
+                            next()
+                        },
+                        onError = { broken = broken + ad.id },
+                    )
+                }
+            }
+            Row(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f))))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    ad.title,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                ActionChip(ad.button())
+            }
+            if (payload.setting.showSponsoredLabel) AdTag(Modifier.align(Alignment.TopStart).padding(10.dp))
+            Row(
+                Modifier.align(Alignment.TopEnd).padding(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                RoundButton(if (paused) "▶" else "⏸", if (paused) "Play" else "Pause") { paused = !paused }
+                RoundButton(if (sound) "🔊" else "🔇", if (sound) "Mute" else "Turn sound on") { userMuted = !userMuted }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoundButton(
+    symbol: String,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier
+            .size(32.dp)
+            .clip(CircleShape)
+            .background(Color.Black.copy(alpha = 0.6f))
+            .semantics { contentDescription = label }
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(symbol, color = Color.White, fontSize = 13.sp)
     }
 }
 
@@ -538,6 +663,8 @@ private fun AdVideo(
     sound: Boolean,
     loop: Boolean,
     modifier: Modifier = Modifier,
+    paused: Boolean = false,
+    fill: Boolean = false,
     onComplete: () -> Unit,
     onError: () -> Unit,
 ) {
@@ -552,6 +679,7 @@ private fun AdVideo(
             }
         }
     LaunchedEffect(player, sound) { player.volume = if (sound) 1f else 0f }
+    LaunchedEffect(player, paused) { player.playWhenReady = !paused }
     LaunchedEffect(player, loop) { player.repeatMode = if (loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF }
     DisposableEffect(player) {
         val listener =
@@ -574,7 +702,7 @@ private fun AdVideo(
         factory = {
             PlayerView(it).apply {
                 useController = false
-                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                resizeMode = if (fill) AspectRatioFrameLayout.RESIZE_MODE_ZOOM else AspectRatioFrameLayout.RESIZE_MODE_FIT
                 setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
                 this.player = player
             }
