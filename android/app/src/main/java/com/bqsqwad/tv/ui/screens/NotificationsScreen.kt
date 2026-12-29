@@ -50,7 +50,12 @@ fun NotificationsScreen(onBack: () -> Unit) {
                             headlineContent = {
                                 Text(
                                     item.title,
-                                    fontWeight = if (item.read) androidx.compose.ui.text.font.FontWeight.Normal else androidx.compose.ui.text.font.FontWeight.Bold,
+                                    fontWeight =
+                                        if (item.read) {
+                                            androidx.compose.ui.text.font.FontWeight.Normal
+                                        } else {
+                                            androidx.compose.ui.text.font.FontWeight.Bold
+                                        },
                                 )
                             },
                             supportingContent = { Text(item.body) },

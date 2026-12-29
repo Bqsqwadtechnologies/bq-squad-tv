@@ -223,7 +223,8 @@ class PlaybackStartException(
                 "AGE_RESTRICTED", "ADULT_CONTENT_RESTRICTED", "AGE_VERIFICATION_REQUIRED" -> "This video is for adults only."
                 "KIDS_MODE_RESTRICTED" -> "This video is not available in Kids mode."
                 "SIGN_IN_REQUIRED" -> "Sign in to watch this title. Free titles play without an account."
-                "UNAUTHENTICATED", "AUTH_EXPIRED", "SESSION_REVOKED" -> "We couldn't confirm your account just now. You're still signed in. Try again in a moment."
+                "UNAUTHENTICATED", "AUTH_EXPIRED", "SESSION_REVOKED" ->
+                    "We couldn't confirm your account just now. You're still signed in. Try again in a moment."
                 else ->
                     when (httpStatus) {
                         401 -> "We couldn't confirm your account just now. You're still signed in. Try again in a moment."
