@@ -34,6 +34,10 @@ export const PUBLIC_ROUTE_ALLOWLIST = new Set([
   "/api/public/v1/sports/matches",
   "/api/public/v1/viewers/$username",
   "/api/public/v1/posters/$posterId",
+  // Live website banners only (title, message, link); no account data.
+  "/api/public/v1/announcements",
+  // Players post playback quality when a viewing ends; validated and rate limited per address.
+  "/api/public/v1/streaming/playback-stats",
 ]);
 
 function getFiles(dir) {

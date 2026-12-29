@@ -28,11 +28,12 @@ import { isCampaignLive } from "@/lib/server/self-serve-ads";
 import { isProducerPromotion } from "@/lib/server/ads-serving";
 import { getDiscoverySettings } from "@/lib/server/discovery";
 import { rankTopRated } from "@/lib/discovery/ranking";
+import { timedHandler } from "@/lib/server/api-timing";
 
 export const Route = createFileRoute("/api/public/v1/catalog/home")({
   server: {
     handlers: {
-      GET: async ({ request }) => {
+      GET: timedHandler("catalog.home", async ({ request }: { request: Request }) => {
         try {
           // Signed-out visitors can browse too: they get the general (non-adult) catalog.
           const user = await optionalViewer(request, requireUser);
@@ -434,7 +435,7 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
         } catch (error) {
           return errorBody(error);
         }
-      },
+      }),
     },
   },
 });

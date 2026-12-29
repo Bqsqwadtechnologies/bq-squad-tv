@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, requireUser } from "@/lib/server/api";
 import { requireZillionaireModule } from "@/lib/server/roles";
+import { runHealthChecks } from "@/lib/server/ops-health";
 
 export const Route = createFileRoute("/api/public/v1/zillionaire/operations/live")({
   server: {
@@ -10,9 +11,14 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/operations/live
         try {
           const user = await requireUser(request);
           const fs = await Firestore.create();
-          const access = await requireZillionaireModule(fs, user, "system");
+          await requireZillionaireModule(fs, user, "system");
 
-          const sessions = await fs.query("sessions");
+          const [sessions, health] = await Promise.all([
+            fs
+              .queryAll("sessions", { filters: [{ field: "active", op: "EQUAL", value: true }] })
+              .then((r) => r.rows),
+            runHealthChecks(fs),
+          ]);
           const active = sessions.filter(
             (s: Record<string, unknown>) =>
               s["active"] === true || String(s["status"] ?? "").toUpperCase() === "ACTIVE",
@@ -27,10 +33,13 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/operations/live
           return Response.json({
             totalActiveViewers: active.length,
             viewersByChannel: liveViewersByChannel,
-            // Not reported by any service yet; null instead of a made-up value.
-            waitingRoomQueueLength: null,
-            storageHealth: null,
-            transcodeWorkersActive: null,
+            // Videos waiting for the processing worker (from the job queue).
+            waitingRoomQueueLength: health.queue.queued,
+            processingQueue: health.queue,
+            storageHealth: health.storage,
+            transcodeWorkersActive: health.workers.active,
+            workerLastHeartbeatAt: health.workers.lastHeartbeatAt,
+            checks: health.checks,
             timestamp: new Date().toISOString(),
           });
         } catch (error) {

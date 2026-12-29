@@ -23,21 +23,33 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/analytics/overv
           const thirtyDaysAgo = new Date(now - 30 * 24 * 60 * 60 * 1000).toISOString();
 
           // Fetch users, sessions, channels, videos, ledger, and payouts in parallel
-          const [
-            usersList,
-            sessionsList,
-            channelsList,
-            videoAssetsList,
-            paymentsList,
-            payoutsList,
-          ] = await Promise.all([
-            fs.query("users", { limit: 5000 }).catch(() => []),
-            fs.query("sessions", { limit: 5000 }).catch(() => []),
-            fs.query("liveChannels", { limit: 100 }).catch(() => []),
-            fs.query("videoAssets", { limit: 1000 }).catch(() => []),
-            fs.query("payments", { limit: 2000 }).catch(() => []),
-            fs.query("payouts", { limit: 1000 }).catch(() => []),
+          // Every list is read in full (page by page) so totals are exact, not capped.
+          const all = (collection: string) =>
+            fs.queryAll(collection).catch(() => ({ rows: [], complete: false }));
+          const [users, sessions, channels, videos, payments, payouts] = await Promise.all([
+            all("users"),
+            all("sessions"),
+            all("liveChannels"),
+            all("videoAssets"),
+            all("payments"),
+            all("payouts"),
           ]);
+          const usersList = users.rows;
+          const sessionsList = sessions.rows;
+          const channelsList = channels.rows;
+          const videoAssetsList = videos.rows;
+          const paymentsList = payments.rows;
+          const payoutsList = payouts.rows;
+          const incompleteLists = [
+            ["users", users],
+            ["sessions", sessions],
+            ["liveChannels", channels],
+            ["videoAssets", videos],
+            ["payments", payments],
+            ["payouts", payouts],
+          ]
+            .filter(([, list]) => !(list as { complete: boolean }).complete)
+            .map(([name]) => name as string);
 
           // 1. User metrics
           let usersToday = 0;
@@ -247,8 +259,9 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/analytics/overv
           return Response.json(
             {
               timestamp: new Date().toISOString(),
-              // True when a list hit its read limit, so totals are "at least" figures.
-              partial: usersList.length >= 5000 || sessionsList.length >= 5000,
+              // True only when a list could not be read in full; totals are otherwise exact.
+              partial: incompleteLists.length > 0,
+              incompleteLists,
               newUsers: {
                 today: usersToday,
                 last7d: users7d,

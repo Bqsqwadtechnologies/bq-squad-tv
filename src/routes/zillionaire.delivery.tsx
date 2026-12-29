@@ -30,6 +30,10 @@ function ZillionaireDeliveryRoute() {
   );
 }
 
+function measured(value: unknown, format: (v: number) => string): string {
+  return typeof value === "number" && Number.isFinite(value) ? format(value) : "Not measured";
+}
+
 function DeliveryInner({
   token,
   account,
@@ -75,7 +79,7 @@ function DeliveryInner({
           icon={Server}
           badgeText="Infrastructure"
           title="Streaming & Delivery Network Health"
-          description="Monitor real-time HLS playback quality, multi-region CDN egress, rebuffering ratios, and failover status."
+          description="Playback quality measured by the players: start time, buffering, errors, data delivered and where viewers watch from."
         />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -86,71 +90,117 @@ function DeliveryInner({
             }
             icon={Activity}
             variant="blue"
-            caption="Live concurrent feeds"
+            caption="Playback sessions open now"
           />
           <ConsoleKpiCard
-            title="Current Egress"
-            value={
-              metrics?.egressBandwidthGbps != null
-                ? `${metrics.egressBandwidthGbps} Gbps`
-                : "Not measured"
-            }
-            icon={Wifi}
-            variant="blue"
-            caption="Edge throughput"
-          />
-          <ConsoleKpiCard
-            title="Avg Bitrate"
-            value={
-              metrics?.averageBitrateMbps != null
-                ? `${metrics.averageBitrateMbps} Mbps`
-                : "Not measured"
-            }
-            icon={Cpu}
+            title="Average Start Time"
+            value={measured(metrics?.averageStartupMs, (v) => `${(v / 1000).toFixed(1)} s`)}
+            icon={Activity}
             variant="green"
-            caption="HLS encoding tier"
+            caption="Tap Play to first picture, last 24h"
           />
           <ConsoleKpiCard
             title="Rebuffer Ratio"
-            value={
-              metrics?.rebufferingRatioPercent != null
-                ? `${metrics.rebufferingRatioPercent}%`
-                : "Not measured"
-            }
+            value={measured(metrics?.rebufferingRatioPercent, (v) => `${v}%`)}
             icon={ShieldAlert}
             variant="gold"
-            caption="Playback buffer quality"
+            caption="Time spent buffering, last 24h"
+          />
+          <ConsoleKpiCard
+            title="Playback Errors"
+            value={measured(metrics?.playbackErrorRatePercent, (v) => `${v}%`)}
+            icon={ShieldAlert}
+            variant="gold"
+            caption="Viewings that stopped with an error"
+          />
+          <ConsoleKpiCard
+            title="Data Delivered"
+            value={measured(metrics?.deliveredGb, (v) => `${v} GB`)}
+            icon={Wifi}
+            variant="blue"
+            caption="Video downloaded by players, last 24h"
+          />
+          <ConsoleKpiCard
+            title="Average Egress"
+            value={measured(metrics?.egressBandwidthMbps, (v) => `${v} Mbps`)}
+            icon={Wifi}
+            variant="blue"
+            caption="Data delivered ÷ 24 hours"
+          />
+          <ConsoleKpiCard
+            title="Avg Bitrate"
+            value={measured(metrics?.averageBitrateMbps, (v) => `${v} Mbps`)}
+            icon={Cpu}
+            variant="green"
+            caption="Per viewer while watching"
+          />
+          <ConsoleKpiCard
+            title="Viewings Measured"
+            value={
+              loading
+                ? "…"
+                : metrics?.playbackSessions != null
+                  ? String(metrics.playbackSessions)
+                  : "—"
+            }
+            icon={Server}
+            variant="blue"
+            caption="Player reports, last 24h"
           />
         </div>
 
-        <ConsoleCard
-          title="Global Edge CDN Replicas"
-          subtitle="Only shown when the video host reports them"
-        >
-          <div className="divide-y divide-white/5">
-            {(metrics?.edgeReplicas ?? []).length === 0 && (
-              <p className="py-4 text-xs text-slate-400">
-                Your video host does not report CDN regions to the platform yet, so none are shown.
-                Active streams above are counted from real playback sessions.
-              </p>
-            )}
-            {(metrics?.edgeReplicas ?? []).map((edge: any) => (
-              <div key={edge.region} className="flex items-center justify-between py-3">
-                <div className="flex items-center gap-3">
-                  <Globe className="h-4 w-4 text-cyan-400" />
-                  <span className="text-xs font-semibold text-white">{edge.region}</span>
-                </div>
-                <div className="flex items-center gap-4 text-xs text-slate-400">
-                  <span>Latency: {edge.latencyMs}ms</span>
-                  <span>Traffic: {edge.trafficPercent}%</span>
-                  <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                    {edge.status}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </ConsoleCard>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <ConsoleCard
+            title="Viewer Locations"
+            subtitle="Where measured viewings came from, last 24h"
+          >
+            <div className="divide-y divide-white/5">
+              {(metrics?.viewerLocations ?? []).length === 0 && (
+                <p className="py-4 text-xs text-slate-400">
+                  Not measured yet. Numbers appear after viewers watch on the website; the video
+                  host does not report its CDN regions, so viewer countries are shown instead.
+                </p>
+              )}
+              {(metrics?.viewerLocations ?? []).map(
+                (place: { country: string; sessions: number; deliveredGb: number }) => (
+                  <div key={place.country} className="flex items-center justify-between py-3">
+                    <div className="flex items-center gap-3">
+                      <Globe className="h-4 w-4 text-cyan-400" />
+                      <span className="text-xs font-semibold text-white">{place.country}</span>
+                    </div>
+                    <div className="flex items-center gap-4 text-xs text-slate-400">
+                      <span>{place.sessions} viewings</span>
+                      <span>{place.deliveredGb} GB</span>
+                    </div>
+                  </div>
+                ),
+              )}
+            </div>
+          </ConsoleCard>
+          <ConsoleCard
+            title="Picture Quality"
+            subtitle="Highest picture height reached per viewing"
+          >
+            <div className="divide-y divide-white/5">
+              {Object.keys(metrics?.hlsVariantDistribution ?? {}).length === 0 && (
+                <p className="py-4 text-xs text-slate-400">Not measured yet.</p>
+              )}
+              {Object.entries((metrics?.hlsVariantDistribution ?? {}) as Record<string, number>)
+                .sort((x, y) => parseInt(y[0]) - parseInt(x[0]))
+                .map(([rendition, count]) => (
+                  <div key={rendition} className="flex items-center justify-between py-3 text-xs">
+                    <span className="font-semibold text-white">{rendition}</span>
+                    <span className="text-slate-400">{count} viewings</span>
+                  </div>
+                ))}
+            </div>
+          </ConsoleCard>
+        </div>
+        {metrics?.measuredAt ? (
+          <p className="text-xs text-slate-500">
+            Last updated {new Date(metrics.measuredAt).toLocaleString()}
+          </p>
+        ) : null}
       </div>
     </ConsoleShell>
   );

@@ -428,6 +428,8 @@ function ChannelPage() {
             >
               {playbackUrl ? (
                 <HlsVideo
+                  statsKind="live"
+                  statsContentId={channelId}
                   ref={videoElementRef}
                   src={playbackUrl}
                   autoPlay

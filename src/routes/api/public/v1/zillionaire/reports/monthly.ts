@@ -41,24 +41,20 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/reports/monthly
           const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
           const startIso = start.toISOString();
           const endIso = end.toISOString();
-          const [ledger, payouts, adEvents, reviews] = await Promise.all([
-            fs.query("ledger", {
-              filters: [{ field: "createdAt", op: "GREATER_THAN", value: startIso }],
-              limit: 1000,
-            }),
-            fs.query("payouts", {
-              filters: [{ field: "createdAt", op: "GREATER_THAN", value: startIso }],
-              limit: 500,
-            }),
-            fs.query("adEvents", {
-              filters: [{ field: "createdAt", op: "GREATER_THAN", value: startIso }],
-              limit: 1000,
-            }),
-            fs.query("producerVerificationReviews", {
-              filters: [{ field: "createdAt", op: "GREATER_THAN", value: startIso }],
-              limit: 500,
-            }),
-          ]);
+          const inRange = [
+            { field: "createdAt", op: "GREATER_THAN_OR_EQUAL" as const, value: startIso },
+            { field: "createdAt", op: "LESS_THAN" as const, value: endIso },
+          ];
+          // Read every record in the month page by page, so totals are exact.
+          const [ledgerAll, payoutsAll, adEventsAll, reviewsAll] = await Promise.all(
+            ["ledger", "payouts", "adEvents", "producerVerificationReviews"].map((name) =>
+              fs.queryAll(name, { filters: inRange }),
+            ),
+          );
+          const ledger = ledgerAll!.rows;
+          const payouts = payoutsAll!.rows;
+          const adEvents = adEventsAll!.rows;
+          const reviews = reviewsAll!.rows;
           const inMonth = (row: Record<string, unknown>) =>
             typeof row["createdAt"] === "string" &&
             row["createdAt"] >= startIso &&
@@ -110,10 +106,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/reports/monthly
               advertising: { events: monthAds.length, byEvent: adEventsByType },
               producerReviews: { decisions: monthReviews.length },
               truncated: {
-                ledger: ledger.length === 1000,
-                payouts: payouts.length === 500,
-                advertising: adEvents.length === 1000,
-                producerReviews: reviews.length === 500,
+                ledger: !ledgerAll!.complete,
+                payouts: !payoutsAll!.complete,
+                advertising: !adEventsAll!.complete,
+                producerReviews: !reviewsAll!.complete,
               },
               note: "Amounts are ledger/payout records in integer minor currency units. This is an operational summary, not a bank reconciliation or audited financial statement.",
             },

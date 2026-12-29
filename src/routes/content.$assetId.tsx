@@ -1732,6 +1732,8 @@ export function ContentDetailsPage() {
                     </div>
                   )}
                   <HlsVideo
+                    statsKind="vod"
+                    statsContentId={assetId}
                     ref={videoRef}
                     src={playbackUrl}
                     onStreamError={(text) => setError(text)}

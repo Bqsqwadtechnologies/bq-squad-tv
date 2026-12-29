@@ -883,6 +883,7 @@ function WatchPartyPage() {
           >
             {playbackUrl ? (
               <HlsVideo
+                statsKind="party"
                 ref={videoRef}
                 src={playbackUrl}
                 poster={party.posterUrl || undefined}

@@ -214,3 +214,65 @@ export async function sendTestEmail(to: string): Promise<{ success: boolean; mes
   const result = (await response.json()) as { messageId?: string };
   return { success: true, ...(result.messageId ? { messageId: result.messageId } : {}) };
 }
+
+/** Sends a scheduled Zillionaire report (plain table) to one owner-chosen address. */
+export async function sendReportEmail(input: {
+  to: string;
+  subject: string;
+  heading: string;
+  rows: Array<[string, string]>;
+  note?: string;
+}): Promise<{ messageId?: string }> {
+  const cleanTo = input.to.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanTo)) {
+    throw new ApiError(400, "INVALID_EMAIL", "A valid email address is required.");
+  }
+  const apiKey = requiredEnv("BREVO_API_KEY");
+  const senderEmail = (process.env["BREVO_SENDER_EMAIL"] ?? DEFAULT_SENDER_EMAIL).trim();
+  const senderName = (process.env["BREVO_SENDER_NAME"] ?? DEFAULT_SENDER_NAME).trim();
+  const text = [
+    input.heading,
+    "",
+    ...input.rows.map(([k, v]) => `${k}: ${v}`),
+    ...(input.note ? ["", input.note] : []),
+  ].join("\n");
+  const html =
+    '<!doctype html><html><body style="font-family:Arial,sans-serif;color:#142033"><h2>' +
+    escapeHtml(input.heading) +
+    '</h2><table cellpadding="6" style="border-collapse:collapse">' +
+    input.rows
+      .map(
+        ([k, v]) =>
+          '<tr><td style="border-bottom:1px solid #e5e7eb;color:#475569">' +
+          escapeHtml(k) +
+          '</td><td style="border-bottom:1px solid #e5e7eb;font-weight:bold">' +
+          escapeHtml(v) +
+          "</td></tr>",
+      )
+      .join("") +
+    "</table>" +
+    (input.note
+      ? '<p style="color:#64748b;font-size:12px">' + escapeHtml(input.note) + "</p>"
+      : "") +
+    "</body></html>";
+  const response = await fetch(BREVO_EMAIL_ENDPOINT, {
+    method: "POST",
+    headers: { accept: "application/json", "api-key": apiKey, "content-type": "application/json" },
+    body: JSON.stringify({
+      sender: { name: senderName, email: senderEmail },
+      to: [{ email: cleanTo }],
+      subject: input.subject,
+      textContent: text,
+      htmlContent: html,
+    }),
+  });
+  if (!response.ok) {
+    throw new ApiError(
+      502,
+      "EMAIL_SEND_FAILED",
+      `The report email could not be sent (${response.status}).`,
+    );
+  }
+  const body = (await response.json().catch(() => ({}))) as { messageId?: string };
+  return body.messageId ? { messageId: body.messageId } : {};
+}

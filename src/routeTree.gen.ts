@@ -131,6 +131,7 @@ import { Route as ZillionaireViewersRouteImport } from './routes/zillionaire.vie
 import { Route as ZillionaireWalletsRouteImport } from './routes/zillionaire.wallets'
 import { Route as ZillionaireWhereIsEverythingRouteImport } from './routes/zillionaire.where-is-everything'
 import { Route as ApiPublicFirebaseSchemaInspectRouteImport } from './routes/api/public/firebase-schema-inspect'
+import { Route as ApiPublicV1AnnouncementsRouteImport } from './routes/api/public/v1/announcements'
 import { Route as ApiPublicV1CommentReportsRouteImport } from './routes/api/public/v1/comment-reports'
 import { Route as ApiPublicV1ContactRouteImport } from './routes/api/public/v1/contact'
 import { Route as ApiPublicV1NotificationsRouteImport } from './routes/api/public/v1/notifications'
@@ -221,6 +222,7 @@ import { Route as ApiPublicV1StorageIntentRouteImport } from './routes/api/publi
 import { Route as ApiPublicV1StorageMultipartRouteImport } from './routes/api/public/v1/storage/multipart'
 import { Route as ApiPublicV1StorageRelayRouteImport } from './routes/api/public/v1/storage/relay'
 import { Route as ApiPublicV1StorageUploadDiagnosticsRouteImport } from './routes/api/public/v1/storage/upload-diagnostics'
+import { Route as ApiPublicV1StreamingPlaybackStatsRouteImport } from './routes/api/public/v1/streaming/playback-stats'
 import { Route as ApiPublicV1SupportTicketsRouteImport } from './routes/api/public/v1/support/tickets'
 import { Route as ApiPublicV1UploadsPosterRouteImport } from './routes/api/public/v1/uploads/poster'
 import { Route as ApiPublicV1UserBlocksRouteImport } from './routes/api/public/v1/user/blocks'
@@ -238,6 +240,7 @@ import { Route as ApiPublicV1WatchPartiesIndexRouteImport } from './routes/api/p
 import { Route as ApiPublicV1WatchPartiesPartyIdRouteImport } from './routes/api/public/v1/watch-parties/$partyId'
 import { Route as ApiPublicV1WatchlistIndexRouteImport } from './routes/api/public/v1/watchlist/index'
 import { Route as ApiPublicV1WatchlistTitleIdRouteImport } from './routes/api/public/v1/watchlist/$titleId'
+import { Route as ApiPublicV1ZillionaireAnnouncementsRouteImport } from './routes/api/public/v1/zillionaire/announcements'
 import { Route as ApiPublicV1ZillionaireApprovalsRouteImport } from './routes/api/public/v1/zillionaire/approvals'
 import { Route as ApiPublicV1ZillionaireAuditRouteImport } from './routes/api/public/v1/zillionaire/audit'
 import { Route as ApiPublicV1ZillionaireBackupsRouteImport } from './routes/api/public/v1/zillionaire/backups'
@@ -248,8 +251,10 @@ import { Route as ApiPublicV1ZillionaireHeroSlotsRouteImport } from './routes/ap
 import { Route as ApiPublicV1ZillionaireNotificationsRouteImport } from './routes/api/public/v1/zillionaire/notifications'
 import { Route as ApiPublicV1ZillionaireOverviewRouteImport } from './routes/api/public/v1/zillionaire/overview'
 import { Route as ApiPublicV1ZillionaireRailsRouteImport } from './routes/api/public/v1/zillionaire/rails'
+import { Route as ApiPublicV1ZillionaireScheduledReportsRouteImport } from './routes/api/public/v1/zillionaire/scheduled-reports'
 import { Route as ApiPublicV1ZillionaireSearchTuningRouteImport } from './routes/api/public/v1/zillionaire/search-tuning'
 import { Route as ApiPublicV1ZillionaireSecretHealthRouteImport } from './routes/api/public/v1/zillionaire/secret-health'
+import { Route as ApiPublicV1ZillionaireStatusPageRouteImport } from './routes/api/public/v1/zillionaire/status-page'
 import { Route as ApiPublicV1ZillionaireTeamRouteImport } from './routes/api/public/v1/zillionaire/team'
 import { Route as ApiPublicV1ZillionaireTestLabRouteImport } from './routes/api/public/v1/zillionaire/test-lab'
 import { Route as ApiPublicV1ZillionaireUploadDiagnosticsRouteImport } from './routes/api/public/v1/zillionaire/upload-diagnostics'
@@ -1107,6 +1112,12 @@ const ApiPublicFirebaseSchemaInspectRoute =
     path: '/api/public/firebase-schema-inspect',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1AnnouncementsRoute =
+  ApiPublicV1AnnouncementsRouteImport.update({
+    id: '/api/public/v1/announcements',
+    path: '/api/public/v1/announcements',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1CommentReportsRoute =
   ApiPublicV1CommentReportsRouteImport.update({
     id: '/api/public/v1/comment-reports',
@@ -1621,6 +1632,12 @@ const ApiPublicV1StorageUploadDiagnosticsRoute =
     path: '/api/public/v1/storage/upload-diagnostics',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1StreamingPlaybackStatsRoute =
+  ApiPublicV1StreamingPlaybackStatsRouteImport.update({
+    id: '/api/public/v1/streaming/playback-stats',
+    path: '/api/public/v1/streaming/playback-stats',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1SupportTicketsRoute =
   ApiPublicV1SupportTicketsRouteImport.update({
     id: '/api/public/v1/support/tickets',
@@ -1720,6 +1737,12 @@ const ApiPublicV1WatchlistTitleIdRoute =
     path: '/api/public/v1/watchlist/$titleId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1ZillionaireAnnouncementsRoute =
+  ApiPublicV1ZillionaireAnnouncementsRouteImport.update({
+    id: '/api/public/v1/zillionaire/announcements',
+    path: '/api/public/v1/zillionaire/announcements',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1ZillionaireApprovalsRoute =
   ApiPublicV1ZillionaireApprovalsRouteImport.update({
     id: '/api/public/v1/zillionaire/approvals',
@@ -1780,6 +1803,12 @@ const ApiPublicV1ZillionaireRailsRoute =
     path: '/api/public/v1/zillionaire/rails',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1ZillionaireScheduledReportsRoute =
+  ApiPublicV1ZillionaireScheduledReportsRouteImport.update({
+    id: '/api/public/v1/zillionaire/scheduled-reports',
+    path: '/api/public/v1/zillionaire/scheduled-reports',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1ZillionaireSearchTuningRoute =
   ApiPublicV1ZillionaireSearchTuningRouteImport.update({
     id: '/api/public/v1/zillionaire/search-tuning',
@@ -1790,6 +1819,12 @@ const ApiPublicV1ZillionaireSecretHealthRoute =
   ApiPublicV1ZillionaireSecretHealthRouteImport.update({
     id: '/api/public/v1/zillionaire/secret-health',
     path: '/api/public/v1/zillionaire/secret-health',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicV1ZillionaireStatusPageRoute =
+  ApiPublicV1ZillionaireStatusPageRouteImport.update({
+    id: '/api/public/v1/zillionaire/status-page',
+    path: '/api/public/v1/zillionaire/status-page',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicV1ZillionaireTeamRoute =
@@ -3295,6 +3330,7 @@ export interface FileRoutesByFullPath {
   '/watch-party/': typeof WatchPartyIndexRoute
   '/zillionaire/': typeof ZillionaireIndexRoute
   '/api/public/firebase-schema-inspect': typeof ApiPublicFirebaseSchemaInspectRoute
+  '/api/public/v1/announcements': typeof ApiPublicV1AnnouncementsRoute
   '/api/public/v1/comment-reports': typeof ApiPublicV1CommentReportsRoute
   '/api/public/v1/contact': typeof ApiPublicV1ContactRoute
   '/api/public/v1/notifications': typeof ApiPublicV1NotificationsRouteWithChildren
@@ -3376,6 +3412,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/storage/multipart': typeof ApiPublicV1StorageMultipartRoute
   '/api/public/v1/storage/relay': typeof ApiPublicV1StorageRelayRoute
   '/api/public/v1/storage/upload-diagnostics': typeof ApiPublicV1StorageUploadDiagnosticsRoute
+  '/api/public/v1/streaming/playback-stats': typeof ApiPublicV1StreamingPlaybackStatsRoute
   '/api/public/v1/support/tickets': typeof ApiPublicV1SupportTicketsRoute
   '/api/public/v1/uploads/poster': typeof ApiPublicV1UploadsPosterRoute
   '/api/public/v1/user/blocks': typeof ApiPublicV1UserBlocksRoute
@@ -3391,6 +3428,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/wallet/watch-history': typeof ApiPublicV1WalletWatchHistoryRoute
   '/api/public/v1/watch-parties/$partyId': typeof ApiPublicV1WatchPartiesPartyIdRouteWithChildren
   '/api/public/v1/watchlist/$titleId': typeof ApiPublicV1WatchlistTitleIdRoute
+  '/api/public/v1/zillionaire/announcements': typeof ApiPublicV1ZillionaireAnnouncementsRoute
   '/api/public/v1/zillionaire/approvals': typeof ApiPublicV1ZillionaireApprovalsRoute
   '/api/public/v1/zillionaire/audit': typeof ApiPublicV1ZillionaireAuditRoute
   '/api/public/v1/zillionaire/backups': typeof ApiPublicV1ZillionaireBackupsRoute
@@ -3401,8 +3439,10 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/zillionaire/notifications': typeof ApiPublicV1ZillionaireNotificationsRoute
   '/api/public/v1/zillionaire/overview': typeof ApiPublicV1ZillionaireOverviewRoute
   '/api/public/v1/zillionaire/rails': typeof ApiPublicV1ZillionaireRailsRoute
+  '/api/public/v1/zillionaire/scheduled-reports': typeof ApiPublicV1ZillionaireScheduledReportsRoute
   '/api/public/v1/zillionaire/search-tuning': typeof ApiPublicV1ZillionaireSearchTuningRoute
   '/api/public/v1/zillionaire/secret-health': typeof ApiPublicV1ZillionaireSecretHealthRoute
+  '/api/public/v1/zillionaire/status-page': typeof ApiPublicV1ZillionaireStatusPageRoute
   '/api/public/v1/zillionaire/team': typeof ApiPublicV1ZillionaireTeamRouteWithChildren
   '/api/public/v1/zillionaire/test-lab': typeof ApiPublicV1ZillionaireTestLabRoute
   '/api/public/v1/zillionaire/upload-diagnostics': typeof ApiPublicV1ZillionaireUploadDiagnosticsRoute
@@ -3768,6 +3808,7 @@ export interface FileRoutesByTo {
   '/watch-party': typeof WatchPartyIndexRoute
   '/zillionaire': typeof ZillionaireIndexRoute
   '/api/public/firebase-schema-inspect': typeof ApiPublicFirebaseSchemaInspectRoute
+  '/api/public/v1/announcements': typeof ApiPublicV1AnnouncementsRoute
   '/api/public/v1/comment-reports': typeof ApiPublicV1CommentReportsRoute
   '/api/public/v1/contact': typeof ApiPublicV1ContactRoute
   '/api/public/v1/notifications': typeof ApiPublicV1NotificationsRouteWithChildren
@@ -3849,6 +3890,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/storage/multipart': typeof ApiPublicV1StorageMultipartRoute
   '/api/public/v1/storage/relay': typeof ApiPublicV1StorageRelayRoute
   '/api/public/v1/storage/upload-diagnostics': typeof ApiPublicV1StorageUploadDiagnosticsRoute
+  '/api/public/v1/streaming/playback-stats': typeof ApiPublicV1StreamingPlaybackStatsRoute
   '/api/public/v1/support/tickets': typeof ApiPublicV1SupportTicketsRoute
   '/api/public/v1/uploads/poster': typeof ApiPublicV1UploadsPosterRoute
   '/api/public/v1/user/blocks': typeof ApiPublicV1UserBlocksRoute
@@ -3864,6 +3906,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/wallet/watch-history': typeof ApiPublicV1WalletWatchHistoryRoute
   '/api/public/v1/watch-parties/$partyId': typeof ApiPublicV1WatchPartiesPartyIdRouteWithChildren
   '/api/public/v1/watchlist/$titleId': typeof ApiPublicV1WatchlistTitleIdRoute
+  '/api/public/v1/zillionaire/announcements': typeof ApiPublicV1ZillionaireAnnouncementsRoute
   '/api/public/v1/zillionaire/approvals': typeof ApiPublicV1ZillionaireApprovalsRoute
   '/api/public/v1/zillionaire/audit': typeof ApiPublicV1ZillionaireAuditRoute
   '/api/public/v1/zillionaire/backups': typeof ApiPublicV1ZillionaireBackupsRoute
@@ -3873,8 +3916,10 @@ export interface FileRoutesByTo {
   '/api/public/v1/zillionaire/notifications': typeof ApiPublicV1ZillionaireNotificationsRoute
   '/api/public/v1/zillionaire/overview': typeof ApiPublicV1ZillionaireOverviewRoute
   '/api/public/v1/zillionaire/rails': typeof ApiPublicV1ZillionaireRailsRoute
+  '/api/public/v1/zillionaire/scheduled-reports': typeof ApiPublicV1ZillionaireScheduledReportsRoute
   '/api/public/v1/zillionaire/search-tuning': typeof ApiPublicV1ZillionaireSearchTuningRoute
   '/api/public/v1/zillionaire/secret-health': typeof ApiPublicV1ZillionaireSecretHealthRoute
+  '/api/public/v1/zillionaire/status-page': typeof ApiPublicV1ZillionaireStatusPageRoute
   '/api/public/v1/zillionaire/team': typeof ApiPublicV1ZillionaireTeamRouteWithChildren
   '/api/public/v1/zillionaire/test-lab': typeof ApiPublicV1ZillionaireTestLabRoute
   '/api/public/v1/zillionaire/upload-diagnostics': typeof ApiPublicV1ZillionaireUploadDiagnosticsRoute
@@ -4241,6 +4286,7 @@ export interface FileRoutesById {
   '/watch-party/': typeof WatchPartyIndexRoute
   '/zillionaire/': typeof ZillionaireIndexRoute
   '/api/public/firebase-schema-inspect': typeof ApiPublicFirebaseSchemaInspectRoute
+  '/api/public/v1/announcements': typeof ApiPublicV1AnnouncementsRoute
   '/api/public/v1/comment-reports': typeof ApiPublicV1CommentReportsRoute
   '/api/public/v1/contact': typeof ApiPublicV1ContactRoute
   '/api/public/v1/notifications': typeof ApiPublicV1NotificationsRouteWithChildren
@@ -4322,6 +4368,7 @@ export interface FileRoutesById {
   '/api/public/v1/storage/multipart': typeof ApiPublicV1StorageMultipartRoute
   '/api/public/v1/storage/relay': typeof ApiPublicV1StorageRelayRoute
   '/api/public/v1/storage/upload-diagnostics': typeof ApiPublicV1StorageUploadDiagnosticsRoute
+  '/api/public/v1/streaming/playback-stats': typeof ApiPublicV1StreamingPlaybackStatsRoute
   '/api/public/v1/support/tickets': typeof ApiPublicV1SupportTicketsRoute
   '/api/public/v1/uploads/poster': typeof ApiPublicV1UploadsPosterRoute
   '/api/public/v1/user/blocks': typeof ApiPublicV1UserBlocksRoute
@@ -4337,6 +4384,7 @@ export interface FileRoutesById {
   '/api/public/v1/wallet/watch-history': typeof ApiPublicV1WalletWatchHistoryRoute
   '/api/public/v1/watch-parties/$partyId': typeof ApiPublicV1WatchPartiesPartyIdRouteWithChildren
   '/api/public/v1/watchlist/$titleId': typeof ApiPublicV1WatchlistTitleIdRoute
+  '/api/public/v1/zillionaire/announcements': typeof ApiPublicV1ZillionaireAnnouncementsRoute
   '/api/public/v1/zillionaire/approvals': typeof ApiPublicV1ZillionaireApprovalsRoute
   '/api/public/v1/zillionaire/audit': typeof ApiPublicV1ZillionaireAuditRoute
   '/api/public/v1/zillionaire/backups': typeof ApiPublicV1ZillionaireBackupsRoute
@@ -4347,8 +4395,10 @@ export interface FileRoutesById {
   '/api/public/v1/zillionaire/notifications': typeof ApiPublicV1ZillionaireNotificationsRoute
   '/api/public/v1/zillionaire/overview': typeof ApiPublicV1ZillionaireOverviewRoute
   '/api/public/v1/zillionaire/rails': typeof ApiPublicV1ZillionaireRailsRoute
+  '/api/public/v1/zillionaire/scheduled-reports': typeof ApiPublicV1ZillionaireScheduledReportsRoute
   '/api/public/v1/zillionaire/search-tuning': typeof ApiPublicV1ZillionaireSearchTuningRoute
   '/api/public/v1/zillionaire/secret-health': typeof ApiPublicV1ZillionaireSecretHealthRoute
+  '/api/public/v1/zillionaire/status-page': typeof ApiPublicV1ZillionaireStatusPageRoute
   '/api/public/v1/zillionaire/team': typeof ApiPublicV1ZillionaireTeamRouteWithChildren
   '/api/public/v1/zillionaire/test-lab': typeof ApiPublicV1ZillionaireTestLabRoute
   '/api/public/v1/zillionaire/upload-diagnostics': typeof ApiPublicV1ZillionaireUploadDiagnosticsRoute
@@ -4716,6 +4766,7 @@ export interface FileRouteTypes {
     | '/watch-party/'
     | '/zillionaire/'
     | '/api/public/firebase-schema-inspect'
+    | '/api/public/v1/announcements'
     | '/api/public/v1/comment-reports'
     | '/api/public/v1/contact'
     | '/api/public/v1/notifications'
@@ -4797,6 +4848,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/storage/multipart'
     | '/api/public/v1/storage/relay'
     | '/api/public/v1/storage/upload-diagnostics'
+    | '/api/public/v1/streaming/playback-stats'
     | '/api/public/v1/support/tickets'
     | '/api/public/v1/uploads/poster'
     | '/api/public/v1/user/blocks'
@@ -4812,6 +4864,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/wallet/watch-history'
     | '/api/public/v1/watch-parties/$partyId'
     | '/api/public/v1/watchlist/$titleId'
+    | '/api/public/v1/zillionaire/announcements'
     | '/api/public/v1/zillionaire/approvals'
     | '/api/public/v1/zillionaire/audit'
     | '/api/public/v1/zillionaire/backups'
@@ -4822,8 +4875,10 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/notifications'
     | '/api/public/v1/zillionaire/overview'
     | '/api/public/v1/zillionaire/rails'
+    | '/api/public/v1/zillionaire/scheduled-reports'
     | '/api/public/v1/zillionaire/search-tuning'
     | '/api/public/v1/zillionaire/secret-health'
+    | '/api/public/v1/zillionaire/status-page'
     | '/api/public/v1/zillionaire/team'
     | '/api/public/v1/zillionaire/test-lab'
     | '/api/public/v1/zillionaire/upload-diagnostics'
@@ -5189,6 +5244,7 @@ export interface FileRouteTypes {
     | '/watch-party'
     | '/zillionaire'
     | '/api/public/firebase-schema-inspect'
+    | '/api/public/v1/announcements'
     | '/api/public/v1/comment-reports'
     | '/api/public/v1/contact'
     | '/api/public/v1/notifications'
@@ -5270,6 +5326,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/storage/multipart'
     | '/api/public/v1/storage/relay'
     | '/api/public/v1/storage/upload-diagnostics'
+    | '/api/public/v1/streaming/playback-stats'
     | '/api/public/v1/support/tickets'
     | '/api/public/v1/uploads/poster'
     | '/api/public/v1/user/blocks'
@@ -5285,6 +5342,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/wallet/watch-history'
     | '/api/public/v1/watch-parties/$partyId'
     | '/api/public/v1/watchlist/$titleId'
+    | '/api/public/v1/zillionaire/announcements'
     | '/api/public/v1/zillionaire/approvals'
     | '/api/public/v1/zillionaire/audit'
     | '/api/public/v1/zillionaire/backups'
@@ -5294,8 +5352,10 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/notifications'
     | '/api/public/v1/zillionaire/overview'
     | '/api/public/v1/zillionaire/rails'
+    | '/api/public/v1/zillionaire/scheduled-reports'
     | '/api/public/v1/zillionaire/search-tuning'
     | '/api/public/v1/zillionaire/secret-health'
+    | '/api/public/v1/zillionaire/status-page'
     | '/api/public/v1/zillionaire/team'
     | '/api/public/v1/zillionaire/test-lab'
     | '/api/public/v1/zillionaire/upload-diagnostics'
@@ -5661,6 +5721,7 @@ export interface FileRouteTypes {
     | '/watch-party/'
     | '/zillionaire/'
     | '/api/public/firebase-schema-inspect'
+    | '/api/public/v1/announcements'
     | '/api/public/v1/comment-reports'
     | '/api/public/v1/contact'
     | '/api/public/v1/notifications'
@@ -5742,6 +5803,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/storage/multipart'
     | '/api/public/v1/storage/relay'
     | '/api/public/v1/storage/upload-diagnostics'
+    | '/api/public/v1/streaming/playback-stats'
     | '/api/public/v1/support/tickets'
     | '/api/public/v1/uploads/poster'
     | '/api/public/v1/user/blocks'
@@ -5757,6 +5819,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/wallet/watch-history'
     | '/api/public/v1/watch-parties/$partyId'
     | '/api/public/v1/watchlist/$titleId'
+    | '/api/public/v1/zillionaire/announcements'
     | '/api/public/v1/zillionaire/approvals'
     | '/api/public/v1/zillionaire/audit'
     | '/api/public/v1/zillionaire/backups'
@@ -5767,8 +5830,10 @@ export interface FileRouteTypes {
     | '/api/public/v1/zillionaire/notifications'
     | '/api/public/v1/zillionaire/overview'
     | '/api/public/v1/zillionaire/rails'
+    | '/api/public/v1/zillionaire/scheduled-reports'
     | '/api/public/v1/zillionaire/search-tuning'
     | '/api/public/v1/zillionaire/secret-health'
+    | '/api/public/v1/zillionaire/status-page'
     | '/api/public/v1/zillionaire/team'
     | '/api/public/v1/zillionaire/test-lab'
     | '/api/public/v1/zillionaire/upload-diagnostics'
@@ -6134,6 +6199,7 @@ export interface RootRouteChildren {
   WatchPartyIndexRoute: typeof WatchPartyIndexRoute
   ZillionaireIndexRoute: typeof ZillionaireIndexRoute
   ApiPublicFirebaseSchemaInspectRoute: typeof ApiPublicFirebaseSchemaInspectRoute
+  ApiPublicV1AnnouncementsRoute: typeof ApiPublicV1AnnouncementsRoute
   ApiPublicV1CommentReportsRoute: typeof ApiPublicV1CommentReportsRoute
   ApiPublicV1ContactRoute: typeof ApiPublicV1ContactRoute
   ApiPublicV1NotificationsRoute: typeof ApiPublicV1NotificationsRouteWithChildren
@@ -6212,6 +6278,7 @@ export interface RootRouteChildren {
   ApiPublicV1StorageMultipartRoute: typeof ApiPublicV1StorageMultipartRoute
   ApiPublicV1StorageRelayRoute: typeof ApiPublicV1StorageRelayRoute
   ApiPublicV1StorageUploadDiagnosticsRoute: typeof ApiPublicV1StorageUploadDiagnosticsRoute
+  ApiPublicV1StreamingPlaybackStatsRoute: typeof ApiPublicV1StreamingPlaybackStatsRoute
   ApiPublicV1SupportTicketsRoute: typeof ApiPublicV1SupportTicketsRoute
   ApiPublicV1UploadsPosterRoute: typeof ApiPublicV1UploadsPosterRoute
   ApiPublicV1UserBlocksRoute: typeof ApiPublicV1UserBlocksRoute
@@ -6220,6 +6287,7 @@ export interface RootRouteChildren {
   ApiPublicV1ViewersUsernameRoute: typeof ApiPublicV1ViewersUsernameRoute
   ApiPublicV1WatchPartiesPartyIdRoute: typeof ApiPublicV1WatchPartiesPartyIdRouteWithChildren
   ApiPublicV1WatchlistTitleIdRoute: typeof ApiPublicV1WatchlistTitleIdRoute
+  ApiPublicV1ZillionaireAnnouncementsRoute: typeof ApiPublicV1ZillionaireAnnouncementsRoute
   ApiPublicV1ZillionaireApprovalsRoute: typeof ApiPublicV1ZillionaireApprovalsRoute
   ApiPublicV1ZillionaireAuditRoute: typeof ApiPublicV1ZillionaireAuditRoute
   ApiPublicV1ZillionaireBackupsRoute: typeof ApiPublicV1ZillionaireBackupsRoute
@@ -6230,8 +6298,10 @@ export interface RootRouteChildren {
   ApiPublicV1ZillionaireNotificationsRoute: typeof ApiPublicV1ZillionaireNotificationsRoute
   ApiPublicV1ZillionaireOverviewRoute: typeof ApiPublicV1ZillionaireOverviewRoute
   ApiPublicV1ZillionaireRailsRoute: typeof ApiPublicV1ZillionaireRailsRoute
+  ApiPublicV1ZillionaireScheduledReportsRoute: typeof ApiPublicV1ZillionaireScheduledReportsRoute
   ApiPublicV1ZillionaireSearchTuningRoute: typeof ApiPublicV1ZillionaireSearchTuningRoute
   ApiPublicV1ZillionaireSecretHealthRoute: typeof ApiPublicV1ZillionaireSecretHealthRoute
+  ApiPublicV1ZillionaireStatusPageRoute: typeof ApiPublicV1ZillionaireStatusPageRoute
   ApiPublicV1ZillionaireTeamRoute: typeof ApiPublicV1ZillionaireTeamRouteWithChildren
   ApiPublicV1ZillionaireTestLabRoute: typeof ApiPublicV1ZillionaireTestLabRoute
   ApiPublicV1ZillionaireUploadDiagnosticsRoute: typeof ApiPublicV1ZillionaireUploadDiagnosticsRoute
@@ -7291,6 +7361,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicFirebaseSchemaInspectRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/announcements': {
+      id: '/api/public/v1/announcements'
+      path: '/api/public/v1/announcements'
+      fullPath: '/api/public/v1/announcements'
+      preLoaderRoute: typeof ApiPublicV1AnnouncementsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/comment-reports': {
       id: '/api/public/v1/comment-reports'
       path: '/api/public/v1/comment-reports'
@@ -7921,6 +7998,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1StorageUploadDiagnosticsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/streaming/playback-stats': {
+      id: '/api/public/v1/streaming/playback-stats'
+      path: '/api/public/v1/streaming/playback-stats'
+      fullPath: '/api/public/v1/streaming/playback-stats'
+      preLoaderRoute: typeof ApiPublicV1StreamingPlaybackStatsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/support/tickets': {
       id: '/api/public/v1/support/tickets'
       path: '/api/public/v1/support/tickets'
@@ -8040,6 +8124,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1WatchlistTitleIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/zillionaire/announcements': {
+      id: '/api/public/v1/zillionaire/announcements'
+      path: '/api/public/v1/zillionaire/announcements'
+      fullPath: '/api/public/v1/zillionaire/announcements'
+      preLoaderRoute: typeof ApiPublicV1ZillionaireAnnouncementsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/zillionaire/approvals': {
       id: '/api/public/v1/zillionaire/approvals'
       path: '/api/public/v1/zillionaire/approvals'
@@ -8110,6 +8201,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1ZillionaireRailsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/zillionaire/scheduled-reports': {
+      id: '/api/public/v1/zillionaire/scheduled-reports'
+      path: '/api/public/v1/zillionaire/scheduled-reports'
+      fullPath: '/api/public/v1/zillionaire/scheduled-reports'
+      preLoaderRoute: typeof ApiPublicV1ZillionaireScheduledReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/zillionaire/search-tuning': {
       id: '/api/public/v1/zillionaire/search-tuning'
       path: '/api/public/v1/zillionaire/search-tuning'
@@ -8122,6 +8220,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/v1/zillionaire/secret-health'
       fullPath: '/api/public/v1/zillionaire/secret-health'
       preLoaderRoute: typeof ApiPublicV1ZillionaireSecretHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/zillionaire/status-page': {
+      id: '/api/public/v1/zillionaire/status-page'
+      path: '/api/public/v1/zillionaire/status-page'
+      fullPath: '/api/public/v1/zillionaire/status-page'
+      preLoaderRoute: typeof ApiPublicV1ZillionaireStatusPageRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/zillionaire/team': {
@@ -10299,6 +10404,7 @@ const rootRouteChildren: RootRouteChildren = {
   WatchPartyIndexRoute: WatchPartyIndexRoute,
   ZillionaireIndexRoute: ZillionaireIndexRoute,
   ApiPublicFirebaseSchemaInspectRoute: ApiPublicFirebaseSchemaInspectRoute,
+  ApiPublicV1AnnouncementsRoute: ApiPublicV1AnnouncementsRoute,
   ApiPublicV1CommentReportsRoute: ApiPublicV1CommentReportsRoute,
   ApiPublicV1ContactRoute: ApiPublicV1ContactRoute,
   ApiPublicV1NotificationsRoute: ApiPublicV1NotificationsRouteWithChildren,
@@ -10392,6 +10498,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1StorageRelayRoute: ApiPublicV1StorageRelayRoute,
   ApiPublicV1StorageUploadDiagnosticsRoute:
     ApiPublicV1StorageUploadDiagnosticsRoute,
+  ApiPublicV1StreamingPlaybackStatsRoute:
+    ApiPublicV1StreamingPlaybackStatsRoute,
   ApiPublicV1SupportTicketsRoute: ApiPublicV1SupportTicketsRoute,
   ApiPublicV1UploadsPosterRoute: ApiPublicV1UploadsPosterRoute,
   ApiPublicV1UserBlocksRoute: ApiPublicV1UserBlocksRoute,
@@ -10402,6 +10510,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1WatchPartiesPartyIdRoute:
     ApiPublicV1WatchPartiesPartyIdRouteWithChildren,
   ApiPublicV1WatchlistTitleIdRoute: ApiPublicV1WatchlistTitleIdRoute,
+  ApiPublicV1ZillionaireAnnouncementsRoute:
+    ApiPublicV1ZillionaireAnnouncementsRoute,
   ApiPublicV1ZillionaireApprovalsRoute: ApiPublicV1ZillionaireApprovalsRoute,
   ApiPublicV1ZillionaireAuditRoute: ApiPublicV1ZillionaireAuditRoute,
   ApiPublicV1ZillionaireBackupsRoute: ApiPublicV1ZillionaireBackupsRoute,
@@ -10415,10 +10525,13 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPublicV1ZillionaireNotificationsRoute,
   ApiPublicV1ZillionaireOverviewRoute: ApiPublicV1ZillionaireOverviewRoute,
   ApiPublicV1ZillionaireRailsRoute: ApiPublicV1ZillionaireRailsRoute,
+  ApiPublicV1ZillionaireScheduledReportsRoute:
+    ApiPublicV1ZillionaireScheduledReportsRoute,
   ApiPublicV1ZillionaireSearchTuningRoute:
     ApiPublicV1ZillionaireSearchTuningRoute,
   ApiPublicV1ZillionaireSecretHealthRoute:
     ApiPublicV1ZillionaireSecretHealthRoute,
+  ApiPublicV1ZillionaireStatusPageRoute: ApiPublicV1ZillionaireStatusPageRoute,
   ApiPublicV1ZillionaireTeamRoute: ApiPublicV1ZillionaireTeamRouteWithChildren,
   ApiPublicV1ZillionaireTestLabRoute: ApiPublicV1ZillionaireTestLabRoute,
   ApiPublicV1ZillionaireUploadDiagnosticsRoute:

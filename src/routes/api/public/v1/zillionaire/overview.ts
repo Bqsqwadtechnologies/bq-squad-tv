@@ -25,15 +25,33 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/overview")({
             producers,
             auditLogs,
           ] = await Promise.all([
-            fs.query("payouts", { limit: 100 }).catch(() => []),
-            fs.query("contentReports", { limit: 100 }).catch(() => []),
-            fs.query("channels", { limit: 100 }).catch(() => []),
-            fs.query("videoAssets", { limit: 100 }).catch(() => []),
-            fs.query("payments", { limit: 100 }).catch(() => []),
-            fs.query("providerAllowlist", { limit: 100 }).catch(() => []),
             fs
-              .query("producers", { limit: 100 })
-              .then((rows) => rows.filter(isRealProducer))
+              .queryAll("payouts")
+              .then((r) => r.rows)
+              .catch(() => []),
+            fs
+              .queryAll("contentReports")
+              .then((r) => r.rows)
+              .catch(() => []),
+            fs
+              .queryAll("channels")
+              .then((r) => r.rows)
+              .catch(() => []),
+            fs
+              .queryAll("videoAssets")
+              .then((r) => r.rows)
+              .catch(() => []),
+            fs
+              .queryAll("payments")
+              .then((r) => r.rows)
+              .catch(() => []),
+            fs
+              .queryAll("providerAllowlist")
+              .then((r) => r.rows)
+              .catch(() => []),
+            fs
+              .queryAll("producers")
+              .then((r) => r.rows.filter(isRealProducer))
               .catch(() => []),
             fs
               .query("auditLog", { limit: 10, orderByField: "createdAt", descending: true })
@@ -189,7 +207,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/overview")({
               detail: !paystackConfigured
                 ? "Secret key not set"
                 : failedPaymentsCount > 0
-                  ? `${failedPaymentsCount} failed payments in recent list`
+                  ? `${failedPaymentsCount} failed payments`
                   : "Key set, no recent failures",
             },
             {
@@ -200,7 +218,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/overview")({
               detail:
                 failedUploadsCount > 0
                   ? `${failedUploadsCount} failed uploads`
-                  : "No failed uploads in recent list",
+                  : "No failed uploads",
             },
           ];
 

@@ -872,6 +872,85 @@ export class Firestore {
   }
 
   /**
+   * Reads every matching document, page by page, so totals are exact instead of capped by a
+   * single query limit. `complete` is false only when `maxDocs` was reached (a safety stop).
+   */
+  async queryAll(
+    collectionId: string,
+    options?: { filters?: QueryFilter[] | undefined; maxDocs?: number; pageSize?: number },
+  ): Promise<{ rows: Array<Record<string, unknown> & { __id: string }>; complete: boolean }> {
+    const maxDocs = options?.maxDocs ?? 200_000;
+    const filters = options?.filters ?? [];
+    if (this.pg) {
+      const rows = await this.queryPostgres(collectionId, { filters, limit: maxDocs + 1 });
+      return { rows: rows.slice(0, maxDocs), complete: rows.length <= maxDocs };
+    }
+    const pageSize = Math.min(Math.max(options?.pageSize ?? 1000, 1), 1000);
+    const range = filters.find((f) => f.op !== "EQUAL" && f.op !== "ARRAY_CONTAINS");
+    const target = resolveFirestoreQueryTarget(collectionId);
+    const queryUrl = target.parentPath
+      ? `${this.documentsUrl()}/${target.parentPath}:runQuery`
+      : `${this.documentsUrl()}:runQuery`;
+    const rows: Array<Record<string, unknown> & { __id: string }> = [];
+    let cursor: { value: unknown; name: string } | null = null;
+    for (;;) {
+      const structuredQuery: Record<string, unknown> = {
+        from: [{ collectionId: target.collectionId }],
+        limit: pageSize,
+        orderBy: [
+          ...(range ? [{ field: { fieldPath: range.field }, direction: "ASCENDING" }] : []),
+          { field: { fieldPath: "__name__" }, direction: "ASCENDING" },
+        ],
+      };
+      if (filters.length > 0) {
+        const encoded = filters.map((filter) => ({
+          fieldFilter: {
+            field: { fieldPath: filter.field },
+            op: filter.op,
+            value: encodeValue(filter.value),
+          },
+        }));
+        structuredQuery["where"] =
+          encoded.length === 1 ? encoded[0] : { compositeFilter: { op: "AND", filters: encoded } };
+      }
+      if (cursor) {
+        structuredQuery["startAt"] = {
+          values: [...(range ? [encodeValue(cursor.value)] : []), { referenceValue: cursor.name }],
+          before: false,
+        };
+      }
+      const response = await fetch(queryUrl, {
+        method: "POST",
+        headers: this.headers(),
+        body: JSON.stringify({ structuredQuery }),
+      });
+      const body = (await response.json()) as Array<{
+        document?: { name: string; fields?: Record<string, FirestoreValue> };
+      }> & { error?: { message?: string } };
+      if (!response.ok) {
+        throw new ApiError(
+          502,
+          "FIRESTORE_ERROR",
+          (body as { error?: { message?: string } }).error?.message ?? "Firestore query failed.",
+        );
+      }
+      let pageCount = 0;
+      let last: { name: string; data: Record<string, unknown> } | null = null;
+      for (const result of body) {
+        if (!result.document) continue;
+        pageCount += 1;
+        const data = decodeFields(result.document.fields ?? {});
+        last = { name: result.document.name, data };
+        rows.push({ ...data, __id: result.document.name.split("/").pop() ?? "" });
+        if (rows.length > maxDocs) return { rows: rows.slice(0, maxDocs), complete: false };
+      }
+      if (pageCount < pageSize || !last) break;
+      cursor = { value: range ? last.data[range.field] : null, name: last.name };
+    }
+    return { rows, complete: true };
+  }
+
+  /**
    * Runs a read-modify-write Firestore transaction. Reads are validated on
    * commit, so concurrent writers cause a 409 the caller can retry.
    */

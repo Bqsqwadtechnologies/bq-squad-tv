@@ -1,4 +1,5 @@
 import { NotFoundView } from "@/components/NotFoundView";
+import { AnnouncementBar } from "@/components/AnnouncementBar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -190,6 +191,8 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      {/* Owner announcements (Zillionaire → Announcements); closable, hidden on consoles. */}
+      <AnnouncementBar pathname={pathname} />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       {/* Updated terms: read, then accept or reject; accepting resumes the blocked action. */}
