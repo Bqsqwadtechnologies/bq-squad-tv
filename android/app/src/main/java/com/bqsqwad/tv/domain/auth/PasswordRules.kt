@@ -4,7 +4,11 @@ package com.bqsqwad.tv.domain.auth
  * Password rules for new accounts. The website uses the same list (src/lib/password-rules.ts),
  * so keep both in step.
  */
-data class PasswordRule(val id: String, val label: String, val test: (String) -> Boolean)
+data class PasswordRule(
+    val id: String,
+    val label: String,
+    val test: (String) -> Boolean,
+)
 
 object PasswordRules {
     val all: List<PasswordRule> =

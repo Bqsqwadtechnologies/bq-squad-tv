@@ -33,9 +33,13 @@ data class AccountAccess(
 )
 
 /** Matches POST v1/auth/web/handoff: a one-time website link that signs this account in. */
-data class WebHandoffRequest(val next: String)
+data class WebHandoffRequest(
+    val next: String,
+)
 
-data class WebHandoffResponse(val url: String = "")
+data class WebHandoffResponse(
+    val url: String = "",
+)
 
 interface ProducerApi {
     @POST("v1/auth/web/handoff")

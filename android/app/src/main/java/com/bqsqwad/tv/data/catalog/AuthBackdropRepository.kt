@@ -25,12 +25,15 @@ data class AuthBackdropPoster(
 object AuthBackdropRepository {
     private const val CACHE_MS = 10 * 60_000L
     private val client by lazy {
-        OkHttpClient.Builder()
+        OkHttpClient
+            .Builder()
             .connectTimeout(6, TimeUnit.SECONDS)
             .readTimeout(8, TimeUnit.SECONDS)
             .build()
     }
+
     @Volatile private var cached: List<AuthBackdropPoster> = emptyList()
+
     @Volatile private var cachedAt = 0L
 
     suspend fun load(): List<AuthBackdropPoster> {
@@ -39,15 +42,23 @@ object AuthBackdropRepository {
         return withContext(Dispatchers.IO) {
             runCatching {
                 val url = BuildConfig.API_BASE_URL.trimEnd('/') + "/v1/catalog/auth-backdrop"
-                client.newCall(Request.Builder().url(url).get().build()).execute().use { response ->
-                    if (!response.isSuccessful) return@use cached
-                    val parsed = parse(response.body.string())
-                    if (parsed.isNotEmpty()) {
-                        cached = parsed
-                        cachedAt = System.currentTimeMillis()
+                client
+                    .newCall(
+                        Request
+                            .Builder()
+                            .url(url)
+                            .get()
+                            .build(),
+                    ).execute()
+                    .use { response ->
+                        if (!response.isSuccessful) return@use cached
+                        val parsed = parse(response.body.string())
+                        if (parsed.isNotEmpty()) {
+                            cached = parsed
+                            cachedAt = System.currentTimeMillis()
+                        }
+                        parsed.ifEmpty { cached }
                     }
-                    parsed.ifEmpty { cached }
-                }
             }.getOrDefault(cached)
         }
     }

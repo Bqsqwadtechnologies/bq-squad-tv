@@ -2,8 +2,8 @@ package com.bqsqwad.tv.ui.player
 
 import android.app.Activity
 import android.content.pm.ActivityInfo
-import androidx.activity.compose.BackHandler
 import android.view.WindowManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -19,12 +19,12 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.bqsqwad.tv.data.catalog.CatalogRepository
 import com.bqsqwad.tv.data.catalog.LivePlaybackException
@@ -36,14 +36,21 @@ import com.bqsqwad.tv.domain.live.StreamFormat
 import com.bqsqwad.tv.domain.live.StreamKind
 import kotlinx.coroutines.launch
 
-private fun mediaItemFor(url: String, protocol: String?): MediaItem {
+private fun mediaItemFor(
+    url: String,
+    protocol: String?,
+): MediaItem {
     val mime =
         when (StreamFormat.kindFor(url, protocol)) {
             StreamKind.HLS -> MimeTypes.APPLICATION_M3U8
             StreamKind.DASH -> MimeTypes.APPLICATION_MPD
             StreamKind.PROGRESSIVE -> MimeTypes.VIDEO_MP4
         }
-    return MediaItem.Builder().setUri(url).setMimeType(mime).build()
+    return MediaItem
+        .Builder()
+        .setUri(url)
+        .setMimeType(mime)
+        .build()
 }
 
 /**
@@ -93,14 +100,18 @@ fun LivePlayerScreen(
     DisposableEffect(activity) {
         onDispose {
             activity?.let {
-                WindowCompat.getInsetsController(it.window, it.window.decorView)
+                WindowCompat
+                    .getInsetsController(it.window, it.window.decorView)
                     .show(WindowInsetsCompat.Type.systemBars())
                 it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             }
         }
     }
 
-    fun play(url: String, protocol: String?) {
+    fun play(
+        url: String,
+        protocol: String?,
+    ) {
         player.setMediaItem(mediaItemFor(url, protocol))
         player.prepare()
         player.playWhenReady = true
@@ -162,20 +173,22 @@ fun LivePlayerScreen(
     }
 
     Column(Modifier.fillMaxSize().background(Color.Black)) {
-        if (!fullscreen) Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(onClick = onExit) { Text("← Back", color = Color.White) }
-            Spacer(Modifier.weight(1f))
-            if (error == null && !loading) {
-                Text(
-                    "● LIVE",
-                    color = Color(0xFFFF5368),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(end = 12.dp),
-                )
+        if (!fullscreen) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = onExit) { Text("← Back", color = Color.White) }
+                Spacer(Modifier.weight(1f))
+                if (error == null && !loading) {
+                    Text(
+                        "● LIVE",
+                        color = Color(0xFFFF5368),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(end = 12.dp),
+                    )
+                }
             }
         }
         if (!fullscreen && !title.isNullOrBlank()) {

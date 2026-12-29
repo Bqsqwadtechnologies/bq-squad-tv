@@ -119,7 +119,12 @@ class CatalogRepository(
         } catch (error: HttpException) {
             val code =
                 runCatching {
-                    val raw = error.response()?.errorBody()?.string().orEmpty()
+                    val raw =
+                        error
+                            .response()
+                            ?.errorBody()
+                            ?.string()
+                            .orEmpty()
                     JSONObject(raw).optString("code").ifBlank { null }
                 }.getOrNull()
             throw LivePlaybackException(code, error.code())
@@ -130,17 +135,27 @@ class CatalogRepository(
 
     suspend fun liveChat(id: String) = api.liveChat(bearer(), id)
 
-    suspend fun sendLiveChat(id: String, body: String) = api.liveChatAction(bearer(), id, LiveChatRequest("SEND", body = body))
+    suspend fun sendLiveChat(
+        id: String,
+        body: String,
+    ) = api.liveChatAction(bearer(), id, LiveChatRequest("SEND", body = body))
 
-    suspend fun reportLiveChat(id: String, messageId: String) = api.liveChatAction(bearer(), id, LiveChatRequest("REPORT", messageId = messageId, reason = "other"))
+    suspend fun reportLiveChat(
+        id: String,
+        messageId: String,
+    ) = api.liveChatAction(bearer(), id, LiveChatRequest("REPORT", messageId = messageId, reason = "other"))
 
     suspend fun comments(assetId: String) = api.comments(bearer(), assetId)
 
-    suspend fun submitComment(assetId: String, body: String) =
-        api.submitComment(bearer(), assetId, SubmitCommentRequest(body))
+    suspend fun submitComment(
+        assetId: String,
+        body: String,
+    ) = api.submitComment(bearer(), assetId, SubmitCommentRequest(body))
 
-    suspend fun submitRating(assetId: String, stars: Int) =
-        api.submitRating(bearer(), assetId, SubmitRatingRequest(stars))
+    suspend fun submitRating(
+        assetId: String,
+        stars: Int,
+    ) = api.submitRating(bearer(), assetId, SubmitRatingRequest(stars))
 
     suspend fun title(assetId: String): TitleDetail? = api.title(bearer(), assetId).content
 
@@ -161,8 +176,7 @@ class CatalogRepository(
         posterUrl: String?,
     ): ReactionSummary = api.react(bearer(), ReactionRequest("video", assetId, reaction, title, posterUrl))
 
-    suspend fun isInWatchlist(assetId: String): Boolean =
-        api.watchlist(bearer()).items.any { it.titleId == assetId }
+    suspend fun isInWatchlist(assetId: String): Boolean = api.watchlist(bearer()).items.any { it.titleId == assetId }
 
     suspend fun setInWatchlist(
         assetId: String,

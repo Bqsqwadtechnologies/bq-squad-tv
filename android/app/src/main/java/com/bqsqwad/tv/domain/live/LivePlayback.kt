@@ -11,7 +11,10 @@ object StreamFormat {
      * Provider links are often extensionless or tokenised, so anything unknown is treated as HLS,
      * matching the website player.
      */
-    fun kindFor(url: String, protocol: String? = null): StreamKind {
+    fun kindFor(
+        url: String,
+        protocol: String? = null,
+    ): StreamKind {
         when (protocol?.trim()?.lowercase(Locale.US)) {
             "progressive", "mp4" -> return StreamKind.PROGRESSIVE
             "dash" -> return StreamKind.DASH
@@ -42,7 +45,10 @@ object LiveErrorCopy {
     const val STREAM_FAILED = "The live stream stopped responding. Try again in a moment."
     const val GENERIC = "We could not start this channel. Try again."
 
-    fun forCode(code: String?, httpStatus: Int? = null): String =
+    fun forCode(
+        code: String?,
+        httpStatus: Int? = null,
+    ): String =
         when (code?.uppercase(Locale.US)) {
             "CHANNEL_OFFLINE" -> OFFLINE
             "CHANNEL_STREAM_NOT_CONFIGURED" -> NOT_SET_UP
@@ -67,8 +73,12 @@ object LiveErrorCopy {
 
 /** What the player should do after the current stream fails. */
 sealed class LiveRecovery {
-    data class SwitchTo(val url: String) : LiveRecovery()
+    data class SwitchTo(
+        val url: String,
+    ) : LiveRecovery()
+
     object RequestFreshLink : LiveRecovery()
+
     object GiveUp : LiveRecovery()
 }
 
@@ -104,7 +114,11 @@ data class ConsoleAccess(
     val provider: Boolean,
 ) {
     companion object {
-        fun from(roles: List<String>, isOwner: Boolean, emailVerified: Boolean): ConsoleAccess {
+        fun from(
+            roles: List<String>,
+            isOwner: Boolean,
+            emailVerified: Boolean,
+        ): ConsoleAccess {
             val normalized = roles.map { it.lowercase(Locale.US) }
             return ConsoleAccess(
                 zillionaire = isOwner && emailVerified,

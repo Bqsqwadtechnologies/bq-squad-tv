@@ -20,7 +20,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -83,7 +82,10 @@ fun SignInScreen(onAuthenticated: () -> Unit) {
             googleConfigError = false
             runCatching { repository.googleWebClientId() }
                 .onSuccess { googleClientId = it }
-                .onFailure { googleConfigError = true; googleClientId = "" }
+                .onFailure {
+                    googleConfigError = true
+                    googleClientId = ""
+                }
             googleConfigLoading = false
         }
     }
@@ -145,13 +147,21 @@ fun SignInScreen(onAuthenticated: () -> Unit) {
                             androidx.compose.material3.Tab(
                                 selected = !createAccount,
                                 enabled = !verificationPending && !busy,
-                                onClick = { createAccount = false; legalConsentChecked = false; message = null },
+                                onClick = {
+                                    createAccount = false
+                                    legalConsentChecked = false
+                                    message = null
+                                },
                                 text = { Text("Sign in") },
                             )
                             androidx.compose.material3.Tab(
                                 selected = createAccount,
                                 enabled = !verificationPending && !busy,
-                                onClick = { createAccount = true; legalConsentChecked = false; message = null },
+                                onClick = {
+                                    createAccount = true
+                                    legalConsentChecked = false
+                                    message = null
+                                },
                                 text = { Text("Create account") },
                             )
                         }
@@ -209,7 +219,8 @@ fun SignInScreen(onAuthenticated: () -> Unit) {
                                 style = MaterialTheme.typography.bodyMedium,
                                 color =
                                     if (PasswordRules.meetsAll(password)) {
-                                        androidx.compose.ui.graphics.Color(0xFF2E9E5B)
+                                        androidx.compose.ui.graphics
+                                            .Color(0xFF2E9E5B)
                                     } else {
                                         MaterialTheme.colorScheme.onSurface
                                     },
@@ -223,7 +234,8 @@ fun SignInScreen(onAuthenticated: () -> Unit) {
                                         style = MaterialTheme.typography.bodySmall,
                                         color =
                                             if (met) {
-                                                androidx.compose.ui.graphics.Color(0xFF2E9E5B)
+                                                androidx.compose.ui.graphics
+                                                    .Color(0xFF2E9E5B)
                                             } else {
                                                 MaterialTheme.colorScheme.onSurfaceVariant
                                             },
@@ -305,7 +317,10 @@ fun SignInScreen(onAuthenticated: () -> Unit) {
                         Spacer(modifier = Modifier.height(12.dp))
                         Button(
                             enabled =
-                                !busy && email.contains("@") && password.length >= 6 && !verificationPending &&
+                                !busy &&
+                                    email.contains("@") &&
+                                    password.length >= 6 &&
+                                    !verificationPending &&
                                     (!createAccount || legalConsentChecked),
                             onClick = {
                                 scope.launch {
@@ -406,7 +421,9 @@ fun SignInScreen(onAuthenticated: () -> Unit) {
                                             onAuthenticated()
                                         } catch (error: Exception) {
                                             message = error.message ?: "Your acceptance could not be saved."
-                                        } finally { busy = false }
+                                        } finally {
+                                            busy = false
+                                        }
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth(),

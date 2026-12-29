@@ -72,16 +72,20 @@ private const val PER_COLUMN = 6
 private const val COLUMNS = 3
 
 /** Brand-coloured stand-ins so the wall is never empty (new catalogue or offline). */
-private val FallbackBrushes = listOf(
-    listOf(Color(0xFF0EA5E9), Color(0xFF1E3A8A), Color(0xFF030B2A)),
-    listOf(Color(0xFFF97316), Color(0xFF7C2D12), Color(0xFF030B2A)),
-    listOf(Color(0xFFA855F7), Color(0xFF3B0764), Color(0xFF030B2A)),
-    listOf(Color(0xFF22D3EE), Color(0xFF0E7490), Color(0xFF020617)),
-    listOf(Color(0xFFEF4444), Color(0xFF450A0A), Color(0xFF030B2A)),
-    listOf(Color(0xFFFACC15), Color(0xFF854D0E), Color(0xFF030B2A)),
-)
+private val FallbackBrushes =
+    listOf(
+        listOf(Color(0xFF0EA5E9), Color(0xFF1E3A8A), Color(0xFF030B2A)),
+        listOf(Color(0xFFF97316), Color(0xFF7C2D12), Color(0xFF030B2A)),
+        listOf(Color(0xFFA855F7), Color(0xFF3B0764), Color(0xFF030B2A)),
+        listOf(Color(0xFF22D3EE), Color(0xFF0E7490), Color(0xFF020617)),
+        listOf(Color(0xFFEF4444), Color(0xFF450A0A), Color(0xFF030B2A)),
+        listOf(Color(0xFFFACC15), Color(0xFF854D0E), Color(0xFF030B2A)),
+    )
 
-private data class WallSlot(val poster: AuthBackdropPoster?, val fallback: Int)
+private data class WallSlot(
+    val poster: AuthBackdropPoster?,
+    val fallback: Int,
+)
 
 /**
  * Cinematic poster wall behind sign-in and sign-up: tilted columns of top-rated, trending
@@ -92,11 +96,12 @@ private data class WallSlot(val poster: AuthBackdropPoster?, val fallback: Int)
 @Composable
 fun PosterWall(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val reducedMotion = remember {
-        runCatching {
-            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-        }.getOrDefault(false)
-    }
+    val reducedMotion =
+        remember {
+            runCatching {
+                Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+            }.getOrDefault(false)
+        }
     var posters by remember { mutableStateOf<List<AuthBackdropPoster>>(emptyList()) }
     val slots = remember { mutableStateListOf<WallSlot>() }
     var spotlight by remember { mutableStateOf(-1 to -1) } // (copy, slot index)
@@ -136,17 +141,19 @@ fun PosterWall(modifier: Modifier = Modifier) {
         val columnPx = with(LocalDensity.current) { columnHeight.toPx() }
         val transition = rememberInfiniteTransition(label = "poster-wall")
         // Each column drifts at its own pace; even columns go up, odd columns go down.
-        val drifts = (0 until COLUMNS).map { column ->
-            transition.animateFloat(
-                initialValue = 0f,
-                targetValue = 1f,
-                animationSpec = infiniteRepeatable(
-                    tween(80_000 - column * 12_000, easing = LinearEasing),
-                    RepeatMode.Restart,
-                ),
-                label = "drift$column",
-            )
-        }
+        val drifts =
+            (0 until COLUMNS).map { column ->
+                transition.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 1f,
+                    animationSpec =
+                        infiniteRepeatable(
+                            tween(80_000 - column * 12_000, easing = LinearEasing),
+                            RepeatMode.Restart,
+                        ),
+                    label = "drift$column",
+                )
+            }
         val screenPx = with(LocalDensity.current) { maxHeight.toPx() }
         val tilePx = with(LocalDensity.current) { (tileHeight + gap).toPx() }
         val tileOnlyPx = with(LocalDensity.current) { tileHeight.toPx() }
@@ -180,10 +187,11 @@ fun PosterWall(modifier: Modifier = Modifier) {
         }
 
         Box(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .requiredSize(wallWidth, maxHeight * 1.5f)
-                .graphicsLayer { rotationZ = -8f },
+            modifier =
+                Modifier
+                    .align(Alignment.Center)
+                    .requiredSize(wallWidth, maxHeight * 1.5f)
+                    .graphicsLayer { rotationZ = -8f },
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(gap),
@@ -192,10 +200,11 @@ fun PosterWall(modifier: Modifier = Modifier) {
                 for (column in 0 until COLUMNS) {
                     Column(
                         verticalArrangement = Arrangement.spacedBy(gap),
-                        modifier = Modifier
-                            .width(tileWidth)
-                            .wrapContentHeight(align = Alignment.Top, unbounded = true)
-                            .graphicsLayer { translationY = columnOffset(column) },
+                        modifier =
+                            Modifier
+                                .width(tileWidth)
+                                .wrapContentHeight(align = Alignment.Top, unbounded = true)
+                                .graphicsLayer { translationY = columnOffset(column) },
                     ) {
                         // Each column is drawn twice so the drift loops without a seam.
                         repeat(2) { copy ->
@@ -264,28 +273,38 @@ private fun spotlightCandidates(
 }
 
 @Composable
-private fun PosterTile(slot: WallSlot?, width: Dp, spotlight: Boolean, modifier: Modifier = Modifier) {
+private fun PosterTile(
+    slot: WallSlot?,
+    width: Dp,
+    spotlight: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val scale by animateFloatAsState(if (spotlight) 1.14f else 1f, tween(700), label = "lift")
     val dim by animateFloatAsState(if (spotlight) 1f else 0.62f, tween(700), label = "dim")
     val shape = RoundedCornerShape(16.dp)
     Box(
-        modifier = modifier
-            .width(width)
-            .aspectRatio(2f / 3f)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .shadow(if (spotlight) 28.dp else 10.dp, shape, ambientColor = Color(0xFF22D3EE), spotColor = Color(0xFF22D3EE))
-            .clip(shape)
-            .background(Color(0xFF0A1438))
-            .border(if (spotlight) 2.dp else 1.dp, if (spotlight) Color(0xB367E8F9) else Color(0x1AFFFFFF), shape),
+        modifier =
+            modifier
+                .width(width)
+                .aspectRatio(2f / 3f)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }.shadow(if (spotlight) 28.dp else 10.dp, shape, ambientColor = Color(0xFF22D3EE), spotColor = Color(0xFF22D3EE))
+                .clip(shape)
+                .background(Color(0xFF0A1438))
+                .border(if (spotlight) 2.dp else 1.dp, if (spotlight) Color(0xB367E8F9) else Color(0x1AFFFFFF), shape),
     ) {
         Crossfade(targetState = slot, animationSpec = tween(1_300), label = "swap") { current ->
             val poster = current?.poster
             if (poster != null) {
                 AsyncImage(
-                    model = ImageRequest.Builder(LocalContext.current).data(poster.posterUrl).crossfade(true).build(),
+                    model =
+                        ImageRequest
+                            .Builder(LocalContext.current)
+                            .data(poster.posterUrl)
+                            .crossfade(true)
+                            .build(),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(dim, dim, dim, 1f) }),
@@ -313,10 +332,11 @@ private fun PosterTile(slot: WallSlot?, width: Dp, spotlight: Boolean, modifier:
         ) {
             val poster = slot?.poster
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6000000))))
-                    .padding(start = 10.dp, end = 10.dp, top = 28.dp, bottom = 10.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6000000))))
+                        .padding(start = 10.dp, end = 10.dp, top = 28.dp, bottom = 10.dp),
             ) {
                 Text(
                     text = poster?.title.orEmpty(),
@@ -329,28 +349,32 @@ private fun PosterTile(slot: WallSlot?, width: Dp, spotlight: Boolean, modifier:
                 Spacer(Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "★ " + if ((poster?.averageStars ?: 0.0) > 0) String.format(Locale.US, "%.1f", poster?.averageStars) else "New",
+                        text =
+                            "★ " + if ((poster?.averageStars ?: 0.0) > 0) String.format(Locale.US, "%.1f", poster?.averageStars) else "New",
                         color = Color(0xFFFCD34D),
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
-                        modifier = Modifier
-                            .background(Color(0x99000000), RoundedCornerShape(50))
-                            .padding(horizontal = 7.dp, vertical = 2.dp),
+                        modifier =
+                            Modifier
+                                .background(Color(0x99000000), RoundedCornerShape(50))
+                                .padding(horizontal = 7.dp, vertical = 2.dp),
                     )
-                    val badge = when (poster?.source) {
-                        "trending" -> "TRENDING" to Color(0xCCF43F5E)
-                        "top_rated" -> "TOP RATED" to Color(0xCC22D3EE)
-                        else -> null
-                    }
+                    val badge =
+                        when (poster?.source) {
+                            "trending" -> "TRENDING" to Color(0xCCF43F5E)
+                            "top_rated" -> "TOP RATED" to Color(0xCC22D3EE)
+                            else -> null
+                        }
                     if (badge != null) {
                         Text(
                             text = badge.first,
                             color = if (poster?.source == "top_rated") Color(0xFF031039) else Color.White,
                             fontWeight = FontWeight.Black,
                             fontSize = 9.sp,
-                            modifier = Modifier
-                                .background(badge.second, RoundedCornerShape(50))
-                                .padding(horizontal = 7.dp, vertical = 3.dp),
+                            modifier =
+                                Modifier
+                                    .background(badge.second, RoundedCornerShape(50))
+                                    .padding(horizontal = 7.dp, vertical = 3.dp),
                         )
                     }
                 }

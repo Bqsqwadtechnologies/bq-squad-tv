@@ -1,20 +1,23 @@
 package com.bqsqwad.tv.ui.player
-import com.bqsqwad.tv.ui.ErrorMessages
-
 import android.app.Activity
 import android.content.Intent
-import android.net.Uri
 import android.content.pm.ActivityInfo
+import android.net.Uri
 import android.view.TextureView
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -26,9 +29,8 @@ import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
@@ -38,38 +40,31 @@ import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.ThumbUp
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.core.view.WindowInsetsControllerCompat
-import com.bqsqwad.tv.data.session.PlaybackStartException
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import com.bqsqwad.tv.data.catalog.CatalogRepository
-import com.bqsqwad.tv.data.catalog.LiveChatMessage
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -79,12 +74,16 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.TrackSelectionDialogBuilder
 import androidx.mediarouter.app.MediaRouteButton
+import com.bqsqwad.tv.data.catalog.CatalogRepository
+import com.bqsqwad.tv.data.catalog.LiveChatMessage
 import com.bqsqwad.tv.data.security.DeviceSecurity
+import com.bqsqwad.tv.data.session.PlaybackStartException
 import com.bqsqwad.tv.data.session.SessionRepository
 import com.bqsqwad.tv.data.session.SessionSnapshot
 import com.bqsqwad.tv.domain.billing.DisplayMeter
 import com.bqsqwad.tv.domain.live.StreamFormat
 import com.bqsqwad.tv.domain.live.StreamKind
+import com.bqsqwad.tv.ui.ErrorMessages
 import com.google.android.gms.cast.framework.CastButtonFactory
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -112,10 +111,10 @@ fun PlayerScreen(
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
-  DisposableEffect(activity) {
-      activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-      onDispose { activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
-  }
+    DisposableEffect(activity) {
+        activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        onDispose { activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+    }
     val scope = rememberCoroutineScope()
     val repo = remember { SessionRepository() }
     var session by remember { mutableStateOf<SessionSnapshot?>(null) }
@@ -142,7 +141,11 @@ fun PlayerScreen(
     var showTopUp by remember { mutableStateOf(false) }
     var showSignIn by remember { mutableStateOf(false) }
     // Signing in on the sign-in page and coming back restarts playback with the account.
-    val viewerUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+    val viewerUid =
+        com.google.firebase.auth.FirebaseAuth
+            .getInstance()
+            .currentUser
+            ?.uid
     var retryCount by remember(channelId) { mutableIntStateOf(0) }
     val chatRepo = remember(context) { CatalogRepository(context) }
     // Series: the next approved episode plays automatically after a 5-second countdown.
@@ -159,7 +162,12 @@ fun PlayerScreen(
         // One request gives both the tagged cast and the next episode.
         val response = runCatching { chatRepo.titleResponse(id) }.getOrNull()
         nextEpisode = response?.nextEpisode?.takeIf { it.id.isNotBlank() && it.channelId.isNotBlank() }
-        castMembers = response?.content?.castMembers.orEmpty().filter { it.actorName.isNotBlank() }
+        castMembers =
+            response
+                ?.content
+                ?.castMembers
+                .orEmpty()
+                .filter { it.actorName.isNotBlank() }
     }
     LaunchedEffect(videoEnded, nextEpisode) {
         val next = nextEpisode ?: return@LaunchedEffect
@@ -181,14 +189,21 @@ fun PlayerScreen(
     var chatDraft by remember(channelId) { mutableStateOf("") }
     var chatNote by remember(channelId) { mutableStateOf("") }
     var chatPosting by remember { mutableStateOf(false) }
-    val player = remember {
-      val loadControl = DefaultLoadControl.Builder()
-          // Start as soon as half a second is buffered so tapping a title plays at once.
-          .setBufferDurationsMs(15_000, 50_000, 500, 2_000)
-          .setPrioritizeTimeOverSizeThresholds(true)
-          .build()
-      ExoPlayer.Builder(context).setLoadControl(loadControl).build().apply { playWhenReady = true }
-  }
+    val player =
+        remember {
+            val loadControl =
+                DefaultLoadControl
+                    .Builder()
+                    // Start as soon as half a second is buffered so tapping a title plays at once.
+                    .setBufferDurationsMs(15_000, 50_000, 500, 2_000)
+                    .setPrioritizeTimeOverSizeThresholds(true)
+                    .build()
+            ExoPlayer
+                .Builder(context)
+                .setLoadControl(loadControl)
+                .build()
+                .apply { playWhenReady = true }
+        }
     LaunchedEffect(session?.playbackUrl) {
         val url = session?.playbackUrl ?: return@LaunchedEffect
         val resumeAt = player.currentPosition.coerceAtLeast(0L)
@@ -215,11 +230,12 @@ fun PlayerScreen(
         // Movies and episodes have no live chat; only poll for channel playback.
         if (session == null || contentAssetId != null) return@LaunchedEffect
         while (isActive) {
-            runCatching { chatRepo.liveChat(channelId) }.onSuccess { result ->
-                chatEnabled = result.enabled
-                chatMessages = result.messages
-                chatNote = if (result.enabled) "" else "Live chat is turned off for this profile or channel."
-            }.onFailure { chatNote = "Live chat is unavailable right now." }
+            runCatching { chatRepo.liveChat(channelId) }
+                .onSuccess { result ->
+                    chatEnabled = result.enabled
+                    chatMessages = result.messages
+                    chatNote = if (result.enabled) "" else "Live chat is turned off for this profile or channel."
+                }.onFailure { chatNote = "Live chat is unavailable right now." }
             delay(30_000) // fewer Firestore reads
         }
     }
@@ -282,6 +298,7 @@ fun PlayerScreen(
                 }
         }
     }
+
     suspend fun sendHeartbeat(sessionId: String): SessionSnapshot? =
         heartbeatLock.withLock {
             if (heartbeatSessionId != sessionId) {
@@ -450,7 +467,11 @@ fun PlayerScreen(
     // and turning it back upright returns to the normal view.
     var fullscreenFromRotation by remember { mutableStateOf(false) }
     var holdPortraitUntil by remember { mutableLongStateOf(0L) }
-    fun setFullscreen(on: Boolean, fromRotation: Boolean = false) {
+
+    fun setFullscreen(
+        on: Boolean,
+        fromRotation: Boolean = false,
+    ) {
         fullscreen = on
         fullscreenFromRotation = on && fromRotation
         activity?.let {
@@ -462,8 +483,11 @@ fun PlayerScreen(
                     val size = player.videoSize
                     val verticalVideo = size.width > 0 && size.height > size.width
                     it.requestedOrientation =
-                        if (verticalVideo) ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-                        else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                        if (verticalVideo) {
+                            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                        } else {
+                            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                        }
                 }
             } else {
                 ctl.show(WindowInsetsCompat.Type.systemBars())
@@ -651,8 +675,7 @@ fun PlayerScreen(
                                                 } else {
                                                     shareText("Join my BQ SQWAD TV watch party: $link")
                                                 }
-                                            }
-                                            .onFailure { actionNote = "The watch party could not be created. Try again." }
+                                            }.onFailure { actionNote = "The watch party could not be created. Try again." }
                                         actionBusy = false
                                     }
                                 }
@@ -697,7 +720,12 @@ fun PlayerScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = { player.seekTo((player.currentPosition - 10_000L).coerceAtLeast(0L)) }) {
-                        Icon(Icons.Filled.Replay10, contentDescription = "Back 10 seconds", tint = Color.White, modifier = Modifier.size(36.dp))
+                        Icon(
+                            Icons.Filled.Replay10,
+                            contentDescription = "Back 10 seconds",
+                            tint = Color.White,
+                            modifier = Modifier.size(36.dp),
+                        )
                     }
                     IconButton(
                         onClick = { if (playing) player.pause() else player.play() },
@@ -711,7 +739,12 @@ fun PlayerScreen(
                         )
                     }
                     IconButton(onClick = { player.seekTo(player.currentPosition + 10_000L) }) {
-                        Icon(Icons.Filled.Forward10, contentDescription = "Forward 10 seconds", tint = Color.White, modifier = Modifier.size(36.dp))
+                        Icon(
+                            Icons.Filled.Forward10,
+                            contentDescription = "Forward 10 seconds",
+                            tint = Color.White,
+                            modifier = Modifier.size(36.dp),
+                        )
                     }
                 }
                 // Bottom: progress bar and playback options.
@@ -734,7 +767,11 @@ fun PlayerScreen(
                         // Always on screen (not in the scrolling row), so viewers can find it.
                         IconButton(
                             onClick = { setFullscreen(!fullscreen) },
-                            modifier = Modifier.padding(start = 4.dp).background(Color.White.copy(alpha = 0.18f), RoundedCornerShape(10.dp)),
+                            modifier =
+                                Modifier
+                                    .padding(
+                                        start = 4.dp,
+                                    ).background(Color.White.copy(alpha = 0.18f), RoundedCornerShape(10.dp)),
                         ) {
                             Icon(
                                 if (fullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
@@ -749,10 +786,32 @@ fun PlayerScreen(
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        IconButton(onClick = { runCatching { TrackSelectionDialogBuilder(context, "Audio", player, C.TRACK_TYPE_AUDIO).build().show() } }) {
+                        IconButton(
+                            onClick = {
+                                runCatching {
+                                    TrackSelectionDialogBuilder(
+                                        context,
+                                        "Audio",
+                                        player,
+                                        C.TRACK_TYPE_AUDIO,
+                                    ).build().show()
+                                }
+                            },
+                        ) {
                             Icon(Icons.Filled.Audiotrack, contentDescription = "Audio", tint = Color.White)
                         }
-                        IconButton(onClick = { runCatching { TrackSelectionDialogBuilder(context, "Subtitles", player, C.TRACK_TYPE_TEXT).build().show() } }) {
+                        IconButton(
+                            onClick = {
+                                runCatching {
+                                    TrackSelectionDialogBuilder(
+                                        context,
+                                        "Subtitles",
+                                        player,
+                                        C.TRACK_TYPE_TEXT,
+                                    ).build().show()
+                                }
+                            },
+                        ) {
                             Icon(Icons.Filled.ClosedCaption, contentDescription = "Subtitles", tint = Color.White)
                         }
                         TextButton(onClick = {
@@ -787,7 +846,11 @@ fun PlayerScreen(
                         IconButton(onClick = {
                             if (android.os.Build.VERSION.SDK_INT >= 26 && activity != null) {
                                 runCatching {
-                                    activity.enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().build())
+                                    activity.enterPictureInPictureMode(
+                                        android.app.PictureInPictureParams
+                                            .Builder()
+                                            .build(),
+                                    )
                                 }
                             }
                         }) {
@@ -883,7 +946,11 @@ fun PlayerScreen(
                             Modifier.weight(1f),
                             singleLine = true,
                             label = { Text("Message") },
-                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
+                            keyboardOptions =
+                                KeyboardOptions(
+                                    capitalization = KeyboardCapitalization.Sentences,
+                                    imeAction = ImeAction.Send,
+                                ),
                         )
                         TextButton(enabled = chatDraft.isNotBlank() && !chatPosting, onClick = {
                             scope.launch {
@@ -919,7 +986,12 @@ fun PlayerScreen(
             onDismissRequest = { showSignIn = false },
             title = { Text("Sign in to watch") },
             text = { Text("This is a paid title. Sign in or create an account to watch it. Free titles play without an account.") },
-            confirmButton = { TextButton(onClick = { showSignIn = false; onSignIn() }) { Text("Sign in") } },
+            confirmButton = {
+                TextButton(onClick = {
+                    showSignIn = false
+                    onSignIn()
+                }) { Text("Sign in") }
+            },
             dismissButton = { TextButton(onClick = { showSignIn = false }) { Text("Not now") } },
         )
     }
@@ -968,24 +1040,33 @@ fun PlayerScreen(
     }
     if (reminderDialogOpen && contentAssetId != null) {
         // java.util dates so this works on every supported Android version (API 24+).
-        fun at(days: Int, hour: Int): java.util.Date =
-            java.util.Calendar.getInstance().apply {
-                add(java.util.Calendar.DAY_OF_YEAR, days)
-                set(java.util.Calendar.HOUR_OF_DAY, hour)
-                set(java.util.Calendar.MINUTE, 0)
-                set(java.util.Calendar.SECOND, 0)
-                set(java.util.Calendar.MILLISECOND, 0)
-            }.time
+        fun at(
+            days: Int,
+            hour: Int,
+        ): java.util.Date =
+            java.util.Calendar
+                .getInstance()
+                .apply {
+                    add(java.util.Calendar.DAY_OF_YEAR, days)
+                    set(java.util.Calendar.HOUR_OF_DAY, hour)
+                    set(java.util.Calendar.MINUTE, 0)
+                    set(java.util.Calendar.SECOND, 0)
+                    set(java.util.Calendar.MILLISECOND, 0)
+                }.time
         val nowMs = System.currentTimeMillis()
         val tonight = at(0, 20)
-        val today = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)
+        val today =
+            java.util.Calendar
+                .getInstance()
+                .get(java.util.Calendar.DAY_OF_WEEK)
         val daysToSaturday = ((java.util.Calendar.SATURDAY - today + 7) % 7).let { if (it == 0) 7 else it }
-        val presets = buildList {
-            add("In 1 hour" to java.util.Date(nowMs + 60 * 60_000L))
-            if (tonight.time - nowMs > 30 * 60_000L) add("Tonight, 8 PM" to tonight)
-            add("Tomorrow, 8 PM" to at(1, 20))
-            add("Saturday, 10 AM" to at(daysToSaturday, 10))
-        }
+        val presets =
+            buildList {
+                add("In 1 hour" to java.util.Date(nowMs + 60 * 60_000L))
+                if (tonight.time - nowMs > 30 * 60_000L) add("Tonight, 8 PM" to tonight)
+                add("Tomorrow, 8 PM" to at(1, 20))
+                add("Saturday, 10 AM" to at(daysToSaturday, 10))
+            }
         val shownFormat = java.text.SimpleDateFormat("EEE d MMM, h:mm a", java.util.Locale.getDefault())
         val isoFormat =
             java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.US).apply {
@@ -1125,7 +1206,6 @@ private fun reportedPlaybackState(player: ExoPlayer): String =
         player.playbackState == Player.STATE_IDLE -> "idle"
         else -> "paused"
     }
-
 
 /** The real people tagged in this title. Tapping one searches their other titles. */
 @Composable

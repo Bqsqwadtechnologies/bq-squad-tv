@@ -101,7 +101,11 @@ class BqMessagingService : FirebaseMessagingService() {
         if (body.contains('\n')) {
             // A list such as the 10 trending movies: show every line when expanded.
             val inbox = NotificationCompat.InboxStyle().setBigContentTitle(title)
-            body.lineSequence().filter { it.isNotBlank() }.take(10).forEach { inbox.addLine(it) }
+            body
+                .lineSequence()
+                .filter { it.isNotBlank() }
+                .take(10)
+                .forEach { inbox.addLine(it) }
             builder.setStyle(inbox)
         } else if (poster != null) {
             builder.setStyle(

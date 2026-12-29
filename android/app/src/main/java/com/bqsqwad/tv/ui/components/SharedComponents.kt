@@ -51,15 +51,22 @@ fun SqwadAvatar(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
-    val initial = name?.trim()?.firstOrNull()?.uppercaseChar()?.toString()
+    val initial =
+        name
+            ?.trim()
+            ?.firstOrNull()
+            ?.uppercaseChar()
+            ?.toString()
     val shape = CircleShape
     Box(
-        modifier = modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            .clip(shape)
-            .border(2.dp, MaterialTheme.colorScheme.primary, shape)
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .semantics { contentDescription = "Profile" },
+        modifier =
+            modifier
+                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                .clip(shape)
+                .border(2.dp, MaterialTheme.colorScheme.primary, shape)
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), shape)
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .semantics { contentDescription = "Profile" },
         contentAlignment = Alignment.Center,
     ) {
         if (initial.isNullOrBlank()) {
@@ -71,8 +78,15 @@ fun SqwadAvatar(
 }
 
 @Composable
-fun SqwadIconButton(icon: ImageVector, label: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).semantics { contentDescription = label }) {
+fun SqwadIconButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).semantics { contentDescription = label },
+    ) {
         Icon(icon, contentDescription = null)
     }
 }
@@ -82,7 +96,10 @@ fun SqwadIconButton(icon: ImageVector, label: String, onClick: () -> Unit) {
  * The whole card stays tappable; this is the visible prompt.
  */
 @Composable
-fun WatchNowChip(live: Boolean = false, modifier: Modifier = Modifier) {
+fun WatchNowChip(
+    live: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier
             .clip(RoundedCornerShape(50))
@@ -116,7 +133,9 @@ fun SqwadListRow(
     onClick: (() -> Unit)? = null,
 ) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -145,7 +164,10 @@ fun SqwadEmptyState(
 }
 
 @Composable
-fun SqwadErrorState(message: String, onRetry: () -> Unit) {
+fun SqwadErrorState(
+    message: String,
+    onRetry: () -> Unit,
+) {
     Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(message, color = MaterialTheme.colorScheme.error)
         TextButton(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp)) { Text("Retry") }
@@ -158,7 +180,10 @@ fun SqwadSkeleton(modifier: Modifier = Modifier.fillMaxWidth().height(18.dp)) {
 }
 
 @Composable
-fun SqwadPriceChip(amountMinor: Long, currencyCode: String) {
+fun SqwadPriceChip(
+    amountMinor: Long,
+    currencyCode: String,
+) {
     Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.secondaryContainer) {
         Text(
             CurrencyFormatter.formatMinorUnits(amountMinor, currencyCode),
@@ -170,9 +195,17 @@ fun SqwadPriceChip(amountMinor: Long, currencyCode: String) {
 }
 
 @Composable
-fun SqwadRatingStars(rating: Float, modifier: Modifier = Modifier) {
+fun SqwadRatingStars(
+    rating: Float,
+    modifier: Modifier = Modifier,
+) {
     val safeRating = rating.coerceIn(0f, 5f)
-    Row(modifier.semantics { contentDescription = "Rated ${"%.1f".format(safeRating)} out of 5" }, verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier.semantics {
+            contentDescription = "Rated ${"%.1f".format(safeRating)} out of 5"
+        },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         repeat(5) { index ->
             Icon(
                 Icons.Default.Star,
@@ -244,7 +277,10 @@ fun SqwadConfirmDialog(
 }
 
 @Composable
-fun SqwadToast(hostState: SnackbarHostState, modifier: Modifier = Modifier) {
+fun SqwadToast(
+    hostState: SnackbarHostState,
+    modifier: Modifier = Modifier,
+) {
     SnackbarHost(hostState = hostState, modifier = modifier)
 }
 

@@ -1,24 +1,24 @@
 package com.bqsqwad.tv.ui.screens
-import com.bqsqwad.tv.ui.ErrorMessages
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextAlign
-import coil.compose.AsyncImage
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.bqsqwad.tv.data.catalog.*
+import com.bqsqwad.tv.ui.ErrorMessages
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -107,7 +107,12 @@ import kotlinx.coroutines.launch
                                             Text(person.actorName.take(1).uppercase(), color = MaterialTheme.colorScheme.primary)
                                         }
                                     }
-                                    Text(person.actorName, style = MaterialTheme.typography.labelMedium, maxLines = 2, textAlign = TextAlign.Center)
+                                    Text(
+                                        person.actorName,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 2,
+                                        textAlign = TextAlign.Center,
+                                    )
                                     if (person.characters.isNotEmpty()) {
                                         Text(
                                             "as " + person.characters.joinToString(", "),
@@ -124,29 +129,36 @@ import kotlinx.coroutines.launch
                 }
             }
             itemsIndexed(results, key = { index, item -> index.toString() + ":" + item.id }) { _, item ->
-                ListItem(headlineContent = { Text(item.title) }, supportingContent = {
-                    Column {
-                        Text(
-                            item.category + (item.language?.let { " • " + it } ?: ""),
-                        )
-                        if (item.castMatches.isNotEmpty()) {
+                ListItem(
+                    headlineContent = { Text(item.title) },
+                    supportingContent = {
+                        Column {
                             Text(
-                                "Starring " +
-                                    item.castMatches.take(2).joinToString(", ") {
-                                        if (it.characterName.isNotBlank()) it.actorName + " as " + it.characterName else it.actorName
-                                    },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
+                                item.category + (item.language?.let { " • " + it } ?: ""),
                             )
+                            if (item.castMatches.isNotEmpty()) {
+                                Text(
+                                    "Starring " +
+                                        item.castMatches.take(2).joinToString(", ") {
+                                            if (it.characterName.isNotBlank()) it.actorName + " as " + it.characterName else it.actorName
+                                        },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
                         }
-                    }
-                }, trailingContent = {
-                    com.bqsqwad.tv.ui.components.WatchNowChip(live = item.isLive)
-                }, modifier = Modifier.clickable {
-                    // Movies, episodes and videos open their own page; channels open the channel.
-                    val carrier = item.channelId
-                    if (item.isTitle() && carrier != null) onTitle(carrier, item.id) else onChannel(item.id)
-                })
+                    },
+                    trailingContent = {
+                        com.bqsqwad.tv.ui.components
+                            .WatchNowChip(live = item.isLive)
+                    },
+                    modifier =
+                        Modifier.clickable {
+                            // Movies, episodes and videos open their own page; channels open the channel.
+                            val carrier = item.channelId
+                            if (item.isTitle() && carrier != null) onTitle(carrier, item.id) else onChannel(item.id)
+                        },
+                )
             }
         }
     }

@@ -15,7 +15,10 @@ object InactivitySignOut {
     private const val KEY_LAST_ACTIVE = "last_active_at"
 
     /** Call when the app comes to the front. Signs out only after 15 idle days. */
-    fun check(context: Context, now: Long = System.currentTimeMillis()) {
+    fun check(
+        context: Context,
+        now: Long = System.currentTimeMillis(),
+    ) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val auth = FirebaseAuth.getInstance()
         val lastActive = prefs.getLong(KEY_LAST_ACTIVE, 0L)

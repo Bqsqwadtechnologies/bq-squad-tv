@@ -34,7 +34,11 @@ fun HistoryScreen(onBack: () -> Unit) {
         if (loading) CircularProgressIndicator()
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (!loading && error == null && entries.isEmpty()) {
-            Text("Your viewing sessions will appear here.", modifier = Modifier.padding(top = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "Your viewing sessions will appear here.",
+                modifier = Modifier.padding(top = 24.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
             items(entries.distinctBy { it.id }, key = { it.id }) { item ->

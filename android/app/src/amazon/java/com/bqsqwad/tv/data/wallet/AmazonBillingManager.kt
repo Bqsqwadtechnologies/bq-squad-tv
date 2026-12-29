@@ -75,7 +75,10 @@ class AmazonBillingManager(
                     }
                     PurchaseResponse.RequestStatus.ALREADY_PURCHASED -> restore()
                     PurchaseResponse.RequestStatus.INVALID_SKU -> onMessage("This top-up is not available on Amazon.")
-                    PurchaseResponse.RequestStatus.PENDING -> onMessage("Your payment is pending. Credits will appear after Amazon confirms it.")
+                    PurchaseResponse.RequestStatus.PENDING ->
+                        onMessage(
+                            "Your payment is pending. Credits will appear after Amazon confirms it.",
+                        )
                     else -> onMessage("Purchase not completed.")
                 }
             }
@@ -149,12 +152,18 @@ class AmazonBillingManager(
                     if (result.processed) {
                         // Tell Amazon only after the wallet is credited, so a failure can be retried.
                         PurchasingService.notifyFulfillment(receipt.receiptId, FulfillmentResult.FULFILLED)
-                        onMessage(if (result.credited) "Wallet credited successfully." else "This purchase was already credited to your wallet.")
+                        onMessage(
+                            if (result.credited) "Wallet credited successfully." else "This purchase was already credited to your wallet.",
+                        )
                         onWalletUpdated()
                     } else {
                         onMessage(result.message ?: "The server has not confirmed this purchase.")
                     }
-                }.onFailure { onMessage("Purchase check failed. Don't buy again yet; reopen Wallet to retry. " + (it.localizedMessage ?: "")) }
+                }.onFailure {
+                    onMessage(
+                        "Purchase check failed. Don't buy again yet; reopen Wallet to retry. " + (it.localizedMessage ?: ""),
+                    )
+                }
         }
     }
 }
