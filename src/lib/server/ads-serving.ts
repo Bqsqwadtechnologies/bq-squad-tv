@@ -9,6 +9,7 @@ import { detectCountryFromRequest } from "@/lib/server/country-detection";
 import { viewerCountryFor } from "@/lib/server/residency";
 import { isAdSuitableForViewer } from "@/lib/server/ads-policy";
 import { adCtaLabel } from "@/lib/ad-cta";
+import { numberSpots, readAdSpots, type NumberedAdSpot } from "@/lib/ad-spots";
 import { trailerAbsoluteUrl } from "@/lib/server/trailers";
 import { canKidsProfileReceiveAds } from "@/lib/server/kids-mode";
 import { signViewToken, viewerKeyFor } from "@/lib/server/ads-account";
@@ -89,11 +90,73 @@ export type ServedAd = {
   /** The button the uploader picked for this ad. */
   ctaLabel: string;
   assetId: string | null;
+  /** Set when the ad points at a BQ SQWAD TV title or channel: the app opens it inside the app. */
+  appAssetId: string | null;
+  appChannelId: string | null;
+  /** When the ad was approved; newer ads are shown first. */
+  approvedAt: string | null;
   viewToken: string | null;
 };
 
 /** Most ads sent to one page at a time, shared out between its banner and video-card places. */
 const SERVED_POOL_SIZE = 60;
+
+/** Ads approved within this long go first in every place. */
+const NEW_AD_MS = 3 * 24 * 60 * 60 * 1000;
+
+const approvedTime = (row: Record<string, unknown>) => {
+  const value = row["approvedAt"] ?? row["activatedAt"] ?? row["updatedAt"] ?? row["createdAt"];
+  const time = typeof value === "string" ? Date.parse(value) : NaN;
+  return Number.isFinite(time) ? time : 0;
+};
+
+/** Newly approved ads first (newest on top), then everything else in a fresh random order. */
+export function orderForServing<T extends Record<string, unknown>>(
+  rows: T[],
+  now = Date.now(),
+): T[] {
+  const fresh = rows
+    .filter((row) => now - approvedTime(row) < NEW_AD_MS)
+    .sort((a, b) => approvedTime(b) - approvedTime(a));
+  const rest = rows.filter((row) => now - approvedTime(row) >= NEW_AD_MS);
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [rest[i], rest[j]] = [rest[j]!, rest[i]!];
+  }
+  return [...fresh, ...rest];
+}
+
+const SITE_LINK = /^https:\/\/(?:www\.)?tv\.bqsqwad\.com\/(content|channels)\/([\w-]{1,128})/i;
+
+/** A title's channel, remembered for a few minutes so serving stays fast. */
+const titleChannels = new Map<string, { at: number; channelId: string | null }>();
+async function channelForTitle(fs: Firestore, assetId: string): Promise<string | null> {
+  const cached = titleChannels.get(assetId);
+  if (cached && Date.now() - cached.at < 10 * 60_000) return cached.channelId;
+  const asset = await fs.getDoc("contentAssets/" + assetId).catch(() => null);
+  const channelId =
+    typeof asset?.["channelId"] === "string" && asset["channelId"] ? asset["channelId"] : null;
+  titleChannels.set(assetId, { at: Date.now(), channelId });
+  return channelId;
+}
+
+/** Where a tap on the ad goes inside the app, when it points at BQ SQWAD TV itself. */
+async function appTarget(
+  fs: Firestore,
+  assetId: string | null,
+  clickUrl: string | null,
+): Promise<{ appAssetId: string | null; appChannelId: string | null }> {
+  const match = clickUrl ? SITE_LINK.exec(clickUrl) : null;
+  if (match?.[1]?.toLowerCase() === "channels") {
+    return { appAssetId: null, appChannelId: match[2] ?? null };
+  }
+  const titleId = match?.[2] ?? assetId;
+  if (!titleId) return { appAssetId: null, appChannelId: null };
+  const channelId = await channelForTitle(fs, titleId);
+  return channelId
+    ? { appAssetId: titleId, appChannelId: channelId }
+    : { appAssetId: null, appChannelId: null };
+}
 
 const https = (value: unknown) =>
   typeof value === "string" && /^https:\/\//i.test(value) ? value : null;
@@ -106,6 +169,8 @@ export async function serveAds(
 ): Promise<{
   setting: PlacementSetting;
   ads: ServedAd[];
+  /** This platform's ad places, numbered so each one shows its own share of the ads. */
+  spots: NumberedAdSpot[];
   country: string | null;
   signedIn: boolean;
 }> {
@@ -119,6 +184,7 @@ export async function serveAds(
   const empty = {
     setting,
     ads: [] as ServedAd[],
+    spots: numberSpots(readAdSpots(rawPlacements?.["spots"]), platform),
     country: viewer.country || null,
     signedIn: !!viewer.uid,
   };
@@ -179,13 +245,24 @@ export async function serveAds(
   // Ads whose end date passed disappear and their unused budget goes back.
   await Promise.all(expired.slice(0, 5).map((id) => expireCampaign(fs, id)));
 
-  // Every approved ad gets a turn: the page spreads them across many banner and video-card
-  // places (each place still rotates at most the set number of ads), so serve the whole pool.
-  const picked = eligible
-    .sort(() => Math.random() - 0.5)
-    .slice(0, Math.max(SERVED_POOL_SIZE, setting.maxAdsInRotation));
+  // Every approved ad gets a turn: the page spreads them across its ad places (each place
+  // rotates its own share). Newly approved ads come first so they show straight away.
+  const picked = orderForServing(eligible).slice(
+    0,
+    Math.max(SERVED_POOL_SIZE, setting.maxAdsInRotation),
+  );
+  // In-app links are worked out for every ad at once.
+  const targets = await Promise.all(
+    picked.map((row) =>
+      appTarget(
+        fs,
+        typeof row["assetId"] === "string" ? row["assetId"] : null,
+        https(row["clickUrl"]),
+      ),
+    ),
+  );
   const ads: ServedAd[] = [];
-  for (const row of picked) {
+  for (const [k, row] of picked.entries()) {
     let viewToken: string | null = null;
     // Advertisers (and the admin who approved it) see their own live ad, but their own views
     // are never counted or charged.
@@ -211,6 +288,8 @@ export async function serveAds(
         : "banner"
       : null;
     const assetId = typeof row["assetId"] === "string" ? row["assetId"] : null;
+    const clickUrl = https(row["clickUrl"]);
+    const target = targets[k] ?? { appAssetId: null, appChannelId: null };
     const videoUrl =
       https(row["videoUrl"]) ??
       (promoStyle === "video" && assetId ? trailerAbsoluteUrl(assetId, request) : null);
@@ -223,9 +302,11 @@ export async function serveAds(
       creativeUrl: row["creativeUrl"] as string,
       videoUrl: promotion && promoStyle !== "video" ? null : videoUrl,
       durationSeconds: typeof row["durationSeconds"] === "number" ? row["durationSeconds"] : 15,
-      clickUrl: https(row["clickUrl"]),
+      clickUrl,
       ctaLabel: adCtaLabel(row["ctaLabel"], row["format"] as string),
       assetId,
+      ...target,
+      approvedAt: typeof row["approvedAt"] === "string" ? row["approvedAt"] : null,
       viewToken,
     });
   }

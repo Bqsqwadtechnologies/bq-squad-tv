@@ -5,6 +5,7 @@ import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { requireZillionaireModule } from "@/lib/server/roles";
 import { writeAuditLog } from "@/lib/server/audit";
 import { AD_PLACEMENTS_DOC, readPlacementConfig } from "@/lib/server/self-serve-ads";
+import { MAX_AD_SPOTS, readAdSpots } from "@/lib/ad-spots";
 
 const setting = z.object({
   enabled: z.boolean(),
@@ -21,6 +22,21 @@ const schema = z.object({
   web_banner: setting.optional(),
   app_banner: setting.optional(),
   interstitial: setting.optional(),
+  /** Every ad place on the website and in the app (banners and video cards). */
+  spots: z
+    .array(
+      z.object({
+        id: z.string().regex(/^[\w-]{1,60}$/),
+        platform: z.enum(["web", "android"]),
+        page: z.string().min(1).max(40),
+        kind: z.enum(["banner", "video"]),
+        position: z.number().int().min(0).max(50),
+        at: z.enum(["start", "middle", "end"]),
+        enabled: z.boolean(),
+      }),
+    )
+    .max(MAX_AD_SPOTS)
+    .optional(),
 });
 
 /** Where banners and the pop-up sit and how they rotate, edited from the preview page. */
@@ -32,8 +48,10 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/ads/placements"
           const user = await requireUser(request);
           const fs = await Firestore.create();
           await requireZillionaireModule(fs, user, "ads");
+          const doc = await fs.getDoc(AD_PLACEMENTS_DOC);
           return Response.json({
-            placements: readPlacementConfig(await fs.getDoc(AD_PLACEMENTS_DOC)),
+            placements: readPlacementConfig(doc),
+            spots: readAdSpots(doc?.["spots"]),
           });
         } catch (error) {
           return errorBody(error);
@@ -47,9 +65,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/ads/placements"
           const body = await parseBody(request, schema);
           const before = await fs.getDoc(AD_PLACEMENTS_DOC);
           // Unsent places keep their current settings.
+          const { spots, ...slots } = body;
           const next = {
             ...readPlacementConfig(before),
-            ...Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined)),
+            spots: spots ? readAdSpots(spots) : readAdSpots(before?.["spots"]),
+            ...Object.fromEntries(Object.entries(slots).filter(([, value]) => value !== undefined)),
             updatedAt: new Date().toISOString(),
             updatedBy: user.uid,
           };
@@ -64,7 +84,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/ads/placements"
             before,
             after: next,
           });
-          return Response.json({ placements: readPlacementConfig(next) });
+          return Response.json({ placements: readPlacementConfig(next), spots: next.spots });
         } catch (error) {
           return errorBody(error);
         }

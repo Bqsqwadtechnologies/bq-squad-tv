@@ -12,6 +12,11 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.lazy.LazyRow
+import com.bqsqwad.tv.ui.ads.AppAdGap
+import com.bqsqwad.tv.ui.ads.AppAds
+import com.bqsqwad.tv.ui.ads.AppVideoAdCard
+import com.bqsqwad.tv.ui.ads.rememberAppAds
+import com.bqsqwad.tv.ui.ads.videosAt
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -185,7 +190,31 @@ fun HomeScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(top = 8.dp, bottom = 24.dp),
         ) {
-            com.bqsqwad.tv.ui.ads.AppAdBanner(anchor = "top")
+            // Ad places the Zillionaire set for the app's home screen (gaps 0–10, rows 0–5).
+            val ads = rememberAppAds("home")
+            val c0 = catalog
+            val shown = c0 != null && !loading && error == null
+            val gaps =
+                buildList {
+                    addAll(listOf(0, 1, 2, 3))
+                    if (shown && c0!!.continueWatching.isNotEmpty()) add(4)
+                    if (shown && c0!!.liveNow.isNotEmpty()) add(5)
+                    if (shown && c0!!.newArrivals.isNotEmpty()) add(6)
+                    if (shown && c0!!.trending.isNotEmpty()) add(7)
+                    if (shown && c0!!.featuredContent.isNotEmpty()) add(8)
+                    if (shown && c0!!.categoryRails.isNotEmpty()) add(9)
+                    add(10)
+                }
+            val rows =
+                buildList {
+                    if (shown && c0!!.newArrivals.isNotEmpty()) add(0)
+                    if (shown && c0!!.featuredContent.isNotEmpty()) add(1)
+                    if (shown && c0!!.categoryRails.isNotEmpty()) add(2)
+                    if (shown && c0!!.categoryRails.size > 1) add(3)
+                    if (shown && c0!!.liveNow.isNotEmpty()) add(4)
+                    if (shown && c0!!.channels.isNotEmpty()) add(5)
+                }
+            AppAdGap(ads, 0, gaps)
 
             // Welcome banner, as on the website.
             Box(
@@ -228,6 +257,8 @@ fun HomeScreen(
                 }
             }
 
+            AppAdGap(ads, 1, gaps)
+
             // Watch time and balance, as on the website.
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
@@ -248,7 +279,7 @@ fun HomeScreen(
                 QuickAccessCard("Kids", Icons.Default.ChildCare, onLibrary, Modifier.weight(1f))
             }
 
-            com.bqsqwad.tv.ui.ads.AppAdBanner(anchor = "middle")
+            AppAdGap(ads, 2, gaps)
 
             // Join a friend's room with the code they shared.
             Card(
@@ -267,6 +298,8 @@ fun HomeScreen(
                 }
             }
 
+            AppAdGap(ads, 3, gaps)
+
             when {
                 loading -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp))
                 error != null ->
@@ -278,15 +311,36 @@ fun HomeScreen(
                 catalog != null -> {
                     val c = catalog!!
                     CatalogRail("Continue Watching", c.continueWatching, openItem)
-                    CatalogRail("Live Now", c.liveNow, openItem, onSeeAll = onLive)
-                    CatalogRail("New on BQ SQWAD TV", c.newArrivals.map { it.toSummary() }, openItem, onSeeAll = onLibrary)
+                    AppAdGap(ads, 4, gaps)
+                    CatalogRail("Live Now", c.liveNow, openItem, onSeeAll = onLive, ads = ads, row = 4, rows = rows)
+                    AppAdGap(ads, 5, gaps)
+                    CatalogRail(
+                        "New on BQ SQWAD TV",
+                        c.newArrivals.map { it.toSummary() },
+                        openItem,
+                        onSeeAll = onLibrary,
+                        ads = ads,
+                        row = 0,
+                        rows = rows,
+                    )
+                    AppAdGap(ads, 6, gaps)
                     TrendingGrid(c.trending, openItem, onSeeAll = onLibrary)
-                    CatalogRail("For You", c.featuredContent.map { it.toSummary() }, openItem)
-                    c.categoryRails.forEach { rail ->
-                        CatalogRail(rail.category, rail.items.map { it.toSummary() }, openItem)
+                    AppAdGap(ads, 7, gaps)
+                    CatalogRail("For You", c.featuredContent.map { it.toSummary() }, openItem, ads = ads, row = 1, rows = rows)
+                    AppAdGap(ads, 8, gaps)
+                    c.categoryRails.forEachIndexed { i, rail ->
+                        CatalogRail(
+                            rail.category,
+                            rail.items.map { it.toSummary() },
+                            openItem,
+                            ads = ads,
+                            row = if (i < 2) 2 + i else -1,
+                            rows = rows,
+                        )
                     }
+                    AppAdGap(ads, 9, gaps)
                     CatalogRail("Starting Soon", c.startingSoon, openItem)
-                    CatalogRail("Channels", c.channels, openItem, onSeeAll = onLive)
+                    CatalogRail("Channels", c.channels, openItem, onSeeAll = onLive, ads = ads, row = 5, rows = rows)
                     CatalogRail("Replays", c.replays, openItem)
                     if (
                         c.featuredContent.isEmpty() && c.newArrivals.isEmpty() && c.liveNow.isEmpty() &&
@@ -308,7 +362,7 @@ fun HomeScreen(
                 }
             }
 
-            com.bqsqwad.tv.ui.ads.AppAdBanner(anchor = "bottom")
+            AppAdGap(ads, 10, gaps)
         }
     }
 }
@@ -496,51 +550,74 @@ private fun CatalogRail(
     items: List<ChannelSummary>,
     onItem: (ChannelSummary) -> Unit,
     onSeeAll: (() -> Unit)? = null,
+    ads: AppAds? = null,
+    row: Int = -1,
+    rows: List<Int> = emptyList(),
 ) {
     if (items.isEmpty()) return
+    val titles = items.distinctBy { it.id }
+    val half = (titles.size + 1) / 2
     Column {
         SectionHeader(title, onSeeAll = onSeeAll)
         LazyRow(
             contentPadding = PaddingValues(horizontal = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(items.distinctBy { it.id }, key = { it.id }) { item ->
-                Column(Modifier.width(148.dp).clickable { onItem(item) }) {
-                    if (!item.posterUrl.isNullOrBlank()) {
-                        AsyncImage(
-                            model = item.posterUrl,
-                            contentDescription = item.title,
-                            modifier = Modifier.fillMaxWidth().height(112.dp),
-                            contentScale = ContentScale.Crop,
-                        )
-                    } else {
-                        Box(
-                            Modifier.fillMaxWidth().height(112.dp).background(
-                                Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.surfaceVariant)),
-                            ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                "BQ",
-                                color = Color(0xFF9BEFFF),
-                                style = MaterialTheme.typography.headlineLarge,
-                                fontWeight = FontWeight.Black,
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, fontWeight = FontWeight.Bold)
-                    Text(
-                        item.currentProgramme ?: item.category,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                    if (item.isLive) Text("● LIVE", color = Color(0xFFFF5368), style = MaterialTheme.typography.labelSmall)
-                    Spacer(Modifier.height(6.dp))
-                    WatchNowChip(live = item.isLive)
+            // Video ad cards sit in the row like movie cards: at its start, middle or end.
+            fun videoAds(at: String) {
+                if (ads == null || row < 0) return
+                ads.videosAt(row, rows, at).forEach { spot ->
+                    item(key = "ad-" + spot.id) { AppVideoAdCard(ads.payload, spot) }
                 }
             }
+            videoAds("start")
+            titleItems(titles.take(half), onItem)
+            videoAds("middle")
+            titleItems(titles.drop(half), onItem)
+            videoAds("end")
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.titleItems(
+    titles: List<ChannelSummary>,
+    onItem: (ChannelSummary) -> Unit,
+) {
+    items(titles, key = { it.id }) { item ->
+        Column(Modifier.width(148.dp).clickable { onItem(item) }) {
+            if (!item.posterUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = item.posterUrl,
+                    contentDescription = item.title,
+                    modifier = Modifier.fillMaxWidth().height(112.dp),
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                Box(
+                    Modifier.fillMaxWidth().height(112.dp).background(
+                        Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.surfaceVariant)),
+                    ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        "BQ",
+                        color = Color(0xFF9BEFFF),
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.Black,
+                    )
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, fontWeight = FontWeight.Bold)
+            Text(
+                item.currentProgramme ?: item.category,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+            if (item.isLive) Text("● LIVE", color = Color(0xFFFF5368), style = MaterialTheme.typography.labelSmall)
+            Spacer(Modifier.height(6.dp))
+            WatchNowChip(live = item.isLive)
         }
     }
 }

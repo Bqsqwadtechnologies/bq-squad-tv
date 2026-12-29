@@ -177,6 +177,10 @@ fun BqSqwadTvApp(
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = mainTabs.any { it.route == currentRoute }
 
+    // Ads for BQ SQWAD TV titles and channels open them here in the app, not on the website.
+    val adNavigator = remember(nav) { com.bqsqwad.tv.ui.ads.AdNavigator(::openTitle, ::openChannel) }
+
+    androidx.compose.runtime.CompositionLocalProvider(com.bqsqwad.tv.ui.ads.LocalAdNavigator provides adNavigator) {
     Surface(Modifier.fillMaxSize()) {
         Scaffold(
             bottomBar = {
@@ -383,6 +387,7 @@ fun BqSqwadTvApp(
                 composable("wallet") { SignInGate(signedInUid, { scope.launch { routeAfterSignIn {} } }) { WalletScreen(onBack = { goBack() }) } }
             }
         }
+    }
     }
 }
 

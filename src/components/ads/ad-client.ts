@@ -1,4 +1,5 @@
 import { getActiveWebIdToken, getWebAuthHeaders } from "@/lib/firebase-web-auth";
+import type { NumberedAdSpot } from "@/lib/ad-spots";
 
 export type ServedAd = {
   id: string;
@@ -14,6 +15,10 @@ export type ServedAd = {
   /** The button the uploader picked ("Watch now", "Buy now", "Visit"…). */
   ctaLabel?: string;
   assetId: string | null;
+  /** Set when the ad points at a BQ SQWAD TV title or channel. */
+  appAssetId?: string | null;
+  appChannelId?: string | null;
+  approvedAt?: string | null;
   viewToken: string | null;
 };
 
@@ -30,7 +35,7 @@ export type AdSetting = {
   closeAfterSeconds: number;
 };
 
-export type AdPayload = { setting: AdSetting; ads: ServedAd[] };
+export type AdPayload = { setting: AdSetting; ads: ServedAd[]; spots?: NumberedAdSpot[] };
 
 const cache = new Map<AdSlot, Promise<AdPayload | null>>();
 
@@ -89,4 +94,28 @@ export function adsForPlace<T>(list: T[], place: number, places: number): T[] {
   if (list.length >= count) return list.filter((_, i) => i % count === at);
   const start = at % list.length;
   return [...list.slice(start), ...list.slice(0, start)];
+}
+
+/**
+ * Where a tap on the ad goes. Ads for BQ SQWAD TV's own titles and channels open in the same
+ * tab inside the site; outside links open in a new tab.
+ */
+export function adLink(ad: ServedAd): { href: string | undefined; target: string | undefined } {
+  if (ad.appAssetId)
+    return { href: `/content/${encodeURIComponent(ad.appAssetId)}`, target: undefined };
+  if (ad.appChannelId) {
+    return { href: `/channels/${encodeURIComponent(ad.appChannelId)}`, target: undefined };
+  }
+  const url = ad.clickUrl ?? undefined;
+  if (!url) return { href: undefined, target: undefined };
+  try {
+    const parsed = new URL(url);
+    const own =
+      /(^|\.)tv\.bqsqwad\.com$/i.test(parsed.hostname) ||
+      (typeof window !== "undefined" && parsed.origin === window.location.origin);
+    if (own) return { href: parsed.pathname + parsed.search + parsed.hash, target: undefined };
+  } catch {
+    return { href: undefined, target: undefined };
+  }
+  return { href: url, target: "_blank" };
 }

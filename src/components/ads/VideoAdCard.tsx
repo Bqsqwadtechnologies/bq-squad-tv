@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import {
+  adLink,
   adsForPlace,
   isVideoAd,
   loadAds,
@@ -134,8 +135,8 @@ export function VideoAdCard({
   return (
     <a
       ref={box}
-      href={current.clickUrl ?? undefined}
-      target={current.format === "promo" ? undefined : "_blank"}
+      href={adLink(current).href}
+      target={adLink(current).target}
       rel="noopener noreferrer sponsored"
       onClick={() => void reportAd(current, "click")}
       aria-label={`Advertisement: ${current.title}`}

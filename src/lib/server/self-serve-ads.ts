@@ -118,9 +118,9 @@ const basePlacement = {
   closeAfterSeconds: 5,
 };
 export const DEFAULT_PLACEMENTS: PlacementConfig = {
-  home_banner: { ...basePlacement, anchor: "middle", size: "standard", rotateSeconds: 7 },
-  web_banner: { ...basePlacement, anchor: "top", size: "compact", rotateSeconds: 8 },
-  app_banner: { ...basePlacement, anchor: "top", size: "standard", rotateSeconds: 7 },
+  home_banner: { ...basePlacement, anchor: "middle", size: "standard", rotateSeconds: 4 },
+  web_banner: { ...basePlacement, anchor: "top", size: "compact", rotateSeconds: 4 },
+  app_banner: { ...basePlacement, anchor: "top", size: "standard", rotateSeconds: 4 },
   interstitial: {
     ...basePlacement,
     anchor: "middle",

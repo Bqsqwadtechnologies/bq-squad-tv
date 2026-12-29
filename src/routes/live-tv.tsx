@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AdRotator } from "@/components/ads/AdRotator";
+import { AdGap, useAdSpots } from "@/components/ads/AdSpots";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ViewerBottomNav } from "@/components/ViewerBottomNav";
@@ -59,6 +59,7 @@ type ScheduleItem = {
 };
 
 function LiveTvPage() {
+  const adSpots = useAdSpots("web_banner", "live_tv");
   const [channels, setChannels] = useState<LiveChannel[]>([]);
   const [schedule, setSchedule] = useState<ScheduleItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -292,7 +293,7 @@ function LiveTvPage() {
 
       {/* Main Container */}
       <main className="relative z-10 mx-auto max-w-7xl px-4 sm:px-8 space-y-6">
-        <AdRotator slot="web_banner" place={0} places={2} />
+        <AdGap slot="web_banner" spots={adSpots} gap={0} present={[0, 1]} />
         {/* Low-Balance Notice Banner (if balance is empty or low) */}
         {isLowBalance && (
           <div
@@ -622,7 +623,7 @@ function LiveTvPage() {
             </div>
           </div>
         )}
-        <AdRotator slot="web_banner" place={1} places={2} />
+        <AdGap slot="web_banner" spots={adSpots} gap={1} present={[0, 1]} />
       </main>
 
       {/* Shared Viewer Bottom Navigation */}

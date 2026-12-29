@@ -26,7 +26,15 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.ui.unit.Dp
 import coil.compose.AsyncImage
+import com.bqsqwad.tv.ui.ads.AppAdGap
+import com.bqsqwad.tv.ui.ads.AppBannerPlace
+import com.bqsqwad.tv.ui.ads.AppVideoAdCard
+import com.bqsqwad.tv.ui.ads.bannersAt
+import com.bqsqwad.tv.ui.ads.rememberAppAds
+import com.bqsqwad.tv.ui.ads.videosAt
 import com.bqsqwad.tv.data.catalog.CatalogHomeResponse
 import com.bqsqwad.tv.data.catalog.CatalogRepository
 import com.bqsqwad.tv.data.catalog.ChannelSummary
@@ -40,6 +48,7 @@ fun LiveTvScreen(onChannel: (String) -> Unit) {
     var catalog by remember { mutableStateOf<CatalogHomeResponse?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
+    val ads = rememberAppAds("live_tv")
 
     LaunchedEffect(Unit) {
         runCatching { repository.home() }
@@ -56,17 +65,34 @@ fun LiveTvScreen(onChannel: (String) -> Unit) {
             loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
             error != null -> Text(error.orEmpty(), color = MaterialTheme.colorScheme.error)
             catalog?.liveNow.isNullOrEmpty() && catalog?.channels.isNullOrEmpty() ->
-                EmptyPanel(
-                    symbol = "▣",
-                    title = "No live channels yet",
-                    message = "Published and licensed channels will appear here.",
-                )
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    AppAdGap(ads, 0, listOf(0), bleed = 18.dp)
+                    EmptyPanel(
+                        symbol = "▣",
+                        title = "No live channels yet",
+                        message = "Published and licensed channels will appear here.",
+                    )
+                }
             else ->
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     val channels = (catalog?.liveNow.orEmpty() + catalog?.channels.orEmpty()).distinctBy { it.id }
-                    listItems(channels.distinctBy { it.id }, key = { it.id }) { channel ->
+                    // Ad places: top, after 5 channels, bottom.
+                    val gaps = if (channels.size > 5) listOf(0, 1, 2) else listOf(0, 2)
+                    fun banners(gap: Int) {
+                        val current = ads ?: return
+                        current.bannersAt(gap, gaps).forEach { spot ->
+                            item(key = "ad-" + spot.id) { AppBannerPlace(current.payload, spot, bleed = 18.dp) }
+                        }
+                    }
+                    banners(0)
+                    listItems(channels.take(5), key = { it.id }) { channel ->
                         ChannelListCard(channel = channel, onClick = { onChannel(channel.id) })
                     }
+                    banners(1)
+                    listItems(channels.drop(5), key = { it.id }) { channel ->
+                        ChannelListCard(channel = channel, onClick = { onChannel(channel.id) })
+                    }
+                    banners(2)
                 }
         }
     }
@@ -81,6 +107,7 @@ fun LibraryScreen(onItem: (ChannelSummary) -> Unit = {}) {
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     val categories = listOf("All", "Movies", "Series", "Sports", "Kids", "News", "Entertainment")
+    val ads = rememberAppAds("library")
 
     LaunchedEffect(Unit) {
         runCatching { repository.home() }
@@ -126,11 +153,14 @@ fun LibraryScreen(onItem: (ChannelSummary) -> Unit = {}) {
                     message = error.orEmpty(),
                 )
             visibleChannels.isEmpty() ->
-                EmptyPanel(
-                    symbol = if (selected == "Series") "▤" else "▣",
-                    title = if (selected == "All") "Nothing published yet" else "No $selected yet",
-                    message = "Movies, shows and channels appear here as soon as they are approved and published.",
-                )
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    AppAdGap(ads, 0, listOf(0), bleed = 18.dp)
+                    EmptyPanel(
+                        symbol = if (selected == "Series") "▤" else "▣",
+                        title = if (selected == "All") "Nothing published yet" else "No $selected yet",
+                        message = "Movies, shows and channels appear here as soon as they are approved and published.",
+                    )
+                }
             else ->
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
@@ -139,37 +169,40 @@ fun LibraryScreen(onItem: (ChannelSummary) -> Unit = {}) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    gridItems(visibleChannels.distinctBy { it.id }, key = { channel -> channel.id }) { channel ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth().clickable { onItem(channel) },
-                            shape = RoundedCornerShape(18.dp),
-                        ) {
-                            Column {
-                                if (!channel.posterUrl.isNullOrBlank()) {
-                                    AsyncImage(
-                                        model = channel.posterUrl,
-                                        contentDescription = channel.title,
-                                        modifier = Modifier.fillMaxWidth().aspectRatio(3f / 4f),
-                                        contentScale = ContentScale.Crop,
-                                    )
-                                } else {
-                                    Box(
-                                        Modifier.fillMaxWidth().aspectRatio(3f / 4f)
-                                            .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.surfaceVariant))),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text("BQ SQWAD TV", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Black)
-                                    }
-                                }
-                                Column(Modifier.padding(10.dp)) {
-                                    Text(channel.title, maxLines = 2, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                    Text(channel.category, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                                    Spacer(Modifier.height(6.dp))
-                                    com.bqsqwad.tv.ui.components.WatchNowChip(live = channel.isLive)
-                                }
+                    // Ad places: top, after every 6 titles (up to 18), bottom. Video ad cards sit
+                    // among the titles at the start, middle or end of each group of 6.
+                    val titles = visibleChannels.distinctBy { it.id }
+                    val groups = titles.chunked(6)
+                    val gaps = listOf(0) + (1 until groups.size.coerceAtMost(4)).toList() + listOf(4)
+                    val rows = (0 until groups.size.coerceAtMost(3)).toList()
+                    fun banners(gap: Int) {
+                        val current = ads ?: return
+                        current.bannersAt(gap, gaps).forEach { spot ->
+                            item(key = "ad-" + spot.id, span = { GridItemSpan(maxLineSpan) }) {
+                                AppBannerPlace(current.payload, spot, bleed = 18.dp)
                             }
                         }
                     }
+                    fun videos(
+                        row: Int,
+                        at: String,
+                    ) {
+                        val current = ads ?: return
+                        current.videosAt(row, rows, at).forEach { spot ->
+                            item(key = "ad-" + spot.id) { AppVideoAdCard(current.payload, spot, width = Dp.Unspecified) }
+                        }
+                    }
+                    banners(0)
+                    groups.forEachIndexed { g, group ->
+                        if (g in 1..3) banners(g)
+                        val half = (group.size + 1) / 2
+                        if (g < 3) videos(g, "start")
+                        gridItems(group.take(half), key = { channel -> channel.id }) { channel -> LibraryCard(channel, onItem) }
+                        if (g < 3) videos(g, "middle")
+                        gridItems(group.drop(half), key = { channel -> channel.id }) { channel -> LibraryCard(channel, onItem) }
+                        if (g < 3) videos(g, "end")
+                    }
+                    banners(4)
                 }
         }
     }
@@ -332,6 +365,42 @@ fun DownloadsScreen(
         Spacer(Modifier.height(10.dp))
         OutlinedButton(onClick = onHome, modifier = Modifier.fillMaxWidth(0.8f)) {
             Text("Explore Catalog")
+        }
+    }
+}
+
+@Composable
+private fun LibraryCard(
+    channel: ChannelSummary,
+    onItem: (ChannelSummary) -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable { onItem(channel) },
+        shape = RoundedCornerShape(18.dp),
+    ) {
+        Column {
+            if (!channel.posterUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = channel.posterUrl,
+                    contentDescription = channel.title,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(3f / 4f),
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                Box(
+                    Modifier.fillMaxWidth().aspectRatio(3f / 4f)
+                        .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.surfaceVariant))),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("BQ SQWAD TV", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Black)
+                }
+            }
+            Column(Modifier.padding(10.dp)) {
+                Text(channel.title, maxLines = 2, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(channel.category, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(6.dp))
+                com.bqsqwad.tv.ui.components.WatchNowChip(live = channel.isLive)
+            }
         }
     }
 }

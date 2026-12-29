@@ -34,13 +34,35 @@ data class ServedAd(
     val clickUrl: String? = null,
     val assetId: String? = null,
     val viewToken: String? = null,
+    /** Button text the advertiser picked, such as "Watch now" or "Buy now". */
+    val ctaLabel: String? = null,
+    /** Set when the ad points at a BQ SQWAD TV title or channel: open it inside the app. */
+    val appAssetId: String? = null,
+    val appChannelId: String? = null,
+    val approvedAt: String? = null,
+)
+
+/**
+ * One ad place the Zillionaire set up: a wide banner in a gap of a page, or a video ad card in
+ * a row of titles. [place] of [places] picks this place's own share of the ads.
+ */
+data class AdSpot(
+    val id: String = "",
+    val platform: String = "android",
+    val page: String = "home",
+    val kind: String = "banner",
+    val position: Int = 0,
+    val at: String = "start",
+    val enabled: Boolean = true,
+    val place: Int = 0,
+    val places: Int = 1,
 )
 
 data class AdSetting(
     val enabled: Boolean = true,
     val anchor: String = "top",
     val size: String = "standard",
-    val rotateSeconds: Int = 8,
+    val rotateSeconds: Int = 4,
     val showSponsoredLabel: Boolean = true,
     val maxAdsInRotation: Int = 5,
     val frequencyMinutes: Int = 30,
@@ -50,6 +72,7 @@ data class AdSetting(
 data class AdPayload(
     val setting: AdSetting,
     val ads: List<ServedAd> = emptyList(),
+    val spots: List<AdSpot> = emptyList(),
 )
 
 data class AdViewRequest(

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink, Play, ShoppingBag } from "lucide-react";
 import {
+  adLink,
   adsForPlace,
   isVideoAd,
   loadAds,
@@ -13,13 +14,6 @@ export type RotatorAd = ServedAd;
 export type RotatorSetting = AdSetting;
 
 type Slot = "home_banner" | "web_banner";
-
-/** Wide banner frame: the full width of the page, tall enough to be seen. */
-const HEIGHTS: Record<RotatorSetting["size"], string> = {
-  compact: "h-32 sm:h-44 lg:h-52",
-  standard: "h-40 sm:h-56 lg:h-64",
-  large: "h-48 sm:h-64 lg:h-80",
-};
 
 /** The button on an ad, as picked by whoever uploaded it. */
 export function AdCtaButton({ ad, className = "" }: { ad: RotatorAd; className?: string }) {
@@ -42,10 +36,11 @@ export function AdCtaButton({ ad, className = "" }: { ad: RotatorAd; className?:
  * Wide in-page banner slider. Shows banner ads and banner promotions only — video ads play in
  * movie cards (see VideoAdCard).
  *
- * - The picture fills the whole wide frame, edge to edge.
+ * - The whole picture shows, nothing cut off: it is stretched to the full width of the screen
+ *   and keeps its own height, on phones and computers alike.
  * - Pages place many of these between their rows. Pass `place`/`places` and each one shows its
  *   own share of the approved banners, so different banners appear above and below each row.
- * - Banners slide by themselves; viewers can swipe or use the arrows.
+ * - Banners change by themselves quickly; viewers can swipe or use the arrows.
  * - A view counts once per ad per page after half of it has been on screen for one second.
  *   When an ad reaches the views it paid for, the server stops sending it.
  */
@@ -171,7 +166,7 @@ export function AdRotator({
   return (
     <div
       ref={box}
-      className={`relative w-full select-none overflow-hidden rounded-2xl border border-border bg-black shadow-md ${HEIGHTS[setting.size]} ${className}`}
+      className={`relative w-full select-none overflow-hidden rounded-2xl border border-border bg-black shadow-md ${className}`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onPointerDown={onPointerDown}
@@ -182,35 +177,41 @@ export function AdRotator({
       aria-roledescription="carousel"
       aria-label="Advertisement"
     >
-      <div
-        className={`flex h-full ${drag ? "" : "transition-transform duration-500 ease-out"}`}
-        style={{ transform: `translateX(calc(${-position * 100}% + ${drag}px))` }}
-      >
+      {/* All slides share one spot; the frame is as tall as the tallest picture, so every
+          banner shows whole at the full width of the screen. */}
+      <div className="grid">
         {ads.map((ad, i) => {
           const isCurrent = i === position;
-          const isPromo = ad.format === "promo";
+          const link = adLink(ad);
           return (
             <a
               key={ad.id}
-              href={ad.clickUrl ?? undefined}
-              target={isPromo ? undefined : "_blank"}
+              href={link.href}
+              target={link.target}
               rel="noopener noreferrer sponsored"
               onClick={(event) => open(ad, event)}
               draggable={false}
               aria-hidden={!isCurrent}
               tabIndex={isCurrent ? 0 : -1}
-              className="relative block h-full w-full shrink-0 overflow-hidden"
+              className={`relative col-start-1 row-start-1 flex items-center justify-center overflow-hidden transition-opacity duration-500 ${isCurrent ? "z-[1] opacity-100" : "pointer-events-none opacity-0"}`}
             >
-              {/* The banner fills the whole wide frame. */}
               <img
                 src={ad.creativeUrl}
-                alt={ad.title}
-                className="absolute inset-0 h-full w-full object-cover"
-                loading={isCurrent ? "eager" : "lazy"}
+                alt=""
+                aria-hidden
+                className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl"
                 referrerPolicy="no-referrer"
                 draggable={false}
               />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black/80 via-black/30 to-transparent px-3 pb-6 pt-12 sm:px-5 sm:pb-7">
+              <img
+                src={ad.creativeUrl}
+                alt={ad.title}
+                className="relative block h-auto w-full"
+                loading={isCurrent || i === (position + 1) % ads.length ? "eager" : "lazy"}
+                referrerPolicy="no-referrer"
+                draggable={false}
+              />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black/75 via-black/25 to-transparent px-3 pb-6 pt-10 sm:px-5 sm:pb-7">
                 <p className="min-w-0 truncate text-sm font-bold text-white drop-shadow sm:text-lg">
                   {ad.title}
                 </p>

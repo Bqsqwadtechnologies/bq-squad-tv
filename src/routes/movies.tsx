@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AdRotator } from "@/components/ads/AdRotator";
-import { VideoAdCard } from "@/components/ads/VideoAdCard";
+import { AdGap, RowVideoAds, useAdSpots } from "@/components/ads/AdSpots";
 import { WatchNowBadge } from "@/components/WatchNowBadge";
 import { TitleStats } from "@/components/TitleStats";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -22,10 +21,8 @@ type FeaturedContent = {
   likesCount?: number;
 };
 
-/** A video ad card after every this many titles. */
-const VIDEO_EVERY = 6;
-/** A wide banner after every this many titles. */
-const BANNER_EVERY = 8;
+/** Titles per group: banners sit between groups, video ad cards inside them. */
+const GROUP = 8;
 
 export const Route = createFileRoute("/movies")({
   component: MoviesPage,
@@ -95,8 +92,27 @@ function MoviesPage() {
 
   // Ads are shared out across the list: banners between groups of titles, video ad cards
   // among the titles, each place showing different ads.
-  const bannerPlaces = 2 + Math.floor(visibleItems.length / BANNER_EVERY);
-  const videoPlaces = Math.max(1, Math.ceil(visibleItems.length / VIDEO_EVERY));
+  // Ad places come from the Zillionaire's layout (src/lib/ad-spots.ts): gap 0 is the top, gaps
+  // 1–4 follow every 8 titles, gap 5 is the bottom; rows 0–3 are the groups of titles.
+  const adSpots = useAdSpots("web_banner", "movies");
+  const groups = Math.ceil(visibleItems.length / GROUP);
+  const gaps = [
+    0,
+    ...Array.from({ length: Math.min(4, Math.max(0, groups - 1)) }, (_, i) => 1 + i),
+    5,
+  ];
+  const rows = Array.from({ length: Math.min(4, groups) }, (_, i) => i);
+  const groupAds = (row: number, at: "start" | "middle" | "end", key: string) => (
+    <RowVideoAds
+      key={key}
+      slot="web_banner"
+      spots={adSpots}
+      row={row}
+      present={rows}
+      at={at}
+      fill
+    />
+  );
 
   return (
     <main className="legacy-light-surface min-h-screen bg-[#f7f9fe] px-4 py-8 text-slate-900 sm:px-6">
@@ -112,7 +128,7 @@ function MoviesPage() {
             Profile
           </Link>
         </header>
-        <AdRotator slot="web_banner" place={0} places={bannerPlaces} className="mt-6" />
+        <AdGap slot="web_banner" spots={adSpots} gap={0} present={gaps} className="mt-6" />
         <section className="mt-8 rounded-3xl border border-blue-100 bg-white p-5 shadow-sm sm:p-8">
           <div className="flex items-center gap-3 text-blue-700">
             <span className="grid size-11 place-items-center rounded-xl bg-blue-50">
@@ -172,75 +188,74 @@ function MoviesPage() {
             </p>
           ) : null}
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
-            {visibleItems.map((item, i) => [
-              // A video ad card at the start of the list and after every few titles.
-              i % VIDEO_EVERY === 0 ? (
-                <VideoAdCard
-                  key={`video-ad-${i}`}
-                  slot="web_banner"
-                  place={i / VIDEO_EVERY}
-                  places={videoPlaces}
-                  fill
-                />
-              ) : null,
-              // A wide banner across the whole row between groups of titles.
-              i > 0 && i % BANNER_EVERY === 0 ? (
-                <AdRotator
-                  key={`banner-ad-${i}`}
-                  slot="web_banner"
-                  place={1 + i / BANNER_EVERY}
-                  places={bannerPlaces}
-                  className="col-span-full"
-                />
-              ) : null,
-              <Link
-                key={item.id}
-                to="/content/$assetId"
-                params={{ assetId: item.id }}
-                hash="play"
-                className="group overflow-hidden rounded-2xl border border-blue-100 bg-white transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-lg"
-              >
-                <div className="relative aspect-[3/4] overflow-hidden bg-gradient-to-br from-blue-100 to-cyan-100">
-                  {item.posterUrl ? (
-                    <img
-                      src={item.posterUrl}
-                      alt=""
-                      loading="lazy"
-                      className="h-full w-full object-cover transition group-hover:scale-[1.03]"
-                    />
-                  ) : (
-                    <div className="grid h-full place-items-center text-blue-400">
-                      <Film size={42} />
-                    </div>
-                  )}
-                  <BrandWatermark />
-                </div>
-                <div className="p-3">
-                  <p className="line-clamp-2 text-sm font-extrabold text-slate-900">{item.title}</p>
-                  <p className="mt-1 truncate text-[11px] text-slate-500">
-                    {item.channelTitle} · {item.genre || item.category}
-                  </p>
-                  <TitleStats
-                    className="mt-2"
-                    viewsCount={item.viewsCount}
-                    likesCount={item.likesCount}
-                    averageStars={item.averageStars}
-                    ratingCount={item.ratingCount}
+            {visibleItems.map((item, i) => {
+              const group = Math.floor(i / GROUP);
+              const inGroup = i % GROUP;
+              const groupSize = Math.min(GROUP, visibleItems.length - group * GROUP);
+              return [
+                // Video ad cards at the start, middle and end of each group of titles.
+                group < 4 && inGroup === 0 ? groupAds(group, "start", `v-s-${i}`) : null,
+                group < 4 && inGroup === Math.floor(groupSize / 2) && inGroup > 0
+                  ? groupAds(group, "middle", `v-m-${i}`)
+                  : null,
+                // A wide banner across the whole row between groups of titles.
+                i > 0 && inGroup === 0 && group <= 4 ? (
+                  <AdGap
+                    key={`banner-ad-${i}`}
+                    slot="web_banner"
+                    spots={adSpots}
+                    gap={group}
+                    present={gaps}
+                    className="col-span-full"
                   />
-                  <WatchNowBadge className="mt-2" />
-                </div>
-              </Link>,
-            ])}
+                ) : null,
+                <Link
+                  key={item.id}
+                  to="/content/$assetId"
+                  params={{ assetId: item.id }}
+                  hash="play"
+                  className="group overflow-hidden rounded-2xl border border-blue-100 bg-white transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-lg"
+                >
+                  <div className="relative aspect-[3/4] overflow-hidden bg-gradient-to-br from-blue-100 to-cyan-100">
+                    {item.posterUrl ? (
+                      <img
+                        src={item.posterUrl}
+                        alt=""
+                        loading="lazy"
+                        className="h-full w-full object-cover transition group-hover:scale-[1.03]"
+                      />
+                    ) : (
+                      <div className="grid h-full place-items-center text-blue-400">
+                        <Film size={42} />
+                      </div>
+                    )}
+                    <BrandWatermark />
+                  </div>
+                  <div className="p-3">
+                    <p className="line-clamp-2 text-sm font-extrabold text-slate-900">
+                      {item.title}
+                    </p>
+                    <p className="mt-1 truncate text-[11px] text-slate-500">
+                      {item.channelTitle} · {item.genre || item.category}
+                    </p>
+                    <TitleStats
+                      className="mt-2"
+                      viewsCount={item.viewsCount}
+                      likesCount={item.likesCount}
+                      averageStars={item.averageStars}
+                      ratingCount={item.ratingCount}
+                    />
+                    <WatchNowBadge className="mt-2" />
+                  </div>
+                </Link>,
+                group < 4 && inGroup === groupSize - 1 ? groupAds(group, "end", `v-e-${i}`) : null,
+              ];
+            })}
           </div>
         </section>
       </div>
       <div className="mx-auto max-w-6xl">
-        <AdRotator
-          slot="web_banner"
-          place={bannerPlaces - 1}
-          places={bannerPlaces}
-          className="mt-8"
-        />
+        <AdGap slot="web_banner" spots={adSpots} gap={5} present={gaps} className="mt-8" />
       </div>
     </main>
   );

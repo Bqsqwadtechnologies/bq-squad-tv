@@ -19,6 +19,7 @@ import { ConsoleShell, ConsoleWelcomeBanner } from "@/components/ConsoleShell";
 import { AdRotator, type RotatorAd, type RotatorSetting } from "@/components/ads/AdRotator";
 import { AdInterstitial } from "@/components/ads/AdInterstitial";
 import { AdAccountsPanel } from "@/components/ads/AdAccountsPanel";
+import { AdSpotsEditor } from "@/components/ads/AdSpotsEditor";
 import { countryName, type Campaign } from "@/components/ads/campaign-ui";
 import { CampaignCards } from "@/components/ads/SelfServeCampaignReview";
 import { formatMinorCurrency } from "@/lib/format-money";
@@ -248,11 +249,19 @@ function AdvertisersDashboard({ account }: { account: ConsoleAccount }) {
           />
         )}
         {tab === "placements" && (
-          <PlacementEditor
-            campaigns={campaigns}
-            onSaved={(text) => setNotice({ kind: "ok", text })}
-            onError={(text) => setNotice({ kind: "error", text })}
-          />
+          <div className="space-y-6">
+            <AdSpotsEditor
+              campaigns={campaigns}
+              request={api}
+              onSaved={(text) => setNotice({ kind: "ok", text })}
+              onError={(text) => setNotice({ kind: "error", text })}
+            />
+            <PlacementEditor
+              campaigns={campaigns}
+              onSaved={(text) => setNotice({ kind: "ok", text })}
+              onError={(text) => setNotice({ kind: "error", text })}
+            />
+          </div>
         )}
       </div>
     </ConsoleShell>
@@ -640,36 +649,10 @@ function PlacementEditor({
           />{" "}
           Show banners here
         </label>
-        <div>
-          <p className="text-sm font-semibold">Position on the page</p>
-          <div className="mt-2 grid grid-cols-3 gap-2">
-            {(["top", "middle", "bottom"] as const).map((anchor) => (
-              <button
-                key={anchor}
-                type="button"
-                onClick={() => set({ anchor })}
-                className={`rounded-lg border px-2 py-2 text-xs font-bold capitalize ${setting.anchor === anchor ? "border-primary bg-primary/10 text-primary" : "border-border"}`}
-              >
-                {anchor}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div>
-          <p className="text-sm font-semibold">Banner size</p>
-          <div className="mt-2 grid grid-cols-3 gap-2">
-            {(["compact", "standard", "large"] as const).map((size) => (
-              <button
-                key={size}
-                type="button"
-                onClick={() => set({ size })}
-                className={`rounded-lg border px-2 py-2 text-xs font-bold capitalize ${setting.size === size ? "border-primary bg-primary/10 text-primary" : "border-border"}`}
-              >
-                {size}
-              </button>
-            ))}
-          </div>
-        </div>
+        <p className="rounded-lg bg-muted/60 p-2 text-xs text-muted-foreground">
+          Where banners and video cards sit is set in Ad places above. Banners always show the whole
+          picture at the full width of the screen.
+        </p>
         <label className="block text-sm">
           Change ad every {setting.rotateSeconds} seconds
           <input
