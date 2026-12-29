@@ -93,6 +93,16 @@ type Earnings = {
     settlementReference?: string | null;
   }>;
   reservedPayoutsByCurrency?: Record<string, number>;
+  defaultSharePercent?: number;
+  shareNotice?: string;
+  titleShares?: Array<{
+    assetId: string;
+    title: string;
+    status: string;
+    producerSharePercent: number;
+    isDefault: boolean;
+    changedAt: string | null;
+  }>;
 };
 
 function money(value: number, currency: string) {
@@ -882,6 +892,35 @@ function ProducerDashboardInner({
               <ExternalLink className="h-3 w-3" />
             </a>
           </div>
+
+          {/* Revenue share: read-only for producers, set by BQ SQWAD TV */}
+          {earnings?.shareNotice ? (
+            <div className="rounded-2xl border border-white/10 bg-[#07143d] p-5 text-xs text-slate-300">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Your revenue share
+                </span>
+                <span className="font-mono text-lg font-black text-white">
+                  {earnings.defaultSharePercent ?? 50}%
+                </span>
+              </div>
+              <p className="mt-2 leading-relaxed">{earnings.shareNotice}</p>
+              {earnings.titleShares && earnings.titleShares.some((t) => !t.isDefault) ? (
+                <ul className="mt-3 space-y-1">
+                  {earnings.titleShares
+                    .filter((t) => !t.isDefault)
+                    .map((t) => (
+                      <li key={t.assetId} className="flex justify-between gap-3">
+                        <span className="truncate">{t.title}</span>
+                        <span className="font-mono font-bold text-cyan-300">
+                          {t.producerSharePercent}%
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
 
           {/* Earnings KPI Cards & Actions */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

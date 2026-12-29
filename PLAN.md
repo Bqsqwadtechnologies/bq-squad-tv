@@ -60,7 +60,7 @@ The chosen agreement is **attached to the movie** and shows as "Agreement" on th
 - Already exists: Zillionaire can set the producer share % when **approving** a movie (`producerSharePercent`).
 - **To add:** change the % on a movie that is **already live**, from Zillionaire → Movies / Approvals. The change applies only to minutes watched **after** the change (past earnings stay as they were). Every change is logged (who, when, old %, new %), and the producer gets a notification plus sees the current % on their dashboard.
 - **To add:** a default producer share setting of **50%** (used when none is set on a movie), editable in Zillionaire.
-- Producers **cannot** change their percentage. The producer dashboard, the upload page and the agreement all state: "Your share starts at 50%. BQ SQWAD TV may raise or lower it for a movie, for example for promoted or exclusive titles. You will be told before any change, and it only affects future earnings." The agreement uses the same wording.
+- Producers **cannot** change their percentage. The producer dashboard, the upload page and the agreement all state: "Your share starts at 50%. BQ SQWAD TV may raise or lower it for a movie, for example for promoted or exclusive titles. You will be notified whenever it changes, and a change only affects earnings after it." The agreement uses the same wording.
 
 ---
 
@@ -128,6 +128,7 @@ Each must be made real or clearly show "not measured / no data yet". Nothing fak
 | 9.8 | List totals capped by query limits (shown as "partial") | Totals can be incomplete | Use proper counts so totals are exact |
 | 9.9 | Payout minimum | Fixed; needs a live check | After publish, change it once in Zillionaire → Payouts and confirm producers see it in local currency |
 | 9.10 | Existing code test failures | One TypeScript error in `src/test/number-input.test.tsx`; some older failing tests | Fix so all checks pass |
+| 9.12 | **Collaborations** (Zillionaire) | Empty shell; approve/suspend change nothing; Finance showed two made-up split rows | Load real co-production splits and make approve/suspend save (made-up Finance rows already removed) |
 | 9.11 | Live signed-in check | Not yet done | Test every Zillionaire page while signed in as owner and record results in this file |
 
 ---
@@ -153,3 +154,17 @@ Each must be made real or clearly show "not measured / no data yet". Nothing fak
 - **D4 — Licence type:** non-exclusive (planned default; owner can change).
 - **D5 — Default producer share:** 50%. Zillionaire can raise or lower it per movie, and producers are told it can change.
 - **D6 — Lawyer review:** still open. The agreement text must be reviewed before it goes live.
+
+---
+
+## 12. Progress log
+
+### Phase 1 — Money and rules: DONE (29 Dec 2026)
+- Default producer share is now **50%** everywhere (platform settings, pricing page, settings page, channel list, payout calculator). Old 70% labels removed.
+- **If a 70% default was already saved** in Zillionaire → Pricing, that saved value still wins: change "Default producer share" to 5000 there.
+- Share changes on a live movie (Zillionaire → Movies → set producer share) now notify the producer. The change applies to viewing that starts after it.
+- Producers see a read-only "Your revenue share" panel on their dashboard (their % and the notice). They cannot change it.
+- Pay from the first paid minute confirmed in code: every billed minute credits the producer; there is no view threshold.
+- Finance totals no longer assume 70/30. Producer and platform shares, daily totals, channel breakdown and month-end close now come from the recorded earnings in the ledger. New earnings carry the channel; older ones show as "Older records (channel not recorded)". Cash received from top-ups is reported separately.
+- Two made-up collaboration rows removed from Finance.
+- Fixed the TypeScript error and the 3 older failing tests; full test suite passes.

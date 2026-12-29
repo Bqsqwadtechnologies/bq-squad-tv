@@ -166,7 +166,7 @@ function ZillionairePayoutsPage({
 
   // Live Calculator State
   const [calcGrossRevenue, setCalcGrossRevenue] = useState<number>(1000000); // 1,000,000 NGN
-  const [calcProducerSplit, setCalcProducerSplit] = useState<number>(70); // 70%
+  const [calcProducerSplit, setCalcProducerSplit] = useState<number>(50); // 50% default share
 
   const payoutWindow = getNextPayoutWindow();
 
@@ -693,11 +693,9 @@ function ZillionairePayoutsPage({
                 className="w-full accent-cyan-500 cursor-pointer"
               />
               <div className="flex justify-between text-[10px] text-slate-400 font-mono">
-                <span>50/50</span>
-                <span>70/30 (Default)</span>
-                <span>80/20</span>
-                <span>85/15</span>
-                <span>100/0</span>
+                <span>10%</span>
+                <span>50% (Default)</span>
+                <span>100%</span>
               </div>
             </div>
 

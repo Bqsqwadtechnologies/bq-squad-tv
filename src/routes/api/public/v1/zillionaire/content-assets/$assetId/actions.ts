@@ -400,6 +400,28 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/content-assets/
               reason: body.reason,
               createdAt: now,
             });
+            // Tell the producer: the new share applies to viewing that starts after this change.
+            const shareOwnerUid = typeof asset["ownerUid"] === "string" ? asset["ownerUid"] : "";
+            if (shareOwnerUid && shareOwnerUid !== actor.uid) {
+              const notificationId = crypto.randomUUID().replace(/-/g, "");
+              const titleName = typeof asset["title"] === "string" ? asset["title"] : "your title";
+              await fs
+                .setDoc(`users/${shareOwnerUid}/notifications/${notificationId}`, {
+                  notificationId,
+                  title: `Revenue share updated for "${titleName}"`,
+                  body:
+                    producerShareBps === null
+                      ? `"${titleName}" now uses the standard producer share. The change applies to viewing from now on; earnings already made are not affected.`
+                      : `Your share for "${titleName}" is now ${producerShareBps / 100}% of every paid minute watched. The change applies to viewing from now on; earnings already made are not affected.`,
+                  deepLink: "/producer#earnings",
+                  read: false,
+                  deliveryStatus: "queued",
+                  createdAt: now,
+                  targetType: "content_asset",
+                  targetId: assetId,
+                })
+                .catch(() => null);
+            }
             invalidateCatalogCache();
             return Response.json({ success: true, producerShareBps });
           }

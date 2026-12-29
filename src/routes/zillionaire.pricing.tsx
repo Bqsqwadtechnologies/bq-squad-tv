@@ -123,7 +123,7 @@ function AdminPricingContent({ initialToken }: { initialToken: string }) {
 
   const [rate, setRate] = useState("200");
   const [minimum, setMinimum] = useState("0");
-  const [share, setShare] = useState("7000");
+  const [share, setShare] = useState("5000");
   const [sessionLimit, setSessionLimit] = useState("2");
 
   const [topups, setTopups] = useState("");
@@ -159,7 +159,7 @@ function AdminPricingContent({ initialToken }: { initialToken: string }) {
     if (!response.ok) throw new Error(data.error ?? "Could not load pricing configuration.");
     setRate(String(data.defaultRatePerMinuteMinor ?? 200));
     setMinimum(String(data.minimumSessionBalanceMinor ?? 0));
-    setShare(String(data.defaultProducerShareBps ?? 7000));
+    setShare(String(data.defaultProducerShareBps ?? 5000));
     setSessionLimit(String(data.maxConcurrentSessions ?? 2));
     setTopups(JSON.stringify(data.walletTopups ?? {}, null, 2));
     setTopupsByCurrency(JSON.stringify(data.walletTopupsByCurrency ?? {}, null, 2));
@@ -545,7 +545,8 @@ function AdminPricingContent({ initialToken }: { initialToken: string }) {
                 </div>
 
                 <label className="grid gap-2 text-sm text-blue-100/70">
-                  Default viewing rates by currency (minor units per minute, up to 6 decimals, 0 = Free)
+                  Default viewing rates by currency (minor units per minute, up to 6 decimals, 0 =
+                  Free)
                   <textarea
                     rows={4}
                     required
@@ -663,13 +664,13 @@ function AdminPricingContent({ initialToken }: { initialToken: string }) {
                 </label>
 
                 <label className="grid gap-2 text-sm text-blue-100/70">
-                  Producer revenue share by channel (basis points: 7000 = 70%)
+                  Producer revenue share by channel (basis points: 5000 = 50%)
                   <textarea
                     rows={4}
                     required
                     value={channelShares}
                     onChange={(event) => setChannelShares(event.target.value)}
-                    placeholder='{"channel_id":7000}'
+                    placeholder='{"channel_id":5000}'
                     className="rounded-xl border border-white/10 bg-[#030b2a] px-4 py-3 font-mono text-xs text-white"
                   />
                 </label>

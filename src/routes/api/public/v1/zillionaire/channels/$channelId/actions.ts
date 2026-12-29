@@ -289,7 +289,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/channels/$chann
           }
 
           if (body.action === "rev_share") {
-            const previousShare = channel["producerShareBps"] || 7000;
+            const previousShare =
+              typeof channel["producerShareBps"] === "number" ? channel["producerShareBps"] : null;
             await fs.set(`channels/${channelId}`, {
               ...channel,
               producerShareBps: body.shareBps,

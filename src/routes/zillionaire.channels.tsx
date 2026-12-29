@@ -116,6 +116,9 @@ interface ChannelItem {
   liveStreamingAllowed: boolean;
   monetizationStatus: string;
   producerShareBps: number;
+  /** True when the channel has no override and pays the platform default. */
+  shareIsDefault?: boolean;
+  defaultShareBps?: number;
   producerSharePercent: number;
   subscribersCount: number;
   videosCount: number;
@@ -181,7 +184,7 @@ function ZillionaireChannelsPage({
     paid: false,
     currency: "USD",
     ratePerMinuteMinor: 25,
-    revenueShareBps: 7000,
+    revenueShareBps: 5000,
     reason: "",
   });
   const [wizardSubmitting, setWizardSubmitting] = useState(false);
@@ -205,7 +208,7 @@ function ZillionaireChannelsPage({
         body: JSON.stringify({
           ...wizardForm,
           ratePerMinuteMinor: wizardForm.paid ? Number(wizardForm.ratePerMinuteMinor) : 0,
-          revenueShareBps: Number(wizardForm.revenueShareBps) || 7000,
+          revenueShareBps: Number(wizardForm.revenueShareBps) || 5000,
           partnerEmail: wizardForm.partnerEmail.trim() || undefined,
           partnerCompanyName: wizardForm.partnerCompanyName.trim() || undefined,
           customSlug: wizardForm.customSlug.trim() || undefined,
@@ -234,7 +237,7 @@ function ZillionaireChannelsPage({
         paid: false,
         currency: "USD",
         ratePerMinuteMinor: 25,
-        revenueShareBps: 7000,
+        revenueShareBps: 5000,
         reason: "",
       });
       await fetchChannels();
@@ -260,7 +263,7 @@ function ZillionaireChannelsPage({
 
   // Revenue Share Override Modal
   const [revShareTarget, setRevShareTarget] = useState<ChannelItem | null>(null);
-  const [selectedShareBps, setSelectedShareBps] = useState<number>(7000);
+  const [selectedShareBps, setSelectedShareBps] = useState<number>(5000);
   const [revShareReason, setRevShareReason] = useState("");
   const [regionTarget, setRegionTarget] = useState<ChannelItem | null>(null);
   const [regionMode, setRegionMode] = useState<"GLOBAL" | "WHITELIST" | "BLACKLIST">("GLOBAL");
@@ -334,7 +337,7 @@ function ZillionaireChannelsPage({
     const total = channels.length;
     const verified = channels.filter((c) => c.verified).length;
     const live = channels.filter((c) => c.isLive).length;
-    const customShare = channels.filter((c) => c.producerShareBps !== 7000).length;
+    const customShare = channels.filter((c) => c.shareIsDefault === false).length;
     return { total, verified, live, customShare };
   }, [channels]);
 
@@ -547,14 +550,14 @@ function ZillionaireChannelsPage({
                   <div className="text-xs">
                     <span
                       className={`px-2 py-0.5 rounded font-mono font-bold text-[11px] ${
-                        c.producerShareBps === 7000
+                        c.shareIsDefault !== false
                           ? "bg-slate-800 text-slate-300"
                           : "bg-amber-950/80 text-amber-300 border border-amber-800"
                       }`}
                     >
                       {c.producerSharePercent}% / {100 - c.producerSharePercent}%
                     </span>
-                    {c.producerShareBps !== 7000 && (
+                    {c.shareIsDefault === false && (
                       <div className="text-[10px] text-amber-400 mt-0.5 font-semibold">
                         Override Split
                       </div>
@@ -979,7 +982,7 @@ function ZillionaireChannelsPage({
 
               <p className="text-slate-300">
                 Set custom revenue share split for <strong>{revShareTarget.title}</strong>. Default
-                is 70/30 (Producer 70%, Platform 30%).
+                is 50/50 (Producer 50%, Platform 50%) unless changed in Zillionaire → Pricing.
               </p>
 
               <div className="space-y-3">
@@ -988,10 +991,10 @@ function ZillionaireChannelsPage({
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {[
-                    { label: "70 / 30 (Default)", bps: 7000 },
-                    { label: "80 / 20 (Premium)", bps: 8000 },
-                    { label: "85 / 15 (VIP Producer)", bps: 8500 },
-                    { label: "50 / 50 (Equal Co-Pro)", bps: 5000 },
+                    { label: "50 / 50 (Default)", bps: 5000 },
+                    { label: "40 / 60", bps: 4000 },
+                    { label: "60 / 40", bps: 6000 },
+                    { label: "70 / 30", bps: 7000 },
                     { label: "100 / 0 (Exclusive Direct)", bps: 10000 },
                   ].map((split) => (
                     <button
@@ -1431,7 +1434,8 @@ function ZillionaireChannelsPage({
                   {wizardForm.paid && (
                     <div>
                       <label className="block font-semibold text-slate-300 mb-1">
-                        Rate per Minute (Minor Units, e.g. 25 = $0.25; decimals allowed, e.g. 0.0125)
+                        Rate per Minute (Minor Units, e.g. 25 = $0.25; decimals allowed, e.g.
+                        0.0125)
                       </label>
                       <input
                         type="number"

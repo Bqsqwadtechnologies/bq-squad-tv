@@ -11,8 +11,8 @@ function Harness({ initial, fallback, min }: { initial: number; fallback?: numbe
       <NumberInput
         aria-label="amount"
         value={value}
-        min={min}
-        fallback={fallback}
+        {...(min === undefined ? {} : { min })}
+        {...(fallback === undefined ? {} : { fallback })}
         onValueChange={setValue}
       />
       <output data-testid="value">{value}</output>

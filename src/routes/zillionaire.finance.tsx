@@ -387,21 +387,21 @@ export function FinanceBody({
         <ConsoleKpiCard
           title="Gross Platform Revenue"
           value={data ? formatMinorCurrency(data.metrics.grossRevenueMinor, "NGN") : "₦—"}
-          caption="Platform aggregate gross"
+          caption="Paid viewing minutes, from the ledger"
           variant="blue"
           icon={Landmark}
         />
         <ConsoleKpiCard
           title="Producer Share (Owed/Paid)"
           value={data ? formatMinorCurrency(data.metrics.producerShareMinor, "NGN") : "₦—"}
-          caption="70% contractual split"
+          caption="Recorded producer earnings"
           variant="purple"
           icon={Coins}
         />
         <ConsoleKpiCard
           title="Platform Net Share"
           value={data ? formatMinorCurrency(data.metrics.platformShareMinor, "NGN") : "₦—"}
-          caption="30% platform take"
+          caption="Recorded platform earnings"
           variant="green"
           icon={TrendingUp}
         />
@@ -625,8 +625,8 @@ export function FinanceBody({
                     <th className="py-3 px-4">Channel</th>
                     <th className="py-3 px-4">Transactions</th>
                     <th className="py-3 px-4">Gross Revenue</th>
-                    <th className="py-3 px-4">Producer Share (70%)</th>
-                    <th className="py-3 px-4">Platform Margin (30%)</th>
+                    <th className="py-3 px-4">Producer Share</th>
+                    <th className="py-3 px-4">Platform Margin</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5">
@@ -700,51 +700,14 @@ export function FinanceBody({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/10">
-                  <tr className="hover:bg-white/[0.02]">
-                    <td className="px-4 py-3 font-medium text-white">Lagos Nights Docuseries</td>
-                    <td className="px-4 py-3">
-                      <div className="space-y-1 text-xs">
-                        <div>
-                          <span className="font-semibold text-emerald-400">70.00%</span> ·
-                          lead@producer.ng (Lead)
-                        </div>
-                        <div>
-                          <span className="font-semibold text-emerald-400">30.00%</span> ·
-                          director@studio.ng (Co-Director)
-                        </div>
-                      </div>
+                  <tr>
+                    <td colSpan={5} className="px-4 py-6 text-center text-xs text-white/60">
+                      Real co-production splits are listed on{" "}
+                      <a href="/zillionaire/collaborations" className="text-cyan-400 underline">
+                        Zillionaire → Collaborations
+                      </a>
+                      .
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-white/60">v1 (Confirmed)</td>
-                    <td className="px-4 py-3">
-                      <span className="rounded-full bg-emerald-950 px-2.5 py-0.5 text-xs font-semibold text-emerald-400 border border-emerald-800">
-                        ACTIVE / AGREED
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-400">
-                      Auto-split on billing cycle
-                    </td>
-                  </tr>
-                  <tr className="hover:bg-white/[0.02]">
-                    <td className="px-4 py-3 font-medium text-white">Afrobeats Rising Feature</td>
-                    <td className="px-4 py-3">
-                      <div className="space-y-1 text-xs">
-                        <div>
-                          <span className="font-semibold text-emerald-400">94.50%</span> ·
-                          sound@producer.ng
-                        </div>
-                        <div>
-                          <span className="font-semibold text-emerald-400">5.50%</span> ·
-                          edit@studio.ng
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 font-mono text-xs text-white/60">v2 (Updated)</td>
-                    <td className="px-4 py-3">
-                      <span className="rounded-full bg-amber-950 px-2.5 py-0.5 text-xs font-semibold text-amber-400 border border-amber-800">
-                        PENDING CONFIRMATION
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-400">Escrowed until confirmed</td>
                   </tr>
                 </tbody>
               </table>

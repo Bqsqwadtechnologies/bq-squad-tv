@@ -74,6 +74,13 @@ export interface PlatformSettings {
   updatedBy?: string;
 }
 
+/** Producer share of each paid viewing minute when no share is set on the title or channel: 50%. */
+export const DEFAULT_PRODUCER_SHARE_BPS = 5000;
+
+/** Wording shown to producers wherever their share is displayed. */
+export const PRODUCER_SHARE_NOTICE =
+  "Your share starts at 50% of every paid minute watched. BQ SQWAD TV may raise or lower it for a movie, for example for promoted or exclusive titles. You will be notified whenever it changes, and a change only affects earnings after it.";
+
 export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   maintenanceMode: false,
   maintenanceMessage:
@@ -104,7 +111,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
 
   defaultRatePerMinuteMinor: 500, // ₦5.00
   minimumSessionBalanceMinor: 2500, // ₦25.00
-  defaultProducerShareBps: 7000, // 70%
+  defaultProducerShareBps: DEFAULT_PRODUCER_SHARE_BPS, // 50%
   supportedCurrencies: ["NGN", "USD", "GBP", "EUR", "GHS", "KES", "ZAR"],
   defaultCurrency: "NGN",
 

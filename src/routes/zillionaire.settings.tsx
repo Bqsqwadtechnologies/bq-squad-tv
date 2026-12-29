@@ -1096,7 +1096,7 @@ function ZillionaireSettingsContent({ token }: { token: string }) {
 
                   <div>
                     <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-1.5">
-                      Default Producer Revenue Share (Basis Points, 7000 = 70%)
+                      Default Producer Revenue Share (Basis Points, 5000 = 50%)
                     </label>
                     <input
                       type="number"
@@ -1106,7 +1106,7 @@ function ZillionaireSettingsContent({ token }: { token: string }) {
                       onChange={(e) =>
                         setSettings((prev) => ({
                           ...prev,
-                          defaultProducerShareBps: parseInt(e.target.value, 10) || 7000,
+                          defaultProducerShareBps: parseInt(e.target.value, 10) || 5000,
                         }))
                       }
                       className="w-full bg-zinc-900/80 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"

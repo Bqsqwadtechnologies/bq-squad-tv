@@ -3,6 +3,9 @@ import { Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, requireUser } from "@/lib/server/api";
 import { requirePlatformRole } from "@/lib/server/roles";
 import { requireApprovedKyc } from "@/lib/server/access";
+import { getPricingConfig } from "@/lib/server/pricing";
+import { getPlatformSettings } from "@/lib/server/platform-settings";
+import { PRODUCER_SHARE_NOTICE } from "@/lib/platform-settings-types";
 
 function minor(value: unknown): number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
@@ -38,6 +41,46 @@ export const Route = createFileRoute("/api/public/v1/producer/earnings")({
           ]);
           if (!producer)
             return Response.json({ error: "Producer account not found." }, { status: 404 });
+          // Producers can see (never change) the share each of their titles earns.
+          const [ownedAssets, pricingConfig] = await Promise.all([
+            fs
+              .query("contentAssets", {
+                filters: [{ field: "ownerUid", op: "EQUAL", value: user.uid }],
+                limit: 200,
+              })
+              .catch(() => []),
+            getPricingConfig(fs).catch(() => null),
+          ]);
+          const configuredDefault = pricingConfig?.defaultProducerShareBps;
+          const defaultShareBps =
+            typeof configuredDefault === "number" &&
+            Number.isInteger(configuredDefault) &&
+            configuredDefault >= 0 &&
+            configuredDefault <= 10_000
+              ? configuredDefault
+              : (await getPlatformSettings(fs)).defaultProducerShareBps;
+          const titleShares = ownedAssets
+            .filter((asset) => asset["status"] !== "deleted")
+            .map((asset) => {
+              const own =
+                typeof asset["producerShareBps"] === "number" &&
+                Number.isInteger(asset["producerShareBps"]) &&
+                asset["producerShareBps"] >= 0 &&
+                asset["producerShareBps"] <= 10_000
+                  ? asset["producerShareBps"]
+                  : null;
+              return {
+                assetId: asset.__id,
+                title: typeof asset["title"] === "string" ? asset["title"] : "Untitled",
+                status: typeof asset["status"] === "string" ? asset["status"] : "unknown",
+                producerSharePercent: (own ?? defaultShareBps) / 100,
+                isDefault: own === null,
+                changedAt:
+                  typeof asset["producerShareSetAt"] === "string"
+                    ? asset["producerShareSetAt"]
+                    : null,
+              };
+            });
           const balances =
             producer["earningsBalanceByCurrency"] &&
             typeof producer["earningsBalanceByCurrency"] === "object"
@@ -110,6 +153,9 @@ export const Route = createFileRoute("/api/public/v1/producer/earnings")({
               earningsBalanceMinor: minor(producer["earningsBalanceMinor"]),
               earningsLifetimeMinor: minor(producer["earningsLifetimeMinor"]),
               perChannel: Object.values(perChannel),
+              defaultSharePercent: defaultShareBps / 100,
+              shareNotice: PRODUCER_SHARE_NOTICE,
+              titleShares,
               statement: earningRows.slice(0, 50).map((row) => ({
                 id: row.__id,
                 kind: row["kind"] ?? "producer_earning",

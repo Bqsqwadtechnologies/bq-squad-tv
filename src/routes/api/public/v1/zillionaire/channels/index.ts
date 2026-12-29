@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, requireUser } from "@/lib/server/api";
 import { requireZillionaireModule } from "@/lib/server/roles";
+import { getPricingConfig } from "@/lib/server/pricing";
+import { getPlatformSettings } from "@/lib/server/platform-settings";
 
 export const Route = createFileRoute("/api/public/v1/zillionaire/channels/")({
   server: {
@@ -17,6 +19,17 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/channels/")({
           const filter = url.searchParams.get("filter")?.trim();
 
           const allChannels = await fs.query("channels", { limit: 200 });
+          // The share a channel without its own override actually pays: the saved pricing
+          // default, then the platform settings default (50%).
+          const pricingConfig = await getPricingConfig(fs).catch(() => null);
+          const configuredDefault = pricingConfig?.defaultProducerShareBps;
+          const defaultShareBps =
+            typeof configuredDefault === "number" &&
+            Number.isInteger(configuredDefault) &&
+            configuredDefault >= 0 &&
+            configuredDefault <= 10_000
+              ? configuredDefault
+              : (await getPlatformSettings(fs)).defaultProducerShareBps;
 
           let results = allChannels.filter((channel) => channel["isSystemLibrary"] !== true);
 
@@ -49,7 +62,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/channels/")({
           return Response.json({
             channels: results.map((c) => {
               const shareBps =
-                typeof c["producerShareBps"] === "number" ? c["producerShareBps"] : 7000;
+                typeof c["producerShareBps"] === "number" ? c["producerShareBps"] : defaultShareBps;
               return {
                 id: c.__id || c["id"],
                 title: c["title"] || "Untitled Channel",
@@ -70,6 +83,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/channels/")({
                 monetizationStatus: c["monetizationStatus"] || "enabled",
                 producerShareBps: shareBps,
                 producerSharePercent: Math.round(shareBps / 100),
+                shareIsDefault: typeof c["producerShareBps"] !== "number",
+                defaultShareBps,
                 subscribersCount: Number(c["subscribersCount"] || 0),
                 videosCount: Number(c["videosCount"] || 0),
                 deletedAt: c["deletedAt"] || null,

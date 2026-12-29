@@ -253,8 +253,9 @@ export function PayoutAccountForm({
         <div className="flex items-center gap-2">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-cyan-400" />
           <span>
-            Your information is encrypted and protected. We use it only to verify your identity and
-            to pay you.
+            {
+              "Your information is encrypted and protected. We use it only to verify your identity and to pay you."
+            }
           </span>
         </div>
         <a

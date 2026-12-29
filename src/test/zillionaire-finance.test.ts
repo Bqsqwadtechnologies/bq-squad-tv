@@ -46,6 +46,47 @@ function createMemoryFirestore() {
           },
         ];
       }
+      if (collectionId === "ledger") {
+        const kindFilter = (
+          options as { filters?: Array<{ field: string; value: unknown }> } | undefined
+        )?.filters?.find((f) => f.field === "kind")?.value;
+        const recent = new Date(Date.now() - 2 * 86400000).toISOString();
+        const rows = [
+          // One billed session on ch-movies at a 50% share: ₦5,000 producer, ₦5,000 platform.
+          {
+            __id: "l1",
+            kind: "producer_earning",
+            amountMinor: 500000,
+            currency: "NGN",
+            sessionId: "s1",
+            channelId: "ch-movies",
+            idempotencyKey: "s1:end:producer",
+            createdAt: recent,
+          },
+          {
+            __id: "l2",
+            kind: "platform_earning",
+            amountMinor: 500000,
+            currency: "NGN",
+            sessionId: "s1",
+            channelId: "ch-movies",
+            idempotencyKey: "s1:end:platform",
+            createdAt: recent,
+          },
+          // A platform-owned session: everything to the platform.
+          {
+            __id: "l3",
+            kind: "platform_earning",
+            amountMinor: 200000,
+            currency: "NGN",
+            sessionId: "s2",
+            channelId: "ch-platform",
+            idempotencyKey: "s2:end:platform",
+            createdAt: recent,
+          },
+        ];
+        return kindFilter ? rows.filter((r) => r.kind === kindFilter) : rows;
+      }
       if (collectionId === "wallets") {
         return [
           { __id: "w_1", balanceMinor: 250000 },
@@ -101,12 +142,10 @@ describe("Zillionaire Finance Control API", () => {
     const json = await res.json();
     expect(json.metrics).toBeDefined();
 
-    // pay_1 (10,000 NGN) is on channel: 7,000 producer, 3,000 platform
-    // pay_2 (5,000 NGN) is direct: 0 producer, 5,000 platform
-    // total gross = 15,000 NGN (1,500,000 minor)
-    expect(json.metrics.grossRevenueMinor).toBe(1500000);
-    expect(json.metrics.producerShareMinor).toBe(700000);
-    expect(json.metrics.platformShareMinor).toBe(800000);
+    // Revenue comes from the recorded viewing split in the ledger, not an assumed percentage.
+    expect(json.metrics.grossRevenueMinor).toBe(1200000);
+    expect(json.metrics.producerShareMinor).toBe(500000);
+    expect(json.metrics.platformShareMinor).toBe(700000);
 
     // wallet liability: 250,000 + 150,000 = 400,000 minor
     expect(json.metrics.walletLiabilityMinor).toBe(400000);
@@ -114,9 +153,10 @@ describe("Zillionaire Finance Control API", () => {
     // Verify channel item
     const chItem = json.revenueByChannel.find((c: any) => c.channelId === "ch-movies");
     expect(chItem).toBeDefined();
+    expect(chItem.channelName).toBe("BQ Movies Deluxe");
     expect(chItem.grossMinor).toBe(1000000);
-    expect(chItem.producerMinor).toBe(700000);
-    expect(chItem.platformMinor).toBe(300000);
+    expect(chItem.producerMinor).toBe(500000);
+    expect(chItem.platformMinor).toBe(500000);
   });
 
   it("locks a financial period with audit reason via POST", async () => {

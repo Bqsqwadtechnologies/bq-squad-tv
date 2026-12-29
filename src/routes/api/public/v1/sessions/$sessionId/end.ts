@@ -293,6 +293,12 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/end")({
                     uid: "platform",
                     sessionId,
                     kind: "platform_earning",
+                    channelId:
+                      typeof session["channelId"] === "string" ? session["channelId"] : null,
+                    contentAssetId:
+                      typeof session["contentAssetId"] === "string"
+                        ? session["contentAssetId"]
+                        : null,
                     description: "Platform share of channel viewing",
                     amountMinor: platformShare,
                     currency,
@@ -361,6 +367,12 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/end")({
                       uid: producerUid,
                       sessionId,
                       kind: "producer_earning",
+                      channelId:
+                        typeof session["channelId"] === "string" ? session["channelId"] : null,
+                      contentAssetId:
+                        typeof session["contentAssetId"] === "string"
+                          ? session["contentAssetId"]
+                          : null,
                       description: "Channel viewing revenue",
                       amountMinor: producerShare,
                       currency,

@@ -5,6 +5,26 @@ import { errorBody, requireUser, parseBody } from "@/lib/server/api";
 import { requireZillionaireModule } from "@/lib/server/roles";
 import { writeAuditLog } from "@/lib/server/audit";
 import { getNextPayoutWindow } from "@/lib/payout-calendar";
+import { summarizeEarnings } from "@/lib/server/finance-earnings";
+
+/** Producer and platform earning rows written by billed viewing sessions. */
+async function loadEarningRows(fs: Firestore): Promise<Record<string, unknown>[]> {
+  const [producer, platform] = await Promise.all([
+    fs
+      .query("ledger", {
+        filters: [{ field: "kind", op: "EQUAL", value: "producer_earning" }],
+        limit: 5000,
+      })
+      .catch(() => []),
+    fs
+      .query("ledger", {
+        filters: [{ field: "kind", op: "EQUAL", value: "platform_earning" }],
+        limit: 5000,
+      })
+      .catch(() => []),
+  ]);
+  return [...producer, ...platform];
+}
 
 export type AnomalyFlag = {
   id: string;
@@ -101,6 +121,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/finance")({
             channelsRaw,
             ledgerRaw,
             lockedPeriodsRaw,
+            earningRows,
             exceptionsRaw,
             anomaliesRaw,
           ] = await Promise.all([
@@ -118,6 +139,7 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/finance")({
             fs
               .query("financialPeriods", { orderByField: "period", descending: true, limit: 50 })
               .catch(() => []),
+            loadEarningRows(fs),
             fs
               .query("reconciliationExceptions", {
                 orderByField: "createdAt",
@@ -152,21 +174,35 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/finance")({
             channelNames.set(id, name);
           }
 
-          // 2. Revenue calculation
-          let grossRevenueMinor = 0;
-          let producerShareMinor = 0;
-          let platformShareMinor = 0;
-          const channelRevMap = new Map<
-            string,
-            {
-              channelId: string;
-              channelName: string;
-              grossMinor: number;
-              producerMinor: number;
-              platformMinor: number;
-              txCount: number;
-            }
-          >();
+          // 2. Revenue calculation from the recorded viewing split (producer_earning and
+          // platform_earning ledger rows), never an assumed percentage.
+          const now = new Date();
+          const daysCount = range === "7d" ? 7 : range === "90d" ? 90 : 30;
+          const fromDate = new Date(now.getTime() - (daysCount - 1) * 86400000);
+          const fromIso = fromDate.toISOString().slice(0, 10);
+          const earnings = summarizeEarnings(earningRows, { currency: "NGN", fromIso });
+          const grossRevenueMinor = earnings.grossMinor;
+          const producerShareMinor = earnings.producerMinor;
+          const platformShareMinor = earnings.platformMinor;
+          // Money viewers paid in (completed wallet top-ups) in the same period.
+          const cashReceivedMinor = paymentsRaw
+            .filter(
+              (p) =>
+                p["status"] === "COMPLETED" &&
+                !p["reversed"] &&
+                String(p["currency"] || "NGN").toUpperCase() === "NGN" &&
+                typeof p["createdAt"] === "string" &&
+                p["createdAt"] >= fromIso,
+            )
+            .reduce(
+              (acc, p) =>
+                acc +
+                (typeof p["amountMinor"] === "number" && p["amountMinor"] > 0
+                  ? p["amountMinor"]
+                  : 0),
+              0,
+            );
+
           const dayRevMap = new Map<
             string,
             {
@@ -177,68 +213,29 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/finance")({
               txCount: number;
             }
           >();
-
-          // Generate date keys for the last 30 days
-          const now = new Date();
-          const daysCount = range === "7d" ? 7 : range === "90d" ? 90 : 30;
           for (let i = daysCount - 1; i >= 0; i--) {
-            const d = new Date(now.getTime() - i * 86400000);
-            const dateStr = d.toISOString().slice(0, 10);
+            const dateStr = new Date(now.getTime() - i * 86400000).toISOString().slice(0, 10);
+            const day = earnings.byDay.get(dateStr);
             dayRevMap.set(dateStr, {
               date: dateStr,
-              grossMinor: 0,
-              producerMinor: 0,
-              platformMinor: 0,
-              txCount: 0,
+              grossMinor: day?.grossMinor ?? 0,
+              producerMinor: day?.producerMinor ?? 0,
+              platformMinor: day?.platformMinor ?? 0,
+              txCount: day?.txCount ?? 0,
             });
           }
-
-          for (const p of paymentsRaw) {
-            const isCompleted = p["status"] === "COMPLETED" && !p["reversed"];
-            if (!isCompleted) continue;
-
-            const amount = typeof p["amountMinor"] === "number" ? p["amountMinor"] : 0;
-            if (amount <= 0) continue;
-
-            const dateStr = typeof p["createdAt"] === "string" ? p["createdAt"].slice(0, 10) : "";
-            const channelId = String(p["channelId"] || "direct");
-            const channelName =
-              channelNames.get(channelId) ||
-              (channelId === "direct" ? "Direct Wallet Top-up" : channelId);
-
-            // Contract split: 70% producer, 30% platform for channel content, 100% platform for direct platform services
-            const isChannel = channelId !== "direct";
-            const pProducer = isChannel ? Math.floor(amount * 0.7) : 0;
-            const pPlatform = amount - pProducer;
-
-            grossRevenueMinor += amount;
-            producerShareMinor += pProducer;
-            platformShareMinor += pPlatform;
-
-            // Channel aggregation
-            const cEntry = channelRevMap.get(channelId) || {
-              channelId,
-              channelName,
-              grossMinor: 0,
-              producerMinor: 0,
-              platformMinor: 0,
-              txCount: 0,
-            };
-            cEntry.grossMinor += amount;
-            cEntry.producerMinor += pProducer;
-            cEntry.platformMinor += pPlatform;
-            cEntry.txCount += 1;
-            channelRevMap.set(channelId, cEntry);
-
-            // Day aggregation
-            if (dayRevMap.has(dateStr)) {
-              const dEntry = dayRevMap.get(dateStr)!;
-              dEntry.grossMinor += amount;
-              dEntry.producerMinor += pProducer;
-              dEntry.platformMinor += pPlatform;
-              dEntry.txCount += 1;
-            }
-          }
+          const channelRevMap = new Map(
+            Array.from(earnings.byChannel.values()).map((entry) => [
+              entry.channelId,
+              {
+                ...entry,
+                channelName:
+                  entry.channelId === "unattributed"
+                    ? "Older records (channel not recorded)"
+                    : channelNames.get(entry.channelId) || entry.channelId,
+              },
+            ]),
+          );
 
           // 3. Ledger explorer entries
           let ledgerEntries = ledgerRaw.map((row) => ({
@@ -350,6 +347,8 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/finance")({
               producerShareMinor,
               platformShareMinor,
               walletLiabilityMinor,
+              cashReceivedMinor,
+              billedSessions: earnings.sessionCount,
               unsettledPayoutsMinor: openPayouts
                 .filter((p) => String(p["currency"] || "NGN").toUpperCase() === "NGN")
                 .reduce(
@@ -391,20 +390,18 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/finance")({
               );
             }
 
-            const payments = await fs.query("payments", {
-              filters: [{ field: "status", op: "EQUAL", value: "COMPLETED" }],
+            const year = Number(period.slice(0, 4));
+            const month = Number(period.slice(5, 7));
+            const periodStart = new Date(Date.UTC(year, month - 1, 1)).toISOString();
+            const periodEnd = new Date(Date.UTC(year, month, 1)).toISOString();
+            const periodEarnings = summarizeEarnings(await loadEarningRows(fs), {
+              currency: "NGN",
+              fromIso: periodStart,
+              toIso: periodEnd,
             });
-            let periodGross = 0;
-            let periodProducer = 0;
-            for (const p of payments) {
-              const amt = typeof p["amountMinor"] === "number" ? p["amountMinor"] : 0;
-              const ch = typeof p["channelId"] === "string" ? p["channelId"] : null;
-              periodGross += amt;
-              if (ch && ch !== "direct") {
-                periodProducer += Math.floor(amt * 0.7);
-              }
-            }
-            const periodPlatform = periodGross - periodProducer;
+            const periodGross = periodEarnings.grossMinor;
+            const periodProducer = periodEarnings.producerMinor;
+            const periodPlatform = periodEarnings.platformMinor;
 
             const record: LockedPeriod = {
               period,
