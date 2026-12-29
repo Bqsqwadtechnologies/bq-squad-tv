@@ -36,8 +36,8 @@ export function AdCtaButton({ ad, className = "" }: { ad: RotatorAd; className?:
  * Wide in-page banner slider. Shows banner ads and banner promotions only — video ads play in
  * movie cards (see VideoAdCard).
  *
- * - The whole picture shows, nothing cut off: it is stretched to the full width of the screen
- *   and keeps its own height, on phones and computers alike.
+ * - Kept small: the frame has a fixed, modest height on phones and computers. The whole picture
+ *   still shows, nothing cut off — tall pictures are fitted inside it over a blurred copy.
  * - Pages place many of these between their rows. Pass `place`/`places` and each one shows its
  *   own share of the approved banners, so different banners appear above and below each row.
  * - Banners change by themselves quickly; viewers can swipe or use the arrows.
@@ -177,9 +177,9 @@ export function AdRotator({
       aria-roledescription="carousel"
       aria-label="Advertisement"
     >
-      {/* All slides share one spot; the frame is as tall as the tallest picture, so every
-          banner shows whole at the full width of the screen. */}
-      <div className="grid">
+      {/* All slides share one spot of a fixed, modest height; each picture is fitted inside it
+          whole, over a blurred copy of itself. */}
+      <div className="grid h-36 sm:h-48 md:h-56">
         {ads.map((ad, i) => {
           const isCurrent = i === position;
           const link = adLink(ad);
@@ -193,7 +193,7 @@ export function AdRotator({
               draggable={false}
               aria-hidden={!isCurrent}
               tabIndex={isCurrent ? 0 : -1}
-              className={`relative col-start-1 row-start-1 flex items-center justify-center overflow-hidden transition-opacity duration-500 ${isCurrent ? "z-[1] opacity-100" : "pointer-events-none opacity-0"}`}
+              className={`relative col-start-1 row-start-1 flex h-full items-center justify-center overflow-hidden transition-opacity duration-500 ${isCurrent ? "z-[1] opacity-100" : "pointer-events-none opacity-0"}`}
             >
               <img
                 src={ad.creativeUrl}
@@ -206,12 +206,12 @@ export function AdRotator({
               <img
                 src={ad.creativeUrl}
                 alt={ad.title}
-                className="relative block h-auto w-full"
+                className="relative block h-full w-full object-contain"
                 loading={isCurrent || i === (position + 1) % ads.length ? "eager" : "lazy"}
                 referrerPolicy="no-referrer"
                 draggable={false}
               />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black/75 via-black/25 to-transparent px-3 pb-6 pt-10 sm:px-5 sm:pb-7">
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black/75 via-black/25 to-transparent px-3 pb-5 pt-8 sm:px-5 sm:pb-6">
                 <p className="min-w-0 truncate text-sm font-bold text-white drop-shadow sm:text-lg">
                   {ad.title}
                 </p>

@@ -428,45 +428,49 @@ function HomePage() {
 
       {/* Main Content Area */}
       <main className="relative z-10 mx-auto max-w-7xl px-4 pt-6 sm:px-8">
-        {gap(0, "mb-6")}
-        {/* Spotlight: promoted titles first, then the highest rated (PLAN.md §6a). The welcome
-            banner shows only while there is nothing to put in the spotlight. */}
-        {railOn("hero_banner") && spotlightItems.length > 0 ? (
-          <SpotlightCard items={spotlightItems} />
-        ) : (
-          <section className="keep-dark relative overflow-hidden rounded-3xl border border-blue-200/50 bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-900 p-6 sm:p-9 text-white shadow-lg">
-            <div className="relative z-10 max-w-xl">
-              <div className="flex items-center gap-2">
-                <span className="grid h-7 w-7 place-items-center rounded-lg bg-white/20 text-white">
-                  <Sparkles size={16} />
-                </span>
-                <span className="text-xs font-bold uppercase tracking-wider text-white">
-                  Welcome to BQ SQWAD TV
-                </span>
-              </div>
-              <h1 className="mt-3 text-2xl font-black uppercase tracking-tight sm:text-4xl text-white">
-                PREMIUM ENTERTAINMENT ON BQ SQWAD TV
-              </h1>
-              <p className="mt-2 text-sm text-white/90 sm:text-base leading-relaxed">
-                Watch as you go. Blockbuster movies, binge-worthy series and exclusive premieres —
-                pay only for what you watch and earn rewards every time you press play.
-              </p>
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <Link
-                  to="/movies"
-                  className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-bold text-blue-700 shadow-md transition hover:bg-blue-50 active:scale-95"
-                >
-                  <Play size={16} fill="currentColor" /> Start Watching
-                </Link>
-              </div>
+        {/* The BQ SQWAD TV welcome banner always comes first. */}
+        <section className="keep-dark relative overflow-hidden rounded-3xl border border-blue-200/50 bg-gradient-to-r from-blue-700 via-indigo-700 to-slate-900 p-6 sm:p-9 text-white shadow-lg">
+          <div className="relative z-10 max-w-xl">
+            <div className="flex items-center gap-2">
+              <span className="grid h-7 w-7 place-items-center rounded-lg bg-white/20 text-white">
+                <Sparkles size={16} />
+              </span>
+              <span className="text-xs font-bold uppercase tracking-wider text-white">
+                Welcome to BQ SQWAD TV
+              </span>
             </div>
+            <h1 className="mt-3 text-2xl font-black uppercase tracking-tight sm:text-4xl text-white">
+              PREMIUM ENTERTAINMENT ON BQ SQWAD TV
+            </h1>
+            <p className="mt-2 text-sm text-white/90 sm:text-base leading-relaxed">
+              Watch as you go. Blockbuster movies, binge-worthy series and exclusive premieres — pay
+              only for what you watch and earn rewards every time you press play.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Link
+                to="/movies"
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-bold text-blue-700 shadow-md transition hover:bg-blue-50 active:scale-95"
+              >
+                <Play size={16} fill="currentColor" /> Start Watching
+              </Link>
+            </div>
+          </div>
 
-            {/* Decorative artwork background */}
-            <div className="pointer-events-none absolute -bottom-10 right-0 h-64 w-64 opacity-25">
-              <div className="h-full w-full rounded-full bg-gradient-to-br from-cyan-400 to-indigo-400 blur-3xl" />
-            </div>
-          </section>
-        )}
+          {/* Decorative artwork background */}
+          <div className="pointer-events-none absolute -bottom-10 right-0 h-64 w-64 opacity-25">
+            <div className="h-full w-full rounded-full bg-gradient-to-br from-cyan-400 to-indigo-400 blur-3xl" />
+          </div>
+        </section>
+
+        {/* Spotlight: promoted titles first, then the highest rated (PLAN.md §6a). */}
+        {railOn("hero_banner") && spotlightItems.length > 0 ? (
+          <div className="mt-6">
+            <SpotlightCard items={spotlightItems} />
+          </div>
+        ) : null}
+
+        {/* Ads never come first: the top ad place sits under the two banners. */}
+        {gap(0, "mt-6")}
 
         {/* Top Rated: numbered, real star ratings, newer titles favoured (PLAN.md §6b). */}
         {railOn("top_rated") ? (

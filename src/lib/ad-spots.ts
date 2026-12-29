@@ -44,7 +44,7 @@ export const AD_SPOT_PAGES: Record<AdSpotPlatform, Record<string, AdSpotPageLayo
     home: {
       label: "Home",
       gaps: [
-        "Top of page",
+        "Under the welcome and spotlight banners",
         "After welcome banner",
         "After quick access",
         "After live now",
@@ -66,8 +66,9 @@ export const AD_SPOT_PAGES: Record<AdSpotPlatform, Record<string, AdSpotPageLayo
         "For you",
       ],
       sequence: [
+        "Welcome banner · Spotlight",
         "g0",
-        "Welcome banner",
+        "Top rated",
         "g1",
         "Watch time and balance · Quick access",
         "g2",

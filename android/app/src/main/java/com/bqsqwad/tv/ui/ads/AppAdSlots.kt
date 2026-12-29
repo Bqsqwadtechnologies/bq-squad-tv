@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -311,12 +311,21 @@ fun AppBannerPlace(
             },
     ) {
         Crossfade(targetState = ad, label = "banner") { shown ->
-            Box(Modifier.fillMaxWidth().background(Color.Black)) {
+            // Kept small: a fixed, modest height. The whole picture still shows (fitted), over a
+            // blurred copy of itself that fills the sides.
+            Box(Modifier.fillMaxWidth().height(150.dp).background(Color.Black)) {
+                AsyncImage(
+                    model = shown.creativeUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().blur(24.dp),
+                    alpha = 0.45f,
+                )
                 AsyncImage(
                     model = shown.creativeUrl,
                     contentDescription = shown.title,
-                    contentScale = ContentScale.FillWidth,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 90.dp),
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
                 )
                 Row(
                     Modifier
