@@ -36,56 +36,24 @@ fun NotificationsScreen(onBack: () -> Unit) {
         if (loading) CircularProgressIndicator()
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (!loading && error == null && entries.isEmpty()) {
-            Text(
-                "New account updates will appear here.",
-                modifier = Modifier.padding(top = 24.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text("New account updates will appear here.", modifier = Modifier.padding(top = 24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
             items(entries.distinctBy { it.id }, key = { it.id }) { item ->
                 Card {
                     Column {
                         ListItem(
-                            headlineContent = {
-                                Text(
-                                    item.title,
-                                    fontWeight =
-                                        if (item.read) {
-                                            androidx.compose.ui.text.font.FontWeight.Normal
-                                        } else {
-                                            androidx.compose.ui.text.font.FontWeight.Bold
-                                        },
-                                )
-                            },
+                            headlineContent = { Text(item.title, fontWeight = if (item.read) androidx.compose.ui.text.font.FontWeight.Normal else androidx.compose.ui.text.font.FontWeight.Bold) },
                             supportingContent = { Text(item.body) },
-                            trailingContent = {
-                                if (!item.read) {
-                                    Text(
-                                        "NEW",
-                                        color = MaterialTheme.colorScheme.primary,
-                                        style = MaterialTheme.typography.labelSmall,
-                                    )
-                                }
-                            },
+                            trailingContent = { if (!item.read) Text("NEW", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall) },
                         )
                         if (!item.read) {
                             TextButton(
                                 onClick = {
                                     scope.launch {
                                         runCatching { repository.markRead(item.id) }
-                                            .onSuccess {
-                                                entries =
-                                                    entries.map { current ->
-                                                        if (current.id ==
-                                                            item.id
-                                                        ) {
-                                                            current.copy(read = true)
-                                                        } else {
-                                                            current
-                                                        }
-                                                    }
-                                            }.onFailure { error = "This notification could not be marked as read." }
+                                            .onSuccess { entries = entries.map { current -> if (current.id == item.id) current.copy(read = true) else current } }
+                                            .onFailure { error = "This notification could not be marked as read." }
                                     }
                                 },
                                 modifier = Modifier.padding(start = 8.dp, bottom = 4.dp),

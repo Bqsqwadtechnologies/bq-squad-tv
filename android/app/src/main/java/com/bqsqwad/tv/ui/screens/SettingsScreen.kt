@@ -62,7 +62,6 @@ fun SettingsScreen(
 ) {
     val uriHandler = LocalUriHandler.current
     var confirmLogout by remember { mutableStateOf(false) }
-
     fun open(url: String) {
         runCatching { uriHandler.openUri(url) }
     }
@@ -88,12 +87,7 @@ fun SettingsScreen(
         SettingsSection("Appearance & Theme") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ThemeOption(Icons.Default.Laptop, "System Default", "Auto day/night", themeMode == "system") { onThemeModeChange("system") }
-                ThemeOption(
-                    Icons.Default.LightMode,
-                    "Clean Daylight",
-                    "Crisp white mode",
-                    themeMode == "light",
-                ) { onThemeModeChange("light") }
+                ThemeOption(Icons.Default.LightMode, "Clean Daylight", "Crisp white mode", themeMode == "light") { onThemeModeChange("light") }
                 ThemeOption(Icons.Default.DarkMode, "Night Cinema", "Dark navy mode", themeMode == "dark") { onThemeModeChange("dark") }
             }
         }
@@ -137,12 +131,7 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.Logout,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.size(18.dp),
-                )
+                Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Log Out", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
             }
@@ -210,20 +199,10 @@ private fun ThemeOption(
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = if (selected) primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp),
-        )
+        Icon(icon, contentDescription = null, tint = if (selected) primary else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(12.dp))
         Column {
-            Text(
-                title,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) primary else MaterialTheme.colorScheme.onSurface,
-                fontSize = 14.sp,
-            )
+            Text(title, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, color = if (selected) primary else MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
             Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         }
     }

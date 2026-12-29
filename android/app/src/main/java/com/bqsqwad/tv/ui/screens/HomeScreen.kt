@@ -2,68 +2,69 @@ package com.bqsqwad.tv.ui.screens
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.lazy.LazyRow
+import com.bqsqwad.tv.ui.ads.AppAdGap
+import com.bqsqwad.tv.ui.ads.AppAds
+import com.bqsqwad.tv.ui.ads.AppVideoAdCard
+import com.bqsqwad.tv.ui.ads.rememberAppAds
+import com.bqsqwad.tv.ui.ads.videosAt
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.ChildCare
-import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.NotificationsNone
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.NotificationsNone
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.ChildCare
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.bqsqwad.tv.data.catalog.CatalogHomeResponse
 import com.bqsqwad.tv.data.catalog.CatalogRepository
 import com.bqsqwad.tv.data.catalog.ChannelSummary
 import com.bqsqwad.tv.data.catalog.isTitle
-import com.bqsqwad.tv.data.party.WatchPartyRepository
-import com.bqsqwad.tv.data.wallet.WalletRepository
-import com.bqsqwad.tv.ui.ads.AppAdGap
-import com.bqsqwad.tv.ui.ads.AppAds
-import com.bqsqwad.tv.ui.ads.AppVideoAdCard
-import com.bqsqwad.tv.ui.ads.rememberAppAds
-import com.bqsqwad.tv.ui.ads.videosAt
-import com.bqsqwad.tv.ui.components.WatchNowChip
-import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import com.bqsqwad.tv.data.party.WatchPartyRepository
+import com.bqsqwad.tv.data.wallet.WalletRepository
+import com.google.firebase.auth.FirebaseAuth
+import com.bqsqwad.tv.ui.components.WatchNowChip
 
 // Kept while the app is open so going back to Home shows the rails at once instead of
 // reloading; fresh data still loads quietly in the background.
 private object HomeCatalogCache {
     @Volatile var last: CatalogHomeResponse? = null
-
     @Volatile var balance: String? = null
 }
 
@@ -94,23 +95,8 @@ fun HomeScreen(
     var balanceText by remember { mutableStateOf(HomeCatalogCache.balance) }
     var showJoin by remember { mutableStateOf(false) }
     val signedIn = FirebaseAuth.getInstance().currentUser != null
-    val profileInitial =
-        remember {
-            (
-                FirebaseAuth
-                    .getInstance()
-                    .currentUser
-                    ?.displayName
-                    ?.trim()
-                    ?.firstOrNull()
-                    ?: FirebaseAuth
-                        .getInstance()
-                        .currentUser
-                        ?.email
-                        ?.trim()
-                        ?.firstOrNull()
-            )?.uppercaseChar() ?: 'P'
-        }
+    val profileInitial = remember { (FirebaseAuth.getInstance().currentUser?.displayName?.trim()?.firstOrNull()
+        ?: FirebaseAuth.getInstance().currentUser?.email?.trim()?.firstOrNull())?.uppercaseChar() ?: 'P' }
 
     suspend fun load() {
         // Only show the loading bar the first time; afterwards keep the rails on screen.
@@ -120,16 +106,12 @@ fun HomeScreen(
             .onSuccess {
                 catalog = it
                 HomeCatalogCache.last = it
-            }.onFailure { if (catalog == null) error = com.bqsqwad.tv.ui.ErrorMessages.TRY_AGAIN }
+            }
+            .onFailure { if (catalog == null) error = com.bqsqwad.tv.ui.ErrorMessages.TRY_AGAIN }
         loading = false
         if (FirebaseAuth.getInstance().currentUser != null) {
             runCatching { WalletRepository().wallet() }.getOrNull()?.let { w ->
-                val symbol =
-                    runCatching {
-                        java.util.Currency
-                            .getInstance(w.currency)
-                            .symbol
-                    }.getOrDefault(w.currency + " ")
+                val symbol = runCatching { java.util.Currency.getInstance(w.currency).symbol }.getOrDefault(w.currency + " ")
                 val text = symbol + String.format(java.util.Locale.US, "%,.2f", w.balanceMinor / 100.0)
                 balanceText = text
                 HomeCatalogCache.balance = text
@@ -137,9 +119,7 @@ fun HomeScreen(
         }
     }
 
-    fun refresh() {
-        scope.launch { load() }
-    }
+    fun refresh() { scope.launch { load() } }
 
     // Opens at once with what is already known, then keeps itself fresh in the background.
     LaunchedEffect(Unit) {
@@ -157,6 +137,7 @@ fun HomeScreen(
     }
 
     val brandBlue = Color(0xFF1D4ED8)
+
 
     Column(
         Modifier
@@ -187,11 +168,10 @@ fun HomeScreen(
                 }
                 IconButton(
                     onClick = onProfile,
-                    modifier =
-                        Modifier
-                            .size(40.dp)
-                            .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                            .clip(CircleShape),
+                    modifier = Modifier
+                        .size(40.dp)
+                        .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                        .clip(CircleShape),
                 ) {
                     Box(
                         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), CircleShape),
@@ -247,19 +227,9 @@ fun HomeScreen(
             ) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.AutoAwesome,
-                            contentDescription = null,
-                            tint = Color(0xFFFDE047),
-                            modifier = Modifier.size(16.dp),
-                        )
+                        Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color(0xFFFDE047), modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(
-                            "WELCOME TO BQ SQWAD TV",
-                            color = Color(0xFFFDE047),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
+                        Text("WELCOME TO BQ SQWAD TV", color = Color(0xFFFDE047), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.height(10.dp))
                     Text(
@@ -294,14 +264,7 @@ fun HomeScreen(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                KpiCard(
-                    "WATCH TIME",
-                    if (signedIn) "History" else "Sign in",
-                    "Streaming time",
-                    Icons.Default.PlayArrow,
-                    Modifier.weight(1f),
-                    onHistory,
-                )
+                KpiCard("WATCH TIME", if (signedIn) "History" else "Sign in", "Streaming time", Icons.Default.PlayArrow, Modifier.weight(1f), onHistory)
                 KpiCard("BALANCE", balanceText ?: "—", "Wallet balance", Icons.Default.AccountBalanceWallet, Modifier.weight(1f), onWallet)
             }
 
@@ -325,20 +288,11 @@ fun HomeScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
             ) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Default.Groups,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(28.dp),
-                    )
+                    Icon(Icons.Default.Groups, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Join a Watch Party", fontWeight = FontWeight.Bold)
-                        Text(
-                            "Enter the room code a friend shared",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Text("Enter the room code a friend shared", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text("Join ›", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
@@ -389,14 +343,9 @@ fun HomeScreen(
                     CatalogRail("Channels", c.channels, openItem, onSeeAll = onLive, ads = ads, row = 5, rows = rows)
                     CatalogRail("Replays", c.replays, openItem)
                     if (
-                        c.featuredContent.isEmpty() &&
-                        c.newArrivals.isEmpty() &&
-                        c.liveNow.isEmpty() &&
-                        c.startingSoon.isEmpty() &&
-                        c.channels.isEmpty() &&
-                        c.replays.isEmpty() &&
-                        c.continueWatching.isEmpty() &&
-                        c.trending.isEmpty()
+                        c.featuredContent.isEmpty() && c.newArrivals.isEmpty() && c.liveNow.isEmpty() &&
+                        c.startingSoon.isEmpty() && c.channels.isEmpty() && c.replays.isEmpty() &&
+                        c.continueWatching.isEmpty() && c.trending.isEmpty()
                     ) {
                         Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp)) {
                             Column(Modifier.padding(20.dp)) {
@@ -435,13 +384,7 @@ private fun KpiCard(
     ) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    label,
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Box(
                     Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
                     contentAlignment = Alignment.Center,
@@ -457,23 +400,14 @@ private fun KpiCard(
 }
 
 @Composable
-private fun SectionHeader(
-    title: String,
-    small: Boolean = false,
-    onSeeAll: (() -> Unit)? = null,
-) {
+private fun SectionHeader(title: String, small: Boolean = false, onSeeAll: (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = if (small) 4.dp else 22.dp, bottom = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (small) {
-            Text(
-                title,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
@@ -502,29 +436,13 @@ private fun TrendingGrid(
                     ) {
                         Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).background(MaterialTheme.colorScheme.surfaceVariant)) {
                             if (!item.posterUrl.isNullOrBlank()) {
-                                AsyncImage(
-                                    model = item.posterUrl,
-                                    contentDescription = item.title,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop,
-                                )
+                                AsyncImage(model = item.posterUrl, contentDescription = item.title, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                             }
                             Box(
-                                Modifier
-                                    .align(
-                                        Alignment.TopStart,
-                                    ).padding(8.dp)
-                                    .size(28.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(Color.White),
+                                Modifier.align(Alignment.TopStart).padding(8.dp).size(28.dp).clip(RoundedCornerShape(8.dp)).background(Color.White),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text(
-                                    "#${rowIndex * 2 + i + 1}",
-                                    color = Color(0xFF1D4ED8),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Black,
-                                )
+                                Text("#${rowIndex * 2 + i + 1}", color = Color(0xFF1D4ED8), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Black)
                             }
                             Column(
                                 Modifier
@@ -533,13 +451,7 @@ private fun TrendingGrid(
                                     .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f))))
                                     .padding(10.dp),
                             ) {
-                                Text(
-                                    item.title,
-                                    color = Color.White,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                )
+                                Text(item.title, color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1)
                                 Text(item.category, color = Color(0xFFCBD5E1), style = MaterialTheme.typography.labelSmall, maxLines = 1)
                                 if (item.isLive) Text("● LIVE", color = Color(0xFFFF5368), style = MaterialTheme.typography.labelSmall)
                             }
@@ -553,10 +465,7 @@ private fun TrendingGrid(
 }
 
 @Composable
-private fun JoinPartyDialog(
-    onDismiss: () -> Unit,
-    onFound: (String) -> Unit,
-) {
+private fun JoinPartyDialog(onDismiss: () -> Unit, onFound: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     val repo = remember { WatchPartyRepository() }
     var code by remember { mutableStateOf("") }
@@ -577,12 +486,7 @@ private fun JoinPartyDialog(
                 )
                 message?.let {
                     Spacer(Modifier.height(8.dp))
-                    Text(
-                        it,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Start,
-                    )
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Start)
                 }
             }
         },
@@ -596,11 +500,10 @@ private fun JoinPartyDialog(
                         runCatching { repo.findPartyIdByCode(code) }
                             .onSuccess { onFound(it) }
                             .onFailure {
-                                message =
-                                    when (it) {
-                                        is com.bqsqwad.tv.data.party.PartyException -> it.message
-                                        else -> "Could not reach BQ SQWAD TV. Check your connection and try again."
-                                    }
+                                message = when (it) {
+                                    is com.bqsqwad.tv.data.party.PartyException -> it.message
+                                    else -> "Could not reach BQ SQWAD TV. Check your connection and try again."
+                                }
                             }
                         busy = false
                     }

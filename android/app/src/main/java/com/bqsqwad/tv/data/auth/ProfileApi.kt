@@ -7,20 +7,11 @@ import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
-data class WebAccountStatus(
-    val uid: String = "",
-    val emailVerified: Boolean = false,
-    val profileComplete: Boolean = false,
-)
+data class WebAccountStatus(val uid: String = "", val emailVerified: Boolean = false, val profileComplete: Boolean = false)
 
-data class LegalAcceptanceRequest(
-    val audience: String = "public",
-    val acceptedSlugs: List<String>,
-)
+data class LegalAcceptanceRequest(val audience: String = "public", val acceptedSlugs: List<String>)
 
-data class LegalAcceptanceResponse(
-    val accepted: Boolean,
-)
+data class LegalAcceptanceResponse(val accepted: Boolean)
 
 data class LegalPageStatus(
     val slug: String,
@@ -99,6 +90,7 @@ data class ThemePreferenceSaveResponse(
     val themeMode: String,
 )
 
+
 data class GoogleAuthConfigResponse(
     val googleClientId: String = "",
 )
@@ -122,9 +114,7 @@ data class AndroidVersionStatus(
 
 interface ProfileApi {
     @GET("v1/auth/web/me")
-    suspend fun webAccount(
-        @Header("Authorization") bearerToken: String,
-    ): WebAccountStatus
+    suspend fun webAccount(@Header("Authorization") bearerToken: String): WebAccountStatus
 
     @GET("v1/profile/country")
     suspend fun profileCountry(
@@ -138,9 +128,7 @@ interface ProfileApi {
     suspend fun googleAuthConfig(): GoogleAuthConfigResponse
 
     @GET("v1/pages/{slug}")
-    suspend fun publicLegalPage(
-        @Path("slug") slug: String,
-    ): PublicLegalPageResponse
+    suspend fun publicLegalPage(@Path("slug") slug: String): PublicLegalPageResponse
 
     @GET("v1/legal/status")
     suspend fun legalStatus(

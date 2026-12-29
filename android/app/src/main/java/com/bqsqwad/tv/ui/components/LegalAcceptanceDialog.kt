@@ -100,12 +100,7 @@ fun LegalAcceptanceDialog(
                         current.body.replace("**", "").lines().forEach { line ->
                             val heading = line.trimStart('#').trim()
                             if (line.startsWith("#")) {
-                                Text(
-                                    heading,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
-                                )
+                                Text(heading, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
                             } else {
                                 Text(line, style = MaterialTheme.typography.bodyMedium)
                             }

@@ -9,11 +9,10 @@ fun BqSqwadTheme(
     themeMode: String = "system",
     content: @Composable () -> Unit,
 ) {
-    val darkTheme =
-        when (themeMode) {
-            "light" -> false
-            "dark" -> true
-            else -> isSystemInDarkTheme()
-        }
+    val darkTheme = when (themeMode) {
+        "light" -> false
+        "dark" -> true
+        else -> isSystemInDarkTheme()
+    }
     BqSqwadTvTheme(darkTheme = darkTheme, content = content)
 }

@@ -26,10 +26,7 @@ data class PartyParticipant(
     val lastHeartbeat: String? = null,
 )
 
-data class PartySponsor(
-    val payerUid: String,
-    val payerName: String,
-)
+data class PartySponsor(val payerUid: String, val payerName: String)
 
 data class PartyQueueItem(
     val id: String,
@@ -89,17 +86,10 @@ data class PartyState(
     val titleKey: String get() = contentAssetId ?: channelId
 }
 
-data class SearchTitle(
-    val id: String,
-    val title: String,
-    val posterUrl: String?,
-)
+data class SearchTitle(val id: String, val title: String, val posterUrl: String?)
 
 /** A party request the server refused, with copy that is safe to show. */
-class PartyException(
-    message: String,
-    val code: String?,
-) : Exception(message)
+class PartyException(message: String, val code: String?) : Exception(message)
 
 /** The same watch-party API the website uses. */
 class WatchPartyRepository {
@@ -113,12 +103,7 @@ class WatchPartyRepository {
     private val base = BuildConfig.API_BASE_URL.trimEnd('/') + "/"
     private val json = "application/json".toMediaType()
 
-    val currentUid: String get() =
-        FirebaseAuth
-            .getInstance()
-            .currentUser
-            ?.uid
-            .orEmpty()
+    val currentUid: String get() = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
 
     private suspend fun bearer(): String? {
         val user = FirebaseAuth.getInstance().currentUser ?: return null
@@ -175,12 +160,7 @@ class WatchPartyRepository {
     suspend fun findPartyIdByCode(code: String): String {
         val clean = code.uppercase().filter { it.isLetterOrDigit() }
         if (clean.length < 4) throw PartyException("Enter the room code your friend shared with you.", "BAD_CODE")
-        val url =
-            (base + "v1/watch-parties")
-                .toHttpUrl()
-                .newBuilder()
-                .addQueryParameter("code", clean)
-                .build()
+        val url = (base + "v1/watch-parties").toHttpUrl().newBuilder().addQueryParameter("code", clean).build()
         val body = send(Request.Builder().url(url).get())
         return body.optString("id").ifBlank { body.optString("partyId") }.ifBlank {
             throw PartyException("No active watch party found with this room code.", "ROOM_NOT_FOUND")
@@ -191,10 +171,7 @@ class WatchPartyRepository {
      * Blocks the person who wrote [messageId] in this room. The block is stored on the server
      * under this account, so it also applies on the website (and the other way round).
      */
-    suspend fun blockChatSender(
-        partyId: String,
-        messageId: String,
-    ): String {
+    suspend fun blockChatSender(partyId: String, messageId: String): String {
         val body =
             JSONObject()
                 .put("kind", "party_chat")
@@ -218,10 +195,8 @@ class WatchPartyRepository {
 
     suspend fun presence(partyId: String) = action(partyId, JSONObject().put("action", "heartbeat"))
 
-    suspend fun chat(
-        partyId: String,
-        message: String,
-    ) = action(partyId, JSONObject().put("action", "chat").put("message", message))
+    suspend fun chat(partyId: String, message: String) =
+        action(partyId, JSONObject().put("action", "chat").put("message", message))
 
     /** Sends a recorded voice note (AAC in MP4, up to 60 seconds) to the room's chat. */
     suspend fun voiceNote(
@@ -251,54 +226,37 @@ class WatchPartyRepository {
             }
         }
 
-    suspend fun sync(
-        partyId: String,
-        playing: Boolean,
-        seconds: Double,
-    ) = action(
-        partyId,
-        JSONObject()
-            .put("action", "sync")
-            .put("playbackState", if (playing) "playing" else "paused")
-            .put("currentTime", seconds.coerceAtLeast(0.0)),
-    )
+    suspend fun sync(partyId: String, playing: Boolean, seconds: Double) =
+        action(
+            partyId,
+            JSONObject()
+                .put("action", "sync")
+                .put("playbackState", if (playing) "playing" else "paused")
+                .put("currentTime", seconds.coerceAtLeast(0.0)),
+        )
 
-    suspend fun sponsor(
-        partyId: String,
-        targetUids: List<String>,
-        pay: Boolean,
-    ) = action(
-        partyId,
-        JSONObject().put("action", if (pay) "sponsor" else "unsponsor").put("targetUids", JSONArray(targetUids)),
-    )
+    suspend fun sponsor(partyId: String, targetUids: List<String>, pay: Boolean) =
+        action(
+            partyId,
+            JSONObject().put("action", if (pay) "sponsor" else "unsponsor").put("targetUids", JSONArray(targetUids)),
+        )
 
-    suspend fun setControl(
-        partyId: String,
-        targetUid: String,
-        allow: Boolean,
-    ) = action(partyId, JSONObject().put("action", "set_control").put("targetUid", targetUid).put("canControl", allow))
+    suspend fun setControl(partyId: String, targetUid: String, allow: Boolean) =
+        action(partyId, JSONObject().put("action", "set_control").put("targetUid", targetUid).put("canControl", allow))
 
-    suspend fun kick(
-        partyId: String,
-        targetUid: String,
-    ) = action(partyId, JSONObject().put("action", "kick").put("targetUid", targetUid))
+    suspend fun kick(partyId: String, targetUid: String) =
+        action(partyId, JSONObject().put("action", "kick").put("targetUid", targetUid))
 
     suspend fun end(partyId: String) = action(partyId, JSONObject().put("action", "end"))
 
-    suspend fun queueAdd(
-        partyId: String,
-        contentAssetId: String,
-    ) = action(partyId, JSONObject().put("action", "queue_add").put("contentAssetId", contentAssetId))
+    suspend fun queueAdd(partyId: String, contentAssetId: String) =
+        action(partyId, JSONObject().put("action", "queue_add").put("contentAssetId", contentAssetId))
 
-    suspend fun queueRemove(
-        partyId: String,
-        itemId: String,
-    ) = action(partyId, JSONObject().put("action", "queue_remove").put("itemId", itemId))
+    suspend fun queueRemove(partyId: String, itemId: String) =
+        action(partyId, JSONObject().put("action", "queue_remove").put("itemId", itemId))
 
-    suspend fun queuePlay(
-        partyId: String,
-        itemId: String,
-    ) = action(partyId, JSONObject().put("action", "queue_play").put("itemId", itemId))
+    suspend fun queuePlay(partyId: String, itemId: String) =
+        action(partyId, JSONObject().put("action", "queue_play").put("itemId", itemId))
 
     /** Movies, series and videos matching [query], for Up next. */
     suspend fun searchTitles(query: String): List<SearchTitle> {
@@ -331,25 +289,14 @@ class WatchPartyRepository {
         return action(partyId, body)
     }
 
-    suspend fun callMute(
-        partyId: String,
-        targetUid: String,
-        muted: Boolean,
-    ) = action(partyId, JSONObject().put("action", "call_mute").put("targetUid", targetUid).put("muted", muted))
+    suspend fun callMute(partyId: String, targetUid: String, muted: Boolean) =
+        action(partyId, JSONObject().put("action", "call_mute").put("targetUid", targetUid).put("muted", muted))
 
-    suspend fun signal(
-        partyId: String,
-        targetUid: String,
-        kind: String,
-        sdp: String,
-    ) = action(
-        partyId,
-        JSONObject()
-            .put("action", "signal")
-            .put("targetUid", targetUid)
-            .put("kind", kind)
-            .put("sdp", sdp),
-    )
+    suspend fun signal(partyId: String, targetUid: String, kind: String, sdp: String) =
+        action(
+            partyId,
+            JSONObject().put("action", "signal").put("targetUid", targetUid).put("kind", kind).put("sdp", sdp),
+        )
 
     suspend fun signals(partyId: String): List<Triple<String, String, String>> {
         val list = action(partyId, JSONObject().put("action", "signals")).optJSONArray("messages") ?: JSONArray()
@@ -403,13 +350,10 @@ class WatchPartyRepository {
                         )
                     },
                 sponsors =
-                    sponsors
-                        .keys()
-                        .asSequence()
-                        .mapNotNull { uid ->
-                            val s = sponsors.optJSONObject(uid) ?: return@mapNotNull null
-                            uid to PartySponsor(s.optString("payerUid"), s.optString("payerName", "Viewer"))
-                        }.toMap(),
+                    sponsors.keys().asSequence().mapNotNull { uid ->
+                        val s = sponsors.optJSONObject(uid) ?: return@mapNotNull null
+                        uid to PartySponsor(s.optString("payerUid"), s.optString("payerName", "Viewer"))
+                    }.toMap(),
                 queue =
                     (0 until queue.length()).mapNotNull { i ->
                         val q = queue.optJSONObject(i) ?: return@mapNotNull null

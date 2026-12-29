@@ -116,10 +116,7 @@ class PartyCall internal constructor(
 
     fun leave() = leaveAction()
 
-    fun hostMute(
-        uid: String,
-        mute: Boolean,
-    ) = hostMuteAction(uid, mute)
+    fun hostMute(uid: String, mute: Boolean) = hostMuteAction(uid, mute)
 
     fun toggleMuteForMe(uid: String) {
         val muted = !(mutedForMe[uid] ?: false)
@@ -377,13 +374,7 @@ fun CallFace(
                 "Can't connect",
                 color = Color.White,
                 fontSize = 10.sp,
-                modifier =
-                    Modifier
-                        .align(
-                            Alignment.TopCenter,
-                        ).padding(4.dp)
-                        .background(Color(0xAA7F1D1D), RoundedCornerShape(6.dp))
-                        .padding(horizontal = 4.dp),
+                modifier = Modifier.align(Alignment.TopCenter).padding(4.dp).background(Color(0xAA7F1D1D), RoundedCornerShape(6.dp)).padding(horizontal = 4.dp),
             )
         }
         if (!isMe) {
@@ -424,14 +415,7 @@ fun CallButtons(
         if (!call.inCall) {
             PillButton(
                 icon = Icons.Filled.Videocam,
-                label =
-                    if (call.joining) {
-                        "Joining…"
-                    } else if (inCallCount > 0) {
-                        "Join call ($inCallCount)"
-                    } else {
-                        "Video call"
-                    },
+                label = if (call.joining) "Joining…" else if (inCallCount > 0) "Join call ($inCallCount)" else "Video call",
                 background = PartyGold,
                 content = Color(0xFF1A1300),
                 enabled = !call.joining,

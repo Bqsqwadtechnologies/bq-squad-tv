@@ -1,43 +1,45 @@
 package com.bqsqwad.tv.ui.screens
+import com.bqsqwad.tv.ui.ErrorMessages
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items as listItems
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.ui.unit.Dp
 import coil.compose.AsyncImage
-import com.bqsqwad.tv.data.catalog.CatalogHomeResponse
-import com.bqsqwad.tv.data.catalog.CatalogRepository
-import com.bqsqwad.tv.data.catalog.ChannelSummary
-import com.bqsqwad.tv.ui.ErrorMessages
 import com.bqsqwad.tv.ui.ads.AppAdGap
 import com.bqsqwad.tv.ui.ads.AppBannerPlace
 import com.bqsqwad.tv.ui.ads.AppVideoAdCard
 import com.bqsqwad.tv.ui.ads.bannersAt
 import com.bqsqwad.tv.ui.ads.rememberAppAds
 import com.bqsqwad.tv.ui.ads.videosAt
+import com.bqsqwad.tv.data.catalog.CatalogHomeResponse
+import com.bqsqwad.tv.data.catalog.CatalogRepository
+import com.bqsqwad.tv.data.catalog.ChannelSummary
 import com.bqsqwad.tv.ui.components.SqwadAvatar
 import com.google.firebase.auth.FirebaseAuth
-import androidx.compose.foundation.lazy.grid.items as gridItems
-import androidx.compose.foundation.lazy.items as listItems
 
 @Composable
 fun LiveTvScreen(onChannel: (String) -> Unit) {
@@ -76,7 +78,6 @@ fun LiveTvScreen(onChannel: (String) -> Unit) {
                     val channels = (catalog?.liveNow.orEmpty() + catalog?.channels.orEmpty()).distinctBy { it.id }
                     // Ad places: top, after 5 channels, bottom.
                     val gaps = if (channels.size > 5) listOf(0, 1, 2) else listOf(0, 2)
-
                     fun banners(gap: Int) {
                         val current = ads ?: return
                         current.bannersAt(gap, gaps).forEach { spot ->
@@ -126,10 +127,7 @@ fun LibraryScreen(onItem: (ChannelSummary) -> Unit = {}) {
             selected == "All" ||
                 channel.category.equals(selected, ignoreCase = true) ||
                 (selected == "Movies" && channel.category.contains("movie", ignoreCase = true)) ||
-                (
-                    selected == "Series" &&
-                        (channel.category.contains("series", ignoreCase = true) || channel.category.contains("episode", ignoreCase = true))
-                )
+                (selected == "Series" && (channel.category.contains("series", ignoreCase = true) || channel.category.contains("episode", ignoreCase = true)))
         }
 
     Column(Modifier.fillMaxSize().padding(start = 18.dp, end = 18.dp, top = 18.dp)) {
@@ -177,7 +175,6 @@ fun LibraryScreen(onItem: (ChannelSummary) -> Unit = {}) {
                     val groups = titles.chunked(6)
                     val gaps = listOf(0) + (1 until groups.size.coerceAtMost(4)).toList() + listOf(4)
                     val rows = (0 until groups.size.coerceAtMost(3)).toList()
-
                     fun banners(gap: Int) {
                         val current = ads ?: return
                         current.bannersAt(gap, gaps).forEach { spot ->
@@ -186,7 +183,6 @@ fun LibraryScreen(onItem: (ChannelSummary) -> Unit = {}) {
                             }
                         }
                     }
-
                     fun videos(
                         row: Int,
                         at: String,
@@ -239,13 +235,7 @@ fun AccountScreen(
         Spacer(Modifier.height(12.dp))
         Text(user?.displayName ?: "Viewer", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)) {
-            Text(
-                "Viewer",
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-            )
+            Text("Viewer", modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
         }
         Text(user?.email ?: "Signed in", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(20.dp))
@@ -255,17 +245,9 @@ fun AccountScreen(
         ProfileAction("Watch history", "Recent viewing sessions", onHistory)
         ProfileAction("Notifications", "Account and programme updates", onNotifications)
         ProfileAction("Terms of service", "Platform terms and conditions", { uriHandler.openUri("https://tv.bqsqwad.com/legal/terms") })
-        ProfileAction("Privacy notice", "Privacy policy and personal data notice", {
-            uriHandler.openUri("https://tv.bqsqwad.com/legal/privacy-policy")
-        })
-        ProfileAction(
-            "Account deletion",
-            "Permanently delete account and data",
-            { uriHandler.openUri("https://tv.bqsqwad.com/account-deletion") },
-        )
-        ProfileAction("Advertise with us", "Place ads on BQ SQWAD TV (opens the website)", {
-            uriHandler.openUri("https://tv.bqsqwad.com/advertise")
-        })
+        ProfileAction("Privacy notice", "Privacy policy and personal data notice", { uriHandler.openUri("https://tv.bqsqwad.com/legal/privacy-policy") })
+        ProfileAction("Account deletion", "Permanently delete account and data", { uriHandler.openUri("https://tv.bqsqwad.com/account-deletion") })
+        ProfileAction("Advertise with us", "Place ads on BQ SQWAD TV (opens the website)", { uriHandler.openUri("https://tv.bqsqwad.com/advertise") })
         ProfileAction("Help & support", "Get help with your account", { uriHandler.openUri("https://tv.bqsqwad.com/help") })
         ProfileAction("About BQ SQWAD TV", "Bq Sqwad Technologies", { uriHandler.openUri("https://tv.bqsqwad.com/about") })
         ProfileAction("Settings", "Playback and notifications", onSettings)
@@ -332,8 +314,7 @@ private fun ChannelListCard(
                 Text(channel.title, fontWeight = FontWeight.Bold)
                 Text(channel.category, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
-            com.bqsqwad.tv.ui.components
-                .WatchNowChip(live = channel.isLive)
+            com.bqsqwad.tv.ui.components.WatchNowChip(live = channel.isLive)
         }
     }
 }
@@ -352,12 +333,7 @@ fun DownloadsScreen(
             Modifier.size(96.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(28.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                "↓",
-                color = MaterialTheme.colorScheme.secondary,
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Black,
-            )
+            Text("↓", color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Black)
         }
         Spacer(Modifier.height(20.dp))
         Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)) {
@@ -412,12 +388,8 @@ private fun LibraryCard(
                 )
             } else {
                 Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(3f / 4f)
-                        .background(
-                            Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.surfaceVariant)),
-                        ),
+                    Modifier.fillMaxWidth().aspectRatio(3f / 4f)
+                        .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.surfaceVariant))),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text("BQ SQWAD TV", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Black)
@@ -425,15 +397,9 @@ private fun LibraryCard(
             }
             Column(Modifier.padding(10.dp)) {
                 Text(channel.title, maxLines = 2, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text(
-                    channel.category,
-                    maxLines = 1,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                Text(channel.category, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(6.dp))
-                com.bqsqwad.tv.ui.components
-                    .WatchNowChip(live = channel.isLive)
+                com.bqsqwad.tv.ui.components.WatchNowChip(live = channel.isLive)
             }
         }
     }

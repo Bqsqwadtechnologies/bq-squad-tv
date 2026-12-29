@@ -1,25 +1,26 @@
 package com.bqsqwad.tv.ui.screens
+import com.bqsqwad.tv.ui.ErrorMessages
+
 import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.bqsqwad.tv.data.currency.CurrencyFormatter
 import com.bqsqwad.tv.data.wallet.*
-import com.bqsqwad.tv.ui.ErrorMessages
+import com.bqsqwad.tv.data.currency.CurrencyFormatter
 import kotlinx.coroutines.launch
 
 @Composable
@@ -109,11 +110,7 @@ fun WalletScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(16.dp))
             Text("Recent activity", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (ledger.isEmpty() && !loading) {
-                Text(
-                    "No wallet activity yet.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                Text("No wallet activity yet.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }
         }
         itemsIndexed(ledger, key = { index, entry -> index.toString() + ":" + entry.id }) { _, entry ->
@@ -173,8 +170,7 @@ private fun BalanceCard(
             if (w.dailySpendLimitMinor != null) {
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Daily limit " + money(w.dailySpendLimitMinor, w.currency) + " • spent today " +
-                        money(w.spentTodayMinor ?: 0, w.currency),
+                    "Daily limit " + money(w.dailySpendLimitMinor, w.currency) + " • spent today " + money(w.spentTodayMinor ?: 0, w.currency),
                     color = Color.White.copy(alpha = 0.85f),
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -190,28 +186,16 @@ private fun BalanceCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        "ACCOUNT ID",
-                        color = Color.White.copy(alpha = 0.8f),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                    )
+                    Text("ACCOUNT ID", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                     Text(accountId, color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    wallet?.countryCode?.let {
-                        Text("Account country: $it", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
-                    }
+                    wallet?.countryCode?.let { Text("Account country: $it", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall) }
                 }
                 Surface(
                     onClick = { onCopyId(accountId) },
                     shape = RoundedCornerShape(50),
                     color = Color.White,
                 ) {
-                    Text(
-                        "Copy ID",
-                        color = BqBlue,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                    )
+                    Text("Copy ID", color = BqBlue, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp))
                 }
             }
         }

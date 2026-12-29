@@ -35,7 +35,7 @@ private fun BqStatusScreen(
             Image(
                 painter = painterResource(id = R.drawable.bq_sqwad_tv_mark),
                 contentDescription = "BQ SQWAD TV",
-                modifier = Modifier.size(56.dp),
+                modifier = Modifier.size(56.dp)
             )
             Spacer(Modifier.height(18.dp))
             Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -59,13 +59,7 @@ fun MaintenanceScreen(onRetry: () -> Unit) =
 
 @Composable
 fun NotAvailableScreen(onRetry: () -> Unit) =
-    BqStatusScreen(
-        "Not available",
-        "This channel or title isn't available right now.",
-        Icons.Default.Public,
-        "Explore other channels",
-        onRetry,
-    )
+    BqStatusScreen("Not available", "This channel or title isn't available right now.", Icons.Default.Public, "Explore other channels", onRetry)
 
 @Composable
 fun AgeRestrictedScreen(onDismiss: () -> Unit) =

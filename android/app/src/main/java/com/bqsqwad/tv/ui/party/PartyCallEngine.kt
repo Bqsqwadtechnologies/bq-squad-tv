@@ -69,10 +69,7 @@ class PartyCallEngine(
                 .createIceServer(),
         )
 
-    fun start(
-        withVideo: Boolean,
-        ice: JSONArray,
-    ) {
+    fun start(withVideo: Boolean, ice: JSONArray) {
         PeerConnectionFactory.initialize(
             PeerConnectionFactory.InitializationOptions.builder(context.applicationContext).createInitializationOptions(),
         )
@@ -149,10 +146,7 @@ class PartyCallEngine(
 
     val hasCamera: Boolean get() = videoTrack != null
 
-    fun muteForMe(
-        uid: String,
-        muted: Boolean,
-    ) {
+    fun muteForMe(uid: String, muted: Boolean) {
         remoteAudio[uid]?.setVolume(if (muted) 0.0 else 1.0)
     }
 
@@ -233,10 +227,7 @@ class PartyCallEngine(
         withTimeoutOrNull(3_000) { gathered[uid]?.await() }
     }
 
-    private suspend fun create(
-        pc: PeerConnection,
-        offer: Boolean,
-    ): SessionDescription =
+    private suspend fun create(pc: PeerConnection, offer: Boolean): SessionDescription =
         suspendCancellableCoroutine { cont ->
             val observer =
                 object : SdpObserver {
@@ -283,11 +274,7 @@ class PartyCallEngine(
         repo.signal(partyId, uid, "offer", pc.localDescription?.description.orEmpty())
     }
 
-    private suspend fun handle(
-        from: String,
-        kind: String,
-        sdp: String,
-    ) {
+    private suspend fun handle(from: String, kind: String, sdp: String) {
         when (kind) {
             "bye" -> closePeer(from)
             "offer" -> {

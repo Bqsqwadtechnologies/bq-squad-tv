@@ -19,17 +19,16 @@ class NotificationsRepository {
         require(!BuildConfig.API_BASE_URL.contains(".invalid")) {
             "The account service is not configured."
         }
-        Retrofit
-            .Builder()
+        Retrofit.Builder()
             .baseUrl(BuildConfig.API_BASE_URL.trimEnd('/') + "/")
             .client(
-                OkHttpClient
-                    .Builder()
+                OkHttpClient.Builder()
                     .addInterceptor(FirebaseAppCheckInterceptor())
                     .connectTimeout(15, TimeUnit.SECONDS)
                     .readTimeout(20, TimeUnit.SECONDS)
                     .build(),
-            ).addConverterFactory(MoshiConverterFactory.create(Moshi.Builder().add(KotlinJsonAdapterFactory()).build()))
+            )
+            .addConverterFactory(MoshiConverterFactory.create(Moshi.Builder().add(KotlinJsonAdapterFactory()).build()))
             .build()
             .create(ProfileApi::class.java)
     }

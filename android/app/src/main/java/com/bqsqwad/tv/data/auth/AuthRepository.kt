@@ -13,6 +13,7 @@ import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 data class EmailAuthResult(
@@ -72,21 +73,19 @@ class AuthRepository(
         return "Bearer " + (token ?: error("Check your connection and try again. You're still signed in."))
     }
 
-    suspend fun loadThemePreference(): String? =
-        runCatching {
-            profileApi
-                .getPreferences(currentBearerToken())
-                .themeMode
+    suspend fun loadThemePreference(): String? {
+        return runCatching {
+            profileApi.getPreferences(currentBearerToken()).themeMode
                 .takeIf { it == "system" || it == "light" || it == "dark" }
         }.getOrNull()
+    }
 
     suspend fun saveThemePreference(themeMode: String): Boolean {
         require(themeMode == "system" || themeMode == "light" || themeMode == "dark")
-        return profileApi
-            .saveThemePreference(
-                currentBearerToken(),
-                ThemePreferenceRequest(themeMode),
-            ).saved
+        return profileApi.saveThemePreference(
+            currentBearerToken(),
+            ThemePreferenceRequest(themeMode),
+        ).saved
     }
 
     private suspend fun detectCountryForCurrentAccount() {
@@ -204,37 +203,38 @@ class AuthRepository(
         profileApi.publicLegalPage("privacy-policy")
     }
 
-    suspend fun needsLegalAcceptance(): Boolean = profileApi.legalStatus(currentBearerToken(), "public").acceptanceRequired
+    suspend fun needsLegalAcceptance(): Boolean {
+        return profileApi.legalStatus(currentBearerToken(), "public").acceptanceRequired
+    }
 
     /** Every legal document the person must accept for [audience], with its full text. */
-    suspend fun legalDocuments(audience: String = "public"): List<LegalPageStatus> =
-        profileApi.legalStatus(currentBearerToken(), audience).pages
+    suspend fun legalDocuments(audience: String = "public"): List<LegalPageStatus> {
+        return profileApi.legalStatus(currentBearerToken(), audience).pages
+    }
 
-    suspend fun acceptLegalPages(
-        audience: String,
-        slugs: List<String>,
-    ): Boolean =
-        profileApi
-            .acceptLegalPages(
-                currentBearerToken(),
-                LegalAcceptanceRequest(audience = audience, acceptedSlugs = slugs),
-            ).accepted
+    suspend fun acceptLegalPages(audience: String, slugs: List<String>): Boolean {
+        return profileApi.acceptLegalPages(
+            currentBearerToken(),
+            LegalAcceptanceRequest(audience = audience, acceptedSlugs = slugs),
+        ).accepted
+    }
 
-    suspend fun acceptLegalPages(): Boolean =
-        profileApi
-            .acceptLegalPages(
-                currentBearerToken(),
-                LegalAcceptanceRequest(acceptedSlugs = listOf("terms", "privacy-policy")),
-            ).accepted
+    suspend fun acceptLegalPages(): Boolean {
+        return profileApi.acceptLegalPages(
+            currentBearerToken(),
+            LegalAcceptanceRequest(acceptedSlugs = listOf("terms", "privacy-policy")),
+        ).accepted
+    }
 
     suspend fun completeProfile(
         dateOfBirth: String,
         parentalPin: String?,
-    ): CompleteProfileResponse =
-        profileApi.completeProfile(
+    ): CompleteProfileResponse {
+        return profileApi.completeProfile(
             currentBearerToken(),
             CompleteProfileRequest(dateOfBirth = dateOfBirth, parentalPin = parentalPin),
         )
+    }
 
     fun signOut() = auth.signOut()
 }

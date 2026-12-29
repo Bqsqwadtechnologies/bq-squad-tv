@@ -1,16 +1,17 @@
 package com.bqsqwad.tv.ui.screens
+import com.bqsqwad.tv.ui.ErrorMessages
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.bqsqwad.tv.data.auth.AuthRepository
-import com.bqsqwad.tv.ui.ErrorMessages
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -75,13 +76,10 @@ fun ProfileSetupScreen(
             }
         }
         Button(
-            enabled =
-                !busy &&
-                    (!needsLegalConsent || legalAccepted) &&
-                    (
-                        profileAlreadyComplete ||
-                            (dob.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && (pin.isBlank() || pin.length in 4..6))
-                    ),
+            enabled = !busy && (!needsLegalConsent || legalAccepted) && (
+                profileAlreadyComplete ||
+                    (dob.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) && (pin.isBlank() || pin.length in 4..6))
+            ),
             onClick = {
                 scope.launch {
                     busy = true

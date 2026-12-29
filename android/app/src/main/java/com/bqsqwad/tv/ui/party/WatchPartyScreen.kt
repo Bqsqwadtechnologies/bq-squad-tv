@@ -199,41 +199,23 @@ fun WatchPartyScreen(
         onDispose { activity?.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE) }
     }
 
-    fun play(
-        url: String,
-        atMs: Long,
-        autoPlay: Boolean,
-    ) {
+    fun play(url: String, atMs: Long, autoPlay: Boolean) {
         val mime =
             when (StreamFormat.kindFor(url)) {
                 StreamKind.DASH -> MimeTypes.APPLICATION_MPD
                 StreamKind.PROGRESSIVE -> MimeTypes.VIDEO_MP4
                 StreamKind.HLS -> MimeTypes.APPLICATION_M3U8
             }
-        player.setMediaItem(
-            MediaItem
-                .Builder()
-                .setUri(url)
-                .setMimeType(mime)
-                .build(),
-            atMs.coerceAtLeast(0L),
-        )
+        player.setMediaItem(MediaItem.Builder().setUri(url).setMimeType(mime).build(), atMs.coerceAtLeast(0L))
         player.prepare()
         player.playWhenReady = autoPlay
     }
 
     fun payerName(payerUid: String?): String =
-        party
-            ?.sponsors
-            ?.values
-            ?.firstOrNull { it.payerUid == payerUid }
-            ?.payerName ?: "Someone"
+        party?.sponsors?.values?.firstOrNull { it.payerUid == payerUid }?.payerName ?: "Someone"
 
     /** Starts this viewer's own stream. With [resume], it carries on from the same moment. */
-    suspend fun startStream(
-        payOwn: Boolean = false,
-        resume: Boolean = false,
-    ) {
+    suspend fun startStream(payOwn: Boolean = false, resume: Boolean = false) {
         val room = party ?: return
         if (room.channelId.isBlank()) return
         val atMs = if (resume) player.currentPosition else (room.currentTime * 1000).toLong()
@@ -277,10 +259,7 @@ fun WatchPartyScreen(
     }
 
     /** Ends the current stream and starts one billed to the right wallet, at the same moment. */
-    suspend fun switchPayer(
-        payOwn: Boolean,
-        message: String,
-    ) {
+    suspend fun switchPayer(payOwn: Boolean, message: String) {
         val current = session ?: return
         if (switching) return
         switching = true
@@ -408,10 +387,7 @@ fun WatchPartyScreen(
         }
     }
 
-    fun sendSync(
-        playNow: Boolean,
-        seconds: Double,
-    ) {
+    fun sendSync(playNow: Boolean, seconds: Double) {
         lastOwnSyncAt = System.currentTimeMillis()
         scope.launch {
             runCatching { partyRepo.sync(partyId, playNow, seconds) }
@@ -435,10 +411,7 @@ fun WatchPartyScreen(
         }
     }
 
-    fun watchLater(
-        id: String,
-        title: String,
-    ) {
+    fun watchLater(id: String, title: String) {
         scope.launch {
             runCatching { catalogRepo.setInWatchlist(id, title, true) }
                 .onSuccess { savedLater[id] = true }
@@ -702,14 +675,9 @@ fun WatchPartyScreen(
             )
             if (chatOpen) {
                 Column(Modifier.width(320.dp).fillMaxHeight().background(PartyPanel)) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
+                    Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Room chat", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        IconButton(
-                            onClick = { chatOpen = false },
-                        ) { Icon(Icons.Filled.Close, contentDescription = "Close chat", tint = Color.White) }
+                        IconButton(onClick = { chatOpen = false }) { Icon(Icons.Filled.Close, contentDescription = "Close chat", tint = Color.White) }
                     }
                     chatPanel(Modifier.weight(1f).fillMaxWidth())
                 }
@@ -721,12 +689,7 @@ fun WatchPartyScreen(
                     call.note.ifBlank { note },
                     color = Color.White,
                     fontSize = 12.sp,
-                    modifier =
-                        Modifier
-                            .padding(
-                                12.dp,
-                            ).background(Color(0xCC111827), RoundedCornerShape(10.dp))
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(12.dp).background(Color(0xCC111827), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
                 )
             }
         }
@@ -859,25 +822,12 @@ private fun PartyHeader(
     ) {
         IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White) }
         Column(Modifier.weight(1f)) {
-            Text(
-                room.title,
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-                fontSize = 17.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Text(room.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (room.status == "active") {
                     Box(Modifier.size(7.dp).clip(CircleShape).background(Color(0xFF22C55E)))
                 }
-                Text(
-                    "Room ${room.roomCode} · Host ${room.hostName}",
-                    color = Muted,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Text("Room ${room.roomCode} · Host ${room.hostName}", color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Row(
@@ -910,11 +860,7 @@ private fun StartCard(
             )
         }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x99000000), Color(0xE6050B1A)))))
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.padding(16.dp),
-        ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(16.dp)) {
             when {
                 room.status == "ended" -> Text("This watch party has ended.", color = Color.White, fontWeight = FontWeight.Bold)
                 !signedIn -> PillButton(Icons.Filled.PlayArrow, "Sign in to watch", PartyGold, Color(0xFF1A1300), onClick = onSignIn)
@@ -930,23 +876,12 @@ private fun StartCard(
                         if (busy) {
                             CircularProgressIndicator(color = Color(0xFF1A1300), strokeWidth = 3.dp, modifier = Modifier.size(30.dp))
                         } else {
-                            Icon(
-                                Icons.Filled.PlayArrow,
-                                contentDescription = "Start watching",
-                                tint = Color(0xFF1A1300),
-                                modifier = Modifier.size(40.dp),
-                            )
+                            Icon(Icons.Filled.PlayArrow, contentDescription = "Start watching", tint = Color(0xFF1A1300), modifier = Modifier.size(40.dp))
                         }
                     }
                     Text(if (busy) "Starting…" else "Start watching with the room", color = Color.White, fontWeight = FontWeight.Bold)
                     Text(
-                        if (room.playbackState ==
-                            "playing"
-                        ) {
-                            "The room is already watching — you'll join at the same moment."
-                        } else {
-                            "Turn your phone sideways for the full cinema view."
-                        },
+                        if (room.playbackState == "playing") "The room is already watching — you'll join at the same moment." else "Turn your phone sideways for the full cinema view.",
                         color = Soft,
                         fontSize = 12.sp,
                         textAlign = TextAlign.Center,
@@ -982,17 +917,8 @@ private fun MovieControls(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (landscape) {
-                    IconButton(
-                        onClick = onBack,
-                    ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White) }
-                    Text(
-                        title,
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White) }
+                    Text(title, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 } else {
                     Spacer(Modifier.weight(1f))
                 }
@@ -1011,16 +937,7 @@ private fun MovieControls(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(if (landscape) 36.dp else 22.dp),
             ) {
-                RoundButton(
-                    Icons.Filled.Replay10,
-                    "Back 10 seconds",
-                    Color.White.copy(alpha = 0.14f),
-                    Color.White,
-                    size = 44.dp,
-                    enabled = canControl,
-                ) {
-                    onSeekBy(-10_000L)
-                }
+                RoundButton(Icons.Filled.Replay10, "Back 10 seconds", Color.White.copy(alpha = 0.14f), Color.White, size = 44.dp, enabled = canControl) { onSeekBy(-10_000L) }
                 RoundButton(
                     icon = if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                     label = if (playing) "Pause" else "Play",
@@ -1030,16 +947,7 @@ private fun MovieControls(
                     enabled = canControl,
                     onClick = onTogglePlay,
                 )
-                RoundButton(
-                    Icons.Filled.Forward10,
-                    "Forward 10 seconds",
-                    Color.White.copy(alpha = 0.14f),
-                    Color.White,
-                    size = 44.dp,
-                    enabled = canControl,
-                ) {
-                    onSeekBy(10_000L)
-                }
+                RoundButton(Icons.Filled.Forward10, "Forward 10 seconds", Color.White.copy(alpha = 0.14f), Color.White, size = 44.dp, enabled = canControl) { onSeekBy(10_000L) }
             }
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp)) {
                 if (!canControl) {
@@ -1120,21 +1028,9 @@ private fun PartyTabs(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        icons[index],
-                        contentDescription = null,
-                        tint = if (on) Color(0xFF1A1300) else Soft,
-                        modifier = Modifier.size(16.dp),
-                    )
+                    Icon(icons[index], contentDescription = null, tint = if (on) Color(0xFF1A1300) else Soft, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(5.dp))
-                    Text(
-                        label,
-                        color = if (on) Color(0xFF1A1300) else Soft,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Text(label, color = if (on) Color(0xFF1A1300) else Soft, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (badges[index] > 0) CountBadge(badges[index], Modifier.align(Alignment.TopEnd))
             }
@@ -1224,12 +1120,7 @@ private fun PartyChat(
             ) {
                 QUICK_REACTIONS.forEach { emoji ->
                     Box(
-                        Modifier
-                            .clip(
-                                RoundedCornerShape(50),
-                            ).background(Card)
-                            .clickable { onSend(emoji) }
-                            .padding(horizontal = 12.dp, vertical = 5.dp),
+                        Modifier.clip(RoundedCornerShape(50)).background(Card).clickable { onSend(emoji) }.padding(horizontal = 12.dp, vertical = 5.dp),
                     ) { Text(emoji, fontSize = 18.sp) }
                 }
             }
@@ -1259,24 +1150,10 @@ private fun PartyChat(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Box(Modifier.size(10.dp).clip(CircleShape).background(Color(0xFFE11D48)))
-                        Text(
-                            "Recording ${formatClock(elapsed)} / 1:00",
-                            color = Color.White,
-                            fontSize = 13.sp,
-                            modifier = Modifier.weight(1f),
-                        )
-                        IconButton(
-                            onClick = onCancelVoice,
-                        ) { Icon(Icons.Filled.Delete, contentDescription = "Cancel voice note", tint = Soft) }
+                        Text("Recording ${formatClock(elapsed)} / 1:00", color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        IconButton(onClick = onCancelVoice) { Icon(Icons.Filled.Delete, contentDescription = "Cancel voice note", tint = Soft) }
                     }
-                    RoundButton(
-                        Icons.AutoMirrored.Filled.Send,
-                        "Send voice note",
-                        PartyGold,
-                        Color(0xFF1A1300),
-                        size = 48.dp,
-                        onClick = onSendVoice,
-                    )
+                    RoundButton(Icons.AutoMirrored.Filled.Send, "Send voice note", PartyGold, Color(0xFF1A1300), size = 48.dp, onClick = onSendVoice)
                 } else {
                     OutlinedTextField(
                         value = draft,
@@ -1296,14 +1173,7 @@ private fun PartyChat(
                         colors = darkFieldColors(),
                     )
                     if (draft.isBlank()) {
-                        RoundButton(
-                            Icons.Filled.Mic,
-                            "Record a voice note",
-                            PartyGold,
-                            Color(0xFF1A1300),
-                            size = 48.dp,
-                            onClick = onStartVoice,
-                        )
+                        RoundButton(Icons.Filled.Mic, "Record a voice note", PartyGold, Color(0xFF1A1300), size = 48.dp, onClick = onStartVoice)
                     } else {
                         RoundButton(Icons.AutoMirrored.Filled.Send, "Send", PartyGold, Color(0xFF1A1300), size = 48.dp) {
                             onSend(draft.trim())
@@ -1369,15 +1239,8 @@ private fun ChatBubble(
                         bottomStart = if (mine) 16.dp else 4.dp,
                         bottomEnd = if (mine) 4.dp else 16.dp,
                     ),
-                ).background(
-                    if (emojiOnly) {
-                        Color.Transparent
-                    } else if (mine) {
-                        PartyGold
-                    } else {
-                        Card
-                    },
-                ).padding(horizontal = if (emojiOnly) 2.dp else 12.dp, vertical = if (emojiOnly) 0.dp else 8.dp),
+                ).background(if (emojiOnly) Color.Transparent else if (mine) PartyGold else Card)
+                .padding(horizontal = if (emojiOnly) 2.dp else 12.dp, vertical = if (emojiOnly) 0.dp else 8.dp),
         ) {
             if (!mine) {
                 Text(
@@ -1392,26 +1255,13 @@ private fun ChatBubble(
             if (m.isVoice) {
                 val id = m.voiceId!!
                 val playingThis = voicePlayer.playingId == id
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.width(200.dp),
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.width(200.dp)) {
                     Box(
-                        Modifier
-                            .size(
-                                34.dp,
-                            ).clip(CircleShape)
-                            .background(if (mine) Color(0xFF1A1300) else PartyGold)
-                            .clickable { onPlay(id) },
+                        Modifier.size(34.dp).clip(CircleShape).background(if (mine) Color(0xFF1A1300) else PartyGold).clickable { onPlay(id) },
                         contentAlignment = Alignment.Center,
                     ) {
                         if (voicePlayer.loadingId == id) {
-                            CircularProgressIndicator(
-                                strokeWidth = 2.dp,
-                                color = if (mine) PartyGold else Color(0xFF1A1300),
-                                modifier = Modifier.size(16.dp),
-                            )
+                            CircularProgressIndicator(strokeWidth = 2.dp, color = if (mine) PartyGold else Color(0xFF1A1300), modifier = Modifier.size(16.dp))
                         } else {
                             Icon(
                                 if (playingThis) Icons.Filled.Pause else Icons.Filled.PlayArrow,
@@ -1502,12 +1352,7 @@ private fun PartyPeople(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(
-                            "${room.participants.size} of ${room.maxParticipants} watching",
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                        )
+                        Text("${room.participants.size} of ${room.maxParticipants} watching", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Text("Room code ${room.roomCode}", color = Soft, fontSize = 12.sp)
                     }
                     PillButton(Icons.Filled.PersonAdd, "Invite", PartyGold, Color(0xFF1A1300), onClick = onInvite)
@@ -1531,11 +1376,7 @@ private fun PartyPeople(
         items(room.participants.distinctBy { it.uid }, key = { it.uid }) { p ->
             val sponsor = room.sponsors[p.uid]
             Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Card)
-                    .padding(12.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card).padding(12.dp),
                 verticalAlignment = Alignment.Top,
             ) {
                 Box(Modifier.size(42.dp).clip(CircleShape).background(avatarColor(p.name)), contentAlignment = Alignment.Center) {
@@ -1543,38 +1384,12 @@ private fun PartyPeople(
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        p.name +
-                            if (p.uid ==
-                                uid
-                            ) {
-                                " (you)"
-                            } else {
-                                ""
-                            },
-                        color = Color.White,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Text(p.name + if (p.uid == uid) " (you)" else "", color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (p.isHost) Chip("★ Host", PartyGold)
                         if (p.inCall) Chip(if (p.micOn && !p.hostMuted) "In call · mic on" else "In call · muted", Color(0xFF34D399))
                         if (!p.isHost && room.controllerUids.contains(p.uid)) Chip("Can control", Color(0xFF93C5FD))
-                        if (sponsor !=
-                            null
-                        ) {
-                            Chip(
-                                if (sponsor.payerUid ==
-                                    uid
-                                ) {
-                                    "You pay for them"
-                                } else {
-                                    "Paid by ${sponsor.payerName}"
-                                },
-                                Color(0xFFF9A8D4),
-                            )
-                        }
+                        if (sponsor != null) Chip(if (sponsor.payerUid == uid) "You pay for them" else "Paid by ${sponsor.payerName}", Color(0xFFF9A8D4))
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         when {
@@ -1584,10 +1399,7 @@ private fun PartyPeople(
                         }
                         if (isHost && p.uid != uid) {
                             val allowed = room.controllerUids.contains(p.uid)
-                            SmallAction(
-                                if (allowed) "Take control back" else "Let them control",
-                                Color(0xFF93C5FD),
-                            ) { onAllowControl(p.uid, !allowed) }
+                            SmallAction(if (allowed) "Take control back" else "Let them control", Color(0xFF93C5FD)) { onAllowControl(p.uid, !allowed) }
                             SmallAction("Remove", Color(0xFFFCA5A5)) { onRemove(p.uid) }
                         }
                     }
@@ -1682,10 +1494,7 @@ private fun PartyUpNext(
                 trailingIcon = {
                     when {
                         searching -> CircularProgressIndicator(strokeWidth = 2.dp, color = PartyGold, modifier = Modifier.size(18.dp))
-                        query.isNotEmpty() ->
-                            IconButton(
-                                onClick = { query = "" },
-                            ) { Icon(Icons.Filled.Close, contentDescription = "Clear search") }
+                        query.isNotEmpty() -> IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, contentDescription = "Clear search") }
                     }
                 },
                 singleLine = true,
@@ -1706,23 +1515,12 @@ private fun PartyUpNext(
             }
             items(results.distinctBy { it.id }, key = { "r_" + it.id }) { t ->
                 Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Card)
-                        .padding(8.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Card).padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Poster(t.posterUrl, t.title, Modifier.width(44.dp).height(62.dp))
                     Spacer(Modifier.width(10.dp))
-                    Text(
-                        t.title,
-                        color = Color.White,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
+                    Text(t.title, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     SaveIcon(t.id, t.title)
                     if (queued.contains(t.id)) {
                         Chip("Added", Color(0xFF34D399))
@@ -1755,52 +1553,27 @@ private fun PartyUpNext(
             }
         }
         item {
-            Text(
-                "UP NEXT · ${room.queue.size}",
-                color = Muted,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(top = 6.dp),
-            )
+            Text("UP NEXT · ${room.queue.size}", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
         }
         if (room.queue.isEmpty()) {
             item {
                 Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Card)
-                        .padding(18.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card).padding(18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null, tint = PartyGold)
                     Spacer(Modifier.height(6.dp))
                     Text("Nothing up next yet", color = Color.White, fontWeight = FontWeight.Bold)
-                    Text(
-                        "Search above to line up the next movie for the room.",
-                        color = Muted,
-                        fontSize = 12.sp,
-                        textAlign = TextAlign.Center,
-                    )
+                    Text("Search above to line up the next movie for the room.", color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center)
                 }
             }
         }
         itemsIndexed(room.queue.distinctBy { it.id }, key = { _, item -> item.id }) { index, item ->
             Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Card)
-                    .padding(8.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Card).padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    "${index + 1}",
-                    color = PartyGold,
-                    fontWeight = FontWeight.Black,
-                    modifier = Modifier.width(22.dp),
-                    textAlign = TextAlign.Center,
-                )
+                Text("${index + 1}", color = PartyGold, fontWeight = FontWeight.Black, modifier = Modifier.width(22.dp), textAlign = TextAlign.Center)
                 Poster(item.posterUrl, item.title, Modifier.width(44.dp).height(62.dp))
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
@@ -1809,9 +1582,7 @@ private fun PartyUpNext(
                 }
                 SaveIcon(item.contentAssetId, item.title)
                 if (isHost || item.addedByUid == uid) {
-                    IconButton(
-                        onClick = { onRemove(item.id) },
-                    ) { Icon(Icons.Filled.Delete, contentDescription = "Remove", tint = Color(0xFFFCA5A5)) }
+                    IconButton(onClick = { onRemove(item.id) }) { Icon(Icons.Filled.Delete, contentDescription = "Remove", tint = Color(0xFFFCA5A5)) }
                 }
                 if (canControl) {
                     RoundButton(Icons.Filled.PlayArrow, "Play now", PartyGold, Color(0xFF1A1300), size = 38.dp) { onPlay(item.id) }

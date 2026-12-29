@@ -10,7 +10,6 @@ import com.google.android.play.core.integrity.IntegrityTokenRequest
 import com.google.firebase.auth.FirebaseAuth
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
-import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import org.json.JSONObject
 import retrofit2.HttpException
@@ -18,6 +17,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import java.io.IOException
 import java.util.UUID
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
@@ -67,42 +67,36 @@ class SessionRepository {
         val nonce =
             if (guest) {
                 UUID.randomUUID().toString()
-            } else {
-                try {
-                    api.integrityChallenge(auth).nonce
-                } catch (error: HttpException) {
-                    throw PlaybackStartException(PlaybackStartException.messageFor(null, error.code()), null)
-                } catch (error: IOException) {
-                    throw PlaybackStartException("Check your connection and try again.", "NETWORK")
-                }
+            } else try {
+                api.integrityChallenge(auth).nonce
+            } catch (error: HttpException) {
+                throw PlaybackStartException(PlaybackStartException.messageFor(null, error.code()), null)
+            } catch (error: IOException) {
+                throw PlaybackStartException("Check your connection and try again.", "NETWORK")
             }
         val integrity =
             if (guest) {
                 PlaybackStartException.PLAY_INTEGRITY_UNAVAILABLE_TOKEN
-            } else {
-                try {
-                    // Never let Google Play hold the video up for long; the server decides what to accept.
-                    withTimeoutOrNull(6_000) {
-                        IntegrityManagerFactory
-                            .create(context)
-                            .requestIntegrityToken(IntegrityTokenRequest.builder().setNonce(nonce).build())
-                            .awaitResult()
-                            .token()
-                    } ?: PlaybackStartException.PLAY_INTEGRITY_UNAVAILABLE_TOKEN
-                } catch (error: Exception) {
-                    if (error is kotlin.coroutines.cancellation.CancellationException) throw error
-                    // Google Play could not vouch for this install (for example, the APK was sideloaded
-                    // or Play services are missing). The server decides: while Play Integrity is not set
-                    // up it allows playback, and once it is set up it refuses this placeholder and the
-                    // viewer is told to install from Google Play.
-                    PlaybackStartException.PLAY_INTEGRITY_UNAVAILABLE_TOKEN
-                }
+            } else try {
+                // Never let Google Play hold the video up for long; the server decides what to accept.
+                withTimeoutOrNull(6_000) {
+                    IntegrityManagerFactory
+                        .create(context)
+                        .requestIntegrityToken(IntegrityTokenRequest.builder().setNonce(nonce).build())
+                        .awaitResult()
+                        .token()
+                } ?: PlaybackStartException.PLAY_INTEGRITY_UNAVAILABLE_TOKEN
+            } catch (error: Exception) {
+                if (error is kotlin.coroutines.cancellation.CancellationException) throw error
+                // Google Play could not vouch for this install (for example, the APK was sideloaded
+                // or Play services are missing). The server decides: while Play Integrity is not set
+                // up it allows playback, and once it is set up it refuses this placeholder and the
+                // viewer is told to install from Google Play.
+                PlaybackStartException.PLAY_INTEGRITY_UNAVAILABLE_TOKEN
             }
         val session =
             try {
-                api.start(
-                    auth,
-                    StartSessionRequest(
+                api.start(auth, StartSessionRequest(
                         channelId,
                         integrity,
                         nonce,
@@ -116,22 +110,15 @@ class SessionRepository {
             } catch (error: HttpException) {
                 val code =
                     runCatching {
-                        JSONObject(
-                            error
-                                .response()
-                                ?.errorBody()
-                                ?.string()
-                                .orEmpty(),
-                        ).optString("code").ifBlank { null }
+                        JSONObject(error.response()?.errorBody()?.string().orEmpty()).optString("code").ifBlank { null }
                     }.getOrNull()
                 throw PlaybackStartException(PlaybackStartException.messageFor(code, error.code()), code)
             } catch (error: IOException) {
                 throw PlaybackStartException("Check your connection and try again.", "NETWORK")
             }
-        leaseTokens[session.sessionId] =
-            requireNotNull(session.leaseToken) {
-                "The playback service did not return a secure session lease."
-            }
+        leaseTokens[session.sessionId] = requireNotNull(session.leaseToken) {
+            "The playback service did not return a secure session lease."
+        }
         return session
     }
 
@@ -140,11 +127,10 @@ class SessionRepository {
         sequence: Long,
         playbackState: String,
         playbackPositionMs: Long,
-    ): SessionSnapshot {
-        val leaseToken =
-            requireNotNull(leaseTokens[sessionId]) {
-                "The secure playback lease expired. Restart playback to continue."
-            }
+    ) : SessionSnapshot {
+        val leaseToken = requireNotNull(leaseTokens[sessionId]) {
+            "The secure playback lease expired. Restart playback to continue."
+        }
         val response =
             try {
                 api.heartbeat(
@@ -155,13 +141,7 @@ class SessionRepository {
             } catch (error: HttpException) {
                 val code =
                     runCatching {
-                        JSONObject(
-                            error
-                                .response()
-                                ?.errorBody()
-                                ?.string()
-                                .orEmpty(),
-                        ).optString("code").ifBlank { null }
+                        JSONObject(error.response()?.errorBody()?.string().orEmpty()).optString("code").ifBlank { null }
                     }.getOrNull()
                 // The watch-party payer stopped paying: the caller switches to the viewer's wallet.
                 if (code == "SPONSOR_ENDED") {
@@ -171,10 +151,9 @@ class SessionRepository {
                 throw error
             }
         if (response.active) {
-            leaseTokens[sessionId] =
-                requireNotNull(response.leaseToken) {
-                    "The playback service did not renew the secure session lease."
-                }
+            leaseTokens[sessionId] = requireNotNull(response.leaseToken) {
+                "The playback service did not renew the secure session lease."
+            }
         } else {
             leaseTokens.remove(sessionId)
         }
@@ -184,11 +163,7 @@ class SessionRepository {
     suspend fun refresh(sessionId: String) = api.refresh(bearer(), sessionId)
 
     suspend fun end(sessionId: String) {
-        try {
-            api.end(bearer(), sessionId)
-        } finally {
-            leaseTokens.remove(sessionId)
-        }
+        try { api.end(bearer(), sessionId) } finally { leaseTokens.remove(sessionId) }
     }
 }
 
@@ -210,8 +185,7 @@ class PlaybackStartException(
         ): String =
             when (code?.uppercase()) {
                 "PLAY_INTEGRITY_APP_UNRECOGNIZED", "PLAY_INTEGRITY_LICENSE_REQUIRED",
-                "PLAY_INTEGRITY_TOKEN_INVALID", "PLAY_INTEGRITY_REQUEST_INVALID",
-                ->
+                "PLAY_INTEGRITY_TOKEN_INVALID", "PLAY_INTEGRITY_REQUEST_INVALID" ->
                     "Install BQ SQWAD TV from Google Play to watch on this phone."
                 "PLAY_INTEGRITY_DEVICE_UNTRUSTED" -> "This device can't play protected videos."
                 "PLAY_INTEGRITY_NOT_CONFIGURED", "PLAY_INTEGRITY_AUTH_FAILED" ->
@@ -223,8 +197,7 @@ class PlaybackStartException(
                 "AGE_RESTRICTED", "ADULT_CONTENT_RESTRICTED", "AGE_VERIFICATION_REQUIRED" -> "This video is for adults only."
                 "KIDS_MODE_RESTRICTED" -> "This video is not available in Kids mode."
                 "SIGN_IN_REQUIRED" -> "Sign in to watch this title. Free titles play without an account."
-                "UNAUTHENTICATED", "AUTH_EXPIRED", "SESSION_REVOKED" ->
-                    "We couldn't confirm your account just now. You're still signed in. Try again in a moment."
+                "UNAUTHENTICATED", "AUTH_EXPIRED", "SESSION_REVOKED" -> "We couldn't confirm your account just now. You're still signed in. Try again in a moment."
                 else ->
                     when (httpStatus) {
                         401 -> "We couldn't confirm your account just now. You're still signed in. Try again in a moment."
