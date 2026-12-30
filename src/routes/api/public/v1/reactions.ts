@@ -4,7 +4,7 @@ import { ApiError, Firestore, encodeFields } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 
 const reactionSchema = z.object({
-  targetType: z.enum(["video", "episode", "channel", "live_stream"]),
+  targetType: z.enum(["video", "episode", "channel", "live_stream", "ad"]),
   targetId: z.string().trim().min(1),
   reaction: z.enum(["like", "dislike", "none"]),
   title: z.string().trim().optional(),
@@ -71,6 +71,13 @@ export const Route = createFileRoute("/api/public/v1/reactions")({
           const summaryKey = `reactions_summary/${body.targetType}_${body.targetId}`;
           const likedItemKey = `users/${user.uid}/liked_items/${body.targetType}_${body.targetId}`;
 
+          if (body.targetType === "ad") {
+            if (!/^[A-Za-z0-9_-]{1,100}$/.test(body.targetId))
+              throw new ApiError(400, "AD_ID_INVALID", "The ad identifier is invalid.");
+            const ad = await fs.getDoc("adCampaigns/" + body.targetId);
+            if (!ad || ad["status"] !== "ACTIVE")
+              throw new ApiError(404, "AD_NOT_FOUND", "This advertisement is unavailable.");
+          }
           const existingVoteDoc = await fs.getDoc(voteKey);
           const previousReaction = (existingVoteDoc?.["reaction"] || "none") as
             "like" | "dislike" | "none";
@@ -100,7 +107,7 @@ export const Route = createFileRoute("/api/public/v1/reactions")({
               updatedAt: now,
             });
 
-            if (body.reaction === "like") {
+            if (body.reaction === "like" && body.targetType !== "ad") {
               // Add to liked library
               await fs.setDoc(likedItemKey, {
                 id: `${body.targetType}_${body.targetId}`,
@@ -111,7 +118,7 @@ export const Route = createFileRoute("/api/public/v1/reactions")({
                 active: true,
                 likedAt: now,
               });
-            } else {
+            } else if (body.targetType !== "ad") {
               // Disliked: remove from liked library
               await fs.patchDoc(likedItemKey, { active: false, unlikedAt: now }).catch(() => null);
             }

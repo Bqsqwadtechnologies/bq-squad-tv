@@ -1,3 +1,4 @@
+import { VideoAdCard } from "@/components/ads/VideoAdCard";
 import { formatMajorPerMinute } from "@/lib/format-money";
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -550,6 +551,10 @@ function SearchPage() {
                   ratingCount: item.ratingCount ?? 0,
                 }))}
               />
+              {/* Video ads sit with the results like a movie card, same size as the cards. */}
+              <div className="flex snap-x gap-3 overflow-x-auto pb-1">
+                <VideoAdCard slot="web_banner" place={0} places={1} />
+              </div>
               {channelResults.length > 0 ? (
                 <h3 className="text-sm font-bold text-slate-300 flex items-center gap-2">
                   <Tv2 className="h-4 w-4 text-[#00D8F5]" />

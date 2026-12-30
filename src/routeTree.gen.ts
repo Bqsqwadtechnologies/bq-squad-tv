@@ -263,6 +263,7 @@ import { Route as ApiPublicV1ZillionaireTestLabRouteImport } from './routes/api/
 import { Route as ApiPublicV1ZillionaireUploadDiagnosticsRouteImport } from './routes/api/public/v1/zillionaire/upload-diagnostics'
 import { Route as ApiPublicV1ZillionaireVideoJobsRouteImport } from './routes/api/public/v1/zillionaire/video-jobs'
 import { Route as ApiPublicV1ZillionaireWorkersRouteImport } from './routes/api/public/v1/zillionaire/workers'
+import { Route as ApiPublicV1AdsAdIdCommentsRouteImport } from './routes/api/public/v1/ads/$adId/comments'
 import { Route as ApiPublicV1AdsAdIdEventsRouteImport } from './routes/api/public/v1/ads/$adId/events'
 import { Route as ApiPublicV1AdvertiseAccountDepositRouteImport } from './routes/api/public/v1/advertise/account/deposit'
 import { Route as ApiPublicV1AdvertiseMediaUploadIdRouteImport } from './routes/api/public/v1/advertise/media/$uploadId'
@@ -1878,6 +1879,12 @@ const ApiPublicV1ZillionaireWorkersRoute =
     path: '/api/public/v1/zillionaire/workers',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1AdsAdIdCommentsRoute =
+  ApiPublicV1AdsAdIdCommentsRouteImport.update({
+    id: '/api/public/v1/ads/$adId/comments',
+    path: '/api/public/v1/ads/$adId/comments',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1AdsAdIdEventsRoute =
   ApiPublicV1AdsAdIdEventsRouteImport.update({
     id: '/api/public/v1/ads/$adId/events',
@@ -3483,6 +3490,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/referrals/': typeof ApiPublicV1ReferralsIndexRoute
   '/api/public/v1/watch-parties/': typeof ApiPublicV1WatchPartiesIndexRoute
   '/api/public/v1/watchlist/': typeof ApiPublicV1WatchlistIndexRoute
+  '/api/public/v1/ads/$adId/comments': typeof ApiPublicV1AdsAdIdCommentsRoute
   '/api/public/v1/ads/$adId/events': typeof ApiPublicV1AdsAdIdEventsRoute
   '/api/public/v1/advertise/account/deposit': typeof ApiPublicV1AdvertiseAccountDepositRoute
   '/api/public/v1/advertise/media/$uploadId': typeof ApiPublicV1AdvertiseMediaUploadIdRoute
@@ -3963,6 +3971,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/referrals': typeof ApiPublicV1ReferralsIndexRoute
   '/api/public/v1/watch-parties': typeof ApiPublicV1WatchPartiesIndexRoute
   '/api/public/v1/watchlist': typeof ApiPublicV1WatchlistIndexRoute
+  '/api/public/v1/ads/$adId/comments': typeof ApiPublicV1AdsAdIdCommentsRoute
   '/api/public/v1/ads/$adId/events': typeof ApiPublicV1AdsAdIdEventsRoute
   '/api/public/v1/advertise/account/deposit': typeof ApiPublicV1AdvertiseAccountDepositRoute
   '/api/public/v1/advertise/media/$uploadId': typeof ApiPublicV1AdvertiseMediaUploadIdRoute
@@ -4445,6 +4454,7 @@ export interface FileRoutesById {
   '/api/public/v1/referrals/': typeof ApiPublicV1ReferralsIndexRoute
   '/api/public/v1/watch-parties/': typeof ApiPublicV1WatchPartiesIndexRoute
   '/api/public/v1/watchlist/': typeof ApiPublicV1WatchlistIndexRoute
+  '/api/public/v1/ads/$adId/comments': typeof ApiPublicV1AdsAdIdCommentsRoute
   '/api/public/v1/ads/$adId/events': typeof ApiPublicV1AdsAdIdEventsRoute
   '/api/public/v1/advertise/account/deposit': typeof ApiPublicV1AdvertiseAccountDepositRoute
   '/api/public/v1/advertise/media/$uploadId': typeof ApiPublicV1AdvertiseMediaUploadIdRoute
@@ -4928,6 +4938,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/referrals/'
     | '/api/public/v1/watch-parties/'
     | '/api/public/v1/watchlist/'
+    | '/api/public/v1/ads/$adId/comments'
     | '/api/public/v1/ads/$adId/events'
     | '/api/public/v1/advertise/account/deposit'
     | '/api/public/v1/advertise/media/$uploadId'
@@ -5408,6 +5419,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/referrals'
     | '/api/public/v1/watch-parties'
     | '/api/public/v1/watchlist'
+    | '/api/public/v1/ads/$adId/comments'
     | '/api/public/v1/ads/$adId/events'
     | '/api/public/v1/advertise/account/deposit'
     | '/api/public/v1/advertise/media/$uploadId'
@@ -5889,6 +5901,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/referrals/'
     | '/api/public/v1/watch-parties/'
     | '/api/public/v1/watchlist/'
+    | '/api/public/v1/ads/$adId/comments'
     | '/api/public/v1/ads/$adId/events'
     | '/api/public/v1/advertise/account/deposit'
     | '/api/public/v1/advertise/media/$uploadId'
@@ -6360,6 +6373,7 @@ export interface RootRouteChildren {
   ApiPublicV1ReferralsIndexRoute: typeof ApiPublicV1ReferralsIndexRoute
   ApiPublicV1WatchPartiesIndexRoute: typeof ApiPublicV1WatchPartiesIndexRoute
   ApiPublicV1WatchlistIndexRoute: typeof ApiPublicV1WatchlistIndexRoute
+  ApiPublicV1AdsAdIdCommentsRoute: typeof ApiPublicV1AdsAdIdCommentsRoute
   ApiPublicV1AdsAdIdEventsRoute: typeof ApiPublicV1AdsAdIdEventsRoute
   ApiPublicV1AdvertiseMediaUploadIdRoute: typeof ApiPublicV1AdvertiseMediaUploadIdRoute
   ApiPublicV1AuthDevicesSignoutAllRoute: typeof ApiPublicV1AuthDevicesSignoutAllRoute
@@ -8325,6 +8339,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/v1/zillionaire/workers'
       fullPath: '/api/public/v1/zillionaire/workers'
       preLoaderRoute: typeof ApiPublicV1ZillionaireWorkersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/ads/$adId/comments': {
+      id: '/api/public/v1/ads/$adId/comments'
+      path: '/api/public/v1/ads/$adId/comments'
+      fullPath: '/api/public/v1/ads/$adId/comments'
+      preLoaderRoute: typeof ApiPublicV1AdsAdIdCommentsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/v1/ads/$adId/events': {
@@ -10617,6 +10638,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1ReferralsIndexRoute: ApiPublicV1ReferralsIndexRoute,
   ApiPublicV1WatchPartiesIndexRoute: ApiPublicV1WatchPartiesIndexRoute,
   ApiPublicV1WatchlistIndexRoute: ApiPublicV1WatchlistIndexRoute,
+  ApiPublicV1AdsAdIdCommentsRoute: ApiPublicV1AdsAdIdCommentsRoute,
   ApiPublicV1AdsAdIdEventsRoute: ApiPublicV1AdsAdIdEventsRoute,
   ApiPublicV1AdvertiseMediaUploadIdRoute:
     ApiPublicV1AdvertiseMediaUploadIdRoute,

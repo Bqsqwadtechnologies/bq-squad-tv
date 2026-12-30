@@ -10,6 +10,7 @@ import {
   type AdSlot,
 } from "./ad-client";
 import { AdCtaButton } from "./AdRotator";
+import { AdSocialBar } from "./AdSocial";
 
 /** A video that never reports its end still moves on after this long. */
 const MAX_SECONDS = 75;
@@ -26,7 +27,9 @@ const SOUND_EVENT = "bq-video-ad-sound";
  * - When a video ends the card swaps straight to the next video ad for this place.
  * - Pages put many of these in their rows (beginning, middle, end). Pass `place`/`places` and
  *   each card plays its own share of the approved video ads.
- * - The whole video stays visible: it is fitted inside the card over a blurred copy of itself.
+ * - Same width and height as the movie cards around it; the video fills the whole picture area
+ *   edge to edge (cropped like a poster, never squeezed or stretched).
+ * - Viewers can like, dislike and comment under every ad.
  */
 export function VideoAdCard({
   slot,
@@ -47,7 +50,7 @@ export function VideoAdCard({
   const [visible, setVisible] = useState(false);
   const [muted, setMuted] = useState(false);
   const [broken, setBroken] = useState<Set<string>>(() => new Set());
-  const box = useRef<HTMLAnchorElement | null>(null);
+  const box = useRef<HTMLDivElement | null>(null);
   const video = useRef<HTMLVideoElement | null>(null);
   const seen = useRef(new Set<string>());
   const id = useRef(`v${Math.random().toString(36).slice(2)}`);
@@ -132,32 +135,26 @@ export function VideoAdCard({
 
   if (!show || !current) return null;
 
+  const link = adLink(current);
   return (
-    <a
+    <div
       ref={box}
-      href={adLink(current).href}
-      target={adLink(current).target}
-      rel="noopener noreferrer sponsored"
-      onClick={() => void reportAd(current, "click")}
       aria-label={`Advertisement: ${current.title}`}
-      className={`group relative block shrink-0 snap-start overflow-hidden rounded-2xl border-2 border-cyan-300 bg-black shadow-lg ${fill ? "w-full" : "w-44 sm:w-56"} ${className}`}
+      className={`group relative block shrink-0 snap-start overflow-hidden rounded-2xl border-2 border-cyan-300 bg-white shadow-sm ${fill ? "w-full" : "w-36 sm:w-44"} ${className}`}
     >
-      <div className="relative aspect-[2/3] w-full overflow-hidden bg-black">
-        {current.creativeUrl && (
-          <img
-            src={current.creativeUrl}
-            alt=""
-            aria-hidden
-            className="absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-xl"
-            referrerPolicy="no-referrer"
-          />
-        )}
+      <a
+        href={link.href}
+        target={link.target}
+        rel="noopener noreferrer sponsored"
+        onClick={() => void reportAd(current, "click")}
+        className="relative block aspect-[2/3] w-full overflow-hidden bg-black"
+      >
         <video
           key={current.id}
           ref={video}
           src={current.videoUrl ?? undefined}
           poster={current.creativeUrl || undefined}
-          className="relative h-full w-full object-contain"
+          className="absolute inset-0 h-full w-full object-cover"
           playsInline
           muted={muted}
           loop={ads.length < 2}
@@ -189,13 +186,35 @@ export function VideoAdCard({
         >
           {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
         </button>
+        {ads.length > 1 ? (
+          <span className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center gap-1">
+            {ads.map((ad, i) => (
+              <span
+                key={ad.id}
+                className={`h-1.5 rounded-full transition-all ${i === index % ads.length ? "w-4 bg-white" : "w-1.5 bg-white/50"}`}
+              />
+            ))}
+          </span>
+        ) : null}
+      </a>
+      <div className="p-2.5">
+        <a
+          href={link.href}
+          target={link.target}
+          rel="noopener noreferrer sponsored"
+          onClick={() => void reportAd(current, "click")}
+          className="block"
+        >
+          <h3 className="line-clamp-1 text-xs font-bold text-slate-900 sm:text-sm">
+            {current.title}
+          </h3>
+          {current.advertiserName ? (
+            <p className="line-clamp-1 text-[11px] text-slate-600">{current.advertiserName}</p>
+          ) : null}
+          <AdCtaButton ad={current} className="mt-2" />
+        </a>
+        <AdSocialBar adId={current.id} adTitle={current.title} />
       </div>
-      <div className="bg-white p-2.5">
-        <h3 className="line-clamp-1 text-xs font-bold text-slate-900 sm:text-sm">
-          {current.title}
-        </h3>
-        <AdCtaButton ad={current} className="mt-2" />
-      </div>
-    </a>
+    </div>
   );
 }
