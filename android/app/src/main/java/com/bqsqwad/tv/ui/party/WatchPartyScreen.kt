@@ -548,7 +548,7 @@ fun WatchPartyScreen(
     val call = rememberPartyCall(partyId, room, uid, partyRepo)
     val canControl = room.canControl(uid)
     val isHost = room.hostUid == uid
-    val faces = callFaces(room, uid, call)
+    val faces = callFaces(room, uid, call, everyone = landscape)
     val chatCount = room.chat.size
     if ((!landscape && tab == 0) || (landscape && chatOpen)) seenChat = chatCount
     val unread = (chatCount - seenChat).coerceAtLeast(0)
@@ -669,8 +669,9 @@ fun WatchPartyScreen(
             PartyStage(
                 faces = faces,
                 landscape = true,
+                controlsVisible = controlsVisible,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
-                face = { person, mod -> CallFace(call, person, isHost, mod) },
+                face = { person, mod, onTap -> CallFace(call, person, isHost, mod, onTap) },
                 movie = { mod -> Movie(mod) },
             )
             if (chatOpen) {
@@ -708,7 +709,7 @@ fun WatchPartyScreen(
                     faces = faces,
                     landscape = false,
                     modifier = Modifier.fillMaxWidth().height(stageHeight),
-                    face = { person, mod -> CallFace(call, person, isHost, mod) },
+                    face = { person, mod, onTap -> CallFace(call, person, isHost, mod, onTap) },
                     movie = { mod -> Movie(mod) },
                 )
             }

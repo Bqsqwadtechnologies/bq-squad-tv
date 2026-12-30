@@ -23,6 +23,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CallEnd
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.Videocam
@@ -38,6 +44,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,6 +82,9 @@ private const val CALL_SETTLED_TICK_MS = 10_000L
 private const val CALL_PRESENCE_MS = 30_000L
 private const val STALE_MS = 90_000L
 const val CALL_MAX_PEOPLE = 6
+
+/** Faces shown around the movie in fullscreen, five on each side at most. */
+const val STAGE_MAX_PEOPLE = 10
 
 /** Gold and deep blue used across the watch party room. */
 val PartyGold = Color(0xFFF5B301)
@@ -269,7 +279,14 @@ fun callFaces(
     room: PartyState,
     uid: String,
     call: PartyCall,
+    everyone: Boolean = false,
 ): List<PartyParticipant?> {
+    if (everyone) {
+        // Fullscreen shows the whole room: people in the call first, then everyone else watching.
+        val others = room.participants.filter { it.uid != uid }.distinctBy { it.uid }
+        val me: List<PartyParticipant?> = if (call.inCall) listOf(null) else emptyList()
+        return (me + others.filter { it.inCall } + others.filterNot { it.inCall }).take(STAGE_MAX_PEOPLE)
+    }
     if (!call.inCall) return emptyList()
     val others = room.participants.filter { it.uid != uid && it.inCall }.distinctBy { it.uid }
     return (listOf<PartyParticipant?>(null) + others).take(CALL_MAX_PEOPLE)
@@ -284,9 +301,14 @@ fun PartyStage(
     faces: List<PartyParticipant?>,
     modifier: Modifier = Modifier,
     landscape: Boolean,
-    face: @Composable (PartyParticipant?, Modifier) -> Unit,
+    controlsVisible: Boolean = true,
+    face: @Composable (PartyParticipant?, Modifier, (() -> Unit)?) -> Unit,
     movie: @Composable (Modifier) -> Unit,
 ) {
+    if (landscape) {
+        LandscapeStage(faces, modifier, controlsVisible, face, movie)
+        return
+    }
     // Seat order: left, right, top, bottom, top, bottom.
     val left = faces.getOrNull(0)
     val right = faces.getOrNull(1)
@@ -299,22 +321,177 @@ fun PartyStage(
         Column(Modifier.fillMaxSize().padding(gap), verticalArrangement = Arrangement.spacedBy(gap)) {
             if (top.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().height(band), horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally)) {
-                    top.forEach { i -> face(faces[i], Modifier.width(side * 1.25f).fillMaxHeight()) }
+                    top.forEach { i -> face(faces[i], Modifier.width(side * 1.25f).fillMaxHeight(), null) }
                 }
             }
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                if (faces.isNotEmpty()) face(left, Modifier.width(side).fillMaxHeight())
+                if (faces.isNotEmpty()) face(left, Modifier.width(side).fillMaxHeight(), null)
                 Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(if (faces.isEmpty()) 0.dp else 10.dp))) {
                     movie(Modifier.fillMaxSize())
                 }
-                if (faces.size > 1) face(right, Modifier.width(side).fillMaxHeight())
+                if (faces.size > 1) face(right, Modifier.width(side).fillMaxHeight(), null)
             }
             if (bottom.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().height(band), horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally)) {
-                    bottom.forEach { i -> face(faces[i], Modifier.width(side * 1.25f).fillMaxHeight()) }
+                    bottom.forEach { i -> face(faces[i], Modifier.width(side * 1.25f).fillMaxHeight(), null) }
                 }
             }
         }
+    }
+}
+
+/** Which side a seat goes: two on the right, the 3rd and 4th on the left, then alternating. */
+fun stageSideIsLeft(index: Int): Boolean =
+    when {
+        index < 2 -> false
+        index < 4 -> true
+        else -> index % 2 == 1
+    }
+
+/**
+ * Party fullscreen with the phone sideways: the movie in the middle on its own, the room's
+ * faces in columns at the sides. Tap a face to see it large next to the movie; move people
+ * to the other side or up; hide everyone to give the movie the whole screen.
+ * Nobody already on screen moves when someone new joins.
+ */
+@Composable
+private fun LandscapeStage(
+    faces: List<PartyParticipant?>,
+    modifier: Modifier,
+    controlsVisible: Boolean,
+    face: @Composable (PartyParticipant?, Modifier, (() -> Unit)?) -> Unit,
+    movie: @Composable (Modifier) -> Unit,
+) {
+    val keyOf: (PartyParticipant?) -> String = { it?.uid ?: "me" }
+    var hidden by remember { mutableStateOf(false) }
+    var spotlight by remember { mutableStateOf<String?>(null) }
+    val leftOverride = remember { mutableStateMapOf<String, Boolean>() }
+    val order = remember { mutableStateListOf<String>() }
+    fun rank(k: String): Int = order.indexOf(k).let { if (it < 0) Int.MAX_VALUE else it }
+    val seated = faces.mapIndexed { i, p -> Triple(p, i, leftOverride[keyOf(p)] ?: stageSideIsLeft(i)) }
+    val byOrder = compareBy<Triple<PartyParticipant?, Int, Boolean>>({ rank(keyOf(it.first)) }, { it.second })
+    val left = seated.filter { it.third }.sortedWith(byOrder).map { it.first }
+    val right = seated.filterNot { it.third }.sortedWith(byOrder).map { it.first }
+    val spotIndex = faces.indexOfFirst { keyOf(it) == spotlight }
+    val spotLeft = spotIndex >= 0 && left.any { keyOf(it) == spotlight }
+    LaunchedEffect(spotIndex, spotlight) {
+        if (spotlight != null && spotIndex < 0) spotlight = null
+    }
+
+    fun moveUp(side: List<PartyParticipant?>, k: String) {
+        val keys = side.map(keyOf).toMutableList()
+        val at = keys.indexOf(k)
+        if (at <= 0) return
+        keys[at] = keys[at - 1]
+        keys[at - 1] = k
+        val rest = order.filterNot { it in keys }
+        order.clear()
+        order.addAll(keys + rest)
+    }
+
+    BoxWithConstraints(modifier.background(PartyNight)) {
+        val gap = 4.dp
+        val railWidth: Dp = maxWidth * 0.16f
+        val spotWidth: Dp = maxWidth * 0.38f
+        val railHeight: Dp = maxHeight - gap * 2
+
+        @Composable
+        fun Rail(people: List<PartyParticipant?>) {
+            if (people.isEmpty()) return
+            val fit = (railHeight - gap * (people.size - 1)) / people.size
+            val tall = railWidth * 1.3f
+            val tileHeight = if (fit < tall) fit else tall
+            Column(
+                Modifier.width(railWidth).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically),
+            ) {
+                people.forEachIndexed { i, p ->
+                    val k = keyOf(p)
+                    Box(
+                        Modifier
+                            .width(railWidth)
+                            .height(tileHeight)
+                            .border(2.dp, if (spotlight == k) PartyGold else Color.Transparent, RoundedCornerShape(12.dp)),
+                    ) {
+                        face(p, Modifier.fillMaxSize(), { spotlight = if (spotlight == k) null else k })
+                        Row(Modifier.align(Alignment.TopEnd).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            if (i > 0) StageMiniButton(Icons.Filled.KeyboardArrowUp, "Move up") { moveUp(people, k) }
+                            StageMiniButton(Icons.Filled.SwapHoriz, "Move to the other side") {
+                                leftOverride[k] = !left.any { keyOf(it) == k }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        @Composable
+        fun Spotlight() {
+            val person = faces.getOrNull(spotIndex)
+            Box(Modifier.width(spotWidth).fillMaxHeight().clip(RoundedCornerShape(12.dp))) {
+                face(person, Modifier.fillMaxSize(), { spotlight = null })
+                Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) {
+                    StageMiniButton(Icons.Filled.Close, "Make smaller again", big = true) { spotlight = null }
+                }
+            }
+        }
+
+        Row(Modifier.fillMaxSize().padding(gap), horizontalArrangement = Arrangement.spacedBy(gap)) {
+            if (!hidden) Rail(left)
+            if (!hidden && spotIndex >= 0 && spotLeft) Spotlight()
+            Box(
+                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(if (faces.isEmpty() || hidden) 0.dp else 10.dp)),
+            ) {
+                movie(Modifier.fillMaxSize())
+                if (controlsVisible && faces.isNotEmpty()) {
+                    Row(
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = 8.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(Color(0xB3000000))
+                            .clickable { hidden = !hidden }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            if (hidden) Icons.Filled.Group else Icons.Filled.VisibilityOff,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            if (hidden) "Show people (${faces.size})" else "Hide people",
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
+            if (!hidden && spotIndex >= 0 && !spotLeft) Spotlight()
+            if (!hidden) Rail(right)
+        }
+    }
+}
+
+@Composable
+private fun StageMiniButton(
+    icon: ImageVector,
+    label: String,
+    big: Boolean = false,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier
+            .size(if (big) 36.dp else 24.dp)
+            .clip(CircleShape)
+            .background(Color(0xB3000000))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = label, tint = Color.White, modifier = Modifier.size(if (big) 20.dp else 15.dp))
     }
 }
 
@@ -325,19 +502,25 @@ fun CallFace(
     person: PartyParticipant?,
     isHost: Boolean,
     modifier: Modifier = Modifier,
+    onTap: (() -> Unit)? = null,
 ) {
     val engine = call.engine
     val isMe = person == null
     val name = if (isMe) "You" else person!!.name
     val track = if (isMe) engine.localVideo.value.takeIf { call.camOn } else engine.remoteVideo[person!!.uid].takeIf { person.camOn }
-    val micOff = if (isMe) !call.micOn else (!person!!.micOn || person.hostMuted || call.mutedForMe[person.uid] == true)
+    val micOff =
+        if (isMe) {
+            !call.micOn
+        } else {
+            person!!.inCall && (!person.micOn || person.hostMuted || call.mutedForMe[person.uid] == true)
+        }
     var menu by remember { mutableStateOf(false) }
     Box(
         modifier
             .clip(RoundedCornerShape(12.dp))
             .background(Brush.verticalGradient(listOf(Color(0xFF1C2B4D), Color(0xFF0B1328))))
             .border(1.5.dp, if (isMe) PartyGold.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
-            .clickable(enabled = !isMe) { menu = true },
+            .clickable(enabled = onTap != null || !isMe) { onTap?.invoke() ?: run { menu = true } },
         contentAlignment = Alignment.Center,
     ) {
         if (track != null) {
@@ -376,6 +559,20 @@ fun CallFace(
                 fontSize = 10.sp,
                 modifier = Modifier.align(Alignment.TopCenter).padding(4.dp).background(Color(0xAA7F1D1D), RoundedCornerShape(6.dp)).padding(horizontal = 4.dp),
             )
+        }
+        if (!isMe && onTap != null && person!!.inCall) {
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .padding(3.dp)
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xB3000000))
+                    .clickable { menu = true },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Filled.MoreVert, contentDescription = "Sound options", tint = Color.White, modifier = Modifier.size(15.dp))
+            }
         }
         if (!isMe) {
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
