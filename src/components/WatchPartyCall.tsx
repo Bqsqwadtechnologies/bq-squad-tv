@@ -24,6 +24,16 @@ interface Props {
   isHost: boolean;
   participants: CallParticipant[];
   post: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
+  /** Shares the live pictures with party fullscreen, which shows them around the movie. */
+  onMedia?: (media: CallMedia) => void;
+}
+
+export interface CallMedia {
+  inCall: boolean;
+  local: MediaStream | null;
+  camOn: boolean;
+  micOn: boolean;
+  remote: Record<string, MediaStream>;
 }
 
 const FREE_ICE_SERVERS: RTCIceServer[] = [
@@ -78,7 +88,14 @@ function RemoteTile({
   );
 }
 
-export function WatchPartyCall({ partyId, currentUid, isHost, participants, post }: Props) {
+export function WatchPartyCall({
+  partyId,
+  currentUid,
+  isHost,
+  participants,
+  post,
+  onMedia,
+}: Props) {
   const [inCall, setInCall] = useState(false);
   const [joining, setJoining] = useState(false);
   const [micOn, setMicOn] = useState(true);
@@ -345,6 +362,18 @@ export function WatchPartyCall({ partyId, currentUid, isHost, participants, post
   }
 
   const othersInCall = participants.filter((p) => p.inCall && p.uid !== currentUid);
+
+  const onMediaRef = useRef(onMedia);
+  onMediaRef.current = onMedia;
+  useEffect(() => {
+    onMediaRef.current?.({
+      inCall,
+      local: inCall ? localRef.current : null,
+      camOn: hasVideo && camOn,
+      micOn,
+      remote,
+    });
+  }, [inCall, hasVideo, camOn, micOn, remote]);
 
   return (
     <div className="border-t border-white/5 bg-slate-950/60 p-3">

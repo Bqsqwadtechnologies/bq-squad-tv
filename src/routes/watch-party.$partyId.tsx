@@ -7,6 +7,8 @@ import {
   Clock,
   Copy,
   Film,
+  Maximize2,
+  Minimize2,
   MessageSquare,
   Pause,
   Play,
@@ -23,7 +25,9 @@ import {
   VolumeX,
 } from "lucide-react";
 import { HlsVideo } from "@/components/HlsVideo";
-import { WatchPartyCall } from "@/components/WatchPartyCall";
+import { WatchPartyCall, type CallMedia } from "@/components/WatchPartyCall";
+import { TheaterRail, TheaterSpotlight, type TheaterTile } from "@/components/party/PartyTheater";
+import { arrangeSides, moveUp, type TheaterSide } from "@/lib/party-theater-layout";
 import { OpenInAppBanner } from "@/components/OpenInAppBanner";
 import { WatchPartyUpNext, type PartyQueueItem } from "@/components/WatchPartyUpNext";
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
@@ -111,6 +115,15 @@ function WatchPartyPage() {
   tokenForPollRef.current = token;
   // Fill the TV-shaped box by default, like the main player; double-tap or the button shows the whole picture.
   const [fillScreen, setFillScreen] = useState(true);
+  // Party fullscreen: the movie in the middle, everyone's faces on the sides.
+  const [theater, setTheater] = useState(false);
+  const [callMedia, setCallMedia] = useState<CallMedia | null>(null);
+  const [spotlight, setSpotlight] = useState<string | null>(null);
+  const [sideOverrides, setSideOverrides] = useState<Record<string, TheaterSide>>({});
+  const [tileOrder, setTileOrder] = useState<string[]>([]);
+  const [peopleHidden, setPeopleHidden] = useState(false);
+  const [theaterBar, setTheaterBar] = useState(true);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   // Pinch (or Ctrl + scroll on a computer) zooms the picture up to 4x, like the main player.
   const [videoZoom, setVideoZoom] = useState(1);
   const pinchRef = useRef<{ distance: number; zoom: number } | null>(null);
@@ -764,6 +777,92 @@ function WatchPartyPage() {
     });
   }
 
+  // Everyone in the room gets a tile: their live camera when it is on, their initial otherwise.
+  const theaterTiles: TheaterTile[] = (party?.participants ?? []).map((p) => {
+    const isMe = p.uid === currentUid;
+    const inCall = isMe ? !!callMedia?.inCall : !!p.inCall;
+    return {
+      uid: p.uid,
+      name: p.name || "Viewer",
+      isMe,
+      isHost: p.uid === party?.hostUid,
+      stream: isMe ? (callMedia?.local ?? null) : (callMedia?.remote[p.uid] ?? null),
+      camOn: isMe ? !!callMedia?.camOn : p.camOn !== false,
+      micOn: isMe ? callMedia?.micOn !== false : p.micOn !== false,
+      inCall,
+    };
+  });
+  // People in the call come first so live faces take the best places.
+  const tileIds = [
+    ...theaterTiles.filter((t) => t.inCall).map((t) => t.uid),
+    ...theaterTiles.filter((t) => !t.inCall).map((t) => t.uid),
+  ];
+  const theaterSides = arrangeSides(tileIds, sideOverrides, tileOrder);
+  const tileById = new Map(theaterTiles.map((t) => [t.uid, t]));
+  const theaterLeft = theaterSides.left.map((id) => tileById.get(id)!).filter(Boolean);
+  const theaterRight = theaterSides.right.map((id) => tileById.get(id)!).filter(Boolean);
+  const spotlightTile = spotlight ? (tileById.get(spotlight) ?? null) : null;
+  const spotlightSide: TheaterSide | null = !spotlightTile
+    ? null
+    : theaterSides.left.includes(spotlightTile.uid)
+      ? "left"
+      : "right";
+  const toggleSpotlight = (uid: string) => setSpotlight((cur) => (cur === uid ? null : uid));
+  const swapSide = (uid: string) =>
+    setSideOverrides((prev) => ({
+      ...prev,
+      [uid]: theaterSides.left.includes(uid) ? "right" : "left",
+    }));
+
+  // Real fullscreen, turned sideways on phones where the browser allows it.
+  useEffect(() => {
+    if (!theater) return;
+    const el = stageRef.current;
+    const orientation = screen.orientation as ScreenOrientation & {
+      lock?: (o: string) => Promise<void>;
+    };
+    void (async () => {
+      try {
+        if (el && !document.fullscreenElement && el.requestFullscreen) await el.requestFullscreen();
+        await orientation?.lock?.("landscape");
+      } catch {
+        // iPhone Safari and some desktops refuse; the stage still covers the whole window.
+      }
+    })();
+    const onChange = () => {
+      if (!document.fullscreenElement) setTheater(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setTheater(false);
+    document.addEventListener("fullscreenchange", onChange);
+    window.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("fullscreenchange", onChange);
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+      try {
+        orientation?.unlock?.();
+      } catch {
+        /* not supported */
+      }
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    };
+  }, [theater]);
+
+  // The Exit / Hide people buttons fade after a few seconds; faces stay on screen.
+  useEffect(() => {
+    if (!theater || !theaterBar) return;
+    const t = setTimeout(() => setTheaterBar(false), 4000);
+    return () => clearTimeout(t);
+  }, [theater, theaterBar]);
+
+  // Forget a spotlight on someone who has left.
+  const spotlightGone = !!spotlight && !tileById.has(spotlight);
+  useEffect(() => {
+    if (spotlightGone) setSpotlight(null);
+  }, [spotlightGone]);
+
   if (loading) {
     return (
       <main className="keep-dark min-h-screen bg-[#020817] flex items-center justify-center text-white p-4">
@@ -850,130 +949,208 @@ function WatchPartyPage() {
         {/* Left: Player & Sync Controls */}
         <section className="lg:col-span-2 xl:col-span-3 flex flex-col bg-black border-b lg:border-b-0 lg:border-r border-white/10">
           <div
-            className="relative aspect-video w-full bg-slate-950 flex items-center justify-center overflow-hidden"
-            // Lets the page scroll with one finger but stops the browser zooming the whole page on a pinch.
-            style={{ touchAction: "pan-x pan-y" }}
-            onWheel={(event) => {
-              if (!event.ctrlKey || !playbackUrl) return;
-              setVideoZoom((zoom) =>
-                Math.min(4, Math.max(1, zoom * (event.deltaY < 0 ? 1.1 : 0.9))),
-              );
-            }}
-            onTouchStart={(event) => {
-              if (event.touches.length !== 2 || !playbackUrl) return;
-              const [a, b] = [event.touches[0]!, event.touches[1]!];
-              pinchRef.current = {
-                distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
-                zoom: videoZoom,
-              };
-            }}
-            onTouchMove={(event) => {
-              const start = pinchRef.current;
-              if (!start || event.touches.length !== 2 || start.distance === 0) return;
-              const [a, b] = [event.touches[0]!, event.touches[1]!];
-              const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-              setVideoZoom(Math.min(4, Math.max(1, (start.zoom * distance) / start.distance)));
-            }}
-            onTouchEnd={() => {
-              pinchRef.current = null;
-            }}
-            onTouchCancel={() => {
-              pinchRef.current = null;
-            }}
+            ref={stageRef}
+            className={
+              theater
+                ? "fixed inset-0 z-[70] flex bg-black landscape:flex-row portrait:flex-col"
+                : "contents"
+            }
           >
-            {playbackUrl ? (
-              <HlsVideo
-                statsKind="party"
-                ref={videoRef}
-                src={playbackUrl}
-                poster={party.posterUrl || undefined}
-                controls={canControl}
-                playsInline
-                className={`w-full h-full transition-transform duration-150 ${fillScreen ? "object-cover" : "object-contain"}`}
-                style={{ transform: videoZoom > 1 ? `scale(${videoZoom})` : undefined }}
-                onDoubleClick={() => {
-                  setFillScreen((fill) => !fill);
-                  setVideoZoom(1);
-                }}
-                onPlay={() => {
-                  if (canControl && party.playbackState !== "playing") handleHostPlayback("play");
-                }}
-                onPause={() => {
-                  if (canControl && party.playbackState !== "paused") handleHostPlayback("pause");
-                }}
-                onSeeked={() => {
-                  // A jump the page made to follow the room is not a new seek by this viewer.
-                  if (Date.now() < remoteSeekUntilRef.current) return;
-                  if (canControl && Date.now() - lastOwnSyncRef.current > 1500)
-                    handleHostPlayback(
-                      party.playbackState === "playing" ? "play" : "pause",
-                      videoRef.current?.currentTime,
-                    );
-                }}
+            {theater && !peopleHidden ? (
+              <TheaterRail
+                side="left"
+                tiles={theaterLeft}
+                spotlight={spotlight}
+                onSpotlight={toggleSpotlight}
+                onSwapSide={swapSide}
+                onMoveUp={(uid) => setTileOrder((o) => moveUp(o, theaterSides.left, uid))}
               />
-            ) : (
-              <div className="flex flex-col items-center gap-3 px-6 text-center">
-                {!token ? (
-                  <>
-                    <p className="text-sm text-slate-300">Sign in to watch with the room.</p>
-                    <a
-                      href={`/account?next=${encodeURIComponent(`/watch-party/${partyId}`)}`}
-                      className="rounded-xl bg-cyan-400 px-4 py-2 text-xs font-bold text-[#020817] hover:bg-cyan-300"
+            ) : null}
+            {theater && !peopleHidden && spotlightSide === "left" ? (
+              <TheaterSpotlight tile={spotlightTile} onClose={() => setSpotlight(null)} />
+            ) : null}
+            <div
+              className={`relative bg-slate-950 flex items-center justify-center overflow-hidden ${theater ? "h-full min-h-0 min-w-0 flex-1" : "aspect-video w-full"}`}
+              onClick={() => {
+                if (theater) setTheaterBar(true);
+              }}
+              // Lets the page scroll with one finger but stops the browser zooming the whole page on a pinch.
+              style={{ touchAction: "pan-x pan-y" }}
+              onWheel={(event) => {
+                if (!event.ctrlKey || !playbackUrl) return;
+                setVideoZoom((zoom) =>
+                  Math.min(4, Math.max(1, zoom * (event.deltaY < 0 ? 1.1 : 0.9))),
+                );
+              }}
+              onTouchStart={(event) => {
+                if (event.touches.length !== 2 || !playbackUrl) return;
+                const [a, b] = [event.touches[0]!, event.touches[1]!];
+                pinchRef.current = {
+                  distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+                  zoom: videoZoom,
+                };
+              }}
+              onTouchMove={(event) => {
+                const start = pinchRef.current;
+                if (!start || event.touches.length !== 2 || start.distance === 0) return;
+                const [a, b] = [event.touches[0]!, event.touches[1]!];
+                const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+                setVideoZoom(Math.min(4, Math.max(1, (start.zoom * distance) / start.distance)));
+              }}
+              onTouchEnd={() => {
+                pinchRef.current = null;
+              }}
+              onTouchCancel={() => {
+                pinchRef.current = null;
+              }}
+            >
+              {playbackUrl ? (
+                <HlsVideo
+                  statsKind="party"
+                  ref={videoRef}
+                  src={playbackUrl}
+                  poster={party.posterUrl || undefined}
+                  controls={canControl}
+                  controlsList="nofullscreen"
+                  playsInline
+                  className={`w-full h-full transition-transform duration-150 ${fillScreen ? "object-cover" : "object-contain"}`}
+                  style={{ transform: videoZoom > 1 ? `scale(${videoZoom})` : undefined }}
+                  onDoubleClick={() => {
+                    setFillScreen((fill) => !fill);
+                    setVideoZoom(1);
+                  }}
+                  onPlay={() => {
+                    if (canControl && party.playbackState !== "playing") handleHostPlayback("play");
+                  }}
+                  onPause={() => {
+                    if (canControl && party.playbackState !== "paused") handleHostPlayback("pause");
+                  }}
+                  onSeeked={() => {
+                    // A jump the page made to follow the room is not a new seek by this viewer.
+                    if (Date.now() < remoteSeekUntilRef.current) return;
+                    if (canControl && Date.now() - lastOwnSyncRef.current > 1500)
+                      handleHostPlayback(
+                        party.playbackState === "playing" ? "play" : "pause",
+                        videoRef.current?.currentTime,
+                      );
+                  }}
+                />
+              ) : (
+                <div className="flex flex-col items-center gap-3 px-6 text-center">
+                  {!token ? (
+                    <>
+                      <p className="text-sm text-slate-300">Sign in to watch with the room.</p>
+                      <a
+                        href={`/account?next=${encodeURIComponent(`/watch-party/${partyId}`)}`}
+                        className="rounded-xl bg-cyan-400 px-4 py-2 text-xs font-bold text-[#020817] hover:bg-cyan-300"
+                      >
+                        Sign in
+                      </a>
+                    </>
+                  ) : party.status === "ended" ? (
+                    <p className="text-sm text-slate-400">This watch party has ended.</p>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => void startStream()}
+                        disabled={streamBusy || !party.channelId}
+                        className="flex items-center gap-2 rounded-xl bg-cyan-400 px-4 py-2 text-xs font-bold text-[#020817] hover:bg-cyan-300 disabled:opacity-50"
+                      >
+                        <Play size={15} /> {streamBusy ? "Starting…" : "Start watching"}
+                      </button>
+                      {!party.channelId ? (
+                        <p className="text-xs text-slate-400">
+                          This room was made before shared rooms changed. Ask the host for a new
+                          link.
+                        </p>
+                      ) : null}
+                    </>
+                  )}
+                  {streamNote ? <p className="text-xs text-slate-300">{streamNote}</p> : null}
+                  {needsTopUp ? (
+                    <Link
+                      to="/wallet"
+                      className="text-xs font-semibold text-cyan-400 hover:underline"
                     >
-                      Sign in
-                    </a>
-                  </>
-                ) : party.status === "ended" ? (
-                  <p className="text-sm text-slate-400">This watch party has ended.</p>
-                ) : (
-                  <>
+                      Top up your wallet
+                    </Link>
+                  ) : null}
+                </div>
+              )}
+              {playbackUrl ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFillScreen((fill) => !fill);
+                    setVideoZoom(1);
+                  }}
+                  aria-label={fillScreen ? "Fit the whole picture" : "Fill the screen"}
+                  className="absolute right-3 top-3 z-10 rounded-md bg-black/60 px-2.5 py-1 text-xs font-semibold text-white hover:bg-black/80"
+                >
+                  {fillScreen ? "Fit" : "Fill"}
+                </button>
+              ) : null}
+              {playbackUrl && !theater ? (
+                <button
+                  type="button"
+                  onClick={() => setTheater(true)}
+                  aria-label="Party fullscreen"
+                  className="absolute bottom-14 right-3 z-10 flex items-center gap-1.5 rounded-md bg-black/60 px-2.5 py-1 text-xs font-semibold text-white hover:bg-black/80"
+                >
+                  <Maximize2 size={13} /> Party fullscreen
+                </button>
+              ) : null}
+              {theater && theaterBar ? (
+                <div className="absolute left-3 top-3 z-20 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setTheater(false);
+                    }}
+                    className="flex items-center gap-1.5 rounded-md bg-black/70 px-2.5 py-1 text-xs font-semibold text-white hover:bg-black/90"
+                    aria-label="Leave party fullscreen"
+                  >
+                    <Minimize2 size={13} /> Exit
+                  </button>
+                  {theaterTiles.length > 0 ? (
                     <button
                       type="button"
-                      onClick={() => void startStream()}
-                      disabled={streamBusy || !party.channelId}
-                      className="flex items-center gap-2 rounded-xl bg-cyan-400 px-4 py-2 text-xs font-bold text-[#020817] hover:bg-cyan-300 disabled:opacity-50"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPeopleHidden((h) => !h);
+                      }}
+                      className="flex items-center gap-1.5 rounded-md bg-black/70 px-2.5 py-1 text-xs font-semibold text-white hover:bg-black/90"
                     >
-                      <Play size={15} /> {streamBusy ? "Starting…" : "Start watching"}
+                      {peopleHidden ? <Users size={13} /> : <UserX size={13} />}
+                      {peopleHidden ? `Show people (${theaterTiles.length})` : "Hide people"}
                     </button>
-                    {!party.channelId ? (
-                      <p className="text-xs text-slate-400">
-                        This room was made before shared rooms changed. Ask the host for a new link.
-                      </p>
-                    ) : null}
-                  </>
-                )}
-                {streamNote ? <p className="text-xs text-slate-300">{streamNote}</p> : null}
-                {needsTopUp ? (
-                  <Link
-                    to="/wallet"
-                    className="text-xs font-semibold text-cyan-400 hover:underline"
-                  >
-                    Top up your wallet
-                  </Link>
-                ) : null}
-              </div>
-            )}
-            {playbackUrl ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setFillScreen((fill) => !fill);
-                  setVideoZoom(1);
-                }}
-                aria-label={fillScreen ? "Fit the whole picture" : "Fill the screen"}
-                className="absolute right-3 top-3 z-10 rounded-md bg-black/60 px-2.5 py-1 text-xs font-semibold text-white hover:bg-black/80"
-              >
-                {fillScreen ? "Fit" : "Fill"}
-              </button>
-            ) : null}
+                  ) : null}
+                </div>
+              ) : null}
 
-            {/* Non-host synced state overlay */}
-            {!canControl && (
-              <div className="absolute top-3 left-3 bg-black/60 backdrop-blur border border-white/10 px-2.5 py-1 rounded-lg text-xs flex items-center gap-1.5 text-cyan-300">
-                <span className="size-2 rounded-full bg-cyan-400 animate-ping" />
-                Synced with {party.controlledBy || `host (${party.hostName})`}
-              </div>
-            )}
+              {/* Non-host synced state overlay */}
+              {!canControl && (
+                <div className="absolute top-3 left-3 bg-black/60 backdrop-blur border border-white/10 px-2.5 py-1 rounded-lg text-xs flex items-center gap-1.5 text-cyan-300">
+                  <span className="size-2 rounded-full bg-cyan-400 animate-ping" />
+                  Synced with {party.controlledBy || `host (${party.hostName})`}
+                </div>
+              )}
+            </div>
+            {theater && !peopleHidden && spotlightSide === "right" ? (
+              <TheaterSpotlight tile={spotlightTile} onClose={() => setSpotlight(null)} />
+            ) : null}
+            {theater && !peopleHidden ? (
+              <TheaterRail
+                side="right"
+                tiles={theaterRight}
+                spotlight={spotlight}
+                onSpotlight={toggleSpotlight}
+                onSwapSide={swapSide}
+                onMoveUp={(uid) => setTileOrder((o) => moveUp(o, theaterSides.right, uid))}
+              />
+            ) : null}
           </div>
 
           {/* Sync / Controls Bar */}
@@ -1030,6 +1207,7 @@ function WatchPartyPage() {
               currentUid={currentUid}
               isHost={isHost}
               participants={party.participants ?? []}
+              onMedia={setCallMedia}
               post={async (body) => {
                 const fresh = (await restoreWebSession()) ?? token;
                 const res = await fetch(
