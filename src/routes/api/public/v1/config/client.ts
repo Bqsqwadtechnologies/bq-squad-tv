@@ -9,6 +9,7 @@ import { getPlatformSettings } from "@/lib/server/platform-settings";
 import { optionalViewer } from "@/lib/server/catalog-cache";
 import { viewerCountryFor } from "@/lib/server/residency";
 import { requireUser } from "@/lib/server/api";
+import { viewerCurrencyFor } from "@/lib/server/viewer-display-price";
 
 function countryFromRequest(request: Request): string | null {
   // Network location only. Browser language (en-US etc.) says nothing about where someone is
@@ -48,7 +49,10 @@ export const Route = createFileRoute("/api/public/v1/config/client")({
           const user = await optionalViewer(request, requireUser);
           const accountCountry = user ? await viewerCountryFor(fs, user.uid, request) : "";
           const detectedCountry = accountCountry || countryFromRequest(request);
-          const currency = currencyForCountry(detectedCountry);
+          // Signed-in viewers see the currency their wallet is charged in.
+          const currency = user
+            ? await viewerCurrencyFor(fs, user.uid, detectedCountry)
+            : currencyForCountry(detectedCountry);
 
           const rawVersions = legal?.["versions"];
           const legalPageVersions =

@@ -1,7 +1,8 @@
 import { ApiError, encodeFields, type Firestore, type FirestoreWrite } from "./firebase-admin";
 import { currencyForCountry, minorUnitDigits, normalizeCountryCode } from "./currency";
 import { detectCountryFromRequest, headerCountryFromRequest } from "./country-detection";
-import { DEFAULT_EXCHANGE_RATES, getPricingConfig } from "./pricing";
+import { DEFAULT_EXCHANGE_RATES, getPricingConfig, type PricingConfig } from "./pricing";
+import { pricingRates, type UsdRates } from "./live-title-rate";
 import { liveSessionLeases } from "./session-limits";
 
 /** A new country takes over after this many days in a row of IP sightings (travel detection). */
@@ -316,7 +317,10 @@ async function liveUsdRates(): Promise<Record<string, number>> {
 }
 
 /** Rates per 1 USD: owner-configured rates win, then today's market rate. */
-export async function usdRates(fs: Firestore, currencies: string[]): Promise<Record<string, number>> {
+export async function usdRates(
+  fs: Firestore,
+  currencies: string[],
+): Promise<Record<string, number>> {
   let configured: Record<string, number> = {};
   try {
     const pricing = (await getPricingConfig(fs)) as unknown as Record<string, unknown>;
@@ -514,4 +518,13 @@ export async function viewerCountryFor(
   if (!uid) return headerCountryFromRequest(request) ?? "";
   const doc = profile !== undefined ? profile : await fs.getDoc("users/" + uid).catch(() => null);
   return accountCountryFromProfile(doc, request) ?? "";
+}
+
+/**
+ * Exchange rates for showing and charging per-minute prices: today's market rate when it
+ * can be read (cached for 3 hours), the owner's own rates on top, else the built-in table.
+ */
+export async function priceRates(pricing: PricingConfig): Promise<UsdRates> {
+  const live = await liveUsdRates().catch(() => ({}));
+  return pricingRates(pricing, live);
 }

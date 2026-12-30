@@ -71,16 +71,36 @@ export function formatRatePerMinute(rateMinor: number, currency = "USD"): string
   } catch {
     digits = 2;
   }
-  const major = rateMinor / 10 ** digits;
+  return formatMajorPerMinute(rateMinor / 10 ** digits, currency, digits);
+}
+
+/**
+ * Formats a per-minute price in normal money. Small converted prices keep about three
+ * significant figures ($0.0328, not $0.03284567); whole-unit currencies stay whole.
+ */
+export function formatMajorPerMinute(major: number, currency = "USD", digits?: number): string {
+  if (!Number.isFinite(major)) return "—";
+  let base = digits;
+  if (base === undefined) {
+    try {
+      base =
+        new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions()
+          .maximumFractionDigits ?? 2;
+    } catch {
+      base = 2;
+    }
+  }
+  const needed = major > 0 && major < 1 ? Math.ceil(-Math.log10(major)) + 2 : base;
+  const decimals = Math.min(8, Math.max(base, needed));
   try {
     return new Intl.NumberFormat(undefined, {
       style: "currency",
       currency,
-      minimumFractionDigits: digits,
-      maximumFractionDigits: Math.min(20, Math.max(digits, 8)),
+      minimumFractionDigits: Math.min(base, decimals),
+      maximumFractionDigits: decimals,
     }).format(major);
   } catch {
-    return `${Number(major.toFixed(Math.max(digits, 8)))} ${currency}`;
+    return `${Number(major.toFixed(decimals))} ${currency}`;
   }
 }
 

@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { viewerCountryFor } from "@/lib/server/residency";
+import { channelPriceLabel, viewerPriceContext } from "@/lib/server/viewer-display-price";
 import { Firestore } from "@/lib/server/firebase-admin";
 import { cachingFirestore } from "@/lib/server/catalog-cache";
 import { errorBody, requireUser } from "@/lib/server/api";
@@ -20,6 +22,11 @@ export const Route = createFileRoute("/api/public/v1/catalog/trending")({
           // Shared trending data is read once a minute per server, not once per request.
           const fs = cachingFirestore(await Firestore.create());
           const config = await getTrendingConfig(fs);
+          const priceCtx = await viewerPriceContext(
+            fs,
+            user.uid,
+            await viewerCountryFor(fs, user.uid, request),
+          );
 
           const [channels, assets, promotions] = await Promise.all([
             fs
@@ -70,9 +77,7 @@ export const Route = createFileRoute("/api/public/v1/catalog/trending")({
               rank: 0,
               viewerCount: currentViewers,
               isLive: ch["isLive"] === true,
-              ...(ch["ratePerMinuteMinor"]
-                ? { pricePerMinute: String(Number((Number(ch["ratePerMinuteMinor"]) / 100).toFixed(8))) }
-                : {}),
+              ...channelPriceLabel(priceCtx, ch),
             });
           }
 

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { channelPriceLabel, viewerPriceContext } from "@/lib/server/viewer-display-price";
 import { Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, userProfileFromDoc, requireUser } from "@/lib/server/api";
 import { toChannelSummary, visibleChannels } from "./-shared";
@@ -43,6 +44,8 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
           const profile = user ? userProfileFromDoc(rawProfile) : { adultEligible: false };
           // Account country: owner-assigned test country, else the confirmed 3-day IP country.
           const viewerCountry = accountCountryFromProfile(rawProfile, request) ?? "";
+          // Prices are shown in the viewer's own currency, exactly as they will be charged.
+          const priceCtx = await viewerPriceContext(fs, user?.uid ?? null, viewerCountry);
           // Approved titles that are not live yet get published or queued. Runs at most every
           // 15 minutes, not once per visitor.
           await cachedValue(
@@ -200,13 +203,7 @@ export const Route = createFileRoute("/api/public/v1/catalog/home")({
               rank: 0,
               viewerCount: currentViewers,
               isLive: ch["isLive"] === true,
-              ...(ch["ratePerMinuteMinor"]
-                ? {
-                    pricePerMinute: String(
-                      Number((Number(ch["ratePerMinuteMinor"]) / 100).toFixed(8)),
-                    ),
-                  }
-                : {}),
+              ...channelPriceLabel(priceCtx, ch),
             });
           }
 

@@ -2,6 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, requireUser } from "@/lib/server/api";
 import { requireZillionaireModule } from "@/lib/server/roles";
+import { getPricingConfig } from "@/lib/server/pricing";
+import { priceRates } from "@/lib/server/residency";
+import { convertRateMinor } from "@/lib/server/live-title-rate";
 
 export const Route = createFileRoute("/api/public/v1/zillionaire/analytics/overview")({
   server: {
@@ -212,18 +215,37 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/analytics/overv
           const cur = { views: 0, sec: 0, rev: 0 };
           const prev = { views: 0, sec: 0, rev: 0 };
           const countries: Record<string, number> = {};
+          // Sessions are charged in each viewer's own currency; totals are shown in naira.
+          const rates = await priceRates(await getPricingConfig(fs));
+          const num = (...values: unknown[]) => {
+            for (const v of values) if (typeof v === "number" && Number.isFinite(v)) return v;
+            return 0;
+          };
           for (const s of sessionsList) {
-            const at = typeof s["createdAt"] === "string" ? s["createdAt"] : "";
-            const sec = typeof s["acceptedSeconds"] === "number" ? s["acceptedSeconds"] : 0;
-            const rev = typeof s["chargedAmountMinor"] === "number" ? s["chargedAmountMinor"] : 0;
+            const at =
+              typeof s["startedAt"] === "string"
+                ? s["startedAt"]
+                : typeof s["createdAt"] === "string"
+                  ? s["createdAt"]
+                  : "";
+            const sec = num(s["billedSeconds"], s["acceptedSeconds"]);
+            const rawRev = num(s["sessionTotalMinor"], s["chargedAmountMinor"]);
+            const sessionCurrency =
+              typeof s["currency"] === "string" && /^[A-Z]{3}$/.test(s["currency"])
+                ? s["currency"]
+                : "NGN";
+            const rev = Math.round(
+              convertRateMinor(rawRev, sessionCurrency, "NGN", rates) ?? rawRev,
+            );
             if (at >= rangeStart) {
               cur.views++;
               cur.sec += sec;
               cur.rev += rev;
-              const c =
-                typeof s["country"] === "string" && s["country"]
-                  ? s["country"].toUpperCase()
-                  : "UNKNOWN";
+              // Where the viewer actually watched from (IP country), else their account country.
+              const place = [s["watchCountry"], s["viewerCountry"], s["country"]].find(
+                (v): v is string => typeof v === "string" && /^[A-Za-z]{2}$/.test(v),
+              );
+              const c = place ? place.toUpperCase() : "UNKNOWN";
               countries[c] = (countries[c] || 0) + 1;
               const row = series[at.slice(0, 10)];
               if (row) {

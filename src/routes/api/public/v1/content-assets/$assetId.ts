@@ -1,6 +1,7 @@
 import { PLATFORM_PAGE_UID, ensurePlatformPage, isPlatformTitle } from "@/lib/server/platform-page";
 import { normalizeCastMembers } from "@/lib/cast";
 import { viewerCountryFor } from "@/lib/server/residency";
+import { displayPrice, viewerPriceContext } from "@/lib/server/viewer-display-price";
 import { isPlayableStorageDestination } from "@/lib/server/storage/registry";
 import { createFileRoute } from "@tanstack/react-router";
 import { hasTrailer, trailerPath } from "@/lib/server/trailers";
@@ -132,34 +133,17 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId")({
             Number.isFinite(validUntil) &&
             validFrom <= now &&
             validUntil > now;
-          const currency =
-            typeof asset["currency"] === "string"
-              ? asset["currency"]
-              : typeof channel["currency"] === "string"
-                ? channel["currency"]
-                : "USD";
-          const rateByCurrency =
-            asset["ratePerMinuteByCurrency"] && typeof asset["ratePerMinuteByCurrency"] === "object"
-              ? (asset["ratePerMinuteByCurrency"] as Record<string, unknown>)
-              : {};
-          const channelRates =
-            channel["ratePerMinuteByCurrency"] &&
-            typeof channel["ratePerMinuteByCurrency"] === "object"
-              ? (channel["ratePerMinuteByCurrency"] as Record<string, unknown>)
-              : {};
+          // Shown in the viewer's own currency, exactly as playback will charge it.
+          const priceCtx = await viewerPriceContext(fs, user?.uid ?? null, viewerCountry);
+          const shown = displayPrice(priceCtx, {
+            asset,
+            channel,
+            assetId,
+            channelId: typeof asset["channelId"] === "string" ? asset["channelId"] : "",
+          });
+          const currency = shown.currency;
           // Titles approved as "Free in every region" never show a price or top-up prompt.
-          const ratePerMinuteMinor =
-            asset["pricingMode"] === "free"
-              ? 0
-              : typeof rateByCurrency[currency] === "number"
-                ? (rateByCurrency[currency] as number)
-                : typeof channelRates[currency] === "number"
-                  ? (channelRates[currency] as number)
-                  : typeof asset["ratePerMinuteMinor"] === "number"
-                    ? (asset["ratePerMinuteMinor"] as number)
-                    : typeof channel["ratePerMinuteMinor"] === "number"
-                      ? (channel["ratePerMinuteMinor"] as number)
-                      : 0;
+          const ratePerMinuteMinor = asset["pricingMode"] === "free" ? 0 : shown.ratePerMinuteMinor;
 
           let posterUrl = typeof asset["posterUrl"] === "string" ? asset["posterUrl"] : null;
           const signMedia = async (mediaId: string): Promise<string | null> => {

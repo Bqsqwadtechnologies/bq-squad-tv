@@ -1,3 +1,4 @@
+import { formatMajorPerMinute } from "@/lib/format-money";
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { NumberedRail } from "@/components/discovery/NumberedRail";
@@ -30,6 +31,7 @@ type SearchItem = {
   isLive?: boolean;
   currentProgramme?: string | null;
   pricePerMinute?: string;
+  priceCurrency?: string;
   viewsCount?: number;
   likesCount?: number;
   averageStars?: number;
@@ -574,7 +576,14 @@ function SearchPage() {
                               ? "Free"
                               : "Pay per minute"
                             : item.pricePerMinute
-                              ? `${currencySymbol}${item.pricePerMinute}/min`
+                              ? `${
+                                  item.priceCurrency
+                                    ? formatMajorPerMinute(
+                                        Number(item.pricePerMinute),
+                                        item.priceCurrency,
+                                      )
+                                    : `${currencySymbol}${item.pricePerMinute}`
+                                }/min`
                               : item.isLive
                                 ? "Live now"
                                 : "Channel"}

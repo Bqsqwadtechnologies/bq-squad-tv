@@ -12,6 +12,7 @@ import {
 import { errorBody } from "@/lib/server/api";
 import { getPricingConfig, readPerMinuteRate } from "@/lib/server/pricing";
 import { liveTitleRateMinor } from "@/lib/server/live-title-rate";
+import { priceRates } from "@/lib/server/residency";
 import { signSessionLeaseToken, verifySessionLeaseToken } from "@/lib/server/session-lease-token";
 import { releaseSessionLease, renewSessionLease } from "@/lib/server/session-limits";
 import { sessionSpendableBalance, settleSessionHold } from "@/lib/server/session-holds";
@@ -164,6 +165,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
                       shared.getDoc("contentAssets/" + sessionAssetId),
                       getPricingConfig(shared),
                     ]);
+                    const rates = await priceRates(pricingConfig);
                     return liveTitleRateMinor(
                       assetDoc,
                       pricingConfig,
@@ -175,6 +177,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/$sessionId/heartbe
                       typeof initialSession["viewerCountry"] === "string"
                         ? (initialSession["viewerCountry"] as string)
                         : null,
+                      rates,
                     );
                   } catch {
                     return null;

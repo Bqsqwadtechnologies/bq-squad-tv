@@ -1,3 +1,4 @@
+import { formatMajorPerMinute } from "@/lib/format-money";
 import { useEffect, useState } from "react";
 import { AdGap, RowVideoAds, useAdSpots } from "@/components/ads/AdSpots";
 import type { NumberedAdSpot } from "@/lib/ad-spots";
@@ -51,6 +52,7 @@ type ContentItem = {
   posterUrl: string | null;
   channelId?: string;
   pricePerMinute?: string;
+  priceCurrency?: string;
   rank?: number;
   duration?: string;
   progressPercent?: number;
@@ -724,8 +726,13 @@ function HomePage() {
                       <div className="w-full">
                         {item.pricePerMinute ? (
                           <span className="rounded-md bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-blue-700 shadow-sm border border-slate-200">
-                            {currencySymbol}
-                            {item.pricePerMinute}/min
+                            {item.priceCurrency
+                              ? formatMajorPerMinute(
+                                  Number(item.pricePerMinute),
+                                  item.priceCurrency,
+                                )
+                              : `${currencySymbol}${item.pricePerMinute}`}
+                            /min
                           </span>
                         ) : null}
                         <h3 className="mt-1.5 line-clamp-1 text-xs font-bold text-slate-900 group-hover:text-blue-600 sm:text-sm">

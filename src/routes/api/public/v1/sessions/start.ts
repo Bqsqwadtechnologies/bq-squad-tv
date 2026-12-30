@@ -1,6 +1,7 @@
 import { availableMinor, dropPartyPayer, partyPayerFor } from "@/lib/server/watch-party";
 import { verifyPreviewToken } from "@/lib/server/preview-grants";
-import { viewerCountryFor } from "@/lib/server/residency";
+import { priceRates, viewerCountryFor } from "@/lib/server/residency";
+import { detectUploaderCountry } from "@/lib/server/country-detection";
 import { isAvailableInRegion } from "@/lib/server/region-availability";
 import { isPlaybackChannel } from "@/lib/server/published-titles";
 import { isReleased } from "@/lib/title-schedule";
@@ -32,7 +33,11 @@ import {
   requireMinorUnitAmount,
   requirePerMinuteRate,
 } from "@/lib/server/pricing";
-import { titleCountryRateMinor } from "@/lib/server/live-title-rate";
+import {
+  titleCountryRateMinor,
+  viewerMinimumBalanceMinor,
+  viewerRateMinor,
+} from "@/lib/server/live-title-rate";
 import { getPlatformSettings } from "@/lib/server/platform-settings";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { isSafeStoragePath, signPlaybackToken } from "@/lib/server/storage/security";
@@ -340,6 +345,9 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
           // Account country: owner-assigned test country, else the confirmed 3-day IP country
           // (falls back to the hosting edge's geolocation for brand-new accounts).
           const viewerCountry = await viewerCountryFor(fs, guest ? null : user.uid, request);
+          // Where the viewer is actually watching from right now (their IP country), kept next
+          // to the account country so dashboards show the real place even while travelling.
+          const watchCountryPromise = detectUploaderCountry(request, 1200).catch(() => null);
           const rights =
             asset["license"] && typeof asset["license"] === "object"
               ? (asset["license"] as Record<string, unknown>)
@@ -437,36 +445,32 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
             ownershipDeclaration: asset["ownershipDeclaration"] === true,
             copyrightDeclaration: asset["copyrightDeclaration"] === true,
           });
-          const singlePriceCurrency =
-            typeof asset["currency"] === "string"
-              ? (asset["currency"] as string)
-              : typeof channel["currency"] === "string"
-                ? (channel["currency"] as string)
-                : "NGN";
-          const channelCurrency =
-            typeof currencySpecificRate === "number" ? walletCurrency : singlePriceCurrency;
-          if (paidPlayback && channelCurrency !== walletCurrency) {
+          // Every viewer is priced and charged in their own wallet currency. A title priced in
+          // one currency only (for example naira) is converted at today's rate, so ₦50 a minute
+          // is about $0.03 for a viewer abroad, never $50.
+          const rates = paidPlayback ? await priceRates(pricing) : {};
+          const currency = walletCurrency;
+          const viewerRate = paidPlayback
+            ? viewerRateMinor({
+                asset,
+                channel,
+                pricing,
+                assetId,
+                channelId: body.channelId,
+                currency,
+                viewerCountry,
+                rates,
+              })
+            : null;
+          if (paidPlayback && !viewerRate) {
             throw new ApiError(
               409,
               "CHANNEL_CURRENCY_MISMATCH",
-              "This channel is not priced in your wallet currency.",
+              "This title has no price we can show in your currency yet.",
             );
           }
-          const currency = paidPlayback ? channelCurrency : walletCurrency;
-          const rateDefaults = pricing["defaultRatePerMinuteByCurrency"];
-          const defaultRate =
-            rateDefaults && typeof rateDefaults === "object"
-              ? (rateDefaults as Record<string, unknown>)[currency]
-              : undefined;
           const normalRatePerMinuteMinor = paidPlayback
-            ? requirePerMinuteRate(
-                currencySpecificRate ??
-                  asset["ratePerMinuteMinor"] ??
-                  channel["ratePerMinuteMinor"] ??
-                  defaultRate ??
-                  (currency === "NGN" ? pricing["defaultRatePerMinuteMinor"] : undefined),
-                "ratePerMinuteMinor",
-              )
+            ? requirePerMinuteRate(viewerRate!.rateMinor, "ratePerMinuteMinor")
             : 0;
           // A custom price the Zillionaire set for this viewer replaces the normal rate.
           const customRate = applyViewerCustomPrice(
@@ -483,54 +487,18 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
               "This paid channel does not have a valid per-minute price.",
             );
           }
-          const minimumBalances = pricing["minimumSessionBalanceByCurrency"];
-          const configuredMinimum =
-            minimumBalances && typeof minimumBalances === "object"
-              ? (minimumBalances as Record<string, unknown>)[currency]
-              : undefined;
-          const assetMinimums =
-            asset["minimumBalanceByCurrency"] &&
-            typeof asset["minimumBalanceByCurrency"] === "object"
-              ? (asset["minimumBalanceByCurrency"] as Record<string, unknown>)
-              : {};
-          const channelMinimums =
-            channel["minimumBalanceByCurrency"] &&
-            typeof channel["minimumBalanceByCurrency"] === "object"
-              ? (channel["minimumBalanceByCurrency"] as Record<string, unknown>)
-              : {};
-          // Older channels/assets and pricing config may store the minimum as
-          // missing, null, a numeric string or a fractional number. None of those
-          // should block playback with a raw validation error. Use the first
-          // usable value (rounded UP so we never let a session start below the
-          // configured floor) and otherwise fall back to one minute of playback.
-          const toMinimumMinor = (value: unknown): number | undefined => {
-            const num =
-              typeof value === "number"
-                ? value
-                : typeof value === "string" && value.trim() !== ""
-                  ? Number(value)
-                  : Number.NaN;
-            if (!Number.isFinite(num) || num < 0) return undefined;
-            const rounded = Math.ceil(num);
-            return Number.isSafeInteger(rounded) ? rounded : undefined;
-          };
-          const minimumCandidates: unknown[] = [
-            assetMinimums[currency],
-            channelMinimums[currency],
-            asset["minimumBalanceMinor"],
-            channel["minimumBalanceMinor"],
-            configuredMinimum,
-            currency === "NGN" ? pricing["minimumSessionBalanceMinor"] : undefined,
-          ];
-          let resolvedMinimum: number | undefined;
-          for (const candidate of minimumCandidates) {
-            resolvedMinimum = toMinimumMinor(candidate);
-            if (resolvedMinimum !== undefined) break;
-          }
+          // The minimum is in the viewer's currency too: minimums saved in naira are converted,
+          // and without one, a single minute of watching is enough to start.
           const minimumBalanceMinor = paidPlayback
             ? requireMinorUnitAmount(
-                resolvedMinimum ??
-                  Math.max(Math.ceil(ratePerMinuteMinor), currency === "NGN" ? 0 : 100),
+                viewerMinimumBalanceMinor({
+                  asset,
+                  channel,
+                  pricing,
+                  currency,
+                  rateMinor: ratePerMinuteMinor,
+                  rates,
+                }),
                 "minimumBalanceMinor",
               )
             : 0;
@@ -691,6 +659,7 @@ export const Route = createFileRoute("/api/public/v1/sessions/start")({
             playbackUrl,
             clientPlatform: body.clientPlatform,
             viewerCountry,
+            watchCountry: (await watchCountryPromise) ?? (viewerCountry || null),
             streamDestinationId: streamConfiguration.metadata.destinationId,
             replicaId:
               progressiveKey ||
