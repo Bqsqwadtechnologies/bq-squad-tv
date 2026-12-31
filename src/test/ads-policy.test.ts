@@ -17,8 +17,17 @@ describe("ad viewer suitability policy", () => {
     );
   });
 
-  it("fails closed on unrated campaigns for viewers who are not adult eligible", () => {
-    expect(isAdSuitableForViewer({ category: "entertainment" }, false, "NG")).toBe(false);
+  it("shows unrated and all-ages ads to every viewer, signed in or not", () => {
+    expect(isAdSuitableForViewer({ category: "entertainment" }, false, "NG")).toBe(true);
+    expect(isAdSuitableForViewer({ category: "entertainment", ageRating: "G" }, false, "")).toBe(
+      true,
+    );
+  });
+
+  it("shows ads rated 18 only to viewers who are 18+ by their registration", () => {
+    const campaign = { category: "entertainment", ageRating: "18" };
+    expect(isAdSuitableForViewer(campaign, false, "NG")).toBe(false);
+    expect(isAdSuitableForViewer(campaign, true, "NG")).toBe(true);
   });
 
   it("blocks restricted ad categories for every viewer", () => {

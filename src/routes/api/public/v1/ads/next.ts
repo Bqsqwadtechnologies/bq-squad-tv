@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { viewerCountryFor } from "@/lib/server/residency";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
-import { errorBody, getUserProfile, requireUser } from "@/lib/server/api";
+import { adultForAds, errorBody, requireUser } from "@/lib/server/api";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import {
   isAdPlacementAllowed,
@@ -97,7 +97,8 @@ export const Route = createFileRoute("/api/public/v1/ads/next")({
             if (isPaid) return Response.json(null);
           }
 
-          const profile = await getUserProfile(fs, user.uid);
+          // Ads rated 18 reach viewers who are 18+ by the date of birth given at registration.
+          const adultViewer = adultForAds(userDoc);
           const viewerCountry = await viewerCountryFor(fs, user.uid, request, userDoc);
           const provider = await fs.getDoc("adProviders/" + rawPlatform);
           // Self-serve (BQ SQWAD Ads) campaigns are approved by an admin and paid from the
@@ -130,7 +131,7 @@ export const Route = createFileRoute("/api/public/v1/ads/next")({
               channelAdultOnly: isAdultChannel,
               device,
               campaign: rules,
-              adultEligible: profile.adultEligible,
+              adultEligible: adultViewer,
               viewerCountry,
             });
             if (!suitability.allowed) return false;

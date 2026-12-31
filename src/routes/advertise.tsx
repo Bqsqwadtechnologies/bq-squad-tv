@@ -26,6 +26,7 @@ import {
 } from "@/components/ads/campaign-ui";
 import { formatMinorCurrency } from "@/lib/format-money";
 import { getActiveWebIdToken, getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
+import { AD_RATINGS, AD_RATING_LABEL, type AdRating } from "@/lib/ad-rating";
 
 export const Route = createFileRoute("/advertise")({
   component: AdvertisePage,
@@ -967,6 +968,7 @@ const emptyForm = {
   advertiserName: "",
   format: "banner" as "banner" | "video",
   category: "business",
+  ageRating: "all" as AdRating,
   creativeUrl: "",
   videoUrl: "",
   clickUrl: "",
@@ -1065,6 +1067,7 @@ function CreateCampaign({
           advertiserName: form.advertiserName,
           format: form.format,
           category: form.category,
+          ageRating: form.ageRating,
           creativeUrl: form.creativeUrl,
           videoUrl: form.format === "video" ? form.videoUrl : null,
           clickUrl: form.clickUrl,
@@ -1119,6 +1122,25 @@ function CreateCampaign({
                 </option>
               ))}
             </select>
+          </Field>
+          <Field label="Age rating">
+            <div className="grid grid-cols-2 gap-2">
+              {AD_RATINGS.map((rating) => (
+                <button
+                  key={rating}
+                  type="button"
+                  onClick={() => set("ageRating", rating)}
+                  className={`min-h-11 rounded-xl border text-sm font-bold ${form.ageRating === rating ? "border-blue-700 bg-blue-50 text-blue-800" : "border-slate-300 bg-white"}`}
+                >
+                  {AD_RATING_LABEL[rating]}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1 text-xs text-slate-500">
+              {form.ageRating === "18"
+                ? "Only shown to signed-in viewers who are 18 or older. BQ SQWAD checks the rating when reviewing your ad."
+                : "Shown to every viewer, signed in or not. BQ SQWAD checks the rating when reviewing your ad."}
+            </p>
           </Field>
           <Field label="Ad title">
             <input

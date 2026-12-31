@@ -248,6 +248,11 @@ export function isAdPlacementAllowed(params: {
   return { allowed: true };
 }
 
+/**
+ * Whether one viewer may see an ad. Unrated and "All ages" ads show to everyone, signed in
+ * or not; ads rated 18 need `adultEligible` (signed in and 18+ by the date of birth given
+ * at registration, see `adultForAds`).
+ */
 export function isAdSuitableForViewer(
   campaign: Record<string, unknown>,
   adultEligible: boolean,
@@ -268,7 +273,6 @@ export function isAdSuitableForViewer(
     !adultEligible &&
     (campaign["adultOnly"] === true ||
       campaign["ageRestricted"] === true ||
-      !rating ||
       restrictedAgeRatings.has(rating))
   ) {
     return false;

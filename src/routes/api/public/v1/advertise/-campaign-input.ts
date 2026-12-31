@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ADVERTISER_CATEGORIES, isUrlSafe } from "@/lib/server/self-serve-ads";
 import { AD_CTA_OPTIONS } from "@/lib/ad-cta";
+import { AD_RATINGS } from "@/lib/ad-rating";
 
 const httpsUrl = z.string().trim().url().max(2048).refine(isUrlSafe, "Use a public https:// link.");
 const text = (min: number, max: number) => z.string().trim().min(min).max(max);
@@ -51,6 +52,8 @@ export const campaignInputSchema = z
     /** Producer promotion: shown as a poster banner, or as a video that plays the title's trailer. */
     promoStyle: z.enum(["banner", "video"]).default("banner"),
     category: z.enum(ADVERTISER_CATEGORIES),
+    /** The uploader's age rating: "all" shows to everyone, "18" only to viewers 18+. */
+    ageRating: z.enum(AD_RATINGS).default("all"),
     /** Banner image (or the poster shown before a video plays). Optional for title promotions. */
     creativeUrl: httpsUrl.optional().nullable(),
     videoUrl: httpsUrl.optional().nullable(),

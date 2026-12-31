@@ -3,12 +3,13 @@
  * the Android app, and issues a signed view token with every ad served.
  */
 import { ApiError, type Firestore } from "@/lib/server/firebase-admin";
-import { requireUser, userProfileFromDoc } from "@/lib/server/api";
+import { adultForAds, requireUser } from "@/lib/server/api";
 import { requireAppCheck } from "@/lib/server/firebase-app-check";
 import { detectCountryFromRequest } from "@/lib/server/country-detection";
 import { viewerCountryFor } from "@/lib/server/residency";
 import { isAdSuitableForViewer } from "@/lib/server/ads-policy";
 import { adCtaLabel } from "@/lib/ad-cta";
+import { readAdRating, type AdRating } from "@/lib/ad-rating";
 import { numberSpots, readAdSpots, type NumberedAdSpot } from "@/lib/ad-spots";
 import { trailerAbsoluteUrl } from "@/lib/server/trailers";
 import { canKidsProfileReceiveAds } from "@/lib/server/kids-mode";
@@ -30,8 +31,14 @@ export type Viewer = {
   uid: string | null;
   key: string;
   country: string;
+  /** May see ads rated 18: signed in and 18+ by the date of birth given at registration. */
   adultEligible: boolean;
   userDoc: Record<string, unknown> | null;
+  /**
+   * False for a signed-out visitor whose browser or app could not prove it is genuine
+   * (App Check). They still see ads, but their views are not counted or charged.
+   */
+  countable: boolean;
 };
 
 /** Signed-in when a valid sign-in token is sent; otherwise a signed-out visitor. */
@@ -57,7 +64,16 @@ export async function resolveViewer(fs: Firestore, request: Request): Promise<Vi
       uid = null; // An expired sign-in still sees ads, as a signed-out visitor.
     }
   }
-  if (!uid) await requireAppCheck(request);
+  // Signed-out visitors always see ads. When App Check is switched on and this visitor's
+  // browser or app could not pass it, the ads still show but the views are not charged.
+  let countable = true;
+  if (!uid) {
+    try {
+      await requireAppCheck(request);
+    } catch {
+      countable = false;
+    }
+  }
   const userDoc = uid ? await fs.getDoc("users/" + uid).catch(() => null) : null;
   const country = uid
     ? await viewerCountryFor(fs, uid, request, userDoc)
@@ -66,8 +82,9 @@ export async function resolveViewer(fs: Firestore, request: Request): Promise<Vi
     uid,
     key: await viewerKeyFor(request, uid),
     country,
-    adultEligible: uid ? userProfileFromDoc(userDoc).adultEligible : false,
+    adultEligible: uid ? adultForAds(userDoc) : false,
     userDoc,
+    countable,
   };
 }
 
@@ -95,6 +112,8 @@ export type ServedAd = {
   appChannelId: string | null;
   /** When the ad was approved; newer ads are shown first. */
   approvedAt: string | null;
+  /** "all" or "18": ads rated 18 only reach viewers who are 18+ by their registration. */
+  ageRating: AdRating;
   viewToken: string | null;
 };
 
@@ -267,7 +286,7 @@ export async function serveAds(
     // Advertisers (and the admin who approved it) see their own live ad, but their own views
     // are never counted or charged.
     const ownAd = !!viewer.uid && row["advertiserUid"] === viewer.uid;
-    if (!ownAd) {
+    if (!ownAd && viewer.countable) {
       try {
         viewToken = await signViewToken({
           c: row.__id,
@@ -307,6 +326,7 @@ export async function serveAds(
       assetId,
       ...target,
       approvedAt: typeof row["approvedAt"] === "string" ? row["approvedAt"] : null,
+      ageRating: row["adultOnly"] === true ? "18" : readAdRating(row["ageRating"]),
       viewToken,
     });
   }

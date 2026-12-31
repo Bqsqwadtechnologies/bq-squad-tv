@@ -21,6 +21,7 @@ import {
 } from "@/lib/server/firebase-admin";
 import { minorUnitDigits, normalizeCountryCode } from "@/lib/server/currency";
 import { usdRates } from "@/lib/server/residency";
+import { readAdRating } from "@/lib/ad-rating";
 
 export const MICRO = 1_000_000;
 export const AD_PRICES_DOC = "config/adCountryPrices";
@@ -415,6 +416,10 @@ export function publicCampaignView(campaign: Record<string, unknown> & { __id: s
     advertiserName: pick("advertiserName", ""),
     format: pick("format", "banner"),
     category: pick("category", ""),
+    /** The rating in force ("all" or "18"), and the one the uploader picked. */
+    ageRating: campaign["adultOnly"] === true ? "18" : readAdRating(campaign["ageRating"]),
+    advertiserAgeRating: readAdRating(campaign["advertiserAgeRating"] ?? campaign["ageRating"]),
+    ageRatingReviewedAt: pick<string | null>("ageRatingReviewedAt", null),
     creativeUrl: pick("creativeUrl", ""),
     videoUrl: pick<string | null>("videoUrl", null),
     promoStyle:

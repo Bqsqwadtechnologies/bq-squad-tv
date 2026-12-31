@@ -4,6 +4,7 @@ import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { requireZillionaireModule } from "@/lib/server/roles";
 import { writeAuditLog } from "@/lib/server/audit";
+import { AD_RATINGS, readAdRating, storedAdRating } from "@/lib/ad-rating";
 import {
   closeCampaignWithRefund,
   NIGERIA,
@@ -41,6 +42,8 @@ const schema = z.object({
   audience: z.enum(["everyone", "signed_in", "signed_out"]).optional(),
   /** Countries where this ad is switched off for now (can be switched back on). */
   pausedCountries: countryList.optional(),
+  /** The Zillionaire's age rating after watching the ad: "all" or "18" (18+ viewers only). */
+  ageRating: z.enum(AD_RATINGS).optional(),
   /** Change how many days the ad runs from approval. */
   durationDays: z.number().int().min(1).max(365).optional(),
 });
@@ -129,6 +132,15 @@ export const Route = createFileRoute(
               ).toISOString();
             }
             if (body.audience) patch["audience"] = body.audience;
+            if (body.ageRating) {
+              patch["ageRating"] = storedAdRating(body.ageRating);
+              patch["adultOnly"] = false;
+              patch["ageRatingReviewedBy"] = user.uid;
+              patch["ageRatingReviewedAt"] = now;
+              if (before["advertiserAgeRating"] === undefined) {
+                patch["advertiserAgeRating"] = readAdRating(before["ageRating"]);
+              }
+            }
             if (body.pausedCountries) patch["pausedCountries"] = [...new Set(body.pausedCountries)];
             // Countries the advertiser paid for, kept from the first approval so the admin can
             // widen or narrow the countries again while the ad is live.

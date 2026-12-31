@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { adCtaLabel } from "@/lib/ad-cta";
+import { readAdRating, storedAdRating, type AdRating } from "@/lib/ad-rating";
 import { ApiError, encodeFields, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
@@ -165,6 +166,7 @@ export const Route = createFileRoute("/api/public/v1/advertise/campaigns")({
           let clickUrl = body.clickUrl ?? null;
           let assetTitle: string | null = null;
           let promoVideoUrl: string | null = null;
+          let rating: AdRating = body.ageRating;
           if (body.format === "promo") {
             const asset = await fs.getDoc(`contentAssets/${body.assetId}`);
             if (!asset || asset["ownerUid"] !== user.uid) {
@@ -198,6 +200,10 @@ export const Route = createFileRoute("/api/public/v1/advertise/campaigns")({
               request.url,
             ).toString();
             assetTitle = typeof asset["title"] === "string" ? asset["title"] : null;
+            // Promoting an 18+ title makes the promotion 18+ too.
+            if (asset["adultOnly"] === true || readAdRating(asset["ageRating"]) === "18") {
+              rating = "18";
+            }
             // A video promotion plays the trailer the producer uploaded with the title.
             if (body.promoStyle === "video") {
               if (!hasTrailer(asset)) {
@@ -239,7 +245,8 @@ export const Route = createFileRoute("/api/public/v1/advertise/campaigns")({
             advertiserEmail: user.email ?? null,
             format: body.format,
             category: body.format === "promo" ? "entertainment" : body.category,
-            ageRating: "G",
+            ageRating: storedAdRating(rating),
+            advertiserAgeRating: rating,
             adultOnly: false,
             creativeUrl,
             videoUrl:

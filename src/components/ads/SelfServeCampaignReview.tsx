@@ -10,6 +10,7 @@ import {
 import { formatMinorCurrency } from "@/lib/format-money";
 import { getActiveWebIdToken, getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
 import { NumberInput } from "@/components/NumberInput";
+import { AD_RATINGS, AD_RATING_LABEL, type AdRating } from "@/lib/ad-rating";
 
 /**
  * Zillionaire review cards for self-serve ads: check the advertiser, the creative, the
@@ -125,6 +126,41 @@ function AudienceAndDays({
   );
 }
 
+/** Watch the ad, then set its age rating. 18+ ads only reach viewers who are 18 or older. */
+function RatingChooser({
+  rating,
+  setRating,
+  uploaderRating,
+}: {
+  rating: AdRating;
+  setRating: (r: AdRating) => void;
+  uploaderRating: AdRating;
+}) {
+  return (
+    <div>
+      <p className="text-sm font-semibold">Age rating</p>
+      <div className="mt-1 flex flex-wrap gap-2">
+        {AD_RATINGS.map((value) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => setRating(value)}
+            className={`min-h-9 rounded-full border px-4 text-xs font-bold ${rating === value ? (value === "18" ? "border-red-600 bg-red-600 text-white" : "border-emerald-600 bg-emerald-600 text-white") : "border-border bg-background"}`}
+          >
+            {AD_RATING_LABEL[value]}
+          </button>
+        ))}
+      </div>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Uploader rated it {AD_RATING_LABEL[uploaderRating]}.{" "}
+        {rating === "18"
+          ? "Only signed-in viewers who are 18+ by the date of birth they gave at registration will see it."
+          : "Every viewer sees it, signed in or not."}
+      </p>
+    </div>
+  );
+}
+
 /**
  * Pick the countries an ad shows in. Ads paid for every country can be limited to any
  * countries (none picked = everywhere); ads paid for some countries can use any of those.
@@ -216,6 +252,8 @@ function CampaignCard({
   const [days, setDays] = useState<number>(
     (campaign as Campaign & { durationDays?: number }).durationDays ?? 30,
   );
+  const uploaderRating: AdRating = campaign.advertiserAgeRating ?? campaign.ageRating ?? "all";
+  const [rating, setRating] = useState<AdRating>(campaign.ageRating ?? uploaderRating);
   const paidFor = campaign.paidTerritoryCodes ?? campaign.territoryCodes;
   const worldwide = paidFor.length === 0;
   const shownCountries = countries.length
@@ -239,7 +277,7 @@ function CampaignCard({
             note: note.trim() || null,
             ...(action === "approve" || action === "update" ? { territoryCodes: countries } : {}),
             ...(action === "approve" || action === "update"
-              ? { audience, durationDays: days }
+              ? { audience, durationDays: days, ageRating: rating }
               : {}),
             ...(action === "update" ? { pausedCountries: paused } : {}),
           }),
@@ -294,6 +332,11 @@ function CampaignCard({
               {campaign.format}
             </span>
             <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs">{campaign.category}</span>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${(campaign.ageRating ?? "all") === "18" ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700"}`}
+            >
+              {AD_RATING_LABEL[campaign.ageRating ?? "all"]}
+            </span>
           </div>
           <p className="text-sm">
             {campaign.advertiserName} ·{" "}
@@ -342,6 +385,7 @@ function CampaignCard({
 
       {campaign.status === "PENDING_REVIEW" && (
         <div className="mt-4 space-y-3 rounded-xl bg-muted/50 p-4">
+          <RatingChooser rating={rating} setRating={setRating} uploaderRating={uploaderRating} />
           <CountryChooser paidFor={paidFor} countries={countries} setCountries={setCountries} />
           <AudienceAndDays
             audience={audience}
@@ -383,6 +427,11 @@ function CampaignCard({
           <CampaignStats campaign={campaign} />
           {(campaign.status === "ACTIVE" || campaign.status === "PAUSED") && (
             <div className="space-y-3 rounded-xl bg-muted/50 p-4">
+              <RatingChooser
+                rating={rating}
+                setRating={setRating}
+                uploaderRating={uploaderRating}
+              />
               <AudienceAndDays
                 audience={audience}
                 setAudience={setAudience}
@@ -420,7 +469,7 @@ function CampaignCard({
                 onClick={() => void act("update")}
                 className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-50"
               >
-                <Save size={16} /> Save audience, countries and days
+                <Save size={16} /> Save rating, audience, countries and days
               </button>
             </div>
           )}

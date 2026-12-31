@@ -256,6 +256,25 @@ export function userProfileFromDoc(doc: Record<string, unknown> | null): UserPro
   };
 }
 
+/**
+ * Ads rated 18 show to viewers who confirmed their age when they registered: a signed-in,
+ * completed profile whose date of birth makes them 18 or older, and not a kids profile.
+ * (Adult-only titles keep the stricter `adultEligible` check.)
+ */
+export function adultForAds(doc: Record<string, unknown> | null): boolean {
+  if (!doc || typeof doc["dateOfBirth"] !== "string") return false;
+  const profile = userProfileFromDoc(doc);
+  if (profile.adultEligible) return true;
+  if (profile.isUnder18 || profile.kidsSafeMode || !profile.profileComplete) return false;
+  if (doc["childProfile"] === true || doc["childMode"] === true || doc["profileType"] === "child")
+    return false;
+  try {
+    return ageInYears(doc["dateOfBirth"] as string) >= 18;
+  } catch {
+    return false;
+  }
+}
+
 export function requireAdultForContent(profile: UserProfile, adultOnly: unknown): void {
   if (adultOnly === true && !profile.adultEligible) {
     throw new ApiError(403, "AGE_RESTRICTED", "This content is restricted to adult viewers.");

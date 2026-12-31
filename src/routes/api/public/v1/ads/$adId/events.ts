@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
-import { errorBody, getUserProfile, parseBody, requireUser } from "@/lib/server/api";
+import { adultForAds, errorBody, parseBody, requireUser } from "@/lib/server/api";
 import { isAdSuitableForViewer } from "@/lib/server/ads-policy";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
 import { viewerCountryFor } from "@/lib/server/residency";
@@ -49,12 +49,13 @@ export const Route = createFileRoute("/api/public/v1/ads/$adId/events")({
               "This advertisement is not configured for the reported platform or placement.",
             );
           }
-          const profile = await getUserProfile(fs, user.uid);
+          // Ads rated 18 count only for viewers who are 18+ by their registration date of birth.
+          const adultViewer = adultForAds(await fs.getDoc("users/" + user.uid));
           // Always the account country, so a country the Zillionaire set for this user counts.
           const viewerCountry = (await viewerCountryFor(fs, user.uid, request)) || "";
           const rules =
             campaign["format"] === "promo" ? { ...campaign, excludedTerritoryCodes: [] } : campaign;
-          if (!isAdSuitableForViewer(rules, profile.adultEligible, viewerCountry)) {
+          if (!isAdSuitableForViewer(rules, adultViewer, viewerCountry)) {
             throw new ApiError(
               403,
               "AD_NOT_ELIGIBLE",

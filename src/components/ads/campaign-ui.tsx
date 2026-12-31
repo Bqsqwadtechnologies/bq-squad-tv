@@ -8,6 +8,11 @@ export type Campaign = {
   format: "banner" | "video" | "promo";
   promoStyle?: "banner" | "video" | null;
   category: string;
+  /** Age rating in force: "all" shows to everyone, "18" only to viewers 18+. */
+  ageRating?: "all" | "18";
+  /** The rating the uploader picked. */
+  advertiserAgeRating?: "all" | "18";
+  ageRatingReviewedAt?: string | null;
   creativeUrl: string;
   videoUrl: string | null;
   clickUrl: string;

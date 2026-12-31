@@ -29,6 +29,14 @@ export const Route = createFileRoute("/api/public/v1/ads/view")({
           const body = await parseBody(request, schema);
           const fs = await Firestore.create();
           const viewer = await resolveViewer(fs, request);
+          // Signed-out visitors that did not pass App Check see ads but are never counted.
+          if (!viewer.countable) {
+            throw new ApiError(
+              401,
+              "APP_CHECK_REQUIRED",
+              "This request requires Firebase App Check attestation.",
+            );
+          }
           await enforceRateLimit(fs, "ads-view:" + viewer.key, { limit: 60, windowMs: 60_000 });
           const claims = await verifyViewToken(body.token);
           if (claims.v !== viewer.key) {
