@@ -11,6 +11,8 @@ import {
   type EncryptedStreamingSource,
 } from "@/lib/server/streaming/source-encryption";
 import { enforceRateLimit } from "@/lib/server/rate-limit";
+import { MISSED_HEARTBEATS_SECONDS } from "@/routes/api/public/v1/sessions/-shared";
+import { sessionPayerUid } from "@/lib/server/watch-party";
 
 function decodeBase64Url(value: string): Uint8Array {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
@@ -102,7 +104,8 @@ export const Route = createFileRoute("/api/public/v1/streaming/key/$assetId")({
               : 0;
           if (
             !Number.isFinite(lastHeartbeat) ||
-            now - lastHeartbeat > 45_000 ||
+            // Same allowance as the heartbeat endpoint (see the HLS proxy).
+            now - lastHeartbeat > MISSED_HEARTBEATS_SECONDS * 1000 ||
             lastHeartbeat > now + 60_000
           ) {
             await fs.patchDoc("sessions/" + sid, {
@@ -117,7 +120,8 @@ export const Route = createFileRoute("/api/public/v1/streaming/key/$assetId")({
               "Playback authorization has expired.",
             );
           }
-          const wallet = await fs.getDoc("wallets/" + uid);
+          // A watch-party sponsor's wallet pays for this stream, not the viewer's own.
+          const wallet = await fs.getDoc("wallets/" + sessionPayerUid(session, uid));
           const balance =
             typeof wallet?.["balanceMinor"] === "number" &&
             Number.isSafeInteger(wallet["balanceMinor"])

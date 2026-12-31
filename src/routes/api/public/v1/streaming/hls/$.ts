@@ -17,6 +17,8 @@ import {
 } from "@/lib/server/storage/security";
 import { resolveHlsReference } from "@/lib/server/streaming/hls-playlist";
 import { getUserProfile, requireAdultForContent } from "@/lib/server/api";
+import { MISSED_HEARTBEATS_SECONDS } from "@/routes/api/public/v1/sessions/-shared";
+import { sessionPayerUid } from "@/lib/server/watch-party";
 import {
   loadSourceStorageConfiguration,
   loadStreamStorageConfiguration,
@@ -240,7 +242,10 @@ export const Route = createFileRoute("/api/public/v1/streaming/hls/$")({
               : 0;
           if (
             !Number.isFinite(lastHeartbeat) ||
-            Date.now() - lastHeartbeat > 45_000 ||
+            // Same allowance as the heartbeat endpoint. A 45-second limit ended playback after
+            // a single slow or missed heartbeat (common on slower networks abroad, in background
+            // tabs and on mobile data) even though the session itself was still valid.
+            Date.now() - lastHeartbeat > MISSED_HEARTBEATS_SECONDS * 1000 ||
             lastHeartbeat > Date.now() + 60_000
           ) {
             await fs.patchDoc("sessions/" + sid, {
@@ -255,7 +260,8 @@ export const Route = createFileRoute("/api/public/v1/streaming/hls/$")({
               "Playback authorization has expired.",
             );
           }
-          const wallet = await fs.getDoc("wallets/" + uid);
+          // A watch-party sponsor's wallet pays for this stream, not the viewer's own.
+          const wallet = await fs.getDoc("wallets/" + sessionPayerUid(session, uid));
           const walletBalance =
             typeof wallet?.["balanceMinor"] === "number" &&
             Number.isSafeInteger(wallet["balanceMinor"])
