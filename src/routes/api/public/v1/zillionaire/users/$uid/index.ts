@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getAccountConsoles } from "@/lib/server/account-consoles";
-import { alignWalletCurrency } from "@/lib/server/residency";
+import { alignWalletCurrency, testCountryProfileFields } from "@/lib/server/residency";
 import { z } from "zod";
 import { ApiError, Firestore, encodeFields } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
@@ -449,17 +449,11 @@ export const Route = createFileRoute("/api/public/v1/zillionaire/users/$uid/")({
                 "Choose a valid two-letter country code.",
               );
             }
+            const before = await fs.getDoc(`users/${uid}`);
             await fs.setDoc(
               `users/${uid}`,
               {
-                countryTestOverride: nextCountry,
-                ...(nextCountry
-                  ? {
-                      countryCode: nextCountry,
-                      preferredCurrency: currencyForCountry(nextCountry),
-                      countryDetectionSource: "owner_test_override",
-                    }
-                  : {}),
+                ...testCountryProfileFields(before, nextCountry),
                 countryUpdatedAt: now,
                 updatedAt: now,
               },

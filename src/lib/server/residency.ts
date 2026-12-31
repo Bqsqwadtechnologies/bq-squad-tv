@@ -238,6 +238,45 @@ function describe(
   };
 }
 
+/**
+ * Profile fields for setting or removing an owner-assigned test country.
+ *
+ * Setting a test country used to overwrite `countryCode` for good, so choosing "AUTO" later
+ * left the account stuck in the test country (wrong catalogue, wrong currency and titles that
+ * would not play there). The real country is now kept aside and put back on "AUTO".
+ */
+export function testCountryProfileFields(
+  profile: Record<string, unknown> | null,
+  nextCountry: string | null,
+): Record<string, unknown> {
+  const hadOverride = normalizeCountryCode(profile?.["countryTestOverride"]) !== null;
+  if (nextCountry) {
+    const realCountry = hadOverride
+      ? normalizeCountryCode(profile?.["countryCodeBeforeOverride"])
+      : normalizeCountryCode(profile?.["countryCode"]);
+    return {
+      countryTestOverride: nextCountry,
+      countryCodeBeforeOverride: realCountry,
+      countryCode: nextCountry,
+      preferredCurrency: currencyForCountry(nextCountry),
+      countryDetectionSource: "owner_test_override",
+    };
+  }
+  if (!hadOverride) return { countryTestOverride: null };
+  const residency = parseResidency(profile?.["countryResidency"]);
+  const restored =
+    residency.confirmedCountry ??
+    normalizeCountryCode(profile?.["countryCodeBeforeOverride"]) ??
+    phoneCountryFromProfile(profile);
+  return {
+    countryTestOverride: null,
+    countryCodeBeforeOverride: null,
+    countryCode: restored,
+    preferredCurrency: restored ? currencyForCountry(restored) : null,
+    countryDetectionSource: restored ? "restored_after_test_override" : null,
+  };
+}
+
 /** Cheap, read-only account country for catalogue and playback checks (no network calls). */
 export function accountCountryFromProfile(
   profile: Record<string, unknown> | null,

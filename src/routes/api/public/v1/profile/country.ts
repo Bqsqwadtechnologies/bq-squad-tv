@@ -2,10 +2,15 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ApiError, Firestore } from "@/lib/server/firebase-admin";
 import { errorBody, parseBody, requireUser } from "@/lib/server/api";
-import { currencyForCountry, normalizeCountryCode } from "@/lib/server/currency";
+import { normalizeCountryCode } from "@/lib/server/currency";
 import { resolvePlatformAccess } from "@/lib/server/roles";
 import { writeAuditLog } from "@/lib/server/audit";
-import { alignWalletCurrency, RESIDENCY_DAYS, resolveAccountCountry } from "@/lib/server/residency";
+import {
+  alignWalletCurrency,
+  RESIDENCY_DAYS,
+  resolveAccountCountry,
+  testCountryProfileFields,
+} from "@/lib/server/residency";
 
 const countrySchema = z.object({
   // "AUTO" removes an owner test country and goes back to IP-based detection.
@@ -103,14 +108,7 @@ export const Route = createFileRoute("/api/public/v1/profile/country")({
           await fs.setDoc(
             "users/" + user.uid,
             {
-              countryTestOverride: nextCountry,
-              ...(nextCountry
-                ? {
-                    countryCode: nextCountry,
-                    preferredCurrency: currencyForCountry(nextCountry),
-                    countryDetectionSource: "owner_test_override",
-                  }
-                : {}),
+              ...testCountryProfileFields(previous, nextCountry),
               countryUpdatedAt: new Date().toISOString(),
             },
             { merge: true },
