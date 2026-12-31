@@ -75,8 +75,8 @@ export function formatRatePerMinute(rateMinor: number, currency = "USD"): string
 }
 
 /**
- * Formats a per-minute price in normal money. Small converted prices keep about three
- * significant figures ($0.0328, not $0.03284567); whole-unit currencies stay whole.
+ * Formats a per-minute price in normal money, exactly as it is charged (up to eight decimals),
+ * so viewers in every country see the real price even when it is a fraction of a cent.
  */
 export function formatMajorPerMinute(major: number, currency = "USD", digits?: number): string {
   if (!Number.isFinite(major)) return "—";
@@ -90,8 +90,10 @@ export function formatMajorPerMinute(major: number, currency = "USD", digits?: n
       base = 2;
     }
   }
-  const needed = major > 0 && major < 1 ? Math.ceil(-Math.log10(major)) + 2 : base;
-  const decimals = Math.min(8, Math.max(base, needed));
+  // Show the exact price, never a rounded one: keep every decimal it has, up to eight
+  // (₦15.234567/min, €0.00923/min), and at least the currency's normal decimals.
+  const fraction = (Math.abs(major).toFixed(8).split(".")[1] ?? "").replace(/0+$/, "").length;
+  const decimals = Math.min(8, Math.max(base, fraction));
   try {
     return new Intl.NumberFormat(undefined, {
       style: "currency",
