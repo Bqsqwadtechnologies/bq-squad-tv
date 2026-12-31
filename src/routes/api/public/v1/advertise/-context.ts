@@ -27,8 +27,7 @@ export async function advertiserContext(fs: Firestore, uid: string, request: Req
     typeof wallet?.currency === "string" && /^[A-Z]{3}$/.test(wallet.currency)
       ? wallet.currency
       : null;
-  const currency =
-    account?.currency ?? walletCurrency ?? accountCurrencyForCountry(country || "");
+  const currency = account?.currency ?? walletCurrency ?? accountCurrencyForCountry(country || "");
   let minDeposit: number | null = null;
   try {
     const rates = await ratesFor(fs, ["USD", currency]);
