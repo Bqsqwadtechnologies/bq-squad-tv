@@ -47,8 +47,8 @@ export function AdCtaButton({ ad, className = "" }: { ad: RotatorAd; className?:
  *
  * - Kept small: the frame has a fixed, modest height on phones and computers, and the picture is
  *   stretched to fill the whole banner from edge to edge.
- * - When this place has no banner ads but has video ads, a video plays in the banner instead, at
- *   the same size, with sound, a mute button and a pause button.
+ * - Video ads play in banner places too, at the same size, with sound, a mute button and a pause
+ *   button: every other banner place plays a video, and places with no pictures always do.
  * - Pages place many of these between their rows. Pass `place`/`places` and each one shows its
  *   own share of the approved banners, so different banners appear above and below each row.
  * - Banners change by themselves quickly; viewers can swipe or use the arrows.
@@ -149,7 +149,11 @@ export function AdRotator({
     return place === undefined ? list : adsForPlace(list, place, places);
   }, [data, place, places]);
 
-  if (!!setting && setting.enabled && placed && ads.length === 0 && videos.length > 0) {
+  // Video ads take turns with banner pictures: the 1st, 3rd, 5th… banner place on a page plays
+  // a video ad whenever there is one, the others show pictures. A place with no pictures always
+  // plays videos, so approved video ads are never hidden behind picture banners.
+  const videoTurn = ads.length === 0 || (place ?? 0) % 2 === 0;
+  if (!!setting && setting.enabled && placed && videos.length > 0 && videoTurn) {
     return (
       <BannerVideo
         videos={videos}

@@ -84,6 +84,20 @@ export function VideoAdCard({
     return () => observer.disconnect();
   }, [show]);
 
+  // The card loads after the row of titles. Browsers keep a snapping row on the card it was
+  // showing, so a card added at the start ended up scrolled out of sight. Bring the row back to
+  // the start once, unless the viewer has already scrolled it themselves.
+  useEffect(() => {
+    const element = box.current;
+    const row = element?.parentElement;
+    if (!element || !row || !show) return;
+    if (row.scrollWidth <= row.clientWidth) return;
+    const cardStart = element.offsetLeft - row.offsetLeft;
+    if (cardStart < row.scrollLeft && row.scrollLeft <= element.offsetWidth + 48) {
+      row.scrollTo({ left: Math.max(0, cardStart - 8), behavior: "auto" });
+    }
+  }, [show]);
+
   // Another card took the sound: this one goes quiet.
   useEffect(() => {
     const onSound = (event: Event) => {
