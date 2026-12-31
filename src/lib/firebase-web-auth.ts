@@ -81,14 +81,26 @@ async function firebaseAuthRequest(
 }
 
 async function establishWebSession(idToken: string, refreshToken: string): Promise<string> {
-  const response = await fetch("/api/public/v1/auth/web/session", {
-    method: "POST",
-    credentials: "same-origin",
-    signal: AbortSignal.timeout(20_000),
-    headers: { "content-type": "application/json", ...(await getWebAppCheckHeaders()) },
-    body: JSON.stringify({ idToken, refreshToken }),
-  });
-  const result = (await response.json()) as WebSessionResponse;
+  // A brief server or network hiccup should not fail a sign-in: try up to three times.
+  let response: Response | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 700 * attempt));
+    try {
+      response = await fetch("/api/public/v1/auth/web/session", {
+        method: "POST",
+        credentials: "same-origin",
+        signal: AbortSignal.timeout(20_000),
+        headers: { "content-type": "application/json", ...(await getWebAppCheckHeaders()) },
+        body: JSON.stringify({ idToken, refreshToken }),
+      });
+    } catch (error) {
+      if (attempt === 2) throw error;
+      continue;
+    }
+    if (response.status < 500) break;
+  }
+  if (!response) throw new Error("Could not establish a secure website session.");
+  const result = (await response.json().catch(() => ({}))) as WebSessionResponse;
   if (!response.ok || !result.idToken) {
     throw new Error(result.error ?? "Could not establish a secure website session.");
   }

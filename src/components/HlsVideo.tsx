@@ -214,11 +214,35 @@ export const HlsVideo = forwardRef<HTMLVideoElement, HlsVideoProps>(function Hls
     };
     const nativeHls = video.canPlayType("application/vnd.apple.mpegurl") !== "";
     if (!(forceHls || isHlsSource(src)) || nativeHls) {
+      // A dropped connection or a storage link that expired mid-film should not stop the
+      // film: reload the same source at the same moment a few times before giving up.
+      let retries = 0;
       const onNativeError = () => {
+        if (retries < 3) {
+          retries += 1;
+          const resumeAt = video.currentTime;
+          const wasPlaying = !video.paused || autoPlay;
+          window.setTimeout(() => {
+            if (!videoRef.current || videoRef.current !== video) return;
+            video.src = src;
+            video.load();
+            const resume = () => {
+              video.removeEventListener("loadedmetadata", resume);
+              if (resumeAt > 0) video.currentTime = resumeAt;
+              if (wasPlaying) void video.play().catch(() => undefined);
+            };
+            video.addEventListener("loadedmetadata", resume);
+          }, 800 * retries);
+          return;
+        }
         errorRef.current?.(
           "The stream could not be played. It may be offline right now. Try again shortly.",
         );
       };
+      const onPlaying = () => {
+        retries = 0;
+      };
+      video.addEventListener("playing", onPlaying);
       video.addEventListener("error", onNativeError);
       video.preload = "auto";
       video.src = src;
@@ -226,6 +250,7 @@ export const HlsVideo = forwardRef<HTMLVideoElement, HlsVideoProps>(function Hls
       return () => {
         finish();
         video.removeEventListener("error", onNativeError);
+        video.removeEventListener("playing", onPlaying);
         video.removeAttribute("src");
         video.load();
       };
