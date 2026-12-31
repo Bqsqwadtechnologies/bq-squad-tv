@@ -251,7 +251,8 @@ fun AppAdGap(
 
 /**
  * A wide banner the full width of the screen, kept to a modest height with the picture stretched
- * to fill it. When the place has no banner ads, a video ad plays here instead. The banners of this place change by themselves every few seconds
+ * to fill it. Every other banner place plays video ads (and any place with no banner ads).
+ * The banners of this place change by themselves every few seconds
  * and can be swiped. Each view counts live; a campaign leaves once its paid views are used.
  */
 @Composable
@@ -269,8 +270,13 @@ fun AppBannerPlace(
                 spot.places,
             ).take(payload.setting.maxAdsInRotation.coerceIn(1, 20))
         }
-    if (banners.isEmpty()) {
-        // No banner ads for this place: play a video ad here instead, at the same size.
+    val hasVideos =
+        remember(payload, spot) {
+            adsForPlace(payload.ads.filter { it.playsVideo() }, spot.place, spot.places).isNotEmpty()
+        }
+    // Video ads take turns with picture banners: every other banner place plays a video ad,
+    // and a place with no picture banners always does, so video ads are never hidden.
+    if (banners.isEmpty() || (hasVideos && spot.place % 2 == 0)) {
         AppBannerVideo(payload, spot, modifier, bleed)
         return
     }
