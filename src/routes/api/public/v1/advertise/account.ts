@@ -68,6 +68,7 @@ export const Route = createFileRoute("/api/public/v1/advertise/account")({
             uid: user.uid,
             email: user.email ?? null,
             country: context.country,
+            currency: context.currency,
             business: body.business,
             kind: context.account?.kind === "producer" ? "producer" : "advertiser",
           });

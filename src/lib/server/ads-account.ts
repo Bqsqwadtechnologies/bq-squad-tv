@@ -93,6 +93,8 @@ export async function upsertAdAccount(
     country: string;
     business: BusinessDetails | null;
     kind: "advertiser" | "producer";
+    /** The person's viewer-wallet currency; ads are charged in it when set. */
+    currency?: string | null;
   },
 ): Promise<{ created: boolean }> {
   const path = `${AD_ACCOUNTS}/${input.uid}`;
@@ -136,7 +138,10 @@ export async function upsertAdAccount(
       email: input.email,
       kind: input.kind,
       status: "PENDING_VERIFICATION",
-      currency: accountCurrencyForCountry(input.country),
+      currency:
+        input.currency && /^[A-Z]{3}$/.test(input.currency)
+          ? input.currency
+          : accountCurrencyForCountry(input.country),
       country: input.country || null,
       balanceMinor: 0,
       totalDepositedMinor: 0,
