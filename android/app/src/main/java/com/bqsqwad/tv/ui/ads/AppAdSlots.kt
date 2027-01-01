@@ -372,8 +372,8 @@ fun AppBannerPlace(
 }
 
 /**
- * A video ad in a banner place that has no banner ads: the same size as a banner, the video
- * filling it edge to edge. Plays with sound when it is the highest ad on screen, has mute and
+ * A video ad in a banner place: the full width of the screen and shaped 16:9 like the video, so
+ * the whole video is visible. Plays with sound when it is the highest ad on screen, has mute and
  * pause buttons, stops when scrolled away and moves to the next video when one ends.
  */
 @Composable
@@ -424,11 +424,20 @@ private fun AppBannerVideo(
                 openAd(context, navigator, ad)
             },
     ) {
-        Box(Modifier.fillMaxWidth().height(150.dp).background(Color.Black)) {
+        // The frame is the full screen width and shaped 16:9 like the video, so the whole video
+        // fits with nobody cut off at the top or bottom. A video of another shape is shown whole,
+        // with a soft blurred copy of its poster filling the sides.
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
+            AsyncImage(
+                model = ad.creativeUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().blur(18.dp),
+            )
             AsyncImage(
                 model = ad.creativeUrl,
                 contentDescription = ad.title,
-                contentScale = ContentScale.Crop,
+                contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize(),
             )
             if (playing) {
@@ -439,7 +448,7 @@ private fun AppBannerVideo(
                         loop = list.size < 2,
                         modifier = Modifier.fillMaxSize(),
                         paused = paused,
-                        fill = true,
+                        fill = false,
                         onComplete = {
                             scope.launch { repository.report(ad, "complete") }
                             next()
@@ -506,20 +515,43 @@ private object AdSound {
 }
 
 /**
- * A video ad shaped like a movie card, sitting in a row of titles. It starts playing by itself
- * with sound when it comes on screen, stops when it leaves, and moves to the next video ad of this
- * place when one finishes. Tapping it opens the advertised title inside the app.
+ * A video ad sitting in a row of titles, as wide as two title cards side by side (plus the gap
+ * between them) and as tall as one, so viewers can see the ad well. It starts playing by itself
+ * with sound when it comes on screen and stops when it leaves. Video ads and picture (banner)
+ * ads take turns: when a video finishes the card swaps to a picture ad or the next video ad of
+ * this place; a picture stays up for the rotation time, then the next ad follows. The video or
+ * picture fills the whole card edge to edge. Tapping it opens the advertised title inside the app.
+ *
+ * [cardWidth] is the width of one title card in the row. With [cardWidth] = [Dp.Unspecified]
+ * the card fills its place (a grid item spanning two columns) at the same two-cards shape.
  */
 @Composable
 fun AppVideoAdCard(
     payload: AdPayload,
     spot: AdSpot,
     modifier: Modifier = Modifier,
-    width: Dp = 168.dp,
+    cardWidth: Dp = 168.dp,
+    gap: Dp = 12.dp,
 ) {
-    val videos = remember(payload, spot) { adsForPlace(payload.ads.filter { it.playsVideo() }, spot.place, spot.places) }
+    val items =
+        remember(payload, spot) {
+            val videos = adsForPlace(payload.ads.filter { it.playsVideo() }, spot.place, spot.places)
+            val pictures =
+                adsForPlace(
+                    payload.ads.filter { !it.playsVideo() && it.creativeUrl.startsWith("https://") },
+                    spot.place,
+                    spot.places,
+                )
+            // Video, picture, video, picture… so a finished video hands over to a banner or another video.
+            buildList {
+                for (i in 0 until maxOf(videos.size, pictures.size)) {
+                    videos.getOrNull(i)?.let(::add)
+                    pictures.getOrNull(i)?.let(::add)
+                }
+            }
+        }
     var broken by remember { mutableStateOf(setOf<String>()) }
-    val list = videos.filter { it.id !in broken }
+    val list = items.filter { it.id !in broken }
     if (list.isEmpty()) return
     val context = LocalContext.current
     val navigator = LocalAdNavigator.current
@@ -527,32 +559,48 @@ fun AppVideoAdCard(
     val scope = rememberCoroutineScope()
     val reported = remember { mutableSetOf<String>() }
     val resumed = rememberResumed()
-    var index by remember(videos) { mutableStateOf(0) }
+    var index by remember(items) { mutableStateOf(0) }
     var visible by remember { mutableStateOf(false) }
     var userMuted by remember { mutableStateOf(false) }
     val ad = list[index % list.size]
+    val isVideo = ad.playsVideo()
     val next = { index = (index + 1) % list.size.coerceAtLeast(1) }
+    val rotateMs = payload.setting.rotateSeconds.coerceIn(3, 60) * 1000L
 
     DisposableEffect(spot.id) { onDispose { AdSound.onScreen.remove(spot.id) } }
     val playing = visible && resumed
-    val sound = playing && !userMuted && AdSound.owner() == spot.id
+    val sound = playing && isVideo && !userMuted && AdSound.owner() == spot.id
 
     LaunchedEffect(ad.id, playing) {
         if (!playing) return@LaunchedEffect
         delay(1_000)
         if (reported.add(ad.id)) repository.report(ad, "impression")
     }
-    // A video that never ends (or stalls) still makes way for the next one.
+    // Pictures stay up for the rotation time; a video that never ends (or stalls) still makes
+    // way for the next ad.
     LaunchedEffect(ad.id, playing, list.size) {
         if (!playing || list.size < 2) return@LaunchedEffect
-        delay((ad.durationSeconds + 5).coerceIn(8, 75) * 1000L)
+        delay(if (isVideo) (ad.durationSeconds + 5).coerceIn(8, 75) * 1000L else rotateMs)
         next()
     }
+
+    val sized =
+        if (cardWidth == Dp.Unspecified) {
+            Modifier.fillMaxWidth()
+        } else {
+            Modifier.width(cardWidth * 2 + gap)
+        }
+    val picture =
+        if (cardWidth == Dp.Unspecified) {
+            Modifier.fillMaxWidth().aspectRatio(4f / 3f)
+        } else {
+            Modifier.fillMaxWidth().height(cardWidth * 1.5f)
+        }
 
     Surface(
         modifier =
             modifier
-                .then(if (width == Dp.Unspecified) Modifier.fillMaxWidth() else Modifier.width(width))
+                .then(sized)
                 .onScreen { shown, top ->
                     visible = shown
                     if (shown) AdSound.onScreen[spot.id] = (top / 40f).toInt() * 40f else AdSound.onScreen.remove(spot.id)
@@ -566,26 +614,23 @@ fun AppVideoAdCard(
         shadowElevation = 6.dp,
     ) {
         Column {
-            Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).background(Color.Black)) {
-                AsyncImage(
-                    model = ad.creativeUrl,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().blur(18.dp),
-                )
-                AsyncImage(
-                    model = ad.creativeUrl,
-                    contentDescription = ad.title,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                if (playing) {
+            Box(picture.background(Color.Black)) {
+                Crossfade(targetState = ad, label = "video-card") { shown ->
+                    AsyncImage(
+                        model = shown.creativeUrl,
+                        contentDescription = shown.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                if (playing && isVideo) {
                     androidx.compose.runtime.key(ad.id) {
                         AdVideo(
                             url = ad.videoUrl!!,
                             sound = sound,
                             loop = list.size < 2,
                             modifier = Modifier.fillMaxSize(),
+                            fill = true,
                             onComplete = {
                                 scope.launch { repository.report(ad, "complete") }
                                 next()
@@ -595,17 +640,19 @@ fun AppVideoAdCard(
                     }
                 }
                 if (payload.setting.showSponsoredLabel) AdTag(Modifier.align(Alignment.TopStart).padding(8.dp))
-                Box(
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(8.dp)
-                        .size(30.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.6f))
-                        .clickable { userMuted = !userMuted },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(if (sound) "🔊" else "🔇", fontSize = 13.sp)
+                if (isVideo) {
+                    Box(
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(8.dp)
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.6f))
+                            .clickable { userMuted = !userMuted },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(if (sound) "🔊" else "🔇", fontSize = 13.sp)
+                    }
                 }
             }
             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

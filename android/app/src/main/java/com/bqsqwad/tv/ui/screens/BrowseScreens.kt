@@ -189,7 +189,9 @@ fun LibraryScreen(onItem: (ChannelSummary) -> Unit = {}) {
                     ) {
                         val current = ads ?: return
                         current.videosAt(row, rows, at).forEach { spot ->
-                            item(key = "ad-" + spot.id) { AppVideoAdCard(current.payload, spot, width = Dp.Unspecified) }
+                            item(key = "ad-" + spot.id, span = { GridItemSpan(maxLineSpan) }) {
+                                AppVideoAdCard(current.payload, spot, cardWidth = Dp.Unspecified)
+                            }
                         }
                     }
                     banners(0)

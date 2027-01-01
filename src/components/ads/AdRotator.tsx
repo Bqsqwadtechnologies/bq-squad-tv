@@ -289,8 +289,8 @@ export function AdRotator({
 const BANNER_SOUND_EVENT = "bq-banner-video-sound";
 
 /**
- * A video ad playing inside a banner place that has no banner ads. Same size as a banner, the
- * video fills it edge to edge. Plays with sound when the browser allows (otherwise muted until the
+ * A video ad playing inside a banner place. The frame is the full width of the page and shaped
+ * 16:9 like the video, so the whole picture fits with nobody cut off at the top or bottom. Plays with sound when the browser allows (otherwise muted until the
  * viewer taps the speaker), has mute and pause buttons, stops when scrolled away and moves on to
  * the next video when one ends.
  */
@@ -381,7 +381,7 @@ function BannerVideo({
   return (
     <div
       ref={box}
-      className={`relative h-36 w-full overflow-hidden rounded-2xl border border-border bg-black shadow-md sm:h-48 md:h-56 ${className}`}
+      className={`relative aspect-video max-h-[80vh] w-full overflow-hidden rounded-2xl border border-border bg-black shadow-md ${className}`}
       aria-label="Advertisement"
     >
       <a
@@ -391,12 +391,24 @@ function BannerVideo({
         onClick={(event) => (preview ? event.preventDefault() : void reportAd(current, "click"))}
         className="absolute inset-0 block"
       >
+        {/* The frame is 16:9 like the video itself, so the whole video fills the banner with
+            nothing cut off at the top or bottom. On very tall videos or capped screens the video
+            is shown whole, with a soft blurred copy of its poster filling the sides. */}
+        {current.creativeUrl ? (
+          <img
+            src={current.creativeUrl}
+            alt=""
+            aria-hidden
+            className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl"
+            referrerPolicy="no-referrer"
+          />
+        ) : null}
         <video
           key={current.id}
           ref={video}
           src={current.videoUrl ?? undefined}
           poster={current.creativeUrl || undefined}
-          className="h-full w-full object-cover"
+          className="relative h-full w-full object-contain"
           playsInline
           muted={muted}
           loop={list.length < 2}

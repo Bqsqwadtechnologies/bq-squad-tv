@@ -18,17 +18,20 @@ const MAX_SECONDS = 75;
 const SOUND_EVENT = "bq-video-ad-sound";
 
 /**
- * A video ad shown like a movie card inside a row of titles, a little bigger than the title
- * cards around it so it stands out.
+ * A video ad shown inside a row of titles, as wide as two title cards side by side (plus the gap
+ * between them) and exactly as tall as one, so viewers can see the ad well.
  *
  * - It starts playing by itself when it is on screen and stops by itself when scrolled away.
  * - It plays with sound when the browser allows; otherwise it plays muted and the speaker
  *   button turns the sound on. Only one card plays with sound at a time.
- * - When a video ends the card swaps straight to the next video ad for this place.
+ * - Video ads and picture (banner) ads take turns in the card: when a video ends the card swaps
+ *   to a picture ad or to the next video ad for this place; a picture stays up for the
+ *   rotation time the Zillionaire set, then the next ad follows.
  * - Pages put many of these in their rows (beginning, middle, end). Pass `place`/`places` and
- *   each card plays its own share of the approved video ads.
- * - Same width and height as the movie cards around it; the video fills the whole picture area
- *   edge to edge (cropped like a poster, never squeezed or stretched).
+ *   each card plays its own share of the approved ads.
+ * - The video or picture fills the whole wide picture area edge to edge (cropped like a poster,
+ *   never squeezed or stretched).
+ * - In grids (`fill`) the card spans two columns.
  * - Viewers can like, dislike and comment under every ad.
  */
 export function VideoAdCard({
@@ -64,11 +67,29 @@ export function VideoAdCard({
   }, [slot]);
 
   const ads = useMemo(() => {
-    const videos = (data?.ads ?? []).filter((ad) => isVideoAd(ad) && !broken.has(ad.id));
-    return adsForPlace(videos, place, places);
+    const all = (data?.ads ?? []).filter((ad) => !broken.has(ad.id));
+    const videos = adsForPlace(
+      all.filter((ad) => isVideoAd(ad)),
+      place,
+      places,
+    );
+    const pictures = adsForPlace(
+      all.filter((ad) => !isVideoAd(ad) && !!ad.creativeUrl),
+      place,
+      places,
+    );
+    // Video, picture, video, picture… so a finished video hands over to a banner or another video.
+    const mixed: AdPayload["ads"] = [];
+    for (let i = 0; i < Math.max(videos.length, pictures.length); i += 1) {
+      if (videos[i]) mixed.push(videos[i]);
+      if (pictures[i]) mixed.push(pictures[i]);
+    }
+    return mixed;
   }, [data, broken, place, places]);
   const show = !!data?.setting?.enabled && ads.length > 0;
   const current = ads.length ? ads[index % ads.length] : undefined;
+  const currentIsVideo = isVideoAd(current);
+  const rotateSeconds = Math.max(3, data?.setting?.rotateSeconds ?? 6);
 
   const next = () => setIndex((value) => value + 1);
 
@@ -109,7 +130,7 @@ export function VideoAdCard({
 
   useEffect(() => {
     const element = video.current;
-    if (!element || !current) return;
+    if (!element || !current || !currentIsVideo) return;
     if (!visible || (typeof document !== "undefined" && document.visibilityState !== "visible")) {
       element.pause();
       return;
@@ -129,13 +150,16 @@ export function VideoAdCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, muted, current?.id]);
 
-  // Safety net: move on even if a video never reports that it ended.
+  // Pictures stay up for the rotation time. Videos move on when they end, with a safety net in
+  // case a video never reports that it ended.
   useEffect(() => {
     if (!visible || !current || ads.length < 2) return;
-    const seconds = Math.min(MAX_SECONDS, Math.max(5, (current.durationSeconds || 15) + 5));
+    const seconds = currentIsVideo
+      ? Math.min(MAX_SECONDS, Math.max(5, (current.durationSeconds || 15) + 5))
+      : rotateSeconds;
     const timer = setTimeout(next, seconds * 1000);
     return () => clearTimeout(timer);
-  }, [visible, current, ads.length]);
+  }, [visible, current, currentIsVideo, rotateSeconds, ads.length]);
 
   // A view counts once per ad per page after one second on screen.
   useEffect(() => {
@@ -154,52 +178,72 @@ export function VideoAdCard({
     <div
       ref={box}
       aria-label={`Advertisement: ${current.title}`}
-      className={`group relative block shrink-0 snap-start overflow-hidden rounded-2xl border-2 border-cyan-300 bg-white shadow-sm ${fill ? "w-full" : "w-36 sm:w-44"} ${className}`}
+      className={`group relative block shrink-0 snap-start overflow-hidden rounded-2xl border-2 border-cyan-300 bg-white shadow-sm ${fill ? "col-span-2 w-full" : "w-[18.75rem] sm:w-[22.75rem]"} ${className}`}
     >
       <a
         href={link.href}
         target={link.target}
         rel="noopener noreferrer sponsored"
         onClick={() => void reportAd(current, "click")}
-        className="relative block aspect-[2/3] w-full overflow-hidden bg-black"
+        className={`relative block w-full overflow-hidden bg-black ${fill ? "aspect-[4/3]" : "h-[13.5rem] sm:h-[16.5rem]"}`}
       >
-        <video
-          key={current.id}
-          ref={video}
-          src={current.videoUrl ?? undefined}
-          poster={current.creativeUrl || undefined}
-          className="absolute inset-0 h-full w-full object-cover"
-          playsInline
-          muted={muted}
-          loop={ads.length < 2}
-          preload="metadata"
-          onEnded={() => {
-            void reportAd(current, "complete");
-            next();
-          }}
-          onError={() =>
-            setBroken((value) => {
-              const copy = new Set(value);
-              copy.add(current.id);
-              return copy;
-            })
-          }
-        />
+        {/* Two title cards wide (w-36 + gap-3 + w-36), one title card tall (2:3 of w-36). */}
+        {currentIsVideo ? (
+          <video
+            key={current.id}
+            ref={video}
+            src={current.videoUrl ?? undefined}
+            poster={current.creativeUrl || undefined}
+            className="absolute inset-0 h-full w-full object-cover"
+            playsInline
+            muted={muted}
+            loop={ads.length < 2}
+            preload="metadata"
+            onEnded={() => {
+              void reportAd(current, "complete");
+              next();
+            }}
+            onError={() =>
+              setBroken((value) => {
+                const copy = new Set(value);
+                copy.add(current.id);
+                return copy;
+              })
+            }
+          />
+        ) : (
+          <img
+            key={current.id}
+            src={current.creativeUrl}
+            alt={current.title}
+            className="absolute inset-0 h-full w-full object-cover"
+            referrerPolicy="no-referrer"
+            onError={() =>
+              setBroken((value) => {
+                const copy = new Set(value);
+                copy.add(current.id);
+                return copy;
+              })
+            }
+          />
+        )}
         <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
           Ad
         </span>
-        <button
-          type="button"
-          onClick={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            setMuted((value) => !value);
-          }}
-          className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white hover:bg-black/80"
-          aria-label={muted ? "Turn sound on" : "Mute"}
-        >
-          {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-        </button>
+        {currentIsVideo ? (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              setMuted((value) => !value);
+            }}
+            className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white hover:bg-black/80"
+            aria-label={muted ? "Turn sound on" : "Mute"}
+          >
+            {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+          </button>
+        ) : null}
         {ads.length > 1 ? (
           <span className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center gap-1">
             {ads.map((ad, i) => (
