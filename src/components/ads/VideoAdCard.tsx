@@ -81,8 +81,10 @@ export function VideoAdCard({
     // Video, picture, video, picture… so a finished video hands over to a banner or another video.
     const mixed: AdPayload["ads"] = [];
     for (let i = 0; i < Math.max(videos.length, pictures.length); i += 1) {
-      if (videos[i]) mixed.push(videos[i]);
-      if (pictures[i]) mixed.push(pictures[i]);
+      const video = videos[i];
+      const picture = pictures[i];
+      if (video) mixed.push(video);
+      if (picture) mixed.push(picture);
     }
     return mixed;
   }, [data, broken, place, places]);
