@@ -40,9 +40,7 @@ jobs:
           set -x
           mkdir -p shots
           adb wait-for-device
-          adb shell settings put global window_animation_scale 0
-          adb shell settings put global transition_animation_scale 0
-          adb shell settings put global animator_duration_scale 0
+          sleep 60
           adb shell settings put global sysui_demo_allowed 1
           adb shell am broadcast -a com.android.systemui.demo -e command enter
           adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941
@@ -52,42 +50,63 @@ jobs:
           adb install -r -g app.apk
           PKG=$(adb shell pm list packages | tr -d '\r' | grep -i bqsqwad | head -1 | cut -d: -f2)
           echo "package=$PKG"
-          adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
-          sleep 25
+          dump(){ adb exec-out uiautomator dump /dev/tty > ui.xml 2>/dev/null || true; }
+          anr(){ for i in 1 2 3; do dump; if grep -q "isn't responding\|keeps stopping" ui.xml; then python3 pick.py anr > tap.txt; read cx cy name < tap.txt; [ -n "$cx" ] && adb shell input tap $cx $cy; sleep 3; else break; fi; done; }
+          fg(){ adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity" | grep -q "$PKG"; }
+          launch(){ adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1; sleep 20; anr; }
           n=0
-          shot(){ n=$((n+1)); f=$(printf "shots/%02d_%s.png" $n "$1"); adb exec-out screencap -p > "$f"; adb exec-out uiautomator dump /dev/tty > "${f%.png}.xml" 2>/dev/null || true; }
-          shot launch
-          # tap through whatever is on screen: buttons / tabs with visible labels
-          for round in 1 2 3 4 5 6 7 8 9 10 11 12; do
-            adb exec-out uiautomator dump /dev/tty > ui.xml 2>/dev/null || true
-            python3 - "$round" <<'PY' > tap.txt || true
-          import re,sys,json,os
-          r=int(sys.argv[1]); x=open('ui.xml',errors='ignore').read()
+          shot(){ anr; n=$((n+1)); f=$(printf "shots/%02d_%s.png" $n "$1"); adb exec-out screencap -p > "$f"; dump; cp ui.xml "${f%.png}.xml"; }
+          cat > pick.py <<'PY'
+          import re,sys,os
+          mode=sys.argv[1]
+          x=open('ui.xml',errors='ignore').read()
           seen=set(open('seen.txt').read().split('\n')) if os.path.exists('seen.txt') else set()
-          nodes=re.findall(r'<node [^>]*>',x)
-          cand=[]
-          for nd in nodes:
+          m=re.search(r'bounds="\[0,0\]\[(\d+),(\d+)\]"',x); H=int(m.group(2)) if m else 2400
+          out=[]
+          for nd in re.findall(r'<node [^>]*>',x):
             g=lambda k:(re.search(k+r'="([^"]*)"',nd) or [None,''])[1]
-            if g('clickable')!='true' and g('checkable')!='true': continue
             label=(g('text') or g('content-desc')).strip()
-            if not label or len(label)>40: continue
-            low=label.lower()
-            if any(w in low for w in ['sign out','log out','delete','buy','purchase','pay','subscribe','allow','deny','back','close','cancel','share','google','facebook','call','sos','report']): continue
-            b=re.findall(r'\d+',g('bounds'));
+            b=re.findall(r'\d+',g('bounds'))
             if len(b)<4: continue
             x1,y1,x2,y2=map(int,b[:4]); cx,cy=(x1+x2)//2,(y1+y2)//2
-            if label in seen: continue
-            cand.append((label,cx,cy))
-          if cand:
-            label,cx,cy=cand[0]
-            open('seen.txt','a').write(label+'\n')
-            print(f"{cx} {cy} {re.sub(r'[^A-Za-z0-9]+','_',label)[:24]}")
+            out.append((label,cx,cy,g('clickable')=='true' or g('selected')!=''))
+          def emit(l,cx,cy):
+            open('seen.txt','a').write(l+'\n'); print(cx,cy,re.sub(r'[^A-Za-z0-9]+','_',l)[:24] or 'x'); sys.exit()
+          if mode=='anr':
+            for l,cx,cy,c in out:
+              if l=='Wait': print(cx,cy,'wait'); sys.exit()
+            sys.exit()
+          bad=['sign out','log out','logout','delete','buy','purchase','pay ','subscribe','allow','deny','close app','wait','cancel','share','google','facebook','call','sos','report','uninstall','rate','exit','remove']
+          ok=lambda l: l and len(l)<=30 and not any(w in l.lower() for w in bad) and l not in seen
+          dismiss=['thank you','ok','got it','skip','not now','continue','later','dismiss','close','maybe later','no thanks']
+          for l,cx,cy,c in out:
+            if l.lower() in dismiss and l not in seen and mode=='any': emit(l,cx,cy)
+          if mode in ('nav','any'):
+            for l,cx,cy,c in out:
+              if cy>H*0.86 and ok(l): emit(l,cx,cy)
+          if mode=='any':
+            for l,cx,cy,c in out:
+              if c and ok(l) and H*0.12<cy<H*0.86: emit(l,cx,cy)
           PY
-            read cx cy name < tap.txt || break
+          launch
+          shot launch
+          # dismiss any welcome dialog, then visit each bottom tab, scroll each once
+          python3 pick.py any > tap.txt; read cx cy name < tap.txt
+          case "$name" in Thank*|OK|Got*|Skip|Not_now|Continue|Later|Dismiss|Close|Maybe*|No_thanks) adb shell input tap $cx $cy; sleep 5; shot after_dismiss;; esac
+          for round in 1 2 3 4 5 6; do
+            dump; python3 pick.py nav > tap.txt; read cx cy name < tap.txt || true
             [ -z "$cx" ] && break
-            adb shell input tap $cx $cy
-            sleep 8
-            shot "$name"
+            adb shell input tap $cx $cy; sleep 8; shot "tab_$name"
+            adb shell input swipe 540 1800 540 700 400; sleep 3; shot "tab_${name}_scroll"
+            adb shell input swipe 540 700 540 1800 400; sleep 2
+          done
+          # a few deeper screens from the home tab
+          for round in 1 2 3 4 5 6; do
+            fg || launch
+            dump; python3 pick.py any > tap.txt; read cx cy name < tap.txt || true
+            [ -z "$cx" ] && break
+            adb shell input tap $cx $cy; sleep 8; shot "open_$name"
+            adb shell input keyevent 4; sleep 3
           done
           adb shell am broadcast -a com.android.systemui.demo -e command exit
           ls -la shots
