@@ -133,6 +133,9 @@ function HomePage() {
   );
   const [currencySymbol, setCurrencySymbol] = useState(cached?.currencySymbol ?? "₦");
   const [balanceText, setBalanceText] = useState<string | null>(cached?.balanceText ?? null);
+  // null while checking; false shows signed-out visitors a sign-in prompt instead of empty
+  // watch-time, wallet and activity cards.
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [watchTimeHours, setWatchTimeHours] = useState(cached?.watchTimeHours ?? "0.0");
 
   // Content items loaded from catalog or real continue-watching storage
@@ -233,6 +236,7 @@ function HomePage() {
         // Authenticated user metrics
         try {
           const session = await restoreWebSession();
+          if (active) setSignedIn(!!session);
           if (session) {
             const headers = await getWebAuthHeaders(session);
             const [walletRes, historyRes] = await Promise.all([
@@ -487,56 +491,75 @@ function HomePage() {
         {gap(1, "mt-6")}
 
         {/* KPI Cards */}
-        <section
-          className="mt-6 grid grid-cols-2 gap-3 sm:gap-5"
-          aria-label="Viewer Overview Metrics"
-        >
-          {/* Watch Time */}
-          <Link
-            to="/history"
-            className="group relative overflow-hidden rounded-2xl border border-blue-100 bg-white p-4 sm:p-5 shadow-sm transition hover:border-blue-300 hover:shadow-md"
+        {signedIn === false ? (
+          <section className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:p-5">
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-slate-900 sm:text-base">
+                Free titles play without an account
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Sign in to watch paid titles, keep your wallet and track your watch time.
+              </p>
+            </div>
+            <a
+              href="/account?next=%2F"
+              className="shrink-0 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-blue-700"
+            >
+              Sign in
+            </a>
+          </section>
+        ) : (
+          <section
+            className="mt-6 grid grid-cols-2 gap-3 sm:gap-5"
+            aria-label="Viewer Overview Metrics"
           >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 sm:text-sm">
-                Watch Time
-              </span>
-              <div className="grid h-9 w-9 place-items-center rounded-xl bg-blue-50 text-blue-600">
-                <Play size={18} fill="currentColor" />
+            {/* Watch Time */}
+            <Link
+              to="/history"
+              className="group relative overflow-hidden rounded-2xl border border-blue-100 bg-white p-4 sm:p-5 shadow-sm transition hover:border-blue-300 hover:shadow-md"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 sm:text-sm">
+                  Watch Time
+                </span>
+                <div className="grid h-9 w-9 place-items-center rounded-xl bg-blue-50 text-blue-600">
+                  <Play size={18} fill="currentColor" />
+                </div>
               </div>
-            </div>
-            <div className="mt-3">
-              <span className="text-xl font-black tracking-tight sm:text-3xl tabular-nums text-slate-900">
-                {watchTimeHours} hrs
-              </span>
-              <div className="mt-1 flex items-center gap-1 text-xs text-slate-500">
-                <span className="text-[11px] font-normal">Streaming time</span>
+              <div className="mt-3">
+                <span className="text-xl font-black tracking-tight sm:text-3xl tabular-nums text-slate-900">
+                  {watchTimeHours} hrs
+                </span>
+                <div className="mt-1 flex items-center gap-1 text-xs text-slate-500">
+                  <span className="text-[11px] font-normal">Streaming time</span>
+                </div>
               </div>
-            </div>
-          </Link>
+            </Link>
 
-          {/* Balance */}
-          <Link
-            to="/wallet"
-            className="group relative overflow-hidden rounded-2xl border border-purple-100 bg-white p-4 sm:p-5 shadow-sm transition hover:border-purple-300 hover:shadow-md"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 sm:text-sm">
-                Available Balance
-              </span>
-              <div className="grid h-9 w-9 place-items-center rounded-xl bg-purple-50 text-purple-600">
-                <Wallet size={18} />
+            {/* Balance */}
+            <Link
+              to="/wallet"
+              className="group relative overflow-hidden rounded-2xl border border-purple-100 bg-white p-4 sm:p-5 shadow-sm transition hover:border-purple-300 hover:shadow-md"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 sm:text-sm">
+                  Available Balance
+                </span>
+                <div className="grid h-9 w-9 place-items-center rounded-xl bg-purple-50 text-purple-600">
+                  <Wallet size={18} />
+                </div>
               </div>
-            </div>
-            <div className="mt-3">
-              <span className="text-xl font-black tracking-tight sm:text-3xl tabular-nums text-slate-900">
-                {balanceText ?? `${currencySymbol}0.00`}
-              </span>
-              <div className="mt-1 flex items-center gap-1 text-xs text-slate-500">
-                <span className="text-[11px] font-normal">Wallet balance</span>
+              <div className="mt-3">
+                <span className="text-xl font-black tracking-tight sm:text-3xl tabular-nums text-slate-900">
+                  {balanceText ?? `${currencySymbol}0.00`}
+                </span>
+                <div className="mt-1 flex items-center gap-1 text-xs text-slate-500">
+                  <span className="text-[11px] font-normal">Wallet balance</span>
+                </div>
               </div>
-            </div>
-          </Link>
-        </section>
+            </Link>
+          </section>
+        )}
 
         {/* Quick Access Tiles */}
         <section className="mt-8 sm:mt-10">
@@ -720,10 +743,21 @@ function HomePage() {
                     className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-blue-400 hover:shadow-md active:scale-95"
                   >
                     <div className="relative aspect-[2/3] w-full bg-gradient-to-t from-slate-100 to-slate-200 flex items-end p-3">
-                      <span className="absolute left-2 top-2 grid h-7 w-7 place-items-center rounded-lg bg-white font-black text-xs text-blue-700 shadow-sm border border-slate-200">
+                      {item.posterUrl ? (
+                        <>
+                          <img
+                            src={item.posterUrl}
+                            alt=""
+                            loading="lazy"
+                            className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-white via-white/80 to-transparent" />
+                        </>
+                      ) : null}
+                      <span className="absolute left-2 top-2 z-[1] grid h-7 w-7 place-items-center rounded-lg bg-white font-black text-xs text-blue-700 shadow-sm border border-slate-200">
                         #{item.rank ?? idx + 1}
                       </span>
-                      <div className="w-full">
+                      <div className="relative w-full">
                         {item.pricePerMinute ? (
                           <span className="rounded-md bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-blue-700 shadow-sm border border-slate-200">
                             {item.priceCurrency
@@ -799,8 +833,17 @@ function HomePage() {
                   hash="play"
                   className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:border-blue-400 active:scale-95"
                 >
-                  <div className="aspect-[4/3] w-full rounded-xl bg-blue-50 flex items-center justify-center">
-                    <Film size={26} className="text-blue-500 group-hover:scale-110 transition" />
+                  <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-blue-50 flex items-center justify-center">
+                    {item.posterUrl ? (
+                      <img
+                        src={item.posterUrl}
+                        alt=""
+                        loading="lazy"
+                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                      />
+                    ) : (
+                      <Film size={26} className="text-blue-500 group-hover:scale-110 transition" />
+                    )}
                   </div>
                   <div className="mt-2.5">
                     <h3 className="line-clamp-1 text-xs font-bold text-slate-900 group-hover:text-blue-600 sm:text-sm">
@@ -830,7 +873,7 @@ function HomePage() {
         {gap(10)}
 
         {/* Activity and Refer Friends Dual Cards */}
-        <section className="mt-10 grid grid-cols-1 gap-5">
+        <section className={signedIn === false ? "hidden" : "mt-10 grid grid-cols-1 gap-5"}>
           {/* Your Activity Card */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
