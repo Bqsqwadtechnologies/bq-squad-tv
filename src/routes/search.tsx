@@ -121,8 +121,12 @@ function SearchPage() {
         const res = await fetch("/api/public/v1/catalog/search?popular=1");
         const data = res.ok ? ((await res.json()) as { popularSearches?: string[] }) : {};
         let terms = Array.isArray(data.popularSearches) ? data.popularSearches : [];
-        if (terms.length === 0) {
-          const trending = await fetch("/api/public/v1/catalog/trending");
+        // Trending needs an account; signed-out visitors simply get no fallback terms.
+        const token = terms.length === 0 ? await restoreWebSession().catch(() => null) : null;
+        if (terms.length === 0 && token) {
+          const trending = await fetch("/api/public/v1/catalog/trending", {
+            headers: await getWebAuthHeaders(token),
+          });
           const body = trending.ok
             ? ((await trending.json()) as { trending?: Array<{ title?: string }> })
             : {};

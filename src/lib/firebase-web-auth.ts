@@ -33,6 +33,11 @@ type WebSessionResponse = {
 let activeIdToken: string | null = null;
 let activeIdTokenExpiresAt = 0;
 let refreshInFlight: Promise<string | null> | null = null;
+// When the server has just said "not signed in", believe it for a minute instead of asking
+// again for every part of the page (signed-out visitors sent the same failing request 4+ times
+// per page). Signing in clears it at once.
+const SIGNED_OUT_MEMORY_MS = 60_000;
+let knownSignedOutUntil = 0;
 
 async function firebaseAuthRequest(
   operation: "signInWithPassword" | "signUp",
@@ -105,6 +110,7 @@ async function establishWebSession(idToken: string, refreshToken: string): Promi
     throw new Error(result.error ?? "Could not establish a secure website session.");
   }
   activeIdToken = result.idToken;
+  knownSignedOutUntil = 0;
   activeIdTokenExpiresAt =
     Date.now() + Math.max(60, result.expiresInSeconds ?? 3600) * 1000 - 60_000;
   return result.idToken;
@@ -167,6 +173,7 @@ export async function signInWithHandoffCode(code: string): Promise<string> {
 
 export async function restoreWebSession(): Promise<string | null> {
   if (activeIdToken && Date.now() < activeIdTokenExpiresAt) return activeIdToken;
+  if (Date.now() < knownSignedOutUntil) return null;
   // Several components can mount together and ask for a token. Refresh tokens
   // rotate on every successful refresh, so serialize refreshes to prevent
   // concurrent requests from invalidating one another's cookie.
@@ -204,11 +211,13 @@ async function refreshOnce(): Promise<string | null | "retry"> {
         if (response.status === 401 || response.status === 403) {
           activeIdToken = null;
           activeIdTokenExpiresAt = 0;
+          knownSignedOutUntil = Date.now() + SIGNED_OUT_MEMORY_MS;
           return null;
         }
         return "retry";
       }
       activeIdToken = result.idToken;
+      knownSignedOutUntil = 0;
       activeIdTokenExpiresAt =
         Date.now() + Math.max(60, result.expiresInSeconds ?? 3600) * 1000 - 60_000;
       return activeIdToken;
