@@ -170,6 +170,8 @@ function WalletPage() {
   const [selectedPackageId, setSelectedPackageId] = useState<string>("");
   const [customAmountNgn, setCustomAmountNgn] = useState<string>("");
   const [isCustom, setIsCustom] = useState<boolean>(false);
+  // Set when no session exists, so visitors see "Sign in" rather than an empty balance.
+  const [signedOut, setSignedOut] = useState(false);
 
   // Unified single-token source with 401 retry
   const fetchWithAuth = useCallback(
@@ -310,6 +312,7 @@ function WalletPage() {
           token = await restoreWebSession();
         }
         if (!token || !active) {
+          if (active) setSignedOut(!token);
           setBusy(false);
           return;
         }
@@ -432,7 +435,7 @@ function WalletPage() {
     : "";
 
   // Check whether signed in (token, email, or cached wallet)
-  const isSignedIn = Boolean(email || wallet || !busy);
+  const isSignedIn = Boolean(email || wallet) || (!busy && !signedOut);
 
   return (
     <main className="min-h-screen bg-[#030b2a] px-4 py-8 text-white sm:px-6">

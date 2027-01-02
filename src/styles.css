@@ -13545,3 +13545,19 @@
     transition: none;
   }
 }
+
+/* Light theme: dark gradient panels keep light text. Zero specificity, so it only replaces the
+   inherited page colour and never overrides a text colour set on the element or its children. */
+:where(:root.light)
+  :where(
+    [class*="from-[#0"],
+    [class*="from-[#1"],
+    [class*="from-slate-9"],
+    [class*="from-black"],
+    [class*="from-navy-8"],
+    [class*="from-navy-9"],
+    [class*="from-blue-9"],
+    [class*="from-indigo-9"]
+  ):where([class*="bg-gradient"]) {
+  color: #fff;
+}
