@@ -2,6 +2,13 @@ import { useState, useEffect } from "react";
 import { WatchNowBadge } from "@/components/WatchNowBadge";
 import { RequireSignIn } from "@/components/RequireSignIn";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  fetchContinueWatching,
+  fetchWatchlist,
+  removeFromWatchlist,
+  type ContinueWatchingItem,
+  type WatchlistItem,
+} from "@/lib/viewer-sync-client";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ViewerBottomNav } from "@/components/ViewerBottomNav";
 import { ProfileAccountHub } from "@/components/ProfileAccountHub";
@@ -44,41 +51,70 @@ type LibraryItem = {
   duration?: string;
   isPurchased?: boolean;
   addedAt: string;
+  /** False for titles that are only in Continue Watching, not saved to My List. */
+  inWatchlist?: boolean;
 };
 
 const STORAGE_KEY = "bq_viewer_library";
 
-export const DEFAULT_LIBRARY_ITEMS: LibraryItem[] = [
-  {
-    id: "mov_lagos_nights",
-    title: "Lagos Nights: Shadows of Victoria Island",
-    type: "movie",
-    genre: "Drama",
-    posterUrl: "/brand/og-image.png",
-    progressPercent: 45,
-    addedAt: "2026-11-20T12:00:00Z",
-    isPurchased: false,
-  },
-  {
-    id: "ser_abidjan_hustle",
-    title: "Abidjan Hustle Season 1",
-    type: "series",
-    genre: "Action",
-    posterUrl: "/brand/og-image.png",
-    progressPercent: 80,
-    addedAt: "2026-11-20T11:00:00Z",
-    isPurchased: false,
-  },
-  {
-    id: "doc_golden_savannah",
-    title: "Golden Savannah Documentary",
-    type: "movie",
-    genre: "Documentary",
-    posterUrl: "/brand/og-image.png",
-    addedAt: "2026-11-20T10:00:00Z",
-    isPurchased: true,
-  },
-];
+/** No sample titles: the library only shows what the viewer saved or started. */
+export const DEFAULT_LIBRARY_ITEMS: LibraryItem[] = [];
+
+function readLocalLibrary(): LibraryItem[] {
+  try {
+    const raw = typeof localStorage !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return [];
+    // Drop the old built-in sample titles that earlier versions saved on this device.
+    return (parsed as LibraryItem[]).filter(
+      (item) => item && typeof item.id === "string" && !SAMPLE_IDS.has(item.id),
+    );
+  } catch {
+    return [];
+  }
+}
+
+const SAMPLE_IDS = new Set(["mov_lagos_nights", "ser_abidjan_hustle", "doc_golden_savannah"]);
+
+/** Joins the account's My List and Continue Watching with titles saved on this device. */
+export function mergeLibrary(
+  local: LibraryItem[],
+  watchlist: WatchlistItem[],
+  continueWatching: ContinueWatchingItem[],
+): LibraryItem[] {
+  const byId = new Map<string, LibraryItem>();
+  for (const item of local) byId.set(item.id, { ...item });
+  for (const w of watchlist) {
+    const existing = byId.get(w.titleId);
+    byId.set(w.titleId, {
+      id: w.titleId,
+      title: w.titleName || existing?.title || "Untitled",
+      genre: existing?.genre ?? "Saved",
+      type: existing?.type ?? "movie",
+      posterUrl: w.posterUrl || existing?.posterUrl || "/brand/og-image.png",
+      addedAt: w.addedAt || existing?.addedAt || "",
+      ...(existing?.isPurchased ? { isPurchased: true } : {}),
+      ...(existing?.progressPercent !== undefined
+        ? { progressPercent: existing.progressPercent }
+        : {}),
+    });
+  }
+  for (const c of continueWatching) {
+    const existing = byId.get(c.titleId);
+    byId.set(c.titleId, {
+      id: c.titleId,
+      title: existing?.title || c.title,
+      genre: existing?.genre ?? "Watching",
+      type: existing?.type ?? "movie",
+      posterUrl: c.posterUrl || existing?.posterUrl || "/brand/og-image.png",
+      addedAt: existing?.addedAt || c.updatedAt,
+      progressPercent: c.progressPercent,
+      inWatchlist: existing ? existing.inWatchlist !== false : false,
+      ...(existing?.isPurchased ? { isPurchased: true } : {}),
+    });
+  }
+  return [...byId.values()];
+}
 
 function LibraryPageGuarded() {
   return (
@@ -95,38 +131,32 @@ function LibraryPage() {
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [genreFilter, setGenreFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<"recent" | "title" | "progress">("recent");
-  const [items, setItems] = useState<LibraryItem[]>(() => {
-    try {
-      const s = typeof localStorage !== "undefined" && localStorage.getItem(STORAGE_KEY);
-      if (s) return JSON.parse(s);
-    } catch {}
-    return DEFAULT_LIBRARY_ITEMS;
-  });
+  const [items, setItems] = useState<LibraryItem[]>(() => readLocalLibrary());
+  const [syncing, setSyncing] = useState(true);
 
-  // Load from local storage or initialize with default items
+  // My List and Continue Watching come from the account, so they match the Android app.
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        setItems(JSON.parse(stored));
-      } else {
-        setItems(DEFAULT_LIBRARY_ITEMS);
-      }
-    } catch {
-      setItems(DEFAULT_LIBRARY_ITEMS);
-    }
+    let active = true;
+    void Promise.all([fetchWatchlist(), fetchContinueWatching()]).then(([watchlist, watching]) => {
+      if (!active) return;
+      setItems(mergeLibrary(readLocalLibrary(), watchlist, watching));
+      setSyncing(false);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
-
-  function saveItems(updated: LibraryItem[]) {
-    setItems(updated);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    } catch {}
-  }
 
   function removeItem(id: string) {
     const next = items.filter((item) => item.id !== id);
-    saveItems(next);
+    setItems(next);
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(readLocalLibrary().filter((item) => item.id !== id)),
+      );
+    } catch {}
+    void removeFromWatchlist(id);
   }
 
   const genres = ["all", "Action", "Drama", "Comedy", "Sci-Fi", "Romance", "Kids"];
@@ -138,7 +168,7 @@ function LibraryPage() {
         return item.progressPercent !== undefined && item.progressPercent > 0;
       if (activeTab === "purchases") return Boolean(item.isPurchased);
       if (activeTab === "liked") return false;
-      return true; // watchlist shows all saved items
+      return item.inWatchlist !== false; // My List: titles the viewer saved
     })
     .filter((item) => {
       if (typeFilter !== "all" && item.type !== typeFilter) return false;
@@ -316,6 +346,12 @@ function LibraryPage() {
           </div>
         </div>
 
+        {syncing ? (
+          <p role="status" className="text-xs font-semibold text-slate-500">
+            Syncing your library with your account…
+          </p>
+        ) : null}
+
         {/* Items Grid or Designed Empty State */}
         {filteredItems.length === 0 ? (
           <div
@@ -393,7 +429,7 @@ function LibraryPage() {
                     type="button"
                     onClick={() => removeItem(item.id)}
                     aria-label={`Remove ${item.title}`}
-                    className="absolute top-2 right-2 grid h-7 w-7 place-items-center rounded-full bg-black/60 text-white opacity-0 group-hover:opacity-100 transition hover:bg-rose-600"
+                    className="absolute top-2 right-2 grid h-7 w-7 place-items-center rounded-full bg-black/60 text-white opacity-100 transition hover:bg-rose-600 sm:opacity-0 sm:group-hover:opacity-100"
                   >
                     <X size={14} />
                   </button>

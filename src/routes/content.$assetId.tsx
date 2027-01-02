@@ -41,6 +41,7 @@ import {
   Ban,
 } from "lucide-react";
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
+import { fetchResumeSeconds, saveResumePosition } from "@/lib/viewer-sync-client";
 import { BrandWatermark } from "@/components/BrandWatermark";
 import { HlsVideo } from "@/components/HlsVideo";
 import { blockAuthor, confirmBlock } from "@/lib/user-blocks-client";
@@ -480,17 +481,27 @@ export function ContentDetailsPage() {
   }, [assetId]);
 
   useEffect(() => {
+    let local = 0;
     try {
       const stored = localStorage.getItem(`bq_resume_${assetId}`);
       if (stored) {
         const seconds = parseFloat(stored);
         if (!isNaN(seconds) && seconds > 5) {
+          local = seconds;
           setSavedResumeTime(seconds);
         }
       }
     } catch {
       // Ignore storage error
     }
+    // A title started on the app or another browser resumes from the account's saved place.
+    let active = true;
+    void fetchResumeSeconds(assetId).then((remote) => {
+      if (active && remote > 5 && remote > local) setSavedResumeTime(remote);
+    });
+    return () => {
+      active = false;
+    };
   }, [assetId]);
 
   useEffect(() => {
@@ -675,6 +686,50 @@ export function ContentDetailsPage() {
       window.clearInterval(timer);
     };
   }, [sessionId]);
+
+  // Synced progress: save where the viewer is to the account every 15 seconds and when they
+  // pause or leave, so the Android app and other browsers can continue from the same place.
+  const syncTitleRef = useRef<{ title: string; posterUrl: string | null }>({
+    title: "",
+    posterUrl: null,
+  });
+  syncTitleRef.current = { title: content?.title ?? "", posterUrl: content?.posterUrl ?? null };
+  useEffect(() => {
+    if (!sessionId) return;
+    let lastSaved = -1;
+    const save = () => {
+      const video = videoRef.current;
+      const meta = syncTitleRef.current;
+      if (!video || !meta.title || !Number.isFinite(video.duration) || video.duration < 1) return;
+      const at = Math.floor(video.currentTime);
+      if (at < 5 || Math.abs(at - lastSaved) < 5) return;
+      lastSaved = at;
+      void saveResumePosition({
+        titleId: assetId,
+        title: meta.title,
+        positionSeconds: at,
+        durationSeconds: video.duration,
+        ...(meta.posterUrl ? { posterUrl: meta.posterUrl } : {}),
+      });
+    };
+    const timer = window.setInterval(() => {
+      if (videoRef.current && !videoRef.current.paused) save();
+    }, 15_000);
+    const video = videoRef.current;
+    video?.addEventListener("pause", save);
+    const onHide = () => {
+      if (document.visibilityState === "hidden") save();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", save);
+    return () => {
+      save();
+      window.clearInterval(timer);
+      video?.removeEventListener("pause", save);
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", save);
+    };
+  }, [sessionId, assetId]);
 
   // Viewing meter ticker
   useEffect(() => {

@@ -1,4 +1,5 @@
 import { formatMajorPerMinute } from "@/lib/format-money";
+import { fetchContinueWatching } from "@/lib/viewer-sync-client";
 import { useEffect, useState } from "react";
 import { AdGap, RowVideoAds, useAdSpots } from "@/components/ads/AdSpots";
 import type { NumberedAdSpot } from "@/lib/ad-spots";
@@ -208,6 +209,24 @@ function HomePage() {
             }
           }
         } catch {}
+
+        // Continue Watching from the account, so titles started on the app show here too.
+        void fetchContinueWatching().then((remote) => {
+          if (!active || remote.length === 0) return;
+          setContinueWatchingItems((localItems) => {
+            const remoteIds = new Set(remote.map((r) => r.titleId));
+            return [
+              ...remote.map((r) => ({
+                id: r.titleId,
+                title: r.title,
+                category: "Continue watching",
+                posterUrl: r.posterUrl || "/brand/og-image.png",
+                progressPercent: r.progressPercent,
+              })),
+              ...localItems.filter((item) => !remoteIds.has(item.id)),
+            ];
+          });
+        });
 
         // Start the catalog request straight away, alongside config and wallet, instead of
         // waiting for them one after another.
@@ -628,13 +647,23 @@ function HomePage() {
                       {item.title}
                     </h3>
                     <p className="line-clamp-1 text-xs text-slate-500">{item.category}</p>
-                    <Link
-                      to="/channels/$channelId"
-                      params={{ channelId: item.channelId ?? item.id }}
-                      className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:underline"
-                    >
-                      <Play size={12} fill="currentColor" /> Resume
-                    </Link>
+                    {item.channelId ? (
+                      <Link
+                        to="/channels/$channelId"
+                        params={{ channelId: item.channelId }}
+                        className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:underline"
+                      >
+                        <Play size={12} fill="currentColor" /> Resume
+                      </Link>
+                    ) : (
+                      <Link
+                        to="/content/$assetId"
+                        params={{ assetId: item.id }}
+                        className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:underline"
+                      >
+                        <Play size={12} fill="currentColor" /> Resume
+                      </Link>
+                    )}
                   </div>
                 </div>
               ))}
