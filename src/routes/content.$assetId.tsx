@@ -1116,14 +1116,22 @@ export function ContentDetailsPage() {
   const calculatedCostMinor =
     content && titleIsPaid ? Math.floor((content.ratePerMinuteMinor / 60) * elapsedSeconds) : 0;
 
+  useEffect(() => {
+    if (content?.title) document.title = `${content.title} | BQ SQWAD TV`;
+  }, [content?.title]);
+
   return (
     <main className="min-h-screen bg-[#030b2a] px-4 py-7 text-white sm:px-6">
       <div className="mx-auto max-w-5xl">
-        <div className="flex items-center justify-between">
-          <Link to="/" className="inline-flex items-center gap-2 text-sm font-bold text-cyan-200">
-            <ArrowLeft size={16} /> Back to BQ SQWAD TV
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <Link
+            to="/"
+            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap pt-2 text-sm font-bold text-cyan-200"
+          >
+            <ArrowLeft size={16} /> <span className="sm:hidden">Back</span>
+            <span className="hidden sm:inline">Back to BQ SQWAD TV</span>
           </Link>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             {/* Reactions: Like & Dislike */}
             <div className="flex items-center rounded-xl border border-white/10 bg-white/5 p-0.5 text-xs font-semibold">
               <button
