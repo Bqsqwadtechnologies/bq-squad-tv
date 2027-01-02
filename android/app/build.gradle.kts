@@ -79,6 +79,11 @@ android {
         create("amazon") {
             dimension = "store"
             buildConfigField("String", "STORE", "\"amazon\"")
+            // Fire TV and Fire tablets are ARM devices. Leaving out the x86 emulator
+            // libraries keeps the Amazon APK small enough for the Appstore upload.
+            ndk {
+                abiFilters += listOf("armeabi-v7a", "arm64-v8a")
+            }
         }
     }
 
@@ -121,6 +126,10 @@ android {
 
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        // The Amazon build is a single APK, so compress its native libraries to roughly
+        // halve the download. Google Play builds keep the default (uncompressed) packaging.
+        jniLibs.useLegacyPackaging =
+            gradle.startParameter.taskNames.any { it.contains("Amazon", ignoreCase = true) }
     }
 }
 
