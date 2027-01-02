@@ -135,6 +135,20 @@ function SearchPage() {
             .filter((title) => title.length > 0)
             .slice(0, 8);
         }
+        if (terms.length === 0) {
+          // Visitors (and quiet weeks) still get suggestions: the newest titles on Home.
+          const home = await fetch("/api/public/v1/catalog/home");
+          const body = home.ok
+            ? ((await home.json()) as {
+                trending?: Array<{ title?: string }>;
+                newArrivals?: Array<{ title?: string }>;
+              })
+            : {};
+          terms = [...(body.trending ?? []), ...(body.newArrivals ?? [])]
+            .map((item) => item.title ?? "")
+            .filter((title) => title.length > 0)
+            .slice(0, 8);
+        }
         if (active) setPopular([...new Set(terms)]);
       } catch {
         // no popular searches to show
