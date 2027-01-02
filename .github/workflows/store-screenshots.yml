@@ -1,0 +1,110 @@
+name: Store screenshots (emulator)
+
+# Manual only. Installs the latest built APK on an Android emulator and captures
+# real screenshots of the app for store listings. Does not change any app code.
+on:
+  workflow_dispatch:
+    inputs:
+      artifact:
+        description: "Name of the APK artifact from an earlier run to install"
+        required: true
+        default: "bq-sqwad-tv-debug-apk"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Download APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p apk
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=${{ inputs.artifact }}&per_page=1" --jq '.artifacts[0].id')
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ID/zip" > apk.zip
+          unzip -o apk.zip -d apk
+          find apk -name '*.apk' | head -5
+          cp "$(find apk -name '*.apk' | grep -v -i test | head -1)" app.apk
+      - name: Write capture script
+        run: |
+          cat > capture.sh <<'SH'
+          #!/usr/bin/env bash
+          set -x
+          mkdir -p shots
+          adb wait-for-device
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell settings put global sysui_demo_allowed 1
+          adb shell am broadcast -a com.android.systemui.demo -e command enter
+          adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941
+          adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
+          adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4
+          adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
+          adb install -r -g app.apk
+          PKG=$(adb shell pm list packages | tr -d '\r' | grep -i bqsqwad | head -1 | cut -d: -f2)
+          echo "package=$PKG"
+          adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
+          sleep 25
+          n=0
+          shot(){ n=$((n+1)); f=$(printf "shots/%02d_%s.png" $n "$1"); adb exec-out screencap -p > "$f"; adb exec-out uiautomator dump /dev/tty > "${f%.png}.xml" 2>/dev/null || true; }
+          shot launch
+          # tap through whatever is on screen: buttons / tabs with visible labels
+          for round in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            adb exec-out uiautomator dump /dev/tty > ui.xml 2>/dev/null || true
+            python3 - "$round" <<'PY' > tap.txt || true
+          import re,sys,json,os
+          r=int(sys.argv[1]); x=open('ui.xml',errors='ignore').read()
+          seen=set(open('seen.txt').read().split('\n')) if os.path.exists('seen.txt') else set()
+          nodes=re.findall(r'<node [^>]*>',x)
+          cand=[]
+          for nd in nodes:
+            g=lambda k:(re.search(k+r'="([^"]*)"',nd) or [None,''])[1]
+            if g('clickable')!='true' and g('checkable')!='true': continue
+            label=(g('text') or g('content-desc')).strip()
+            if not label or len(label)>40: continue
+            low=label.lower()
+            if any(w in low for w in ['sign out','log out','delete','buy','purchase','pay','subscribe','allow','deny','back','close','cancel','share','google','facebook','call','sos','report']): continue
+            b=re.findall(r'\d+',g('bounds'));
+            if len(b)<4: continue
+            x1,y1,x2,y2=map(int,b[:4]); cx,cy=(x1+x2)//2,(y1+y2)//2
+            if label in seen: continue
+            cand.append((label,cx,cy))
+          if cand:
+            label,cx,cy=cand[0]
+            open('seen.txt','a').write(label+'\n')
+            print(f"{cx} {cy} {re.sub(r'[^A-Za-z0-9]+','_',label)[:24]}")
+          PY
+            read cx cy name < tap.txt || break
+            [ -z "$cx" ] && break
+            adb shell input tap $cx $cy
+            sleep 8
+            shot "$name"
+          done
+          adb shell am broadcast -a com.android.systemui.demo -e command exit
+          ls -la shots
+          SH
+          chmod +x capture.sh
+      - name: Run emulator and capture
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: ./capture.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: store-screenshots
+          path: shots/
