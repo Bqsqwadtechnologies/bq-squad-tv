@@ -42,42 +42,58 @@ class PlayBillingManager(
             object : BillingClientStateListener {
                 override fun onBillingSetupFinished(result: BillingResult) {
                     if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                        onReady()
+                        mainHandler.post { runCatching { onReady() } }
                     } else {
-                        onMessage("Google Play Billing is unavailable: " + result.debugMessage)
+                        postMessage("Google Play Billing is unavailable: " + result.debugMessage)
                     }
                 }
 
                 override fun onBillingServiceDisconnected() {
-                    onMessage("Google Play connection lost. Reopen Wallet to retry.")
+                    postMessage("Google Play connection lost. Reopen Wallet to retry.")
                 }
             },
         )
     }
 
     override fun loadProducts(onLoaded: (List<StoreOffer>) -> Unit) {
+        // Everything here runs off the main thread, so any failure must be caught: an uncaught
+        // exception (for example an empty product list, which Play Billing rejects) used to
+        // crash the app as soon as the wallet opened.
         scope.launch(Dispatchers.IO) {
-            runCatching { repository.products() }
-                .onSuccess { offers ->
-                    val params =
-                        QueryProductDetailsParams
-                            .newBuilder()
-                            .setProductList(
-                                offers.map {
-                                    QueryProductDetailsParams.Product
-                                        .newBuilder()
-                                        .setProductId(
-                                            it.productId,
-                                        ).setProductType(BillingClient.ProductType.INAPP)
-                                        .build()
-                                },
-                            ).build()
-                    client.queryProductDetailsAsync(params) { billingResult, queryResult ->
+            val offers =
+                runCatching { repository.products() }.getOrElse {
+                    postMessage(it.localizedMessage ?: "Could not load wallet products.")
+                    return@launch
+                }
+            if (offers.isEmpty()) {
+                postLoaded(onLoaded, emptyList())
+                return@launch
+            }
+            if (!client.isReady) {
+                postMessage("Google Play is still connecting. Reopen Wallet to see top-ups.")
+                return@launch
+            }
+            runCatching {
+                val params =
+                    QueryProductDetailsParams
+                        .newBuilder()
+                        .setProductList(
+                            offers.map {
+                                QueryProductDetailsParams.Product
+                                    .newBuilder()
+                                    .setProductId(it.productId)
+                                    .setProductType(BillingClient.ProductType.INAPP)
+                                    .build()
+                            },
+                        ).build()
+                client.queryProductDetailsAsync(params) { billingResult, queryResult ->
+                    runCatching {
                         if (billingResult.responseCode != BillingClient.BillingResponseCode.OK) {
-                            onMessage("Could not load top-up products: " + billingResult.debugMessage)
+                            postMessage("Could not load top-up products: " + billingResult.debugMessage)
                         } else {
-                            details = queryResult.productDetailsList.associateBy { it.productId }
-                            onLoaded(
+                            details = queryResult.productDetailsList.orEmpty().associateBy { it.productId }
+                            postLoaded(
+                                onLoaded,
                                 offers.mapNotNull { offer ->
                                     details[offer.productId]?.let {
                                         StoreOffer(
@@ -91,9 +107,23 @@ class PlayBillingManager(
                                 },
                             )
                         }
-                    }
-                }.onFailure { onMessage(it.localizedMessage ?: "Could not load wallet products.") }
+                    }.onFailure { postMessage("Could not load top-up products. Try again later.") }
+                }
+            }.onFailure { postMessage("Could not load top-up products. Try again later.") }
         }
+    }
+
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    private fun postMessage(text: String) {
+        mainHandler.post { runCatching { onMessage(text) } }
+    }
+
+    private fun postLoaded(
+        onLoaded: (List<StoreOffer>) -> Unit,
+        list: List<StoreOffer>,
+    ) {
+        mainHandler.post { runCatching { onLoaded(list) } }
     }
 
     override fun purchase(
@@ -102,7 +132,7 @@ class PlayBillingManager(
     ) {
         val product =
             details[productId] ?: run {
-                onMessage("This top-up is not available in Google Play.")
+                postMessage("This top-up is not available in Google Play.")
                 return
             }
         val params =
@@ -112,7 +142,7 @@ class PlayBillingManager(
                 .build()
         val uid = FirebaseAuth.getInstance().currentUser?.uid
         if (uid.isNullOrBlank()) {
-            onMessage("Sign in before purchasing wallet credits.")
+            postMessage("Sign in before purchasing wallet credits.")
             return
         }
         val obfuscatedAccountId =
@@ -126,20 +156,25 @@ class PlayBillingManager(
                 .setProductDetailsParamsList(listOf(params))
                 .setObfuscatedAccountId(obfuscatedAccountId)
                 .build()
-        val result = client.launchBillingFlow(activity, flowParams)
+        val result =
+            runCatching { client.launchBillingFlow(activity, flowParams) }.getOrElse {
+                postMessage("Google Play couldn't open the payment screen. Try again.")
+                return
+            }
         if (result.responseCode != BillingClient.BillingResponseCode.OK) {
-            onMessage(result.debugMessage)
+            postMessage(result.debugMessage)
         }
     }
 
     override fun restore() {
+        if (!client.isReady) return
         client.queryPurchasesAsync(
             QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build(),
         ) { result, purchases ->
             if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                purchases.forEach(::processPurchase)
+                purchases.forEach { runCatching { processPurchase(it) } }
             } else {
-                onMessage("Could not check previous purchases: " + result.debugMessage)
+                postMessage("Could not check previous purchases: " + result.debugMessage)
             }
         }
     }
@@ -149,17 +184,17 @@ class PlayBillingManager(
         purchases: MutableList<Purchase>?,
     ) {
         when (result.responseCode) {
-            BillingClient.BillingResponseCode.OK -> purchases.orEmpty().forEach(::processPurchase)
-            BillingClient.BillingResponseCode.USER_CANCELED -> onMessage("Purchase cancelled.")
+            BillingClient.BillingResponseCode.OK -> purchases.orEmpty().forEach { runCatching { processPurchase(it) } }
+            BillingClient.BillingResponseCode.USER_CANCELED -> postMessage("Purchase cancelled.")
             BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> restore()
-            else -> onMessage("Purchase not completed: " + result.debugMessage)
+            else -> postMessage("Purchase not completed: " + result.debugMessage)
         }
     }
 
     private fun processPurchase(purchase: Purchase) {
         when (purchase.purchaseState) {
-            Purchase.PurchaseState.PENDING -> onMessage("Your payment is pending. Credits will appear after Google confirms payment.")
-            Purchase.PurchaseState.UNSPECIFIED_STATE -> onMessage("Google Play returned an unverified purchase state.")
+            Purchase.PurchaseState.PENDING -> postMessage("Your payment is pending. Credits will appear after Google confirms payment.")
+            Purchase.PurchaseState.UNSPECIFIED_STATE -> postMessage("Google Play returned an unverified purchase state.")
             Purchase.PurchaseState.PURCHASED -> {
                 val productId = purchase.products.firstOrNull() ?: return
                 scope.launch(Dispatchers.IO) {
@@ -168,24 +203,24 @@ class PlayBillingManager(
                             if (verification.processed) {
                                 // The server consumes the purchase after its idempotent
                                 // wallet/ledger transaction; do not consume it a second time here.
-                                onMessage(
+                                postMessage(
                                     if (verification.credited) {
                                         "Wallet credited successfully."
                                     } else {
                                         "This purchase was already credited to your wallet."
                                     },
                                 )
-                                onWalletUpdated()
+                                mainHandler.post { runCatching { onWalletUpdated() } }
                             } else {
-                                onMessage(verification.message ?: "The server has not confirmed this purchase.")
+                                postMessage(verification.message ?: "The server has not confirmed this purchase.")
                             }
-                        }.onFailure { onMessage("Purchase verification failed. Do not repurchase yet. " + (it.localizedMessage ?: "")) }
+                        }.onFailure { postMessage("Purchase verification failed. Do not repurchase yet. " + (it.localizedMessage ?: "")) }
                 }
             }
         }
     }
 
     override fun close() {
-        if (client.isReady)client.endConnection()
+        runCatching { if (client.isReady) client.endConnection() }
     }
 }
