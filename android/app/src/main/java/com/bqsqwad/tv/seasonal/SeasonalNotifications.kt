@@ -76,6 +76,13 @@ object SeasonalNotifications {
         }
         setAlarm(context, ACTION_CHRISTMAS, christmasAt, windowMillis = 10 * 60_000L)
 
+        if (!SeasonalConfig.NEW_YEAR_GREETINGS_ENABLED) {
+            // New Year greetings are off: clear any countdown or Happy New Year alarm set by an older version.
+            cancelAlarm(context, ACTION_COUNTDOWN)
+            cancelAlarm(context, ACTION_NEW_YEAR)
+            return
+        }
+
         // Countdown: 20 seconds before midnight on 31 December.
         var countdownAt = SeasonalCalendar.nextNewYearMillis(now) - SeasonalCalendar.COUNTDOWN_SECONDS * 1000L
         if (countdownAt <= now) {
@@ -139,6 +146,14 @@ object SeasonalNotifications {
             receiverIntent(context, action),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+
+    private fun cancelAlarm(
+        context: Context,
+        action: String,
+    ) {
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        runCatching { alarm.cancel(pendingBroadcast(context, action)) }
+    }
 
     private fun setAlarm(
         context: Context,
@@ -340,8 +355,10 @@ class SeasonalReceiver : BroadcastReceiver() {
         val app = context.applicationContext
         when (intent.action) {
             SeasonalNotifications.ACTION_CHRISTMAS -> SeasonalNotifications.postChristmasLetter(app)
-            SeasonalNotifications.ACTION_COUNTDOWN -> SeasonalNotifications.postCountdown(app)
-            SeasonalNotifications.ACTION_NEW_YEAR -> SeasonalNotifications.postNewYear(app)
+            SeasonalNotifications.ACTION_COUNTDOWN ->
+                if (SeasonalConfig.NEW_YEAR_GREETINGS_ENABLED) SeasonalNotifications.postCountdown(app)
+            SeasonalNotifications.ACTION_NEW_YEAR ->
+                if (SeasonalConfig.NEW_YEAR_GREETINGS_ENABLED) SeasonalNotifications.postNewYear(app)
             SeasonalNotifications.ACTION_UPDATE_CHECK -> {
                 val pending = goAsync()
                 AppUpdateNotifier.checkInBackground(app) { runCatching { pending.finish() } }

@@ -9,4 +9,7 @@ object SeasonalConfig {
     val ACCENT_ARGB: Int = 0xFFE50914.toInt()
     val CHRISTMAS_PARTICLES: List<ParticleKind> = listOf(ParticleKind.SNOW, ParticleKind.PETAL, ParticleKind.SNOW)
     const val PARTICLE_COUNT = 26
+
+    /** New Year countdown, "Happy New Year" splash, letter and notifications. Off by request. */
+    const val NEW_YEAR_GREETINGS_ENABLED = false
 }

@@ -3,6 +3,7 @@ import {
   celebratedYear,
   christmasLetter,
   msUntilNewYear,
+  NEW_YEAR_GREETINGS_ENABLED,
   newYearLetter,
   seasonPhase,
   type SeasonPhase,
@@ -282,6 +283,7 @@ export function SeasonalLayer({
       const left = msUntilNewYear(now);
       const secondsLeft = Math.ceil(left / 1000);
       if (
+        NEW_YEAR_GREETINGS_ENABLED &&
         now.getMonth() === 11 &&
         now.getDate() === 31 &&
         secondsLeft <= COUNTDOWN_SECONDS &&
@@ -305,7 +307,7 @@ export function SeasonalLayer({
         now.getHours() === 0 &&
         now.getMinutes() === 0 &&
         now.getSeconds() < 12;
-      if (isNewYearMoment && splashUntil === 0) {
+      if (NEW_YEAR_GREETINGS_ENABLED && isNewYearMoment && splashUntil === 0) {
         splashUntil = Date.now() + SPLASH_MS;
         const year = now.getFullYear();
         setSplashYear(year);

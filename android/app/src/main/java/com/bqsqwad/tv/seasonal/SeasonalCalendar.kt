@@ -25,12 +25,15 @@ object SeasonalCalendar {
         val day = cal.get(Calendar.DAY_OF_MONTH)
         return when {
             month == Calendar.DECEMBER && day >= CHRISTMAS_START_DAY ->
-                if (nextNewYearMillis(now) - now <= COUNTDOWN_SECONDS * 1000L) {
+                if (SeasonalConfig.NEW_YEAR_GREETINGS_ENABLED &&
+                    nextNewYearMillis(now) - now <= COUNTDOWN_SECONDS * 1000L
+                ) {
                     SeasonPhase.COUNTDOWN
                 } else {
                     SeasonPhase.CHRISTMAS
                 }
-            month == Calendar.JANUARY || month == Calendar.FEBRUARY ->
+            SeasonalConfig.NEW_YEAR_GREETINGS_ENABLED &&
+                (month == Calendar.JANUARY || month == Calendar.FEBRUARY) ->
                 if (now - newYearStartMillis(cal.get(Calendar.YEAR)) < CELEBRATION_MILLIS) {
                     SeasonPhase.CELEBRATION
                 } else {

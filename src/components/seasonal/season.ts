@@ -1,14 +1,18 @@
 // Seasonal calendar, worked out from the viewer's own device clock and time zone.
 // Christmas look: 15 December to the New Year countdown.
-// New Year look: 1 January to the end of February. Nothing from 1 March to 14 December.
+// New Year greetings (countdown, "Happy New Year" splash and letter) are switched off.
+// Nothing from 1 January to 14 December.
 
 export type SeasonPhase = "christmas" | "newyear" | "none";
+
+/** Switch for the New Year countdown, splash and letter on the website. Off by request. */
+export const NEW_YEAR_GREETINGS_ENABLED: boolean = false;
 
 export function seasonPhase(now: Date = new Date()): SeasonPhase {
   const month = now.getMonth(); // 0 = January
   const day = now.getDate();
   if (month === 11 && day >= 15) return "christmas";
-  if (month === 0 || month === 1) return "newyear";
+  if (NEW_YEAR_GREETINGS_ENABLED && (month === 0 || month === 1)) return "newyear";
   return "none";
 }
 
