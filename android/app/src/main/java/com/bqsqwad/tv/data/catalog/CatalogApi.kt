@@ -230,6 +230,8 @@ data class TitleDetail(
     val title: String = "",
     /** The channel that carries this title; the player needs it to open the title. */
     val channelId: String? = null,
+    /** The title has captions, which can also be translated automatically. */
+    val hasSubtitles: Boolean = false,
     val posterUrl: String? = null,
     val castMembers: List<CastMember> = emptyList(),
 )
@@ -278,6 +280,17 @@ interface CatalogApi {
         @Header("Authorization") bearer: String,
         @Body request: WatchlistAddRequest,
     ): Map<String, Any?>
+
+    @GET("v1/profile/playback-preferences")
+    suspend fun playbackPreferences(
+        @Header("Authorization") bearer: String,
+    ): PlaybackPreferences
+
+    @PUT("v1/profile/playback-preferences")
+    suspend fun savePlaybackPreferences(
+        @Header("Authorization") bearer: String,
+        @Body request: PlaybackPreferences,
+    ): PlaybackPreferences
 
     @GET("v1/continue-watching")
     suspend fun continueWatching(

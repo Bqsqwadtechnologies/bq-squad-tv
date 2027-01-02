@@ -181,6 +181,13 @@ fun PlayerScreen(
     var chatDraft by remember(channelId) { mutableStateOf("") }
     var chatNote by remember(channelId) { mutableStateOf("") }
     var chatPosting by remember { mutableStateOf(false) }
+    // Subtitle and audio choices are saved on the account and shared with the website.
+    var playbackPrefs by remember { mutableStateOf(com.bqsqwad.tv.data.catalog.PlaybackPreferences()) }
+    var hasSubtitles by remember(contentAssetId) { mutableStateOf(false) }
+    var captionUri by remember(contentAssetId) { mutableStateOf<Uri?>(null) }
+    var captionNote by remember(contentAssetId) { mutableStateOf("") }
+    var cueText by remember { mutableStateOf("") }
+    var showCaptionMenu by remember { mutableStateOf(false) }
     val player = remember {
       val loadControl = DefaultLoadControl.Builder()
           // Start as soon as half a second is buffered so tapping a title plays at once.
@@ -189,7 +196,7 @@ fun PlayerScreen(
           .build()
       ExoPlayer.Builder(context).setLoadControl(loadControl).build().apply { playWhenReady = true }
   }
-    LaunchedEffect(session?.playbackUrl) {
+    LaunchedEffect(session?.playbackUrl, captionUri) {
         val url = session?.playbackUrl ?: return@LaunchedEffect
         val resumeAt = player.currentPosition.coerceAtLeast(0L)
         val resumePlayback = if (player.mediaItemCount == 0) true else player.playWhenReady
@@ -205,7 +212,19 @@ fun PlayerScreen(
                 .Builder()
                 .setUri(url)
                 .setMimeType(mime)
-                .build(),
+                .setSubtitleConfigurations(
+                    listOfNotNull(
+                        captionUri?.let { uri ->
+                            MediaItem.SubtitleConfiguration
+                                .Builder(uri)
+                                .setMimeType(MimeTypes.TEXT_VTT)
+                                .setLanguage(playbackPrefs.subtitleLanguage.takeIf { it != "original" })
+                                .setLabel("Captions")
+                                .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                                .build()
+                        },
+                    ),
+                ).build(),
             resumeAt,
         )
         player.prepare()
@@ -248,6 +267,10 @@ fun PlayerScreen(
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     duration = player.duration.coerceAtLeast(0L)
                     if (playbackState == Player.STATE_ENDED) videoEnded = true
+                }
+
+                override fun onCues(cueGroup: androidx.media3.common.text.CueGroup) {
+                    cueText = cueGroup.cues.mapNotNull { it.text?.toString() }.joinToString("\n")
                 }
 
                 override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
@@ -391,6 +414,7 @@ fun PlayerScreen(
             if (detail != null) {
                 titleName = detail.title
                 posterUrl = detail.posterUrl
+                hasSubtitles = detail.hasSubtitles
             }
         }
         runCatching { chatRepo.reactions(id) }.onSuccess {
@@ -400,6 +424,46 @@ fun PlayerScreen(
         }
         runCatching { chatRepo.isInWatchlist(id) }.onSuccess { inWatchlist = it }
         runCatching { chatRepo.titleReminder(id) }.onSuccess { reminderAt = it?.remindAt }
+    }
+    LaunchedEffect(Unit) {
+        playbackPrefs = chatRepo.playbackPreferences()
+    }
+    // Loads captions as uploaded, or translated automatically into the chosen language.
+    LaunchedEffect(contentAssetId, hasSubtitles, playbackPrefs.subtitlesEnabled, playbackPrefs.subtitleLanguage) {
+        val id = contentAssetId
+        if (id == null || !hasSubtitles || !playbackPrefs.subtitlesEnabled) {
+            captionUri = null
+            captionNote = ""
+            cueText = ""
+            return@LaunchedEffect
+        }
+        val language = playbackPrefs.subtitleLanguage
+        captionNote =
+            if (language == "original") {
+                "Loading captions…"
+            } else {
+                "Translating captions to " + com.bqsqwad.tv.data.catalog.CaptionLanguages.nameOf(language) + "…"
+            }
+        runCatching { chatRepo.captionsFile(id, language) }
+            .onSuccess {
+                captionUri = Uri.fromFile(it)
+                captionNote = ""
+            }.onFailure {
+                captionUri = null
+                captionNote = (it as? com.bqsqwad.tv.data.catalog.CaptionLoadException)?.message
+                    ?: "Captions could not be loaded right now."
+            }
+    }
+    // Applies the saved audio language and caption on/off to the player's track choice.
+    LaunchedEffect(playbackPrefs.audioLanguage, playbackPrefs.subtitlesEnabled, captionUri) {
+        player.trackSelectionParameters =
+            player.trackSelectionParameters
+                .buildUpon()
+                .setPreferredAudioLanguage(playbackPrefs.audioLanguage.takeIf { it != "original" })
+                .setPreferredTextLanguage(playbackPrefs.subtitleLanguage.takeIf { it != "original" })
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !playbackPrefs.subtitlesEnabled || captionUri == null)
+                .build()
+        if (!playbackPrefs.subtitlesEnabled) cueText = ""
     }
     // Synced progress: a title started on the website or another phone resumes from the same place.
     LaunchedEffect(contentAssetId, session?.sessionId) {
@@ -634,6 +698,26 @@ fun PlayerScreen(
                     )
                 }
             }
+            if (cueText.isNotBlank() && playbackPrefs.subtitlesEnabled) {
+                val captionSp =
+                    when (playbackPrefs.captionSize) {
+                        "small" -> 14
+                        "large" -> 24
+                        else -> 18
+                    }
+                Text(
+                    cueText,
+                    color = Color.White,
+                    fontSize = androidx.compose.ui.unit.TextUnit(captionSp.toFloat(), androidx.compose.ui.unit.TextUnitType.Sp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(start = 24.dp, end = 24.dp, bottom = if (controlsVisible) 96.dp else 28.dp)
+                            .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(6.dp))
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
             Image(
                 painter = painterResource(com.bqsqwad.tv.R.drawable.bq_sqwad_tv_mark),
                 contentDescription = "BQ SQWAD TV watermark",
@@ -806,14 +890,14 @@ fun PlayerScreen(
                         IconButton(onClick = { runCatching { TrackSelectionDialogBuilder(context, "Audio", player, C.TRACK_TYPE_AUDIO).build().show() } }) {
                             Icon(Icons.Filled.Audiotrack, contentDescription = "Audio", tint = Color.White)
                         }
-                        IconButton(onClick = { runCatching { TrackSelectionDialogBuilder(context, "Subtitles", player, C.TRACK_TYPE_TEXT).build().show() } }) {
+                        IconButton(onClick = { showCaptionMenu = true }) {
                             Icon(Icons.Filled.ClosedCaption, contentDescription = "Subtitles", tint = Color.White)
                         }
                         TextButton(onClick = {
                             val options = listOf("Auto", "1080p", "720p", "480p")
                             val next = options[(options.indexOf(quality) + 1) % options.size]
                             quality = next
-                            val b = TrackSelectionParameters.Builder(context)
+                            val b = player.trackSelectionParameters.buildUpon()
                             when (next) {
                                 "1080p" -> b.setMaxVideoSize(1920, 1080)
                                 "720p" -> b.setMaxVideoSize(1280, 720)
@@ -967,6 +1051,22 @@ fun PlayerScreen(
                 }
             }
         }
+    }
+    if (showCaptionMenu) {
+        CaptionMenu(
+            hasSubtitles = hasSubtitles,
+            prefs = playbackPrefs,
+            note = captionNote,
+            onChange = { next ->
+                playbackPrefs = next
+                scope.launch { chatRepo.savePlaybackPreferences(next) }
+            },
+            onTitleAudio = {
+                showCaptionMenu = false
+                runCatching { TrackSelectionDialogBuilder(context, "Audio in this title", player, C.TRACK_TYPE_AUDIO).build().show() }
+            },
+            onDismiss = { showCaptionMenu = false },
+        )
     }
     if (showSignIn) {
         AlertDialog(
@@ -1241,5 +1341,129 @@ private fun CastRow(
                 }
             }
         }
+    }
+}
+
+
+/** Captions (as uploaded or translated), caption size and preferred audio, synced with the website. */
+@Composable
+private fun CaptionMenu(
+    hasSubtitles: Boolean,
+    prefs: com.bqsqwad.tv.data.catalog.PlaybackPreferences,
+    note: String,
+    onChange: (com.bqsqwad.tv.data.catalog.PlaybackPreferences) -> Unit,
+    onTitleAudio: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val languages = com.bqsqwad.tv.data.catalog.CaptionLanguages.all
+    var audioOpen by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (audioOpen) "Preferred audio" else "Subtitles & audio") },
+        text = {
+            androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                if (audioOpen) {
+                    item {
+                        Text(
+                            "Used whenever a title has this language. Saved to your account for the app and website.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    item {
+                        CaptionChoice("Original audio", prefs.audioLanguage == "original") {
+                            onChange(prefs.copy(audioLanguage = "original"))
+                        }
+                    }
+                    items(languages.size) { index ->
+                        val (code, name) = languages[index]
+                        CaptionChoice(name, prefs.audioLanguage == code) { onChange(prefs.copy(audioLanguage = code)) }
+                    }
+                    return@LazyColumn
+                }
+                if (!hasSubtitles) {
+                    item {
+                        Text(
+                            "This title has no captions yet. Your choice is kept for titles that do.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+                if (note.isNotBlank()) {
+                    item { Text(note, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
+                }
+                item {
+                    CaptionChoice("Off", !prefs.subtitlesEnabled) { onChange(prefs.copy(subtitlesEnabled = false)) }
+                }
+                item {
+                    CaptionChoice("On (as uploaded)", prefs.subtitlesEnabled && prefs.subtitleLanguage == "original") {
+                        onChange(prefs.copy(subtitlesEnabled = true, subtitleLanguage = "original"))
+                    }
+                }
+                item {
+                    Text(
+                        "Caption size",
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("small" to "Small", "medium" to "Medium", "large" to "Large").forEach { (value, label) ->
+                            FilterChip(
+                                selected = prefs.captionSize == value,
+                                onClick = { onChange(prefs.copy(captionSize = value)) },
+                                label = { Text(label) },
+                            )
+                        }
+                    }
+                }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
+                        TextButton(onClick = { audioOpen = true }) {
+                            Text(
+                                "Audio: " +
+                                    if (prefs.audioLanguage == "original") {
+                                        "Original"
+                                    } else {
+                                        com.bqsqwad.tv.data.catalog.CaptionLanguages.nameOf(prefs.audioLanguage)
+                                    },
+                            )
+                        }
+                        TextButton(onClick = onTitleAudio) { Text("Tracks in this title") }
+                    }
+                }
+                item {
+                    Text(
+                        "Translate automatically",
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        modifier = Modifier.padding(top = 10.dp, bottom = 4.dp),
+                    )
+                }
+                items(languages.size) { index ->
+                    val (code, name) = languages[index]
+                    CaptionChoice(name, prefs.subtitlesEnabled && prefs.subtitleLanguage == code) {
+                        onChange(prefs.copy(subtitlesEnabled = true, subtitleLanguage = code))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { if (audioOpen) audioOpen = false else onDismiss() }) {
+                Text(if (audioOpen) "Back" else "Done")
+            }
+        },
+    )
+}
+
+@Composable
+private fun CaptionChoice(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = onClick)
+        Text(label)
     }
 }

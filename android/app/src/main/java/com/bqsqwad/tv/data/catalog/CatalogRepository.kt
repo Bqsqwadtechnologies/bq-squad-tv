@@ -161,6 +161,89 @@ class CatalogRepository(
         posterUrl: String?,
     ): ReactionSummary = api.react(bearer(), ReactionRequest("video", assetId, reaction, title, posterUrl))
 
+    private val appContext: Context = context.applicationContext
+    private val prefsStore by lazy { appContext.getSharedPreferences("bq_playback_prefs", Context.MODE_PRIVATE) }
+
+    private fun localPlaybackPreferences(): PlaybackPreferences =
+        PlaybackPreferences(
+            subtitlesEnabled = prefsStore.getBoolean("subtitlesEnabled", false),
+            subtitleLanguage = prefsStore.getString("subtitleLanguage", "original") ?: "original",
+            audioLanguage = prefsStore.getString("audioLanguage", "original") ?: "original",
+            captionSize = prefsStore.getString("captionSize", "medium") ?: "medium",
+        )
+
+    private fun storeLocal(prefs: PlaybackPreferences) {
+        prefsStore
+            .edit()
+            .putBoolean("subtitlesEnabled", prefs.subtitlesEnabled)
+            .putString("subtitleLanguage", prefs.subtitleLanguage)
+            .putString("audioLanguage", prefs.audioLanguage)
+            .putString("captionSize", prefs.captionSize)
+            .apply()
+    }
+
+    /** Subtitle and audio choices from the account (shared with the website), else this phone's. */
+    suspend fun playbackPreferences(): PlaybackPreferences {
+        val token = bearer()
+        if (token.isBlank()) return localPlaybackPreferences()
+        return runCatching { api.playbackPreferences(token) }
+            .onSuccess { storeLocal(it) }
+            .getOrElse { localPlaybackPreferences() }
+    }
+
+    suspend fun savePlaybackPreferences(prefs: PlaybackPreferences) {
+        storeLocal(prefs)
+        val token = bearer()
+        if (token.isNotBlank()) runCatching { api.savePlaybackPreferences(token, prefs) }
+    }
+
+    /**
+     * Downloads a title's captions as WebVTT (as uploaded, or translated into [language]) to a
+     * cache file the player can load. Translation can take a while the first time, so this uses
+     * a longer timeout than other requests.
+     */
+    suspend fun captionsFile(
+        assetId: String,
+        language: String,
+    ): java.io.File {
+        val token = bearer()
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val url =
+                BuildConfig.API_BASE_URL.trimEnd('/') + "/v1/content-assets/" +
+                    java.net.URLEncoder.encode(assetId, "UTF-8") + "/captions?lang=" +
+                    java.net.URLEncoder.encode(language, "UTF-8")
+            val request =
+                okhttp3.Request
+                    .Builder()
+                    .url(url)
+                    .apply { if (token.isNotBlank()) header("Authorization", token) }
+                    .build()
+            val client =
+                OkHttpClient
+                    .Builder()
+                    .addInterceptor(FirebaseAppCheckInterceptor())
+                    .connectTimeout(12, TimeUnit.SECONDS)
+                    .readTimeout(150, TimeUnit.SECONDS)
+                    .build()
+            val response =
+                try {
+                    client.newCall(request).execute()
+                } catch (e: IOException) {
+                    throw CaptionLoadException("Captions could not be loaded. Check your connection.")
+                }
+            response.use { res ->
+                val body = res.body?.string().orEmpty()
+                if (!res.isSuccessful) {
+                    val message = runCatching { JSONObject(body).optString("message") }.getOrNull()
+                    throw CaptionLoadException(message?.takeIf { it.isNotBlank() } ?: "Captions could not be loaded right now.")
+                }
+                val dir = java.io.File(appContext.cacheDir, "captions").apply { mkdirs() }
+                val safeName = (assetId + "_" + language).replace(Regex("[^A-Za-z0-9_-]"), "_")
+                java.io.File(dir, "$safeName.vtt").apply { writeText(body) }
+            }
+        }
+    }
+
     /** The account's My List, shared with the website. */
     suspend fun myList(): List<WatchlistEntry> =
         api.watchlist(bearer()).items.filter { it.titleId.isNotBlank() }
