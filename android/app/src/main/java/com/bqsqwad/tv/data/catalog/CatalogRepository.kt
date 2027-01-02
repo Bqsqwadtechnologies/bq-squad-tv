@@ -161,6 +161,47 @@ class CatalogRepository(
         posterUrl: String?,
     ): ReactionSummary = api.react(bearer(), ReactionRequest("video", assetId, reaction, title, posterUrl))
 
+    /** The account's My List, shared with the website. */
+    suspend fun myList(): List<WatchlistEntry> =
+        api.watchlist(bearer()).items.filter { it.titleId.isNotBlank() }
+
+    /** Titles started on the website or this app, newest first. */
+    suspend fun continueWatching(): List<ContinueWatchingEntry> =
+        api.continueWatching(bearer()).items.filter { it.titleId.isNotBlank() }
+
+    /** Seconds into [assetId] where the viewer stopped on any device, or 0. */
+    suspend fun resumeSeconds(assetId: String): Long =
+        continueWatching().firstOrNull { it.titleId == assetId }?.positionSeconds ?: 0L
+
+    /** Saves where the viewer stopped so the website and other phones resume there too. */
+    suspend fun saveResumePosition(
+        assetId: String,
+        title: String,
+        positionMs: Long,
+        durationMs: Long,
+        posterUrl: String?,
+    ) {
+        val durationSeconds = durationMs / 1000L
+        val positionSeconds = (positionMs / 1000L).coerceIn(0L, durationSeconds)
+        if (assetId.isBlank() || title.isBlank() || durationSeconds < 1L || positionSeconds < 5L) return
+        val token = bearer()
+        if (token.isBlank()) return
+        api.saveResumePosition(
+            token,
+            ResumePositionRequest(
+                titleId = assetId,
+                title = title.take(200),
+                positionSeconds = positionSeconds,
+                durationSeconds = durationSeconds,
+                posterUrl = posterUrl?.takeIf { it.startsWith("http") },
+            ),
+        )
+    }
+
+    /** The channel carrying [assetId], needed to open its player; null when unknown. */
+    suspend fun channelOf(assetId: String): String? =
+        api.title(bearer(), assetId).content?.channelId?.takeIf { it.isNotBlank() }
+
     suspend fun isInWatchlist(assetId: String): Boolean =
         api.watchlist(bearer()).items.any { it.titleId == assetId }
 

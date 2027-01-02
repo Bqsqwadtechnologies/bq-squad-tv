@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.ui.unit.Dp
 import coil.compose.AsyncImage
+import kotlinx.coroutines.launch
 import com.bqsqwad.tv.ui.ads.AppAdGap
 import com.bqsqwad.tv.ui.ads.AppBannerPlace
 import com.bqsqwad.tv.ui.ads.AppVideoAdCard
@@ -98,6 +99,9 @@ fun LiveTvScreen(onChannel: (String) -> Unit) {
     }
 }
 
+private const val MY_LIST = "My List"
+private const val CONTINUE = "Continue Watching"
+
 @Composable
 fun LibraryScreen(onItem: (ChannelSummary) -> Unit = {}) {
     val context = LocalContext.current
@@ -106,8 +110,55 @@ fun LibraryScreen(onItem: (ChannelSummary) -> Unit = {}) {
     var channels by remember { mutableStateOf<List<ChannelSummary>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
-    val categories = listOf("All", "Movies", "Series", "Sports", "Kids", "News", "Entertainment")
+    val categories = listOf("All", MY_LIST, CONTINUE, "Movies", "Series", "Sports", "Kids", "News", "Entertainment")
     val ads = rememberAppAds("library")
+    val scope = rememberCoroutineScope()
+    // My List and Continue Watching come from the account, the same lists the website shows.
+    var myList by remember { mutableStateOf<List<ChannelSummary>>(emptyList()) }
+    var watching by remember { mutableStateOf<List<ChannelSummary>>(emptyList()) }
+    var openNote by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        runCatching { repository.myList() }.onSuccess { entries ->
+            myList =
+                entries.map {
+                    ChannelSummary(
+                        id = it.titleId,
+                        title = it.titleName?.takeIf { name -> name.isNotBlank() } ?: "Untitled",
+                        category = MY_LIST,
+                        posterUrl = it.posterUrl,
+                        kind = "title",
+                    )
+                }
+        }
+        runCatching { repository.continueWatching() }.onSuccess { entries ->
+            watching =
+                entries.map {
+                    ChannelSummary(
+                        id = it.titleId,
+                        title = it.title.ifBlank { "Untitled" },
+                        category = "${it.progressPercent}% watched",
+                        posterUrl = it.posterUrl?.takeIf { url -> url.isNotBlank() },
+                        kind = "title",
+                    )
+                }
+        }
+    }
+    // Account titles carry no channel; look it up before opening the player.
+    val openItem: (ChannelSummary) -> Unit = { item ->
+        if (item.kind == "title" && item.channelId.isNullOrBlank()) {
+            scope.launch {
+                val carrier = runCatching { repository.channelOf(item.id) }.getOrNull()
+                if (carrier != null) {
+                    openNote = null
+                    onItem(item.copy(channelId = carrier))
+                } else {
+                    openNote = "This title is not available right now."
+                }
+            }
+        } else {
+            onItem(item)
+        }
+    }
 
     LaunchedEffect(Unit) {
         runCatching { repository.home() }
@@ -123,11 +174,17 @@ fun LibraryScreen(onItem: (ChannelSummary) -> Unit = {}) {
     }
 
     val visibleChannels =
-        channels.filter { channel ->
+        if (selected == MY_LIST) {
+            myList
+        } else if (selected == CONTINUE) {
+            watching
+        } else {
+            channels.filter { channel ->
             selected == "All" ||
                 channel.category.equals(selected, ignoreCase = true) ||
                 (selected == "Movies" && channel.category.contains("movie", ignoreCase = true)) ||
                 (selected == "Series" && (channel.category.contains("series", ignoreCase = true) || channel.category.contains("episode", ignoreCase = true)))
+            }
         }
 
     Column(Modifier.fillMaxSize().padding(start = 18.dp, end = 18.dp, top = 18.dp)) {
@@ -144,6 +201,10 @@ fun LibraryScreen(onItem: (ChannelSummary) -> Unit = {}) {
             }
         }
         Spacer(Modifier.height(14.dp))
+        openNote?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(8.dp))
+        }
         when {
             loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
             error != null ->
@@ -157,8 +218,19 @@ fun LibraryScreen(onItem: (ChannelSummary) -> Unit = {}) {
                     AppAdGap(ads, 0, listOf(0), bleed = 18.dp)
                     EmptyPanel(
                         symbol = if (selected == "Series") "▤" else "▣",
-                        title = if (selected == "All") "Nothing published yet" else "No $selected yet",
-                        message = "Movies, shows and channels appear here as soon as they are approved and published.",
+                        title =
+                            when (selected) {
+                                "All" -> "Nothing published yet"
+                                MY_LIST -> "Your list is empty"
+                                CONTINUE -> "Nothing to continue yet"
+                                else -> "No $selected yet"
+                            },
+                        message =
+                            when (selected) {
+                                MY_LIST -> "Save titles on the app or the website and they appear here on both."
+                                CONTINUE -> "Titles you start on the app or the website appear here so you can pick up where you stopped."
+                                else -> "Movies, shows and channels appear here as soon as they are approved and published."
+                            },
                     )
                 }
             else ->
@@ -199,9 +271,9 @@ fun LibraryScreen(onItem: (ChannelSummary) -> Unit = {}) {
                         if (g in 1..3) banners(g)
                         val half = (group.size + 1) / 2
                         if (g < 3) videos(g, "start")
-                        gridItems(group.take(half), key = { channel -> channel.id }) { channel -> LibraryCard(channel, onItem) }
+                        gridItems(group.take(half), key = { channel -> channel.id }) { channel -> LibraryCard(channel, openItem) }
                         if (g < 3) videos(g, "middle")
-                        gridItems(group.drop(half), key = { channel -> channel.id }) { channel -> LibraryCard(channel, onItem) }
+                        gridItems(group.drop(half), key = { channel -> channel.id }) { channel -> LibraryCard(channel, openItem) }
                         if (g < 3) videos(g, "end")
                     }
                     banners(4)

@@ -159,6 +159,32 @@ data class WatchlistAddRequest(
 
 data class WatchlistEntry(
     val titleId: String = "",
+    val titleName: String? = null,
+    val posterUrl: String? = null,
+    val addedAt: String? = null,
+)
+
+/** A title the viewer started on the website or the app, with where they stopped. */
+data class ContinueWatchingEntry(
+    val titleId: String = "",
+    val title: String = "",
+    val posterUrl: String? = null,
+    val positionSeconds: Long = 0,
+    val durationSeconds: Long = 0,
+    val progressPercent: Int = 0,
+    val updatedAt: String? = null,
+)
+
+data class ContinueWatchingResponse(
+    val items: List<ContinueWatchingEntry> = emptyList(),
+)
+
+data class ResumePositionRequest(
+    val titleId: String,
+    val title: String,
+    val positionSeconds: Long,
+    val durationSeconds: Long,
+    val posterUrl: String? = null,
 )
 
 data class WatchlistResponse(
@@ -202,6 +228,8 @@ data class WatchPartyResponse(
 data class TitleDetail(
     val id: String = "",
     val title: String = "",
+    /** The channel that carries this title; the player needs it to open the title. */
+    val channelId: String? = null,
     val posterUrl: String? = null,
     val castMembers: List<CastMember> = emptyList(),
 )
@@ -249,6 +277,17 @@ interface CatalogApi {
     suspend fun addToWatchlist(
         @Header("Authorization") bearer: String,
         @Body request: WatchlistAddRequest,
+    ): Map<String, Any?>
+
+    @GET("v1/continue-watching")
+    suspend fun continueWatching(
+        @Header("Authorization") bearer: String,
+    ): ContinueWatchingResponse
+
+    @POST("v1/continue-watching/position")
+    suspend fun saveResumePosition(
+        @Header("Authorization") bearer: String,
+        @Body request: ResumePositionRequest,
     ): Map<String, Any?>
 
     @DELETE("v1/watchlist/{titleId}")

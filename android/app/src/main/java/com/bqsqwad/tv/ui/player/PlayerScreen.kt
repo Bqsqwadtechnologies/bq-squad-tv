@@ -401,6 +401,60 @@ fun PlayerScreen(
         runCatching { chatRepo.isInWatchlist(id) }.onSuccess { inWatchlist = it }
         runCatching { chatRepo.titleReminder(id) }.onSuccess { reminderAt = it?.remindAt }
     }
+    // Synced progress: a title started on the website or another phone resumes from the same place.
+    LaunchedEffect(contentAssetId, session?.sessionId) {
+        val id = contentAssetId ?: return@LaunchedEffect
+        if (session == null) return@LaunchedEffect
+        val seconds = runCatching { chatRepo.resumeSeconds(id) }.getOrDefault(0L)
+        if (seconds > 5L && player.currentPosition < 5_000L) {
+            val target = seconds * 1000L
+            if (player.duration <= 0L || target < player.duration - 10_000L) {
+                player.seekTo(target)
+                actionNote = "Resumed from " + formatClock(target)
+            }
+        }
+    }
+    // Saves where the viewer is every 15 seconds while playing, when they pause and when they leave.
+    LaunchedEffect(contentAssetId, session?.sessionId) {
+        val id = contentAssetId ?: return@LaunchedEffect
+        if (session == null) return@LaunchedEffect
+        var lastSaved = -1L
+        var wasPlaying = false
+        var sinceSave = 0
+        while (isActive) {
+            delay(1_000)
+            sinceSave++
+            val isPlayingNow = player.isPlaying
+            val pausedNow = wasPlaying && !isPlayingNow
+            wasPlaying = isPlayingNow
+            if ((isPlayingNow && sinceSave >= 15) || pausedNow) {
+                sinceSave = 0
+                val at = player.currentPosition.coerceAtLeast(0L)
+                if (kotlin.math.abs(at - lastSaved) >= 5_000L) {
+                    lastSaved = at
+                    runCatching {
+                        chatRepo.saveResumePosition(id, titleName, at, player.duration.coerceAtLeast(0L), posterUrl)
+                    }
+                }
+            }
+        }
+    }
+    DisposableEffect(contentAssetId, session?.sessionId) {
+        val id = contentAssetId
+        val active = session != null
+        onDispose {
+            if (id != null && active) {
+                val at = runCatching { player.currentPosition.coerceAtLeast(0L) }.getOrDefault(0L)
+                val total = runCatching { player.duration.coerceAtLeast(0L) }.getOrDefault(0L)
+                val name = titleName
+                val poster = posterUrl
+                // Leaving the player cancels its own scope, so save on a short-lived background one.
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                    runCatching { chatRepo.saveResumePosition(id, name, at, total, poster) }
+                }
+            }
+        }
+    }
     LaunchedEffect(actionNote) {
         if (actionNote.isNotBlank()) {
             delay(3_000)
