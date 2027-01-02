@@ -833,6 +833,23 @@
     }
   },
   {
+    "route": "/api/public/v1/content-assets/$assetId/captions",
+    "file": "src/routes/api/public/v1/content-assets/$assetId/captions.ts",
+    "guard": "viewer",
+    "expected": {
+      "anonymous": 401,
+      "viewer": 200,
+      "producer A": 200,
+      "producer B": 200,
+      "provider A": 200,
+      "provider B": 200,
+      "delegate with module": 200,
+      "delegate without module": 200,
+      "worker": 401,
+      "owner": 200
+    }
+  },
+  {
     "route": "/api/public/v1/content-assets/$assetId/rights-evidence",
     "file": "src/routes/api/public/v1/content-assets/$assetId/rights-evidence.ts",
     "guard": "zillionaire module",
@@ -2025,6 +2042,23 @@
   {
     "route": "/api/public/v1/profile/preferences",
     "file": "src/routes/api/public/v1/profile/preferences.ts",
+    "guard": "viewer",
+    "expected": {
+      "anonymous": 401,
+      "viewer": 200,
+      "producer A": 200,
+      "producer B": 200,
+      "provider A": 200,
+      "provider B": 200,
+      "delegate with module": 200,
+      "delegate without module": 200,
+      "worker": 401,
+      "owner": 200
+    }
+  },
+  {
+    "route": "/api/public/v1/profile/playback-preferences",
+    "file": "src/routes/api/public/v1/profile/playback-preferences.ts",
     "guard": "viewer",
     "expected": {
       "anonymous": 401,

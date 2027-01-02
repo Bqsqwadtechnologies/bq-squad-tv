@@ -238,6 +238,10 @@ export const Route = createFileRoute("/api/public/v1/content-assets/$assetId")({
               thumbnailUrls,
               // Free trailer viewers see first; watching the full title is what costs money.
               hasTrailer: hasTrailer(asset),
+              // Captions (as uploaded or translated) load from /content-assets/{id}/captions.
+              hasSubtitles:
+                typeof asset["subtitlesUrl"] === "string" &&
+                asset["subtitlesUrl"].startsWith("https://"),
               trailerUrl: hasTrailer(asset) ? trailerPath(assetId) : null,
               averageStars: typeof asset["averageStars"] === "number" ? asset["averageStars"] : 0,
               ratingCount: typeof asset["ratingCount"] === "number" ? asset["ratingCount"] : 0,

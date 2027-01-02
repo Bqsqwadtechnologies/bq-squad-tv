@@ -42,6 +42,14 @@ import {
 } from "lucide-react";
 import { getWebAuthHeaders, restoreWebSession } from "@/lib/firebase-web-auth";
 import { fetchResumeSeconds, saveResumePosition } from "@/lib/viewer-sync-client";
+import { CAPTION_LANGUAGES, captionLanguageName } from "@/lib/caption-languages";
+import type { PlaybackPreferences } from "@/lib/playback-preferences";
+import {
+  fetchPlaybackPreferences,
+  loadCaptionTrack,
+  localPlaybackPreferences,
+  savePlaybackPreferences,
+} from "@/lib/playback-preferences-client";
 import { BrandWatermark } from "@/components/BrandWatermark";
 import { HlsVideo } from "@/components/HlsVideo";
 import { blockAuthor, confirmBlock } from "@/lib/user-blocks-client";
@@ -55,6 +63,7 @@ type Content = {
   category: string;
   posterUrl: string | null;
   hasTrailer?: boolean;
+  hasSubtitles?: boolean;
   trailerUrl?: string | null;
   averageStars: number;
   ratingCount: number;
@@ -136,8 +145,29 @@ export function ContentDetailsPage() {
 
   // Batch 5 Player Enhancements
   const [playbackSpeed, setPlaybackSpeed] = useState<number>(1.0);
-  const [selectedSubtitle, setSelectedSubtitle] = useState<string>("off");
-  const [selectedAudio, setSelectedAudio] = useState<string>("original");
+  // Subtitle and audio choices are saved on the account and shared with the Android app.
+  const [playbackPrefs, setPlaybackPrefs] = useState<PlaybackPreferences>(() =>
+    localPlaybackPreferences(),
+  );
+  const [captionUrl, setCaptionUrl] = useState<string>("");
+  const [captionNote, setCaptionNote] = useState<string>("");
+  const [audioOptions, setAudioOptions] = useState<Array<{ value: string; label: string }>>([]);
+  const selectedSubtitle = playbackPrefs.subtitlesEnabled ? playbackPrefs.subtitleLanguage : "off";
+  const selectedAudio = playbackPrefs.audioLanguage;
+  const updatePlaybackPrefs = (patch: Partial<PlaybackPreferences>) => {
+    setPlaybackPrefs((current) => {
+      const next = { ...current, ...patch };
+      void savePlaybackPreferences(next);
+      return next;
+    });
+  };
+  const setSelectedSubtitle = (value: string) =>
+    updatePlaybackPrefs(
+      value === "off"
+        ? { subtitlesEnabled: false }
+        : { subtitlesEnabled: true, subtitleLanguage: value },
+    );
+  const setSelectedAudio = (value: string) => updatePlaybackPrefs({ audioLanguage: value });
   const [selectedQuality, setSelectedQuality] = useState<string>("auto");
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
   const [savedResumeTime, setSavedResumeTime] = useState<number>(0);
@@ -185,6 +215,90 @@ export function ContentDetailsPage() {
   const [nextEpisodeCountdown, setNextEpisodeCountdown] = useState<number | null>(null);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchPlaybackPreferences().then((prefs) => {
+      if (!cancelled) setPlaybackPrefs(prefs);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Loads the title's captions (as uploaded, or translated automatically) into a <track>.
+  const hasSubtitles = content?.hasSubtitles === true;
+  useEffect(() => {
+    if (!hasSubtitles || !playbackPrefs.subtitlesEnabled) {
+      setCaptionUrl("");
+      setCaptionNote("");
+      return;
+    }
+    let cancelled = false;
+    let created = "";
+    const language = playbackPrefs.subtitleLanguage;
+    setCaptionNote(
+      language === "original" ? "" : `Translating captions to ${captionLanguageName(language)}…`,
+    );
+    void loadCaptionTrack(assetId, language).then((result) => {
+      if (cancelled) {
+        if ("url" in result) URL.revokeObjectURL(result.url);
+        return;
+      }
+      if ("url" in result) {
+        created = result.url;
+        setCaptionUrl(result.url);
+        setCaptionNote("");
+      } else {
+        setCaptionUrl("");
+        setCaptionNote(result.error);
+      }
+    });
+    return () => {
+      cancelled = true;
+      if (created) URL.revokeObjectURL(created);
+    };
+  }, [assetId, hasSubtitles, playbackPrefs.subtitlesEnabled, playbackPrefs.subtitleLanguage]);
+
+  // Shows the newest caption track (browsers leave added tracks hidden otherwise).
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const tracks = Array.from(video.textTracks ?? []);
+    tracks.forEach((track, index) => {
+      track.mode = captionUrl && index === tracks.length - 1 ? "showing" : "disabled";
+    });
+  }, [captionUrl]);
+
+  // Picks the preferred audio language when the stream carries more than one (Safari exposes them).
+  const applyAudioPreference = (video: HTMLVideoElement) => {
+    const list = (
+      video as HTMLVideoElement & {
+        audioTracks?: ArrayLike<{ language: string; label: string; enabled: boolean }>;
+      }
+    ).audioTracks;
+    if (!list || list.length < 2) {
+      setAudioOptions([]);
+      return;
+    }
+    const tracks = Array.from(list);
+    setAudioOptions(
+      tracks
+        .filter((track) => track.language)
+        .map((track) => ({
+          value: track.language,
+          label: track.label || captionLanguageName(track.language),
+        })),
+    );
+    const wanted = playbackPrefs.audioLanguage;
+    if (wanted === "original") return;
+    const match = tracks.find((track) => track.language.toLowerCase().startsWith(wanted));
+    if (match) tracks.forEach((track) => (track.enabled = track === match));
+  };
+  useEffect(() => {
+    if (videoRef.current) applyAudioPreference(videoRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-apply only when the choice changes
+  }, [playbackPrefs.audioLanguage]);
   const sessionRef = useRef("");
   const sequenceRef = useRef(0);
   // Signed lease from the server; every heartbeat must send the latest one.
@@ -1806,9 +1920,10 @@ export function ContentDetailsPage() {
                       isFullscreen || (phoneLandscape && !!playbackUrl)
                         ? "h-full w-full"
                         : "aspect-video w-full"
-                    } bg-black transition-transform duration-150 ${
+                    } bg-black transition-transform duration-150 bq-cc-${playbackPrefs.captionSize} ${
                       fillScreen ? "object-cover" : "object-contain"
                     }`}
+                    onLoadedMetadata={(event) => applyAudioPreference(event.currentTarget)}
                     style={{ transform: videoZoom > 1 ? `scale(${videoZoom})` : undefined }}
                     onPlay={() => {
                       playbackStateRef.current = "playing";
@@ -1841,7 +1956,26 @@ export function ContentDetailsPage() {
                     onError={() =>
                       setError("This browser could not play the stream. Try a supported browser.")
                     }
-                  />
+                  >
+                    {captionUrl ? (
+                      <track
+                        key={captionUrl}
+                        kind="subtitles"
+                        src={captionUrl}
+                        srcLang={
+                          playbackPrefs.subtitleLanguage === "original"
+                            ? "und"
+                            : playbackPrefs.subtitleLanguage
+                        }
+                        label={
+                          playbackPrefs.subtitleLanguage === "original"
+                            ? "Captions"
+                            : captionLanguageName(playbackPrefs.subtitleLanguage)
+                        }
+                        default
+                      />
+                    ) : null}
+                  </HlsVideo>
 
                   {/* Skip Intro Overlay Button */}
                   {showSkipIntro && (
@@ -2159,17 +2293,41 @@ export function ContentDetailsPage() {
                       <Subtitles size={12} /> Subtitles
                     </label>
                     <select
-                      value={selectedSubtitle}
+                      value={hasSubtitles ? selectedSubtitle : "off"}
                       onChange={(e) => setSelectedSubtitle(e.target.value)}
+                      disabled={!hasSubtitles}
+                      aria-label="Subtitles"
+                      className="w-full rounded-xl border border-white/10 bg-[#030b2a] px-2.5 py-1 text-xs text-white focus:outline-none disabled:opacity-60"
+                    >
+                      <option value="off">{hasSubtitles ? "Off" : "None for this title"}</option>
+                      <option value="original">On (as uploaded)</option>
+                      <optgroup label="Translate automatically">
+                        {CAPTION_LANGUAGES.map((language) => (
+                          <option key={language.code} value={language.code}>
+                            {language.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    </select>
+                    <select
+                      value={playbackPrefs.captionSize}
+                      onChange={(e) =>
+                        updatePlaybackPrefs({
+                          captionSize: e.target.value as PlaybackPreferences["captionSize"],
+                        })
+                      }
+                      aria-label="Caption size"
                       className="w-full rounded-xl border border-white/10 bg-[#030b2a] px-2.5 py-1 text-xs text-white focus:outline-none"
                     >
-                      <option value="off">Off</option>
-                      <option value="en">English [CC]</option>
-                      <option value="fr">Français</option>
-                      <option value="sw">Kiswahili</option>
-                      <option value="ha">Hausa</option>
-                      <option value="yo">Yorùbá</option>
+                      <option value="small">Small text</option>
+                      <option value="medium">Medium text</option>
+                      <option value="large">Large text</option>
                     </select>
+                    {captionNote ? (
+                      <p className="text-[10px] leading-snug text-blue-100/70" role="status">
+                        {captionNote}
+                      </p>
+                    ) : null}
                   </div>
 
                   {/* Audio Language */}
@@ -2180,12 +2338,29 @@ export function ContentDetailsPage() {
                     <select
                       value={selectedAudio}
                       onChange={(e) => setSelectedAudio(e.target.value)}
+                      aria-label="Audio language"
                       className="w-full rounded-xl border border-white/10 bg-[#030b2a] px-2.5 py-1 text-xs text-white focus:outline-none"
                     >
-                      <option value="original">Original Audio</option>
-                      <option value="en">English Commentary</option>
-                      <option value="fr">French Dub</option>
-                      <option value="sw">Swahili Dub</option>
+                      <option value="original">Original audio</option>
+                      {audioOptions.length > 0 ? (
+                        <optgroup label="In this title">
+                          {audioOptions.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ) : null}
+                      <optgroup label="Prefer when a title has it">
+                        {CAPTION_LANGUAGES.filter(
+                          (language) =>
+                            !audioOptions.some((option) => option.value === language.code),
+                        ).map((language) => (
+                          <option key={language.code} value={language.code}>
+                            {language.name}
+                          </option>
+                        ))}
+                      </optgroup>
                     </select>
                   </div>
 

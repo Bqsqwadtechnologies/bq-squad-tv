@@ -13561,3 +13561,18 @@
   ):where([class*="bg-gradient"]) {
   color: #fff;
 }
+
+/* Caption size chosen in the player (synced with the Android app). */
+video.bq-cc-small::cue {
+  font-size: 75%;
+}
+video.bq-cc-medium::cue {
+  font-size: 100%;
+}
+video.bq-cc-large::cue {
+  font-size: 135%;
+}
+video::cue {
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+}

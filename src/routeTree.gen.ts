@@ -202,6 +202,7 @@ import { Route as ApiPublicV1ProducerVerificationRouteImport } from './routes/ap
 import { Route as ApiPublicV1ProducersSlugRouteImport } from './routes/api/public/v1/producers/$slug'
 import { Route as ApiPublicV1ProfileCompleteRouteImport } from './routes/api/public/v1/profile/complete'
 import { Route as ApiPublicV1ProfileCountryRouteImport } from './routes/api/public/v1/profile/country'
+import { Route as ApiPublicV1ProfilePlaybackPreferencesRouteImport } from './routes/api/public/v1/profile/playback-preferences'
 import { Route as ApiPublicV1ProfilePreferencesRouteImport } from './routes/api/public/v1/profile/preferences'
 import { Route as ApiPublicV1ProfilesIndexRouteImport } from './routes/api/public/v1/profiles/index'
 import { Route as ApiPublicV1ProviderChannelsRouteImport } from './routes/api/public/v1/provider/channels'
@@ -278,6 +279,7 @@ import { Route as ApiPublicV1AuthWebMeRouteImport } from './routes/api/public/v1
 import { Route as ApiPublicV1AuthWebSessionRouteImport } from './routes/api/public/v1/auth/web/session'
 import { Route as ApiPublicV1ChangeRequestsIdRollbackRouteImport } from './routes/api/public/v1/change-requests/$id/rollback'
 import { Route as ApiPublicV1ChannelsChannelIdChatRouteImport } from './routes/api/public/v1/channels/$channelId.chat'
+import { Route as ApiPublicV1ContentAssetsAssetIdCaptionsRouteImport } from './routes/api/public/v1/content-assets/$assetId/captions'
 import { Route as ApiPublicV1ContentAssetsAssetIdCommentsRouteImport } from './routes/api/public/v1/content-assets/$assetId/comments'
 import { Route as ApiPublicV1ContentAssetsAssetIdRatingRouteImport } from './routes/api/public/v1/content-assets/$assetId/rating'
 import { Route as ApiPublicV1ContentAssetsAssetIdRightsEvidenceRouteImport } from './routes/api/public/v1/content-assets/$assetId/rights-evidence'
@@ -1519,6 +1521,12 @@ const ApiPublicV1ProfileCountryRoute =
     path: '/api/public/v1/profile/country',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicV1ProfilePlaybackPreferencesRoute =
+  ApiPublicV1ProfilePlaybackPreferencesRouteImport.update({
+    id: '/api/public/v1/profile/playback-preferences',
+    path: '/api/public/v1/profile/playback-preferences',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1ProfilePreferencesRoute =
   ApiPublicV1ProfilePreferencesRouteImport.update({
     id: '/api/public/v1/profile/preferences',
@@ -1967,6 +1975,12 @@ const ApiPublicV1ChannelsChannelIdChatRoute =
     id: '/chat',
     path: '/chat',
     getParentRoute: () => ApiPublicV1ChannelsChannelIdRoute,
+  } as any)
+const ApiPublicV1ContentAssetsAssetIdCaptionsRoute =
+  ApiPublicV1ContentAssetsAssetIdCaptionsRouteImport.update({
+    id: '/captions',
+    path: '/captions',
+    getParentRoute: () => ApiPublicV1ContentAssetsAssetIdRoute,
   } as any)
 const ApiPublicV1ContentAssetsAssetIdCommentsRoute =
   ApiPublicV1ContentAssetsAssetIdCommentsRouteImport.update({
@@ -3423,6 +3437,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/producers/$slug': typeof ApiPublicV1ProducersSlugRouteWithChildren
   '/api/public/v1/profile/complete': typeof ApiPublicV1ProfileCompleteRoute
   '/api/public/v1/profile/country': typeof ApiPublicV1ProfileCountryRoute
+  '/api/public/v1/profile/playback-preferences': typeof ApiPublicV1ProfilePlaybackPreferencesRoute
   '/api/public/v1/profile/preferences': typeof ApiPublicV1ProfilePreferencesRoute
   '/api/public/v1/provider/channels': typeof ApiPublicV1ProviderChannelsRouteWithChildren
   '/api/public/v1/provider/contracts': typeof ApiPublicV1ProviderContractsRoute
@@ -3504,6 +3519,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/auth/web/session': typeof ApiPublicV1AuthWebSessionRouteWithChildren
   '/api/public/v1/change-requests/$id/rollback': typeof ApiPublicV1ChangeRequestsIdRollbackRoute
   '/api/public/v1/channels/$channelId/chat': typeof ApiPublicV1ChannelsChannelIdChatRoute
+  '/api/public/v1/content-assets/$assetId/captions': typeof ApiPublicV1ContentAssetsAssetIdCaptionsRoute
   '/api/public/v1/content-assets/$assetId/comments': typeof ApiPublicV1ContentAssetsAssetIdCommentsRoute
   '/api/public/v1/content-assets/$assetId/rating': typeof ApiPublicV1ContentAssetsAssetIdRatingRoute
   '/api/public/v1/content-assets/$assetId/rights-evidence': typeof ApiPublicV1ContentAssetsAssetIdRightsEvidenceRoute
@@ -3905,6 +3921,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/producers/$slug': typeof ApiPublicV1ProducersSlugRouteWithChildren
   '/api/public/v1/profile/complete': typeof ApiPublicV1ProfileCompleteRoute
   '/api/public/v1/profile/country': typeof ApiPublicV1ProfileCountryRoute
+  '/api/public/v1/profile/playback-preferences': typeof ApiPublicV1ProfilePlaybackPreferencesRoute
   '/api/public/v1/profile/preferences': typeof ApiPublicV1ProfilePreferencesRoute
   '/api/public/v1/provider/channels': typeof ApiPublicV1ProviderChannelsRouteWithChildren
   '/api/public/v1/provider/contracts': typeof ApiPublicV1ProviderContractsRoute
@@ -3985,6 +4002,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/auth/web/session': typeof ApiPublicV1AuthWebSessionRouteWithChildren
   '/api/public/v1/change-requests/$id/rollback': typeof ApiPublicV1ChangeRequestsIdRollbackRoute
   '/api/public/v1/channels/$channelId/chat': typeof ApiPublicV1ChannelsChannelIdChatRoute
+  '/api/public/v1/content-assets/$assetId/captions': typeof ApiPublicV1ContentAssetsAssetIdCaptionsRoute
   '/api/public/v1/content-assets/$assetId/comments': typeof ApiPublicV1ContentAssetsAssetIdCommentsRoute
   '/api/public/v1/content-assets/$assetId/rating': typeof ApiPublicV1ContentAssetsAssetIdRatingRoute
   '/api/public/v1/content-assets/$assetId/rights-evidence': typeof ApiPublicV1ContentAssetsAssetIdRightsEvidenceRoute
@@ -4387,6 +4405,7 @@ export interface FileRoutesById {
   '/api/public/v1/producers/$slug': typeof ApiPublicV1ProducersSlugRouteWithChildren
   '/api/public/v1/profile/complete': typeof ApiPublicV1ProfileCompleteRoute
   '/api/public/v1/profile/country': typeof ApiPublicV1ProfileCountryRoute
+  '/api/public/v1/profile/playback-preferences': typeof ApiPublicV1ProfilePlaybackPreferencesRoute
   '/api/public/v1/profile/preferences': typeof ApiPublicV1ProfilePreferencesRoute
   '/api/public/v1/provider/channels': typeof ApiPublicV1ProviderChannelsRouteWithChildren
   '/api/public/v1/provider/contracts': typeof ApiPublicV1ProviderContractsRoute
@@ -4468,6 +4487,7 @@ export interface FileRoutesById {
   '/api/public/v1/auth/web/session': typeof ApiPublicV1AuthWebSessionRouteWithChildren
   '/api/public/v1/change-requests/$id/rollback': typeof ApiPublicV1ChangeRequestsIdRollbackRoute
   '/api/public/v1/channels/$channelId/chat': typeof ApiPublicV1ChannelsChannelIdChatRoute
+  '/api/public/v1/content-assets/$assetId/captions': typeof ApiPublicV1ContentAssetsAssetIdCaptionsRoute
   '/api/public/v1/content-assets/$assetId/comments': typeof ApiPublicV1ContentAssetsAssetIdCommentsRoute
   '/api/public/v1/content-assets/$assetId/rating': typeof ApiPublicV1ContentAssetsAssetIdRatingRoute
   '/api/public/v1/content-assets/$assetId/rights-evidence': typeof ApiPublicV1ContentAssetsAssetIdRightsEvidenceRoute
@@ -4871,6 +4891,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/producers/$slug'
     | '/api/public/v1/profile/complete'
     | '/api/public/v1/profile/country'
+    | '/api/public/v1/profile/playback-preferences'
     | '/api/public/v1/profile/preferences'
     | '/api/public/v1/provider/channels'
     | '/api/public/v1/provider/contracts'
@@ -4952,6 +4973,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/auth/web/session'
     | '/api/public/v1/change-requests/$id/rollback'
     | '/api/public/v1/channels/$channelId/chat'
+    | '/api/public/v1/content-assets/$assetId/captions'
     | '/api/public/v1/content-assets/$assetId/comments'
     | '/api/public/v1/content-assets/$assetId/rating'
     | '/api/public/v1/content-assets/$assetId/rights-evidence'
@@ -5353,6 +5375,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/producers/$slug'
     | '/api/public/v1/profile/complete'
     | '/api/public/v1/profile/country'
+    | '/api/public/v1/profile/playback-preferences'
     | '/api/public/v1/profile/preferences'
     | '/api/public/v1/provider/channels'
     | '/api/public/v1/provider/contracts'
@@ -5433,6 +5456,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/auth/web/session'
     | '/api/public/v1/change-requests/$id/rollback'
     | '/api/public/v1/channels/$channelId/chat'
+    | '/api/public/v1/content-assets/$assetId/captions'
     | '/api/public/v1/content-assets/$assetId/comments'
     | '/api/public/v1/content-assets/$assetId/rating'
     | '/api/public/v1/content-assets/$assetId/rights-evidence'
@@ -5834,6 +5858,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/producers/$slug'
     | '/api/public/v1/profile/complete'
     | '/api/public/v1/profile/country'
+    | '/api/public/v1/profile/playback-preferences'
     | '/api/public/v1/profile/preferences'
     | '/api/public/v1/provider/channels'
     | '/api/public/v1/provider/contracts'
@@ -5915,6 +5940,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/auth/web/session'
     | '/api/public/v1/change-requests/$id/rollback'
     | '/api/public/v1/channels/$channelId/chat'
+    | '/api/public/v1/content-assets/$assetId/captions'
     | '/api/public/v1/content-assets/$assetId/comments'
     | '/api/public/v1/content-assets/$assetId/rating'
     | '/api/public/v1/content-assets/$assetId/rights-evidence'
@@ -6313,6 +6339,7 @@ export interface RootRouteChildren {
   ApiPublicV1ProducersSlugRoute: typeof ApiPublicV1ProducersSlugRouteWithChildren
   ApiPublicV1ProfileCompleteRoute: typeof ApiPublicV1ProfileCompleteRoute
   ApiPublicV1ProfileCountryRoute: typeof ApiPublicV1ProfileCountryRoute
+  ApiPublicV1ProfilePlaybackPreferencesRoute: typeof ApiPublicV1ProfilePlaybackPreferencesRoute
   ApiPublicV1ProfilePreferencesRoute: typeof ApiPublicV1ProfilePreferencesRoute
   ApiPublicV1ProviderChannelsRoute: typeof ApiPublicV1ProviderChannelsRouteWithChildren
   ApiPublicV1ProviderContractsRoute: typeof ApiPublicV1ProviderContractsRoute
@@ -7914,6 +7941,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1ProfileCountryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/v1/profile/playback-preferences': {
+      id: '/api/public/v1/profile/playback-preferences'
+      path: '/api/public/v1/profile/playback-preferences'
+      fullPath: '/api/public/v1/profile/playback-preferences'
+      preLoaderRoute: typeof ApiPublicV1ProfilePlaybackPreferencesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/profile/preferences': {
       id: '/api/public/v1/profile/preferences'
       path: '/api/public/v1/profile/preferences'
@@ -8445,6 +8479,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/v1/channels/$channelId/chat'
       preLoaderRoute: typeof ApiPublicV1ChannelsChannelIdChatRouteImport
       parentRoute: typeof ApiPublicV1ChannelsChannelIdRoute
+    }
+    '/api/public/v1/content-assets/$assetId/captions': {
+      id: '/api/public/v1/content-assets/$assetId/captions'
+      path: '/captions'
+      fullPath: '/api/public/v1/content-assets/$assetId/captions'
+      preLoaderRoute: typeof ApiPublicV1ContentAssetsAssetIdCaptionsRouteImport
+      parentRoute: typeof ApiPublicV1ContentAssetsAssetIdRoute
     }
     '/api/public/v1/content-assets/$assetId/comments': {
       id: '/api/public/v1/content-assets/$assetId/comments'
@@ -10065,6 +10106,7 @@ const ApiPublicV1ChannelsChannelIdRouteWithChildren =
   )
 
 interface ApiPublicV1ContentAssetsAssetIdRouteChildren {
+  ApiPublicV1ContentAssetsAssetIdCaptionsRoute: typeof ApiPublicV1ContentAssetsAssetIdCaptionsRoute
   ApiPublicV1ContentAssetsAssetIdCommentsRoute: typeof ApiPublicV1ContentAssetsAssetIdCommentsRoute
   ApiPublicV1ContentAssetsAssetIdRatingRoute: typeof ApiPublicV1ContentAssetsAssetIdRatingRoute
   ApiPublicV1ContentAssetsAssetIdRightsEvidenceRoute: typeof ApiPublicV1ContentAssetsAssetIdRightsEvidenceRoute
@@ -10072,6 +10114,8 @@ interface ApiPublicV1ContentAssetsAssetIdRouteChildren {
 
 const ApiPublicV1ContentAssetsAssetIdRouteChildren: ApiPublicV1ContentAssetsAssetIdRouteChildren =
   {
+    ApiPublicV1ContentAssetsAssetIdCaptionsRoute:
+      ApiPublicV1ContentAssetsAssetIdCaptionsRoute,
     ApiPublicV1ContentAssetsAssetIdCommentsRoute:
       ApiPublicV1ContentAssetsAssetIdCommentsRoute,
     ApiPublicV1ContentAssetsAssetIdRatingRoute:
@@ -10562,6 +10606,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1ProducersSlugRoute: ApiPublicV1ProducersSlugRouteWithChildren,
   ApiPublicV1ProfileCompleteRoute: ApiPublicV1ProfileCompleteRoute,
   ApiPublicV1ProfileCountryRoute: ApiPublicV1ProfileCountryRoute,
+  ApiPublicV1ProfilePlaybackPreferencesRoute:
+    ApiPublicV1ProfilePlaybackPreferencesRoute,
   ApiPublicV1ProfilePreferencesRoute: ApiPublicV1ProfilePreferencesRoute,
   ApiPublicV1ProviderChannelsRoute:
     ApiPublicV1ProviderChannelsRouteWithChildren,
